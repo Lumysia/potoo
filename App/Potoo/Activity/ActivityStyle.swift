@@ -7,7 +7,7 @@ import UIKit
 
 enum ActivityStyle {
     static let feedWidth: CGFloat = 560
-    static let mediaRadius: CGFloat = 18
+    static let mediaRadius: CGFloat = 26
     static let gap: CGFloat = 12
     static let wideHero: CGFloat = 500
     static let sidebarWidth: CGFloat = 320
@@ -49,7 +49,6 @@ struct ActivityChips<Content: View>: View {
         layout { content }
             .font(.subheadline.weight(.semibold))
             .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-            .secondaryButton()
-            .buttonBorderShape(.capsule)
+            .buttonStyle(.borderless)
     }
 }

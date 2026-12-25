@@ -12,7 +12,6 @@ struct PostCard: View {
     let delete: (Moment) -> Void
     @State private var deletingComment: MomentComment?
     @Environment(PlayersModel.self) private var players
-    @Environment(\.chosenAccent) private var accent
 
     private var ownName: String? { players.active?.name }
     private var game: MomentGame? { model.game(of: moment) }
@@ -20,43 +19,99 @@ struct PostCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
-                .padding([.horizontal, .top], 14)
+            if isTextOnly {
+                header
+                    .padding([.horizontal, .top], 16)
+            } else {
+                hero
+                    .padding(.horizontal, 12)
+                    .padding(.top, 12)
+                if let game, !model.players(of: game, postedBy: moment.author).isEmpty {
+                    headline
+                        .font(.subheadline)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 10)
+                }
+            }
             if !moment.text.isEmpty {
                 Text(moment.text)
-                    .font(isTextOnly ? .title3 : .body)
-                    .padding(.horizontal, 14)
-                    .padding(.top, isTextOnly ? 10 : 8)
+                    .font(isTextOnly ? .title3.weight(.medium) : .body)
+                    .padding(.horizontal, 16)
+                    .padding(.top, isTextOnly ? 10 : 12)
                     #if os(macOS)
                     .textSelection(.enabled)
                     #endif
             }
-            if let game {
-                GameHero(game: game, author: moment.author, model: model)
-                    .padding(.horizontal, 10)
-                    .padding(.top, 12)
-            }
-            if !moment.attachments.isEmpty {
-                MediaGrid(attachments: moment.attachments, store: model.media, fillsColumn: true, showsWhole: open == nil) { view(MediaViewing(attachments: moment.attachments, index: $0)) }
-                    .clipShape(.rect(cornerRadius: ActivityStyle.mediaRadius))
-                    .controllerFocus(shape: .rounded(ActivityStyle.mediaRadius)) { view(MediaViewing(attachments: moment.attachments, index: 0)) }
-                    .padding(.horizontal, 10)
-                    .padding(.top, 12)
-            }
-            summary
             actions
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 16)
                 .padding(.top, 10)
+            summary
             if let open {
                 comments(open: open)
                     .padding(.horizontal, 16)
-                    .padding(.top, 12)
+                    .padding(.top, 10)
             }
         }
-        .padding(.bottom, 14)
+        .padding(.bottom, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contextMenu { momentActions }
         .commentDeletion($deletingComment, in: moment, by: model)
+    }
+
+    @ViewBuilder private var hero: some View {
+        VStack(spacing: 8) {
+            if let game {
+                GameHero(game: game, author: moment.author, model: model)
+                    .overlay(alignment: .top) { heroBar }
+            }
+            if !moment.attachments.isEmpty {
+                MediaGrid(attachments: moment.attachments, store: model.media, fillsColumn: true, showsWhole: open == nil) { view(MediaViewing(attachments: moment.attachments, index: $0)) }
+                    .clipShape(.rect(cornerRadius: ActivityStyle.mediaRadius, style: .continuous))
+                    .controllerFocus(shape: .rounded(ActivityStyle.mediaRadius)) { view(MediaViewing(attachments: moment.attachments, index: 0)) }
+                    .overlay(alignment: .top) {
+                        if game == nil { heroBar }
+                    }
+            }
+        }
+    }
+
+    private var heroBar: some View {
+        HStack(alignment: .top) {
+            HStack(spacing: 8) {
+                MomentAvatar(person: moment.author, model: model, size: 28)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(model.displayName(of: moment.author, ownName: ownName))
+                        .font(.subheadline.weight(.semibold))
+                    when
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+            }
+            .padding(.leading, 4)
+            .padding(.trailing, 14)
+            .padding(.vertical, 4)
+            .glassEffect(.regular, in: .capsule)
+            Spacer(minLength: 8)
+            Menu {
+                momentActions
+            } label: {
+                Label("More", systemImage: "ellipsis")
+            }
+            .glassCircle(side: 36)
+            .controllerOpens(menu, shape: .circle)
+        }
+        .padding(10)
+    }
+
+    private var when: some View {
+        HStack(spacing: 4) {
+            Text(moment.postedAt, format: .relative(presentation: .named, unitsStyle: .abbreviated))
+            if let share = model.share(of: moment) {
+                Text("·")
+                ShareLabel(share: share)
+            }
+        }
     }
 
     private var menu: ChoiceList {
@@ -89,15 +144,9 @@ struct PostCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 headline
                     .font(.subheadline)
-                HStack(spacing: 4) {
-                    Text(moment.postedAt, format: .relative(presentation: .named, unitsStyle: .abbreviated))
-                    if let share = model.share(of: moment) {
-                        Text("·")
-                        ShareLabel(share: share)
-                    }
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                when
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Menu {
@@ -105,19 +154,15 @@ struct PostCard: View {
             } label: {
                 Label("More", systemImage: "ellipsis")
                     .labelStyle(.iconOnly)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(.secondary)
-                    .frame(width: 30, height: 30)
-                    .background(.fill.tertiary, in: .circle)
                     .frame(width: 44, height: 44)
                     .contentShape(.rect)
             }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .menuIndicator(.hidden)
+            .bareMenu()
             .fixedSize()
             .controllerOpens(menu, shape: .circle)
-            .padding([.top, .trailing], -7)
+            .padding([.top, .trailing], -8)
         }
     }
 
@@ -136,34 +181,18 @@ struct PostCard: View {
     }
 
     @ViewBuilder private var summary: some View {
-        if !moment.likes.isEmpty || !moment.comments.isEmpty {
+        if !moment.likes.isEmpty {
             HStack(spacing: 6) {
-                if !moment.likes.isEmpty {
-                    Image(systemName: "heart.fill")
-                        .foregroundStyle(Theme.like)
-                    likersText
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                if !moment.comments.isEmpty {
-                    if let open {
-                        Button(action: open) { commentCount }
-                            .buttonStyle(.plain)
-                            .controllerFocus(action: open)
-                    } else {
-                        commentCount
-                    }
-                }
+                Image(systemName: "heart.fill")
+                    .foregroundStyle(Theme.like)
+                likersText
+                    .lineLimit(1)
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .padding(.horizontal, 16)
-            .padding(.top, 11)
+            .padding(.top, 8)
         }
-    }
-
-    private var commentCount: Text {
-        Text("\(moment.comments.count) comments")
     }
 
     private var likersText: Text {
@@ -179,13 +208,17 @@ struct PostCard: View {
 
     private var actions: some View {
         let liked = model.isLiked(moment)
-        return ActivityChips {
+        return HStack(spacing: 20) {
             Button(action: like) {
-                Label("Like", systemImage: liked ? "heart.fill" : "heart")
-                    .foregroundStyle(liked ? Theme.like : accent)
-                    .symbolEffect(.bounce, value: liked)
-                    .contentTransition(.symbolEffect(.replace))
-                    .frame(maxWidth: .infinity)
+                Label {
+                    count(moment.likes.count)
+                } icon: {
+                    Image(systemName: liked ? "heart.fill" : "heart")
+                        .foregroundStyle(liked ? Theme.like : .primary)
+                        .symbolEffect(.bounce, value: liked)
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .foregroundStyle(liked ? Theme.like : .secondary)
             }
             .sensoryFeedback(.impact(weight: .light), trigger: liked)
             .accessibilityLabel(liked ? Text("Unlike") : Text("Like"))
@@ -194,11 +227,33 @@ struct PostCard: View {
             Button {
                 compose(.comment(moment))
             } label: {
-                Label("Comment", systemImage: "bubble.right")
-                    .frame(maxWidth: .infinity)
+                Label {
+                    count(moment.comments.count)
+                } icon: {
+                    Image(systemName: "bubble.right")
+                        .foregroundStyle(.primary)
+                }
+                .foregroundStyle(.secondary)
             }
+            .accessibilityLabel(Text("Comment"))
             .accessibilityValue(Text(moment.comments.count, format: .number))
             .controllerFocus(shape: .capsule) { compose(.comment(moment)) }
+            Spacer(minLength: 0)
+            if !moment.text.isEmpty {
+                ShareLink(item: moment.text)
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(.primary)
+            }
+        }
+        .font(.body.weight(.medium))
+        .labelIconToTitleSpacing(6)
+        .buttonStyle(.plain)
+        .frame(minHeight: 32)
+    }
+
+    @ViewBuilder private func count(_ value: Int) -> some View {
+        if value > 0 {
+            Text(value, format: .number)
         }
     }
 
