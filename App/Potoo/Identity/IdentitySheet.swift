@@ -57,6 +57,7 @@ private extension Optional<IdentityModel.Step> {
 
 private struct ChooseIdentityView: View {
     let model: IdentityModel
+    @Environment(PlayersModel.self) private var players: PlayersModel?
     @State private var name = ""
 
     var body: some View {
@@ -90,7 +91,7 @@ private struct ChooseIdentityView: View {
             }
         }
         .navigationTitle("Online Identity")
-        .onAppear { if name.isEmpty { name = model.player.name } }
+        .onAppear { if name.isEmpty, let active = players?.active { name = active.name } }
     }
 
     private func create() {

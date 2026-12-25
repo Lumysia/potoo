@@ -24,7 +24,7 @@ public final class SavesModel {
         self.services = services
     }
 
-    public var slot: UserSlot { services.player.slot }
+    public var slot: UserSlot { services.slot }
     public var thisDevice: DeviceRef { services.system.device.device.id }
 
     public func follow() async {

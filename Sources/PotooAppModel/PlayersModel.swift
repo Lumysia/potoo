@@ -49,7 +49,7 @@ public final class PlayersModel {
 
     public var active: Player? {
         guard let opened = app?.services.player else { return nil }
-        return players.first { $0.id == opened.id } ?? opened
+        return players.first { $0.id == opened }
     }
 
     public func open(_ url: URL) {
@@ -175,13 +175,13 @@ public final class PlayersModel {
     }
 
     public func reopen(resuming route: AppRoute?) async {
-        guard let active = active else { return }
-        await open(players.first { $0.id == active.id } ?? active, resuming: route)
+        guard let active else { return }
+        await open(active, resuming: route)
     }
 
     public func signOut() async {
         guard let app, case .ready(let burrow) = app.services.burrow else { return }
-        let player = app.services.player.id
+        let player = app.services.player
         let removed: Bool
         do throws(Reason) {
             removed = try await forget(burrow)

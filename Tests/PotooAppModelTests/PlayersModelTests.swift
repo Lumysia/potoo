@@ -172,6 +172,19 @@ struct PlayersModelTests {
         try await eventually { model.players.first?.name == "Noor from Elsewhere" }
         #expect(model.players.first?.avatar == picture)
         #expect(model.active?.name == "Noor from Elsewhere")
+        #expect(model.active?.avatar == picture)
+    }
+
+    @Test func anIdentitySetUpAfterAnEditCarriesTheEditedPicture() async throws {
+        let stacks = TestStacks(players: [Self.ines])
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        let picture = PlayerAvatar(animal: "tortoise", color: "mint")
+        await model.edit(Self.ines.id, name: "Ines", avatar: picture)
+        let app = try #require(model.app)
+        await app.identity.create(name: "Ines", deviceName: "Test Phone")
+        let burrow = try #require(app.identity.burrow)
+        #expect(PlayerAvatar(of: await burrow.identity.myProfile()) == picture)
     }
 
     @Test func anOnlinePlayersPhotoGoesIntoTheProfileAndAnOldOneIsDeleted() async throws {
