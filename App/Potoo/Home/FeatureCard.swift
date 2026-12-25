@@ -150,11 +150,8 @@ private struct FeatureActions: View {
     let isSettingsFocused: Bool
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let ink: Color = colorScheme == .dark ? .white : .black
-        let paper: Color = colorScheme == .dark ? .black : .white
         let layout = isInline ? AnyLayout(HStackLayout(spacing: 24)) : AnyLayout(VStackLayout(spacing: 22))
         layout {
             VStack(alignment: isInline ? .leading : .center, spacing: isInline ? 2 : 5) {
@@ -179,12 +176,10 @@ private struct FeatureActions: View {
                     Button { actions.perform(feature) } label: {
                         Label(buttonTitle, systemImage: symbol)
                             .labelStyle(.titleAndIcon)
-                            .foregroundStyle(paper)
                             .padding(.horizontal, 12)
                             .frame(minWidth: 100)
                     }
                     .buttonStyle(.glassProminent)
-                    .tint(ink)
                     .disabled(!feature.canPerform)
                     Button("Game Settings", systemImage: "slider.horizontal.3") {
                         app.showGameSettings(feature.id)
