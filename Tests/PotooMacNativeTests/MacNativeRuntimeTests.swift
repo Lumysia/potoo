@@ -31,6 +31,9 @@ import Testing
         let environment = try #require(port.read("env"))
         #expect(environment.contains("HOME=\(port.home.url.path)\n"))
         #expect(environment.contains("TOTK_CLOUD_SAVE_DIR=0\n"))
+        let screenshots = port.root.appendingPathComponent("Pictures/Potoo")
+        #expect(environment.contains("TOTK_SCREENSHOT_DIR=\(screenshots.path)\n"))
+        #expect(FileManager.default.fileExists(atPath: screenshots.path), "a port doesn't make the folder, and loses the picture")
         #expect(try String(contentsOf: port.home.data.appendingPathComponent(".shader-list-contribution.txt.upload"), encoding: .utf8) == "off\n")
         for name in GameHome.sendsNothing { #expect(FileManager.default.fileExists(atPath: port.home.shared.appendingPathComponent(name).path)) }
         #expect(try String(contentsOf: port.home.profile.appendingPathComponent("users.txt"), encoding: .utf8) == "*\(ShelfOfSaves.users[.primary]!)\tAna\n")
