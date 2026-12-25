@@ -116,7 +116,7 @@ private struct FeatureBanners: View {
     private func artwork(_ feature: Feature, at position: Int) -> some View {
         let shape = RoundedRectangle(cornerRadius: min(24, artWidth / 15), style: .continuous)
         return Button {
-            if position == index { tap(feature) } else { select(position) }
+            if position == index { actions.open(feature.game) } else { select(position) }
         } label: {
             FeatureArt(game: feature.game)
                 .frame(width: artWidth)
@@ -129,17 +129,10 @@ private struct FeatureBanners: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(feature.game.name))
         .accessibilityAddTraits(position == index ? .isSelected : [])
-        .accessibilityHint(position == index ? Text(tapAction(of: feature).label) : Text(""))
+        .accessibilityHint(position == index ? Text(actions.coverAction(of: feature.game).label) : Text(""))
         .gameContextMenu(feature.game, primary: actions)
     }
 
-    private func tapAction(of feature: Feature) -> Game.MainAction {
-        if case .stop = feature.action { .view } else { feature.action }
-    }
-
-    private func tap(_ feature: Feature) {
-        actions.perform(tapAction(of: feature), on: feature.id)
-    }
 
     private var chosen: TitleID? {
         features.indices.contains(index) ? features[index].id : nil

@@ -57,8 +57,12 @@ struct GameActions {
         perform(mainAction(of: game), on: game.id)
     }
 
+    func coverAction(of game: Game) -> Game.MainAction {
+        game.coverAction(now: now)
+    }
+
     func open(_ game: Game) {
-        if case .stop = mainAction(of: game) { showDetail(game.id) } else { primary(for: game) }
+        perform(coverAction(of: game), on: game.id)
     }
 
     func perform(_ action: Game.MainAction, on title: TitleID) {

@@ -149,6 +149,15 @@ struct GameMainActionTests {
         #expect(!first.canPlayWhilePreparing)
     }
 
+    @Test func aCoverPlaysTheInstalledBuildWhileANewerOneIsPreparedAndOtherwiseOpensThePage() {
+        #expect(Sample.game("installed", installed: true).coverAction(now: nil) == .play)
+        #expect(Sample.game("absent").coverAction(now: nil) == .view)
+        for preparation in [InstallState.Preparation.building(nil), .downloadable, .placing] {
+            #expect(Sample.game("updating", installed: true, preparation: preparation).coverAction(now: nil) == .play)
+            #expect(Sample.game("first", preparation: preparation).coverAction(now: nil) == .view)
+        }
+    }
+
     @Test func aBuildBeingLaidOutCantBeStopped() {
         let placing = Sample.game("placing", installed: true, preparation: .placing)
         #expect(placing.mainAction(now: nil) == .stop(isStoppable: false))
