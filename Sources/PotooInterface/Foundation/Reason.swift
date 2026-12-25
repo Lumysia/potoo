@@ -143,6 +143,8 @@ extension Reason {
     public static let invalidName = declare("invalid-name")
     public static let identityInUse = declare("identity-in-use")
     public static let gameRunning = declare("game-running")
+    /// The device has no passcode or password to confirm its owner with.
+    public static let devicePasscodeNeeded = declare("device-passcode-needed")
     public static let keeperHasDevices = declare("keeper-has-devices")
     /// This device signed out, but the main device wasn't reached, so it still lists this device.
     public static let stillListed = declare("still-listed")

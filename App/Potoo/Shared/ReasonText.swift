@@ -54,6 +54,7 @@ extension Reason {
         case Reason.lastPlayer.code: "A device always keeps at least one player."
         case Reason.identityInUse.code: "Another player on this device already uses this online identity."
         case Reason.gameRunning.code: "Quit the game first."
+        case Reason.devicePasscodeNeeded.code: "Set a passcode or password on this device first."
         case Reason.keeperHasDevices.code: "This is your main device and you have other devices. Make another one your main device in Devices and Hosts first."
         case Reason.stillListed.code: "Signed out here, but your main device still lists this device. Remove it in Devices and Hosts there."
         case Reason.cloudUnavailable.code:

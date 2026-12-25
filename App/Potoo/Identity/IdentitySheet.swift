@@ -106,27 +106,13 @@ private struct ChooseIdentityView: View {
 private struct RecoveryPhraseView: View {
     let words: [String]
     let model: IdentityModel
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         SettingsForm {
             Section {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: typeSize.isAccessibilitySize ? 1 : 3), alignment: .leading, spacing: 10) {
-                    ForEach(Array(words.enumerated()), id: \.offset) { index, word in
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(index + 1, format: .number)
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                            Text(verbatim: word)
-                                .font(.body.monospaced())
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-                .padding(.vertical, 6)
-                .copyable(words.joined(separator: " "), sensitive: true)
+                RecoveryWords(words: words)
             } footer: {
-                Text("Write these words down in order and keep them offline. They’re the only way back if you lose every device, and they’re shown only now.")
+                Text("Write these words down in order and keep them offline. They’re the only way back if you lose every device. Your main device can show them again, under Me.")
             }
             Section {
                 AsyncButton("I Wrote Them Down in Order") { await model.confirmRecoveryPhraseSaved() }

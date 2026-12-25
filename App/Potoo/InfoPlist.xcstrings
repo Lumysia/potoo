@@ -188,6 +188,53 @@
           }
         }
       }
+    },
+    "NSFaceIDUsageDescription": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo prüft mit Face ID, dass du es bist, bevor deine Wiederherstellungsphrase angezeigt wird."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Potoo uses Face ID to make sure it’s you before it shows your recovery phrase."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo usa Face ID para comprobar que eres tú antes de mostrar tu frase de recuperación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo utilise Face ID pour vérifier que c’est bien vous avant d’afficher votre phrase de récupération."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PotooはFace IDを使って、復元フレーズを表示する前に本人であることを確認します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 用面容 ID 确认是你本人，再显示恢复词。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 會先使用 Face ID 確認是你本人，再顯示復原詞組。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

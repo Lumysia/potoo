@@ -8130,6 +8130,88 @@
         }
       }
     },
+    "show your recovery phrase": {
+      "comment": "Completes the Mac's “Potoo is trying to …” when it asks for Touch ID or the password.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "deine Wiederherstellungsphrase anzuzeigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mostrar tu frase de recuperación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "afficher votre phrase de récupération"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元フレーズを表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示你的恢复词"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示你的復原詞組"
+          }
+        }
+      }
+    },
+    "Show your recovery phrase.": {
+      "comment": "Shown under the system's Touch ID or passcode prompt.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeige deine Wiederherstellungsphrase an."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra tu frase de recuperación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affichez votre phrase de récupération."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元フレーズを表示します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示你的恢复词。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示你的復原詞組。"
+          }
+        }
+      }
+    },
     "Shows your player, online identity and the other players.": {
       "localizations": {
         "de": {
@@ -10290,6 +10372,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "螞蟻"
+          }
+        }
+      }
+    },
+    "Anyone with these words can take over your identity. Keep them offline.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wer diese Wörter hat, kann deine Identität übernehmen. Bewahre sie offline auf."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quien tenga estas palabras puede apoderarse de tu identidad. Guárdalas sin conexión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toute personne qui a ces mots peut prendre le contrôle de votre identité. Gardez-les hors ligne."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これらの単語を知っている人は、あなたのIDを乗っ取ることができます。オフラインで保管してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拿到这些词的人就能接管你的身份，请离线保管。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拿到這些詞的人就能接管你的身分，請離線保管。"
           }
         }
       }
@@ -20109,6 +20231,46 @@
         }
       }
     },
+    "Set a passcode or password on this device first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lege zuerst einen Code oder ein Passwort für dieses Gerät fest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primero configura un código o una contraseña en este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Définissez d’abord un code ou un mot de passe sur cet appareil."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先にこのデバイスのパスコードまたはパスワードを設定してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先为这台设备设置密码。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先為這部裝置設定密碼。"
+          }
+        }
+      }
+    },
     "Share Link": {
       "localizations": {
         "de": {
@@ -28918,46 +29080,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "誰要玩？"
-          }
-        }
-      }
-    },
-    "Write these words down in order and keep them offline. They’re the only way back if you lose every device, and they’re shown only now.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notiere diese Wörter der Reihe nach und bewahre sie offline auf. Nur damit kommst du zurück, wenn du alle Geräte verlierst, und sie werden nur jetzt angezeigt."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anota estas palabras en orden y guárdalas sin conexión. Son la única forma de volver si pierdes todos tus dispositivos, y solo se muestran ahora."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notez ces mots dans l’ordre et gardez-les hors ligne. C’est le seul moyen de revenir si vous perdez tous vos appareils, et ils ne s’affichent que maintenant."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "これらの単語を順番どおりに書き留め、オフラインで保管してください。すべてのデバイスを失ったときに復元する唯一の方法で、表示されるのは今だけです。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按顺序抄下这些词并离线保管。所有设备都丢失时只能靠它们找回，而且只显示这一次。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "請依序抄下這些詞，並離線保管。如果你遺失所有裝置，這是唯一的復原方法，而且只會顯示這一次。"
           }
         }
       }
@@ -44432,6 +44554,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anfrage zurückziehen"
+          }
+        }
+      }
+    },
+    "Write these words down in order and keep them offline. They’re the only way back if you lose every device. Your main device can show them again, under Me.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiere diese Wörter der Reihe nach und bewahre sie offline auf. Nur damit kommst du zurück, wenn du alle Geräte verlierst. Dein Hauptgerät kann sie unter „Ich“ wieder anzeigen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anota estas palabras en orden y guárdalas sin conexión. Son la única forma de volver si pierdes todos tus dispositivos. Tu dispositivo principal puede mostrarlas de nuevo en Yo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notez ces mots dans l’ordre et gardez-les hors ligne. C’est le seul moyen de revenir si vous perdez tous vos appareils. Votre appareil principal peut les afficher à nouveau, dans Moi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これらの単語を順番どおりに書き留め、オフラインで保管してください。すべてのデバイスを失ったときに復元する唯一の方法です。メインデバイスの「自分」でもう一度表示できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按顺序抄下这些词并离线保管。所有设备都丢失时只能靠它们找回。以后可以在主设备的“我”里再次查看。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請依序抄下這些詞，並離線保管。如果你遺失所有裝置，這是唯一的復原方法。之後可以在主要裝置的「我」中再次查看。"
           }
         }
       }

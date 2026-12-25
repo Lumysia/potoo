@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Your main device can show your recovery phrase again: Me › Recovery Phrase, after Face ID, Touch ID or your passcode. Until now it showed only once, when you made your identity.
+- A friend's new name or picture no longer goes back to the old one on screen when many people are brought up to date at once.
+- A proxy password no longer stays readable in Potoo's database files. The first start with this version rewrites them once, which can take a moment.
 - A post on Activity or on a person's page opens wherever you tap it, its pictures and the space around the words included; only its buttons, the author's picture and the ⋯ menu do something else. Taps between the lines did nothing. In a game's Play Record, each device's dot sits beside its name and time again instead of on a line of its own.
 - An update, or a switch to another engine, downloads only the parts of its files that changed and takes the rest from the build you have, also for games installed before this version. Until now every changed file came whole, however little of it was new.
 - A new player sees the games on the device on Home, marked Not played yet, instead of an empty page with a lone Library button, and covers and banners show for players without a build host too. With no game on the device at all, Home says so in the middle of the page, with Library as its button. A tap on the game in the middle of Home plays it, or goes back to it, as its main button does. Me has no colour behind it any more.

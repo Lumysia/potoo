@@ -21,6 +21,7 @@ public final class AppModel {
     public let downloads: DownloadsModel
     public let play: PlayModel
     public let identity: IdentityModel
+    public let recoveryPhrase: RecoveryPhraseModel
     public let services: AppServices
     public let hostPeople: BuildHostPeople
     public let saveImport: SaveImportModel
@@ -45,6 +46,7 @@ public final class AppModel {
         saveImport = SaveImportModel(services: services)
         appearance = AppearanceModel(settings: services.settings)
         identity = IdentityModel(opened: services.burrow, players: services.players, player: services.player)
+        recoveryPhrase = RecoveryPhraseModel(identity: identity, owner: services.system.owner)
         notices = Notices(identity: identity, library: library, play: play, services: services)
         identity.onFinish { [weak self] route in
             guard let self else { return }

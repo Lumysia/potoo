@@ -143,6 +143,14 @@ public protocol PlayerPhotos: Sendable {
     func remove(_ photo: PlayerPhoto)
 }
 
+/// Makes sure the person at the device is its owner before something only they may see is shown.
+public protocol OwnerCheck: Sendable {
+    /// Asks for Face ID, Touch ID or the device's passcode or password, telling the person the
+    /// `purpose`. Throws `.cancelled` when they stop or don't pass, and `.devicePasscodeNeeded`
+    /// where the device has no passcode to ask for.
+    func confirm(for purpose: String) async throws(Reason)
+}
+
 /// The system services the app layer and modules use, gathered once at startup.
 public struct SystemServices: Sendable {
     public var storage: any AppStorage
@@ -151,13 +159,15 @@ public struct SystemServices: Sendable {
     public var controllers: any GameControllers
     public var pictures: any PlayerPictures
     public var photos: any PlayerPhotos
+    public var owner: any OwnerCheck
 
-    public init(storage: any AppStorage, notifier: any Notifier, device: any DeviceStatus, controllers: any GameControllers, pictures: any PlayerPictures, photos: any PlayerPhotos) {
+    public init(storage: any AppStorage, notifier: any Notifier, device: any DeviceStatus, controllers: any GameControllers, pictures: any PlayerPictures, photos: any PlayerPhotos, owner: any OwnerCheck) {
         self.storage = storage
         self.notifier = notifier
         self.device = device
         self.controllers = controllers
         self.pictures = pictures
         self.photos = photos
+        self.owner = owner
     }
 }
