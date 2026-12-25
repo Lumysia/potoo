@@ -102,14 +102,19 @@ extension RoomsModule {
         watchStatuses()
         watchTickets()
         let tickets = await MainActor.run { Self.tickets(in: directory) }
-        return statuses.compactMap { entry -> PotooInterface.FriendRoom? in
-            guard entry.peer != me else { return nil }
-            let own = entry.peer.person == me.person
-            guard let ticket = own ? ownTickets[entry.value.room] : tickets[entry.peer.person] else { return nil }
-            let room = entry.value
-            return PotooInterface.FriendRoom(host: PersonRef(entry.peer.person), pass: RoomPass(status: room, ticket: ticket), phase: room.phase, players: room.players, capacity: room.capacity, since: room.since)
+        let friends = statuses.compactMap { entry -> PotooInterface.FriendRoom? in
+            guard entry.peer.person != me.person, let ticket = tickets[entry.peer.person] else { return nil }
+            return Self.room(entry.value, of: entry.peer.person, ticket: ticket)
         }
-        .sorted { $0.since > $1.since }
+        let own = ownRooms.compactMap { shared -> PotooInterface.FriendRoom? in
+            guard let status = shared.status ?? statuses.first(where: { $0.value.room == shared.room })?.value else { return nil }
+            return Self.room(status, of: me.person, ticket: shared.ticket)
+        }
+        return (friends + own).sorted { $0.since > $1.since }
+    }
+
+    private static func room(_ status: RoomStatus, of host: PersonID, ticket: Data) -> PotooInterface.FriendRoom {
+        PotooInterface.FriendRoom(host: PersonRef(host), pass: RoomPass(status: status, ticket: ticket), phase: status.phase, players: status.players, capacity: status.capacity, since: status.since)
     }
 
     @MainActor
@@ -152,7 +157,7 @@ extension RoomsModule {
 
     private func seenTickets(_ list: [StatusEntry<RoomTicketStatus>]) {
         guard let me = parts?.me else { return }
-        ownTickets = Dictionary(list.filter { $0.peer.person == me.person && $0.peer != me }.map { ($0.value.room, $0.value.ticket) }, uniquingKeysWith: { first, _ in first })
+        ownRooms = list.filter { $0.peer.person == me.person && $0.peer != me }.map(\.value)
         hub.send(.friendRooms)
     }
 

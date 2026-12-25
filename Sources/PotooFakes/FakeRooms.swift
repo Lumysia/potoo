@@ -54,7 +54,7 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         Task {
             for await change in changes {
                 switch change {
-                case .status(kind: RoomStatus.descriptor.name), .status(kind: PlayingStatus.descriptor.name): hub.send(.friendRooms)
+                case .status(kind: RoomStatus.descriptor.name), .status(kind: RoomTicketStatus.descriptor.name), .status(kind: PlayingStatus.descriptor.name): hub.send(.friendRooms)
                 case .chat(let room): hub.send(.chat(room))
                 case .room(let room): hub.send(.state(room))
                 default: break
@@ -65,18 +65,27 @@ public actor FakeRooms: Rooms, RoomAdmitter {
 
     public func friendRooms() async -> [FriendRoom] {
         var rooms: [FriendRoom] = []
-        for (host, hostDevice, status) in await world.statuses(RoomStatus.self) where hostDevice != device.id {
+        for (host, hostDevice, status) in await world.statuses(RoomStatus.self) where host != person {
             guard let ticket = await world.activityTicket(of: hostDevice) else { continue }
-            rooms.append(FriendRoom(host: host, pass: RoomPass(status: status, ticket: ticket), phase: status.phase, players: status.players, capacity: status.capacity, since: status.since))
+            rooms.append(Self.room(status, of: host, ticket: ticket))
+        }
+        for (host, hostDevice, shared) in await world.statuses(RoomTicketStatus.self) where host == person && hostDevice != device.id {
+            if let status = shared.status { rooms.append(Self.room(status, of: host, ticket: shared.ticket)) }
         }
         return rooms.sorted { $0.since > $1.since }
     }
 
+    private static func room(_ status: RoomStatus, of host: PersonRef, ticket: Data) -> FriendRoom {
+        FriendRoom(host: host, pass: RoomPass(status: status, ticket: ticket), phase: status.phase, players: status.players, capacity: status.capacity, since: status.since)
+    }
+
     private func showRoom() async {
-        let status = hosted.filter { !$0.value.closed && $0.value.kind == .friends && $0.value.spec.access == .allFriends }.max { $0.value.opened < $1.value.opened }.map { id, entry in
+        let shown = hosted.filter { !$0.value.closed && $0.value.kind == .friends }.max { $0.value.opened < $1.value.opened }
+        let status = shown.map { id, entry in
             RoomStatus(room: id, title: entry.spec.title, gameName: entry.spec.gameName, compatibility: entry.spec.compatibility, phase: entry.playing ? .playing : .waiting, players: entry.seats.seats.count, capacity: entry.spec.capacity, since: entry.opened)
         }
-        try? await world.setStatus(status, of: device.id, person: person)
+        try? await world.setStatus(shown.flatMap { id, entry in RoomTicketStatus(room: id, ticket: entry.ticket, status: status) }, of: device.id, person: person)
+        try? await world.setStatus(shown?.value.spec.access == .allFriends ? status : nil, of: device.id, person: person)
     }
 
     public func open(_ spec: RoomSpec, as host: SeatRequest) async throws(Reason) -> RoomState {
@@ -108,6 +117,7 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         await world.renewTicket(of: room, to: entry.ticket)
         if entry.spec.access == .allFriends { await world.setActivityTicket(entry.ticket, of: device.id) }
         hub.send(.state(room))
+        await showRoom()
         return pass(of: room, entry)
     }
 

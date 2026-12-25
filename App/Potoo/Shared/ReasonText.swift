@@ -96,7 +96,7 @@ extension Reason {
         case Reason.needsNewerApp.code, Reason.unknownEngine.code, Reason.unknownWorkshopKind.code: "This needs a newer version of Potoo."
         case Reason.unsupported.code, Reason.missingCapability.code: "This device can’t do that."
         case Reason.malformed.code: "That doesn’t look like a valid link."
-        case Reason.hostingRoom.code: "You already have a room open. Close it before you create another one."
+        case Reason.hostingRoom.code: "You already have a room open. Close it before you join or create another one."
         case Reason.notHost.code: "Only the room’s host can do that."
         case Reason.notFound.code: "It isn’t there anymore."
         case Reason.tooLarge.code: "That’s too large to send."

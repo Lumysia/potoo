@@ -64,6 +64,43 @@ import Testing
         await mac.rooms.close(room.id)
         try await eventually { await tablet.friendRooms().isEmpty }
     }
+
+    @Test func anInviteOnlyRoomIsListedOnMyOtherDevicesAndNotForFriends() async throws {
+        let board = Switchboard()
+        let mac = await Device(board, name: "Mira")
+        let other = PeerDevice(person: mac.me.person, device: await Fresh.peer().device)
+        let data = await MainActor.run { mac.burrow.burrow.data }
+        try await data.register(DataKinds.all)
+        let forFriends = Watched()
+        let entries = data.entries(of: RoomsModule.roomStatus)
+        let watcher = Task {
+            for await list in entries { forFriends.set(list.map(\.value)) }
+        }
+        defer { watcher.cancel() }
+        let tablet = RoomsModule(server: FakeRoomServer(), records: mac.records)
+        await tablet.connect(mac.parts(on: board, as: other))
+
+        var spec = RoomsModuleTests.spec
+        spec.access = .inviteOnly
+        let room = try await mac.rooms.open(spec, as: RoomsModuleTests.mira)
+        try await eventually { await tablet.friendRooms().count == 1 }
+        #expect(forFriends.first == nil)
+        let renewed = try await mac.rooms.renewTicket(of: room.id)
+        try await eventually { await tablet.friendRooms().first?.pass.ticket == renewed.ticket }
+
+        try await mac.rooms.setAccess(.allFriends, of: room.id)
+        try await eventually { forFriends.first?.room == room.id }
+        #expect(await tablet.friendRooms().count == 1)
+        try await mac.rooms.setAccess(.inviteOnly, of: room.id)
+        try await eventually { forFriends.first == nil }
+
+        let listed: PotooInterface.FriendRoom = try #require(await tablet.friendRooms().first)
+        let online = try await tablet.sit(.pass(listed.pass), as: SeatRequest(title: "0100000000010000", userSlot: .primary, account: "00000000000000a1", name: "iPad", compatibility: RoomsModuleTests.build))
+        #expect(online.seat == 2)
+
+        await mac.rooms.close(room.id)
+        try await eventually { await tablet.friendRooms().isEmpty }
+    }
 }
 
 private final class Watched: Sendable {
