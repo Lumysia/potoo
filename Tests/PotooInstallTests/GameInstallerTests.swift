@@ -317,6 +317,29 @@ struct GameInstallerTests {
         await rig.finish()
     }
 
+    @Test("every stored chunk is named to the client where it lies, and none once its file is gone")
+    func heldChunksAreNamedWhereTheyLie() async throws {
+        let rig = try await Rig.make()
+        func areNamed() async -> Bool {
+            let held = await rig.client.held.values.map(\.standardizedFileURL)
+            return Set(held.map(\.lastPathComponent)) == rig.chunkFiles() && held.allSatisfy { FileManager.default.fileExists(atPath: $0.path) }
+        }
+        let first = try await rig.joined(try await rig.install())
+        #expect(!rig.chunkFiles().isEmpty)
+        try await eventually { await areNamed() }
+        await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
+        let second = try await rig.joined(try await rig.choose(Rig.choice(update: Rig.game.versions[1].update)))
+        try await eventually { await areNamed() }
+        try await rig.installer.rollBack(rig.title)
+        #expect(await rig.state().current?.request == first.request)
+        #expect(second.request != first.request)
+        try await eventually { await areNamed() }
+        try await rig.installer.delete(rig.title)
+        try await eventually { rig.chunkFiles().isEmpty }
+        try await eventually { await rig.client.held.isEmpty }
+        await rig.finish()
+    }
+
     @Test("the runtime's blocker stops the launch with its reason")
     func blockedLaunch() async throws {
         let rig = try await Rig.make()

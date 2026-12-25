@@ -94,6 +94,7 @@ struct MessageActionsTests {
         }
 
         func add(_ source: FileSource, readers: FileReaders) async throws(BurrowError) -> FileRef { try await fake.add(source, readers: readers) }
+        func moved(_ file: FileRef, to location: FileLocation) async -> Bool { await fake.moved(file, to: location) }
         func stopOffering(_ file: FileRef) async { await fake.stopOffering(file) }
         func setStorageLimit(_ bytes: UInt64?) async throws(BurrowError) { try await fake.setStorageLimit(bytes) }
         func keepAttachments(_ keeping: AttachmentKeeping?) async { await fake.keepAttachments(keeping) }

@@ -166,8 +166,10 @@ struct InstallFolder: Sendable {
         }
     }
 
-    func collect(keeping protected: Protected) {
-        guard (try? available()) != nil else { return }
+    @discardableResult
+    func collect(keeping protected: Protected) -> Set<Digest> {
+        guard (try? available()) != nil else { return [] }
+        let before = Self.names(in: chunks)
         let digests = Set(protected.digests.map { Self.fileName($0.rawValue) })
         let requests = Set(protected.requests.map { Self.fileName($0.rawValue) })
         let keep = [
@@ -180,12 +182,20 @@ struct InstallFolder: Sendable {
                 try? FileManager.default.removeItem(at: folder.appending(path: name))
             }
         }
+        return Set(Set(before).subtracting(Self.names(in: chunks)).compactMap(Self.id(ofFile:)).map(Digest.init(rawValue:)))
     }
 
     /// The id's UTF-8 bytes in lowercase hex: any id fits, and two ids never meet on a case-
     /// insensitive volume.
     static func fileName(_ id: String) -> String {
         id.utf8.map { String(format: "%02x", $0) }.joined()
+    }
+
+    static func id(ofFile name: String) -> String? {
+        let digits = Array(name.utf8)
+        guard digits.count.isMultiple(of: 2) else { return nil }
+        let bytes = stride(from: 0, to: digits.count, by: 2).compactMap { UInt8(String(decoding: digits[$0..<$0 + 2], as: UTF8.self), radix: 16) }
+        return bytes.count * 2 == digits.count ? String(validating: bytes, as: UTF8.self) : nil
     }
 
     private static func names(in folder: URL) -> [String] {

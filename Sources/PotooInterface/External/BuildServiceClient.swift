@@ -90,6 +90,13 @@ public protocol BuildServiceClient: Sendable {
     /// only Burrow can recompute.
     func verify(_ chunk: Chunk, of request: BuildRequestID, at file: URL) async throws(Reason) -> Bool
 
+    /// Names where a verified chunk lies for good, so later fetches for the same player take what
+    /// they share with it from there. Call it whenever a chunk moved; one already named costs nothing.
+    func hold(_ chunk: Chunk, of request: BuildRequestID, at file: URL) async
+
+    /// The chunks' files were deleted, so nothing is taken from them any more.
+    func letGo(_ chunks: Set<Digest>) async
+
     /// Tells a host which chunks this device keeps, so it doesn't clean them up.
     func reportHeld(_ chunks: HeldChunks, to host: PersonRef) async throws(Reason)
 

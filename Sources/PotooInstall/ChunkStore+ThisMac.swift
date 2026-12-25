@@ -45,6 +45,7 @@ extension ChunkStore {
                     }
                     try folder.swapIn(chunk.digest)
                     epoch += 1
+                    await client.hold(chunk, of: build.request, at: folder.chunk(chunk.digest))
                     log.note("chunk=\(chunk.digest.rawValue) phase=shared-with-host")
                 } catch {
                     folder.removeDownload(chunk.digest)

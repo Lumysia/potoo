@@ -124,6 +124,10 @@ public actor FakeBuildServiceClient: BuildServiceClient {
         FileManager.default.contents(atPath: file.path).map { FakeDigest.of($0) == chunk.digest } ?? false
     }
 
+    public func hold(_ chunk: Chunk, of request: BuildRequestID, at file: URL) async {}
+
+    public func letGo(_ chunks: Set<Digest>) async {}
+
     public func reportHeld(_ chunks: HeldChunks, to host: PersonRef) async throws(Reason) {
         try await world.send(chunks, from: person, to: [host])
     }

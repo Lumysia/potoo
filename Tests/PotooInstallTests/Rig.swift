@@ -184,6 +184,7 @@ actor Switchboard: BuildServiceClient {
     private(set) var fetched: [Digest] = []
     private(set) var refusedFetches = 0
     private(set) var verified: [URL] = []
+    private(set) var held: [Digest: URL] = [:]
 
     init(_ base: FakeBuildServiceClient) {
         self.base = base
@@ -267,6 +268,14 @@ actor Switchboard: BuildServiceClient {
     func verify(_ chunk: Chunk, of request: BuildRequestID, at file: URL) async throws(Reason) -> Bool {
         verified.append(file)
         return try await base.verify(chunk, of: request, at: file)
+    }
+
+    func hold(_ chunk: Chunk, of request: BuildRequestID, at file: URL) async {
+        held[chunk.digest] = file
+    }
+
+    func letGo(_ chunks: Set<Digest>) async {
+        for chunk in chunks { held[chunk] = nil }
     }
 
     func reportHeld(_ chunks: HeldChunks, to host: PersonRef) async throws(Reason) {
