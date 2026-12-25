@@ -93,7 +93,7 @@ struct SourceRow: View {
             HostRow(name: source.name, detail: source.detail, symbol: source.symbol)
             Spacer(minLength: 8)
             if !source.isAsked {
-                Text("\(source.games.count) Games")
+                Text("\(source.games.count) of Your Games")
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
