@@ -43,6 +43,7 @@ extension BuildHostServer {
 
     private func admit(_ request: BuildRequest, from person: PersonRef, with attachments: [Attachment]) async {
         do {
+            try await service.checkOffered(request.manifest)
             try await importMods(of: request, from: attachments)
             try await service.receive(request, from: person)
         } catch {

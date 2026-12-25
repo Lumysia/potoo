@@ -9,7 +9,6 @@ import ServiceManagement
 
 actor LocalBuildHost: ThisMacHost {
     static let agentPlist = "io.github.lumysia.potoo.build-host.plist"
-    static let engineSetup = "nxnative.json"
     private static let log = Log("build-host")
 
     var burrow: Burrow?
@@ -47,7 +46,7 @@ actor LocalBuildHost: ThisMacHost {
 
     func turnOn() async throws(Reason) {
         guard let burrow else { throw .noOnlineIdentity }
-        guard FileManager.default.fileExists(atPath: LocalHostSettings.home.appending(path: Self.engineSetup).path) else { throw .engineNotSetUp }
+        guard EngineFolder.all(in: LocalHostSettings.home).contains(where: \.isSetUp) else { throw .engineNotSetUp }
         let owner: Invite
         do {
             owner = try await burrow.friends.makeInvite(uses: 1, validFor: .seconds(7 * 24 * 3600))
@@ -127,6 +126,18 @@ actor LocalBuildHost: ThisMacHost {
             return error
         }
         return Self.report()?.problem
+    }
+
+    func engines() async -> [HostEngine] {
+        Self.report()?.engines ?? []
+    }
+
+    func setting(for engine: EngineID) async -> EngineSwitch {
+        ((try? LocalHostSettings.stored.read()) ?? LocalHostSettings()).setting(for: engine)
+    }
+
+    func set(_ engine: EngineID, to setting: EngineSwitch) async throws(Reason) {
+        try await change("set-engine") { $0.engines = ($0.engines ?? [:]).merging([engine: setting]) { $1 } }
     }
 
     func order(_ order: HostOrder) async throws(Reason) {

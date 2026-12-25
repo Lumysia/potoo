@@ -27,10 +27,10 @@ struct FolderBuildClientTests {
     private func catalog() -> HostCatalog {
         HostCatalog(
             games: [
-                HostGame(title: "0100000000001000", name: "Tiles", base: "sha256:base", versions: [HostGame.Version(update: "sha256:v1", number: 65_536), HostGame.Version(update: "sha256:v2", number: 131_072)]),
+                HostGame(title: "0100000000001000", name: "Tiles", base: "sha256:base", versions: [HostGame.Version(update: "sha256:v1", number: 65_536, engines: ["nxnative": [.iPhone, .iPad, .mac]]), HostGame.Version(update: "sha256:v2", number: 131_072, engines: ["nxnative": [.iPhone, .iPad, .mac]])]),
                 HostGame(title: "0100000000002000", name: "Not exported", base: "sha256:other", versions: []),
             ],
-            engine: "nxnative", engineCommit: "c0", targets: [BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), BuildTarget(platform: .macOS, minimumOS: OSVersion(26))], published: Date()
+            engines: [EngineOffer(traits: EngineTraits(engine: "nxnative", name: "nxnative", targets: DeviceClass.allCases.map { EngineTarget(device: $0, minimumOS: OSVersion(26)) }, buildsOn: [.macOS]), versions: [EngineVersion(name: "0.9", commit: "c0"), EngineVersion(name: "1.0", commit: "c1")], current: "c0")], published: Date()
         )
     }
 
@@ -65,8 +65,9 @@ struct FolderBuildClientTests {
         let catalog = try #require(await client.catalog(of: host.id))
         #expect(catalog.games.map(\.name) == ["Tiles"])
         #expect(catalog.games.first?.versions.map(\.number) == [131_072])
-        #expect(catalog.engineCommit == "c1")
-        #expect(catalog.targets == [BuildTarget(platform: .iOS, minimumOS: OSVersion(26))])
+        #expect(catalog.engines.map(\.versions) == [[EngineVersion(name: "1.0", commit: "c1")]])
+        #expect(catalog.engines.first?.current == "c1")
+        #expect(catalog.engines.first?.traits.targets.map(\.device) == [.iPhone, .iPad])
 
         let request = BuildRequest(manifest: manifest(update: "sha256:v2"), device: device)
         try await client.submit(request, to: host.id, attachments: [])

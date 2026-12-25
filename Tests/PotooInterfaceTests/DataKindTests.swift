@@ -13,8 +13,10 @@ struct DataKindTests {
     static let pass = RoomPass(room: "room-1", ticket: Data([9, 8, 7]), title: "0100aaaa00010000", gameName: "Made-up Game", compatibility: RoomCompatibility(gameBuild: "b1", gameplayMods: "sha256:mm", roomProtocol: 1))
     static let progress = BuildProgress(job: "job-1", requests: ["r1"], step: BuildStep(name: "shaders", reused: false, rerunReason: "toolchain"), stepIndex: 2, stepCount: 5, progress: WorkProgress(done: 3, total: nil), elapsed: .milliseconds(1500))
 
+    static let offer = EngineOffer(traits: EngineTraits(engine: "nxnative", name: "nxnative", targets: [EngineTarget(device: .mac, minimumOS: OSVersion(26))], needs: [.bcTextures], buildsOn: [.macOS]), versions: [EngineVersion(name: "1.0+potoo.1", commit: "abc123")], current: "abc123")
+
     static let samples: [any DataKind] = [
-        HostCatalog(games: [HostGame(title: "0100aaaa00010000", name: "Made-up Game", base: "sha256:01", versions: [HostGame.Version(update: nil, number: 0, display: "1.0")], dlc: [HostGame.Content(digest: "sha256:03", name: "Extra")])], engine: "nxnative", engineCommit: "abc123", targets: [BuildTarget(platform: .macOS, minimumOS: OSVersion(26))], settings: [setting], published: when),
+        HostCatalog(games: [HostGame(title: "0100aaaa00010000", name: "Made-up Game", base: "sha256:01", versions: [HostGame.Version(update: nil, number: 0, display: "1.0", engines: ["nxnative": [.mac, .iPad]])], dlc: [HostGame.Content(digest: "sha256:03", name: "Extra")])], engines: [offer], settings: [setting], published: when),
         LongHostCatalog(offer: "sha256:0c", published: when),
         BuildRequest(id: "r1", manifest: manifest, device: device, heldChunks: ["file:1"]),
         BuildCancel(request: "r1"),
@@ -24,7 +26,7 @@ struct DataKindTests {
         PipelineReady(request: "r1", chunk: Chunk(role: .pipelines, digest: "sha256:05", size: 512, variant: "applegpu_g17p")),
         PipelineFailed(request: "r2", reason: Reason.buildFailed.with(["step": "metal-tt"])),
         HeldChunks(device: "device-a", chunks: ["file:1", "file:2"]),
-        HostStatus(engine: "nxnative", engineCommit: "abc123", targets: [BuildTarget(platform: .iOS, minimumOS: OSVersion(26))], freeBytes: 1 << 40, queued: 1, jobs: [progress]),
+        HostStatus(freeBytes: 1 << 40, queued: 1, jobs: [progress]),
         RoomInvite(pass: pass, expires: when, state: .open(players: 1, capacity: 4)),
         PlayingStatus(title: "0100aaaa00010000", gameName: "Made-up Game", since: when),
         RoomStatus(room: "room-1", title: "0100aaaa00010000", gameName: "Made-up Game", compatibility: pass.compatibility, phase: .waiting, players: 2, capacity: 4, since: when),

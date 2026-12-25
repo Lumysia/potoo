@@ -86,7 +86,8 @@ struct ActivityTests {
         let builds = stored.builds.sorted { $0.finished < $1.finished }
         #expect(builds.count == 2)
         #expect(stored.storedBytes == builds[0].bytes)
-        #expect(stored.engineCommit == "abc1234")
+        #expect(stored.engines.map(\.current) == ["abc1234"])
+        #expect(builds.allSatisfy { $0.engine == BuildEngine(engine: "test-engine", commit: "abc1234") })
         let chunks = fixture.host.layout.chunks.folder
         let before = try FileManager.default.contentsOfDirectory(atPath: chunks.path).filter { !$0.hasPrefix(".") }.count
         #expect(before > 0)

@@ -132,17 +132,23 @@ public struct SourceDescription: Codable, Hashable, Sendable {
 }
 
 public protocol EngineBuilder: Sendable {
-    var engine: EngineID { get }
+    var traits: EngineTraits { get }
 
     var packageExtensions: Set<String> { get }
 
     func isGame(_ application: URL) -> Bool
 
-    func prepare() async throws(Reason)
+    /// The devices the engine at `commit` builds this version of a game it reads for.
+    func devices(for title: TitleID, version: Int64, at commit: String) -> [DeviceClass]
+
+    /// Whether the engine at `commit` is on this machine, so building with it needs nothing fetched.
+    func isReady(_ commit: String) -> Bool
+
+    func prepare(_ commit: String) async throws(Reason)
 
     func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain
 
-    func describe(_ files: [URL], control: URL) async throws(Reason) -> [SourceDescription?]
+    func describe(_ files: [URL], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?]
 
     /// False when there is none to find; throws only when the answer is unknown, so the host asks
     /// again later.
@@ -158,4 +164,10 @@ public protocol EngineBuilder: Sendable {
     func buildPipelines(_ job: EngineJob, architecture: String, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EnginePart
 
     func engineData(for parts: [(part: EnginePart, chunk: Chunk)]) throws(Reason) -> Data
+}
+
+extension EngineBuilder {
+    public func devices(for title: TitleID, version: Int64, at commit: String) -> [DeviceClass] {
+        traits.targets.map(\.device)
+    }
 }

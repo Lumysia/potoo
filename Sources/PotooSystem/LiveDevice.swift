@@ -16,7 +16,7 @@ public final class LiveDeviceStatus: DeviceStatus {
 
     public static func info(deviceClass: DeviceClass, idFile: URL) throws(Reason) -> DeviceInfo {
         let version = ProcessInfo.processInfo.operatingSystemVersion
-        return DeviceInfo(id: try stableID(at: idFile), deviceClass: deviceClass, os: OSVersion(version.majorVersion, version.minorVersion), gpuArchitecture: gpuArchitecture)
+        return DeviceInfo(id: try stableID(at: idFile), deviceClass: deviceClass, os: OSVersion(version.majorVersion, version.minorVersion), gpuArchitecture: gpuArchitecture, lacks: lacks)
     }
 
     public func thermalState() async -> ThermalState {
@@ -73,6 +73,17 @@ public final class LiveDeviceStatus: DeviceStatus {
         #else
         "none"
         #endif
+    }
+
+    private static var lacks: Set<DeviceFeature> {
+        var lacks: Set<DeviceFeature> = []
+        #if os(iOS)
+        lacks.insert(.jit)
+        #endif
+        #if canImport(Metal)
+        if MTLCreateSystemDefaultDevice()?.supportsBCTextureCompression == false { lacks.insert(.bcTextures) }
+        #endif
+        return lacks
     }
 
     private static func stableID(at file: URL) throws(Reason) -> DeviceRef {

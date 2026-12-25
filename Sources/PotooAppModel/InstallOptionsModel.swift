@@ -10,10 +10,18 @@ public final class InstallOptionsModel {
     public private(set) var records: StoredGameRecords?
     public private(set) var chosen: InstallPlan?
     public private(set) var source: BuildHost?
+    /// What the installed build was made with.
+    public private(set) var builtWith: InstalledEngine?
     public private(set) var otherSources: [Source] = []
     public var plan: InstallPlan?
     public private(set) var isVerifying = false
     public var failure: Reason?
+
+    public struct InstalledEngine: Hashable, Sendable {
+        public var name: String
+        public var version: String
+        public var commit: String
+    }
 
     public struct Source: Identifiable, Hashable, Sendable {
         public var host: BuildHost
@@ -47,13 +55,18 @@ public final class InstallOptionsModel {
         await reloadInstall()
         let hosts = await services.buildClient.hosts()
         source = item.choice.flatMap { choice in hosts.first { $0.id == choice.host } }
-        otherSources = await Self.sources(of: title, offering: item.choice, among: hosts, in: services.buildClient)
-        guard let choice = item.choice, let hostGame = await services.buildClient.catalog(of: choice.host)?.games.first(where: { $0.title == title }) else {
+        otherSources = await Self.sources(of: title, offering: item.choice, among: hosts, services: services)
+        let catalog = if let choice = item.choice { await services.buildClient.catalog(of: choice.host) } else { nil as HostCatalog? }
+        builtWith = install?.current.map { build in
+            let made = build.artifact.builtWith
+            return InstalledEngine(name: services.engines[made.engine]?.name ?? made.engine.rawValue, version: (catalog?.engines ?? []).versionName(of: made), commit: made.commit)
+        }
+        guard let choice = item.choice, let catalog, let hostGame = catalog.games.first(where: { $0.title == title }) else {
             chosen = nil
             plan = nil
             return
         }
-        chosen = InstallPlan(game: hostGame, current: choice)
+        chosen = InstallPlan(game: hostGame, current: choice, engines: services.engineChoices(in: catalog))
         plan = chosen
     }
 
@@ -97,17 +110,17 @@ public final class InstallOptionsModel {
         failure = await attempt { try await self.services.installer.verify(self.title) }
     }
 
-    static func sources(of title: TitleID, offering choice: PlayChoice?, among hosts: [BuildHost], in client: any BuildServiceClient) async -> [Source] {
+    static func sources(of title: TitleID, offering choice: PlayChoice?, among hosts: [BuildHost], services: AppServices) async -> [Source] {
         guard let choice else { return [] }
-        var games: [(BuildHost, HostGame)] = []
+        var games: [(host: BuildHost, game: HostGame, engines: EngineChoices)] = []
         for host in hosts {
-            guard let game = await client.catalog(of: host.id)?.games.first(where: { $0.title == title && $0.base == choice.base }) else { continue }
-            games.append((host, game))
+            guard let catalog = await services.buildClient.catalog(of: host.id), let game = catalog.games.first(where: { $0.title == title && $0.base == choice.base }) else { continue }
+            games.append((host, game, services.engineChoices(in: catalog)))
         }
-        let installed = choice.versionNumber ?? games.lazy.compactMap { $0.1.versions.first { $0.update == choice.update }?.number }.first
+        let installed = choice.versionNumber ?? games.lazy.compactMap { $0.game.versions.first { $0.update == choice.update }?.number }.first
         var found: [Source] = []
-        for (host, game) in games where host.id != choice.host {
-            guard let plan = InstallPlan(game: game, current: choice, on: host.id) else { continue }
+        for (host, game, engines) in games where host.id != choice.host {
+            guard let plan = InstallPlan(game: game, current: choice, on: host.id, engines: engines) else { continue }
             found.append(Source(host: host, plan: plan, blocker: blocker(plan, game: game, choice: choice, installed: installed)))
         }
         return found.sorted { $0.host.name.localizedStandardCompare($1.host.name) == .orderedAscending }

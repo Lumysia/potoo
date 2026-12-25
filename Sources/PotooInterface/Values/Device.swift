@@ -48,6 +48,14 @@ public struct BuildTarget: Codable, Hashable, Sendable {
     }
 }
 
+/// Something engines may need that some devices don't have.
+public enum DeviceFeature: String, Codable, Sendable {
+    /// Apps may run code they make while they run.
+    case jit
+    /// The GPU reads BC-compressed textures.
+    case bcTextures
+}
+
 /// This device as builds and settings see it.
 public struct DeviceInfo: Codable, Hashable, Sendable {
     public var id: DeviceRef
@@ -56,12 +64,15 @@ public struct DeviceInfo: Codable, Hashable, Sendable {
     /// The GPU architecture as Metal reports it (`MTLDevice.architecture.name`, such as
     /// `applegpu_g17p`); pipeline archives are made per architecture, which a GPU family can't pick.
     public var gpuArchitecture: String
+    /// What the device found it can't do; nil when it didn't look.
+    public var lacks: Set<DeviceFeature>?
 
-    public init(id: DeviceRef, deviceClass: DeviceClass, os: OSVersion, gpuArchitecture: String) {
+    public init(id: DeviceRef, deviceClass: DeviceClass, os: OSVersion, gpuArchitecture: String, lacks: Set<DeviceFeature>? = nil) {
         self.id = id
         self.deviceClass = deviceClass
         self.os = os
         self.gpuArchitecture = gpuArchitecture
+        self.lacks = lacks
     }
 
     public var target: BuildTarget {

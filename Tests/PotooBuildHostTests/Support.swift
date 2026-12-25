@@ -5,12 +5,16 @@ import Synchronization
 import Testing
 
 final class TestEngine: EngineBuilder {
-    let engine: EngineID = "test-engine"
+    let traits: EngineTraits
     let packageExtensions: Set<String> = ["nsp", "xci"]
     private let state = Mutex(State())
 
     struct State {
         var toolchainVersion = "1"
+        var ready: Set<String> = ["abc1234"]
+        var unreachable: Set<String> = []
+        var prepared: [String] = []
+        var devices: [DeviceClass]?
         var builds: [EngineJob] = []
         var gate: CheckedContinuation<Void, Never>?
         var holding = false
@@ -30,6 +34,30 @@ final class TestEngine: EngineBuilder {
         var remade: Set<ChunkRole>? = [.code]
     }
 
+    init(_ engine: EngineID = "test-engine", buildsOn: [HostSystem] = [.current]) {
+        traits = EngineTraits(engine: engine, name: "Test Engine", targets: DeviceClass.allCases.map { EngineTarget(device: $0, minimumOS: OSVersion(26)) }, buildsOn: buildsOn)
+    }
+
+    func isReady(_ commit: String) -> Bool { state.withLock { $0.ready.contains(commit) } }
+    var prepared: [String] { state.withLock { $0.prepared } }
+    func setReady(_ commits: Set<String>) { state.withLock { $0.ready = commits } }
+    func setUnreachable(_ commits: Set<String>) { state.withLock { $0.unreachable = commits } }
+    func setDevices(_ devices: [DeviceClass]) { state.withLock { $0.devices = devices } }
+
+    func devices(for title: TitleID, version: Int64, at commit: String) -> [DeviceClass] {
+        state.withLock { $0.devices } ?? traits.targets.map(\.device)
+    }
+
+    func prepare(_ commit: String) async throws(Reason) {
+        let reached = state.withLock { state in
+            state.prepared.append(commit)
+            guard !state.unreachable.contains(commit) else { return false }
+            state.ready.insert(commit)
+            return true
+        }
+        guard reached else { throw Reason.engineVersionMissing.with(["commit": commit]) }
+    }
+
     func setRemade(_ roles: Set<ChunkRole>?) { state.withLock { $0.remade = roles } }
 
     func remadeParts(of artifact: ArtifactManifest, at commit: String) async -> Set<ChunkRole>? {
@@ -44,7 +72,6 @@ final class TestEngine: EngineBuilder {
     func setBannersOffline(_ offline: Bool) { state.withLock { $0.bannersOffline = offline } }
 
     func setToolchain(_ version: String) { state.withLock { $0.toolchainVersion = version } }
-    func prepare() async throws(Reason) {}
     func isGame(_ application: URL) -> Bool { application.lastPathComponent == "Game.app" }
     func hold() { state.withLock { $0.holding = true } }
     func failNext(at step: String, with reason: Reason = .buildFailed) { state.withLock { $0.failAt = step; $0.failure = reason } }
@@ -111,7 +138,7 @@ final class TestEngine: EngineBuilder {
 
     static let unreadable = "unreadable"
 
-    func describe(_ files: [URL], control art: URL) async throws(Reason) -> [SourceDescription?] {
+    func describe(_ files: [URL], at commit: String, control art: URL) async throws(Reason) -> [SourceDescription?] {
         state.withLock { $0.described += files.map(\.lastPathComponent) }
         return try files.enumerated().map { index, file throws(Reason) in
             let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
@@ -246,8 +273,12 @@ struct HostFixture {
 
     init(pipelineArchives: Bool = true) throws {
         root = FileManager.default.temporaryDirectory.appending(path: "build-host-\(UUID().uuidString)")
-        host = try BuildService(layout: HostLayout(root: root), engine: engine, transport: transport, offer: HostOffer(engine: "test-engine", engineCommit: "abc1234", targets: Platform.allCases.map { BuildTarget(platform: $0, minimumOS: OSVersion(26)) }), pipelineArchives: pipelineArchives)
+        host = try BuildService(layout: HostLayout(root: root), engines: [Self.setup(engine)], transport: transport, pipelineArchives: pipelineArchives)
     }
+
+    var setup: EngineSetup { Self.setup(engine) }
+
+    static func setup(_ engine: TestEngine) -> EngineSetup { EngineSetup(builder: engine, versions: [EngineVersion(name: "1.0", commit: "abc1234")]) }
 
     func source(_ name: String, _ contents: String) async throws -> Digest {
         try await host.importSource(try original(name, contents))
@@ -271,8 +302,8 @@ struct HostFixture {
         try Data(contents.utf8).write(to: file)
     }
 
-    func manifest(base: Digest, update: Digest? = nil, codeMods: [Digest] = [], engineCommit: String = "abc1234") -> BuildManifest {
-        BuildManifest(title: "0100000000010000", engine: "test-engine", engineCommit: engineCommit, target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: base, update: update, codeMods: codeMods)
+    func manifest(base: Digest, update: Digest? = nil, codeMods: [Digest] = [], engine: EngineID = "test-engine", engineCommit: String = "abc1234") -> BuildManifest {
+        BuildManifest(title: "0100000000010000", engine: engine, engineCommit: engineCommit, target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: base, update: update, codeMods: codeMods)
     }
 
     func request(_ manifest: BuildManifest, device: String = "phone", architecture: String = "applegpu_g17p") -> BuildRequest {

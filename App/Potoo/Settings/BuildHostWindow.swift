@@ -61,7 +61,7 @@ struct BuildHostWindow: View {
                     Text("Paused while a game plays on this Mac.").foregroundStyle(.secondary)
                 }
                 ForEach(model.open) { job in
-                    HostJobRow(job: job) {
+                    HostJobRow(job: job, engine: model.engines.name(of: job.engine)) {
                         Button("Cancel") { Task { await model.cancel(job) } }
                             .controllerFocus { Task { await model.cancel(job) } }
                     }
@@ -72,7 +72,7 @@ struct BuildHostWindow: View {
                     Text("No recent jobs.").foregroundStyle(.secondary)
                 }
                 ForEach(model.recent) { job in
-                    HostJobRow(job: job) {
+                    HostJobRow(job: job, engine: model.engines.name(of: job.engine)) {
                         if job.kind == .game, job.state != .built {
                             Button("Build Again") { Task { await model.buildAgain(job) } }
                                 .controllerFocus { Task { await model.buildAgain(job) } }
@@ -99,9 +99,9 @@ struct BuildHostWindow: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: build.name)
-                            (model.isCurrent(build)
-                                ? Text("\(build.platform.label) · Last used \(build.lastUsed, format: .relative(presentation: .named))")
-                                : Text("\(build.platform.label) · Earlier Engine · Last used \(build.lastUsed, format: .relative(presentation: .named))"))
+                            (model.isOffered(build)
+                                ? Text("\(build.platform.label) · \(model.engines.name(of: build.engine)) · Last used \(build.lastUsed, format: .relative(presentation: .named))")
+                                : Text("\(build.platform.label) · \(model.engines.name(of: build.engine)), no longer offered · Last used \(build.lastUsed, format: .relative(presentation: .named))"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -114,8 +114,8 @@ struct BuildHostWindow: View {
                 if let available = model.availableBytes {
                     Text("\(model.storedBytes.formatted(.byteCount(style: .file))) in builds, \(available.formatted(.byteCount(style: .file))) available")
                 }
-                if model.builds.contains(where: { !model.isCurrent($0) }) {
-                    Text("Builds made with an earlier engine are no longer offered to devices and can be deleted.")
+                if model.builds.contains(where: { !model.isOffered($0) }) {
+                    Text("Builds made with an engine version this Mac no longer offers can be deleted.")
                 }
             }
             .font(.footnote)
@@ -130,6 +130,7 @@ struct BuildHostWindow: View {
 
 private struct HostJobRow<Actions: View>: View {
     let job: HostJob
+    let engine: String
     @ViewBuilder let actions: Actions
     @State private var showsLog = false
 
@@ -185,7 +186,8 @@ private struct HostJobRow<Actions: View>: View {
 
     private var detail: Text {
         let what = job.kind == .pipelines ? Text("Pipeline Archive · \(job.platform.label)") : Text(job.platform.label)
-        return job.askedBy.isEmpty ? what : Text("\(what) · For \(job.askedBy.formatted(.list(type: .and)))")
+        let made = Text("\(what) · \(engine)")
+        return job.askedBy.isEmpty ? made : Text("\(made) · For \(job.askedBy.formatted(.list(type: .and)))")
     }
 
     @ViewBuilder private var status: some View {

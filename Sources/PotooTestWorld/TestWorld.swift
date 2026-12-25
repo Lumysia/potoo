@@ -31,6 +31,7 @@ public enum TestWorld {
         AppServices(
             library: device.library,
             installer: device.installer,
+            engines: device.engines,
             buildClient: device.client,
             sessions: device.sessions,
             saves: device.saves,

@@ -13,18 +13,6 @@ public protocol HostTransport: Sendable {
     func recognizes(_ file: Digest) -> Bool
 }
 
-public struct HostOffer: Sendable {
-    public var engine: EngineID
-    public var engineCommit: String
-    public var targets: [BuildTarget]
-
-    public init(engine: EngineID, engineCommit: String, targets: [BuildTarget]) {
-        self.engine = engine
-        self.engineCommit = engineCommit
-        self.targets = targets
-    }
-}
-
 public struct HostLayout: Sendable {
     public let root: URL
 

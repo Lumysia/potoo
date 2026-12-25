@@ -68,6 +68,12 @@ public protocol ThisMacHost: Sendable {
     func people() async -> [HostPerson]
     /// Why the host is on and can't build, as it last said; nil while it can or is off.
     func problem() async -> Reason?
+    /// The engines set up on this Mac, as the host last said, whether it is on or off.
+    func engines() async -> [HostEngine]
+    /// What the owner chose for an engine; kept whether the host is on or off.
+    func setting(for engine: EngineID) async -> EngineSwitch
+    /// Takes effect without a restart: what the host is building goes on.
+    func set(_ engine: EngineID, to setting: EngineSwitch) async throws(Reason)
     /// Tells the host what its owner decided: about a person, a job or a stored build. The host
     /// carries it out when it next runs.
     func order(_ order: HostOrder) async throws(Reason)

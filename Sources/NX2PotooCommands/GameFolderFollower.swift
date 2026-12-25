@@ -100,6 +100,11 @@ final class ReportFile: Sendable {
     }
 
     @discardableResult
+    func write(_ engines: [HostEngine]) -> Bool {
+        change { $0.engines = engines }
+    }
+
+    @discardableResult
     func write(problem: Reason?) -> Bool {
         change { $0.problem = problem }
     }

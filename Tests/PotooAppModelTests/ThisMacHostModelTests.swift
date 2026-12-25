@@ -90,10 +90,10 @@ extension ThisMacHostModelTests {
         let host = FakeThisMacHost()
         let model = BuildHostActivityModel(host: host)
         let now = Date()
-        let running = HostJob(id: "one", kind: .game, state: .running, title: TitleID("lantern"), name: "Lantern Valley", platform: .iOS, engineCommit: "abc1234", askedBy: ["Mika"], created: now, progress: BuildProgress(job: "one", requests: [], step: BuildStep(name: "compile", reused: false), stepIndex: 1, stepCount: 2, elapsed: .seconds(3)))
-        let failed = HostJob(id: "two", kind: .game, state: .failed, title: TitleID("harbor"), name: "Harbor Racers", platform: .macOS, engineCommit: "abc1234", created: now, finished: now, failedStep: "compile", logTail: ["boom"])
-        let kept = StoredBuild(id: "sha256:kept", title: TitleID("lantern"), name: "Lantern Valley", platform: .macOS, engineCommit: "abc1234", bytes: 2_000_000, finished: now, lastUsed: now)
-        await host.report(HostActivity(jobs: [running, failed], builds: [kept], engineCommit: "abc1234", storedBytes: 2_000_000))
+        let running = HostJob(id: "one", kind: .game, state: .running, title: TitleID("lantern"), name: "Lantern Valley", platform: .iOS, engine: BuildEngine(engine: "nxnative", commit: "abc1234"), askedBy: ["Mika"], created: now, progress: BuildProgress(job: "one", requests: [], step: BuildStep(name: "compile", reused: false), stepIndex: 1, stepCount: 2, elapsed: .seconds(3)))
+        let failed = HostJob(id: "two", kind: .game, state: .failed, title: TitleID("harbor"), name: "Harbor Racers", platform: .macOS, engine: BuildEngine(engine: "nxnative", commit: "abc1234"), created: now, finished: now, failedStep: "compile", logTail: ["boom"])
+        let kept = StoredBuild(id: "sha256:kept", title: TitleID("lantern"), name: "Lantern Valley", platform: .macOS, engine: BuildEngine(engine: "nxnative", commit: "abc1234"), bytes: 2_000_000, finished: now, lastUsed: now)
+        await host.report(HostActivity(jobs: [running, failed], builds: [kept], engines: [], storedBytes: 2_000_000))
         await model.reload()
         #expect(model.isOn == false)
         #expect(model.jobs.isEmpty)
@@ -115,6 +115,23 @@ extension ThisMacHostModelTests {
 }
 
 extension ThisMacHostModelTests {
+    @Test func eachEngineIsOffOrOnOneOfItsVersions() async throws {
+        let host = FakeThisMacHost()
+        let old = EngineVersion(name: "1.0+potoo.1", commit: "c1"), new = EngineVersion(name: "1.0+potoo.2", commit: "c2")
+        await host.report([HostEngine(traits: FakeSamples.engine, versions: [old, new], current: "c1")])
+        let model = ThisMacHostModel(host: host)
+        await model.reload()
+        let engine = try #require(model.engines.first)
+        #expect(engine.setting == .newest && engine.chosen == new && engine.current == old && engine.isBehind)
+
+        await model.set("fake", to: .version(commit: "c1"))
+        #expect(model.engines.first?.chosen == old && model.engines.first?.isBehind == false)
+
+        await model.set("fake", to: .off)
+        #expect(model.engines.first?.chosen == nil && model.engines.first?.current == nil && model.engines.first?.isBehind == false)
+        #expect(model.failure == nil)
+    }
+
     @Test func theServiceSaysSinceWhenItRunsAndWhatItBuilds() async throws {
         let host = FakeThisMacHost()
         let model = ThisMacHostModel(host: host)
@@ -125,9 +142,9 @@ extension ThisMacHostModelTests {
         let started = try #require(model.started)
         let created = Date()
         await host.report(HostActivity(jobs: [
-            HostJob(id: "a", kind: .game, state: .running, title: TitleID("lantern"), name: "Lantern", platform: .macOS, engineCommit: "", created: created),
-            HostJob(id: "b", kind: .game, state: .queued, title: TitleID("harbor"), name: "Harbor", platform: .iOS, engineCommit: "", created: created),
-            HostJob(id: "c", kind: .game, state: .built, title: TitleID("meadow"), name: "Meadow", platform: .iOS, engineCommit: "", created: created),
+            HostJob(id: "a", kind: .game, state: .running, title: TitleID("lantern"), name: "Lantern", platform: .macOS, engine: BuildEngine(engine: "nxnative", commit: "abc1234"), created: created),
+            HostJob(id: "b", kind: .game, state: .queued, title: TitleID("harbor"), name: "Harbor", platform: .iOS, engine: BuildEngine(engine: "nxnative", commit: "abc1234"), created: created),
+            HostJob(id: "c", kind: .game, state: .built, title: TitleID("meadow"), name: "Meadow", platform: .iOS, engine: BuildEngine(engine: "nxnative", commit: "abc1234"), created: created),
         ]))
         await model.reload()
         #expect(model.building?.name == "Lantern")

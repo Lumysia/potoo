@@ -125,7 +125,7 @@ public final class GameDetailModel {
             game = Game(offer: offer, records: records, banner: await services.covers.banner(of: offer.game, from: offer.host.id))
             let plan = offer.sources[0].plan
             source = Source(version: plan.version, addOns: offer.game.dlc.filter { plan.addOns.contains($0.digest) }.map { $0.name.resolved() })
-            download = offer.game.download(of: plan.choice(), on: services.system.device.device)
+            download = await services.buildClient.catalog(of: offer.host.id)?.download(of: plan.choice(), on: services.system.device.device, with: services.engines)
         }
         self.offer = offer
         playTime = records.playTime

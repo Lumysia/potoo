@@ -11,7 +11,6 @@ public actor FakeInstaller: Installer {
     private let storage: any AppStorage
     private let kinds: Registry<WorkshopKind>
     private let workshop: (any Workshop)?
-    private let minimumOS: OSVersion
     private var installs: [TitleID: InstallState] = [:]
     private var history: [TitleID: [InstallState.Preparation]] = [:]
     private var running: [TitleID: Task<Void, Never>] = [:]
@@ -22,7 +21,7 @@ public actor FakeInstaller: Installer {
     private let hub = EventHub<TitleID>()
     private let moves = EventHub<InstallProgress>()
 
-    public init(world: FakeWorld, person: PersonRef, device: DeviceInfo, library: any GameLibrary, client: any BuildServiceClient, engines: EngineRegistry, storage: any AppStorage, kinds: Registry<WorkshopKind>, workshop: (any Workshop)? = nil, minimumOS: OSVersion = OSVersion(26)) {
+    public init(world: FakeWorld, person: PersonRef, device: DeviceInfo, library: any GameLibrary, client: any BuildServiceClient, engines: EngineRegistry, storage: any AppStorage, kinds: Registry<WorkshopKind>, workshop: (any Workshop)? = nil) {
         self.world = world
         self.person = person
         self.device = device
@@ -32,7 +31,6 @@ public actor FakeInstaller: Installer {
         self.storage = storage
         self.kinds = kinds
         self.workshop = workshop
-        self.minimumOS = minimumOS
     }
 
     public func follow() {
@@ -58,7 +56,7 @@ public actor FakeInstaller: Installer {
         if let current = state.current {
             state.blocked = await (try? engines.runtime(for: current))?.launchBlocker(of: current, on: device)
             if state.preparation?.isWorking != true, let choice = await library.choice(for: title), let catalog = await client.catalog(of: choice.host) {
-                state.update = catalog.update(of: current.artifact, choice: choice, on: device)
+                state.update = catalog.update(of: current.artifact, choice: choice, on: device, with: engines)
             }
         }
         return state
@@ -284,9 +282,10 @@ public actor FakeInstaller: Installer {
             guard let workshop else { throw .modNotDownloaded }
             attachments += try await workshop.files(of: mod)
         }
+        let build = try catalog.engine(for: choice, on: device, with: engines)
+        guard let target = try catalog.engines.first(where: { $0.id == build.engine })?.traits.target(for: device) else { throw .noEngineForDevice }
         let manifest = BuildManifest(
-            title: title, engine: catalog.engine, engineCommit: catalog.engineCommit,
-            target: BuildTarget(platform: device.deviceClass.platform, minimumOS: minimumOS),
+            title: title, engine: build.engine, engineCommit: build.commit, target: target,
             base: choice.base, update: choice.update, dlc: choice.dlc, codeMods: codeMods.flatMap(\.files)
         )
         let held = installs[title]?.current.map { Array($0.files.keys) } ?? []

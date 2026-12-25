@@ -48,7 +48,7 @@ struct AddGameView: View {
                                         LabeledContent(game.name.resolved()) { Text("In Library") }
                                     } else {
                                         PageLink {
-                                            installPage(InstallPlan(game: game, host: shelf.host.id))
+                                            installPage(game.title, on: shelf.host.id)
                                         } label: {
                                             Text(game.name.resolved())
                                         }
@@ -84,8 +84,8 @@ struct AddGameView: View {
     }
 
     @ViewBuilder
-    private func installPage(_ plan: InstallPlan) -> some View {
-        let sources = model.sources(of: plan.game.title, first: plan.host)
+    private func installPage(_ title: TitleID, on host: PersonRef) -> some View {
+        let sources = model.sources(of: title, first: host)
         if !sources.isEmpty {
             InstallPlanView(sources: sources) { plan in
                 if await model.add(plan) { dismiss() }
@@ -140,6 +140,7 @@ struct InstallPlanView: View {
             ToolbarItem(placement: .confirmationAction) {
                 AsyncButton("Install") { await confirm(plan) }
                     .defaultButton()
+                    .disabled(plan.obstacle != nil)
             }
         }
     }
@@ -172,6 +173,7 @@ struct InstallPlanFields: View {
                 .controllerPicker($plan.version, options: plan.game.versions.reversed().map(Optional.some), title: Text("Version")) { Text($0?.shown ?? "") }
             }
         }
+        EngineFields(plan: $plan)
         if !plan.game.dlc.isEmpty {
             Section("Add-ons") {
                 ForEach(plan.game.dlc, id: \.digest) { content in

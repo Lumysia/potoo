@@ -6,14 +6,14 @@ extension BuildService {
     public func activity(recent: Int = 40) throws(Reason) -> HostActivity {
         let running = progress
         let paused = paused
-        let commit = offer.engineCommit
+        let offers = offers()
         return try database.reading { db in
             let open = try JobRow.filter([JobState.queued.rawValue, JobState.running.rawValue].contains(Column("state"))).order(Column("createdAt")).fetchAll(db)
             let closed = try JobRow.filter(![JobState.queued.rawValue, JobState.running.rawValue].contains(Column("state"))).order(Column("finishedAt").desc).limit(recent).fetchAll(db)
             let names = try Self.names(db)
             let jobs = try (open.sorted { ($0.state == .running ? 0 : 1, $0.createdAt) < ($1.state == .running ? 0 : 1, $1.createdAt) } + closed).compactMap { row -> HostJob? in
                 guard let manifest = try? Wire.decode(BuildManifest.self, from: row.manifest), let state = HostJob.State(rawValue: row.state.rawValue) else { return nil }
-                var job = HostJob(id: row.id, kind: row.kind == .build ? .game : .pipelines, state: state, title: manifest.title, name: names[manifest.title.rawValue] ?? manifest.title.rawValue, platform: manifest.target.platform, engineCommit: manifest.engineCommit, created: row.createdAt, started: row.startedAt, finished: row.finishedAt)
+                var job = HostJob(id: row.id, kind: row.kind == .build ? .game : .pipelines, state: state, title: manifest.title, name: names[manifest.title.rawValue] ?? manifest.title.rawValue, platform: manifest.target.platform, engine: manifest.builtWith, created: row.createdAt, started: row.startedAt, finished: row.finishedAt)
                 job.askedBy = try String.fetchAll(db, sql: "SELECT DISTINCT person FROM request WHERE job = ? ORDER BY receivedAt", arguments: [row.id])
                 job.steps = try StepRow.filter(Column("job") == row.id).order(Column("idx")).fetchAll(db).map {
                     HostJob.Step(name: $0.name, seconds: $0.elapsedSeconds, ok: $0.ok, summary: $0.summary)
@@ -30,9 +30,9 @@ extension BuildService {
             let builds = try BuildRow.order(Column("title"), Column("platform"), Column("finishedAt").desc).fetchAll(db).compactMap { row -> StoredBuild? in
                 guard let artifact = try? Wire.decode(ArtifactManifest.self, from: row.artifact), let platform = Platform(rawValue: row.platform) else { return nil }
                 for chunk in artifact.chunks { sizes[chunk.digest.rawValue] = chunk.size }
-                return StoredBuild(id: row.buildKey, title: TitleID(row.title), name: names[row.title] ?? row.title, platform: platform, engineCommit: row.engineCommit, bytes: artifact.chunks.map(\.size).reduce(0, +), finished: row.finishedAt, lastUsed: row.lastUsedAt)
+                return StoredBuild(id: row.buildKey, title: TitleID(row.title), name: names[row.title] ?? row.title, platform: platform, engine: artifact.builtWith, bytes: artifact.chunks.map(\.size).reduce(0, +), finished: row.finishedAt, lastUsed: row.lastUsedAt)
             }
-            return HostActivity(jobs: jobs, builds: builds, engineCommit: commit, storedBytes: sizes.values.reduce(0, +), paused: paused)
+            return HostActivity(jobs: jobs, builds: builds, engines: offers, storedBytes: sizes.values.reduce(0, +), paused: paused)
         }
     }
 
@@ -80,10 +80,11 @@ extension BuildService {
     }
 
     func buildAhead(_ title: TitleID, for platform: Platform) async throws(Reason) {
-        guard let game = try await catalog().games.first(where: { $0.title == title }), let target = offer.targets.first(where: { $0.platform == platform }) else {
+        guard let game = try await catalog().games.first(where: { $0.title == title }), let newest = game.versions.last,               let offer = offers().first(where: { newest.engines[$0.id]?.contains { $0.platform == platform } == true }),
+              let target = offer.traits.targets.first(where: { $0.device.platform == platform })?.build else {
             throw Reason.notFound.with(["title": title.rawValue])
         }
-        let manifest = BuildManifest(title: title, engine: offer.engine, engineCommit: offer.engineCommit, target: target, base: game.base, update: game.versions.last?.update, dlc: game.dlc.map(\.digest))
+        let manifest = BuildManifest(title: title, engine: offer.id, engineCommit: offer.current, target: target, base: game.base, update: newest.update, dlc: game.dlc.map(\.digest))
         let digest = try BuildKeys.manifestDigest(manifest)
         guard try openJob(for: digest) == nil, try await finishedArtifact(for: manifest, manifestDigest: digest) == nil else { return }
         let bytes = try manifest.canonicalBytes()

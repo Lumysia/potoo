@@ -46,6 +46,21 @@ struct BuildSourcePage: View {
                     Text("Only you see this name. Leave it empty to use the name the host gives itself.")
                 }
             }
+            if !source.engines.isEmpty {
+                Section {
+                    ForEach(source.engines) { offer in
+                        LabeledContent {
+                            Text(verbatim: source.engines.versionName(of: BuildEngine(engine: offer.id, commit: offer.current)))
+                        } label: {
+                            Text(verbatim: offer.traits.name)
+                        }
+                    }
+                } header: {
+                    Text("Engines")
+                } footer: {
+                    Text("What this host builds games with. Its owner chooses the versions on that Mac.")
+                }
+            }
             if !source.games.isEmpty {
                 Section {
                     ForEach(source.games, id: \.title) { game in

@@ -32,7 +32,7 @@ struct LongCatalogTests {
 
     @discardableResult
     func fromHost(_ name: LocalizedText, published: TimeInterval) async throws -> FileRef {
-        let catalog = HostCatalog(games: [HostGame(title: "0100000000010000", name: name, base: "base", versions: [HostGame.Version(update: nil, number: 0)])], engine: "nxnative", engineCommit: "abc1234", targets: [], published: Date(timeIntervalSince1970: published))
+        let catalog = HostCatalog(games: [HostGame(title: "0100000000010000", name: name, base: "base", versions: [HostGame.Version(update: nil, number: 0, engines: [:])])], engines: [], published: Date(timeIntervalSince1970: published))
         let source = FileManager.default.temporaryDirectory.appending(path: "sent-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: source) }
         try Wire.encode(catalog).write(to: source)

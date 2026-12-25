@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the next build of a game at the engine a host offers will be made of, as far as the host
+/// What the next build of a game with the version of an engine a host builds with will be made of, as far as the host
 /// knows before it runs: the parts of the build it starts from, each kept or made again. With it
 /// a device can tell how big an update is before asking for one.
 public struct NextBuild: Codable, Hashable, Sendable {
@@ -16,12 +16,14 @@ public struct NextBuild: Codable, Hashable, Sendable {
         }
     }
 
+    public var engine: EngineID
     public var platform: Platform
     /// The game files it is made from: base, update and DLC.
     public var sources: Set<Digest>
     public var parts: [Part]
 
-    public init(platform: Platform, sources: Set<Digest>, parts: [Part]) {
+    public init(engine: EngineID, platform: Platform, sources: Set<Digest>, parts: [Part]) {
+        self.engine = engine
         self.platform = platform
         self.sources = sources
         self.parts = parts
@@ -29,7 +31,7 @@ public struct NextBuild: Codable, Hashable, Sendable {
 
     /// The next build after `artifact`, when the engine makes the parts in `remade` again.
     public init(after artifact: ArtifactManifest, platform: Platform, sources: Set<Digest>, remade: Set<ChunkRole> = []) {
-        self.init(platform: platform, sources: sources, parts: artifact.chunks.map { Part(chunk: $0, isRemade: remade.contains($0.role)) })
+        self.init(engine: artifact.engine, platform: platform, sources: sources, parts: artifact.chunks.map { Part(chunk: $0, isRemade: remade.contains($0.role)) })
     }
 }
 
@@ -76,27 +78,33 @@ extension GameUpdate.Estimate {
 }
 
 extension HostGame {
-    /// The build the host makes next of `choice` for `platform`; nil when it hasn't made one
-    /// of those game files for that platform yet.
-    public func next(of choice: PlayChoice, for platform: Platform) -> NextBuild? {
+    /// The build the host makes next of `choice` with `engine` for `platform`; nil when it hasn't
+    /// made one of those game files that way yet.
+    public func next(of choice: PlayChoice, with engine: EngineID, for platform: Platform) -> NextBuild? {
         guard choice.title == title, choice.base == base else { return nil }
         let sources = Set([choice.base] + choice.dlc + [choice.update].compactMap(\.self))
-        return next?.first { $0.platform == platform && $0.sources == sources }
-    }
-
-    /// Roughly how many bytes `device` downloads to install `choice` when it has none of the
-    /// game yet; nil when the host can't tell.
-    public func download(of choice: PlayChoice, on device: DeviceInfo) -> Int64? {
-        next(of: choice, for: device.deviceClass.platform).map { $0.parts(for: device).reduce(0) { $0 + $1.chunk.size } }
+        return next?.first { $0.engine == engine && $0.platform == platform && $0.sources == sources }
     }
 }
 
 extension HostCatalog {
+    /// Roughly how many bytes `device` downloads to install `choice` when it has none of the
+    /// game yet; nil when the host can't tell.
+    public func download(of choice: PlayChoice, on device: DeviceInfo, with runtimes: EngineRegistry) -> Int64? {
+        guard let build = try? engine(for: choice, on: device, with: runtimes) else { return nil }
+        return next(of: choice, with: build, for: device).map { $0.parts(for: device).reduce(0) { $0 + $1.chunk.size } }
+    }
+
     /// The update this host offers a device that has `installed` of the game `choice` plays; nil
-    /// when that build is already made with the engine the host offers.
-    public func update(of installed: ArtifactManifest, choice: PlayChoice, on device: DeviceInfo) -> GameUpdate? {
-        guard installed.engineCommit != engineCommit else { return nil }
-        let next = games.first { $0.title == installed.title && $0.base == choice.base }?.next(of: choice, for: device.deviceClass.platform)
-        return GameUpdate(estimate: next.map { GameUpdate.Estimate(from: installed, to: $0, on: device) })
+    /// when that build is already made with what the host would build it with now.
+    public func update(of installed: ArtifactManifest, choice: PlayChoice, on device: DeviceInfo, with runtimes: EngineRegistry) -> GameUpdate? {
+        guard let build = try? engine(for: choice, on: device, with: runtimes), build != installed.builtWith else { return nil }
+        return GameUpdate(estimate: next(of: choice, with: build, for: device).map { GameUpdate.Estimate(from: installed, to: $0, on: device) })
+    }
+
+    /// A host looks ahead only for the version of each engine it builds with by itself.
+    private func next(of choice: PlayChoice, with build: BuildEngine, for device: DeviceInfo) -> NextBuild? {
+        guard engines.first(where: { $0.id == build.engine })?.current == build.commit else { return nil }
+        return games.first { $0.title == choice.title }?.next(of: choice, with: build.engine, for: device.deviceClass.platform)
     }
 }

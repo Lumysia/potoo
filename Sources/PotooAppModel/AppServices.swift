@@ -5,6 +5,7 @@ import PotooInterface
 public struct AppServices: Sendable {
     public var library: any GameLibrary
     public var installer: any Installer
+    public var engines: EngineRegistry
     public var buildClient: any BuildServiceClient
     public var covers: GameCovers
     public var sessions: any PlaySessions
@@ -28,6 +29,7 @@ public struct AppServices: Sendable {
     public init(
         library: any GameLibrary,
         installer: any Installer,
+        engines: EngineRegistry,
         buildClient: any BuildServiceClient,
         sessions: any PlaySessions,
         saves: any Saves,
@@ -49,6 +51,7 @@ public struct AppServices: Sendable {
     ) {
         self.library = library
         self.installer = installer
+        self.engines = engines
         self.buildClient = buildClient
         covers = GameCovers(client: buildClient, folder: system.storage.folder(.covers))
         self.sessions = sessions
@@ -76,11 +79,16 @@ extension AppServices {
         await buildClient.catalog(of: choice.host)?.games.first { $0.title == title }
     }
 
+    func engineChoices(in catalog: HostCatalog) -> EngineChoices {
+        catalog.engineChoices(on: system.device.device, with: engines)
+    }
+
     func offers(of wanted: (TitleID) -> Bool) async -> [GameOffer] {
         var found: [TitleID: [GameSource]] = [:]
         for host in await buildClient.hosts() {
-            for game in await buildClient.catalog(of: host.id)?.games ?? [] where wanted(game.title) {
-                found[game.title, default: []].append(GameSource(host: host, game: game))
+            guard let catalog = await buildClient.catalog(of: host.id) else { continue }
+            for game in catalog.games where wanted(game.title) {
+                found[game.title, default: []].append(GameSource(host: host, game: game, engines: engineChoices(in: catalog)))
             }
         }
         var offers: [GameOffer] = []

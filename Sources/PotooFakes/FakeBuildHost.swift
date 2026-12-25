@@ -46,8 +46,12 @@ public actor FakeBuildHost {
         try await publishStatus()
     }
 
-    public func moveEngine(to commit: String, remaking remade: Set<ChunkRole>? = nil) {
-        catalog.engineCommit = commit
+    /// Adds `commit` as the newest version and builds with it; the earlier ones stay offered
+    /// unless they are withdrawn.
+    public func moveEngine(to commit: String, remaking remade: Set<ChunkRole>? = nil, withdrawingOthers: Bool = false) {
+        if withdrawingOthers { catalog.engines[0].versions = [] }
+        catalog.engines[0].versions.append(EngineVersion(name: commit, commit: commit))
+        catalog.engines[0].current = commit
         for index in catalog.games.indices {
             catalog.games[index].next = remade.map { remade in
                 finished.filter { $0.manifest.title == catalog.games[index].title }.map { manifest, artifact in
@@ -181,7 +185,7 @@ public actor FakeBuildHost {
 
     private func publishStatus(jobs progress: [BuildProgress] = []) async throws(Reason) {
         let queue = waiting.enumerated().map { ahead, key in QueuedBuild(requests: Array(jobs[key]?.requesters.keys ?? [:].keys), ahead: ahead) }
-        let status = HostStatus(engine: catalog.engine, engineCommit: catalog.engineCommit, targets: catalog.targets, freeBytes: 500_000_000_000, queued: waiting.count, jobs: progress, paused: paused, queue: queue)
+        let status = HostStatus(freeBytes: 500_000_000_000, queued: waiting.count, jobs: progress, paused: paused, queue: queue)
         try await world.setStatus(status, of: DeviceRef(id.rawValue), person: id)
     }
 }

@@ -35,7 +35,7 @@ public struct HostJob: Codable, Hashable, Sendable, Identifiable {
     /// The game's name as the host's catalog shows it.
     public var name: String
     public var platform: Platform
-    public var engineCommit: String
+    public var engine: BuildEngine
     /// The people waiting for it or answered by it, by name once the host knows them.
     public var askedBy: [String]
     public var created: Date
@@ -49,14 +49,14 @@ public struct HostJob: Codable, Hashable, Sendable, Identifiable {
     public var logTail: [String]
     public var reason: String?
 
-    public init(id: String, kind: Kind, state: State, title: TitleID, name: String, platform: Platform, engineCommit: String, askedBy: [String] = [], created: Date, started: Date? = nil, finished: Date? = nil, progress: BuildProgress? = nil, steps: [Step] = [], failedStep: String? = nil, logTail: [String] = [], reason: String? = nil) {
+    public init(id: String, kind: Kind, state: State, title: TitleID, name: String, platform: Platform, engine: BuildEngine, askedBy: [String] = [], created: Date, started: Date? = nil, finished: Date? = nil, progress: BuildProgress? = nil, steps: [Step] = [], failedStep: String? = nil, logTail: [String] = [], reason: String? = nil) {
         self.id = id
         self.kind = kind
         self.state = state
         self.title = title
         self.name = name
         self.platform = platform
-        self.engineCommit = engineCommit
+        self.engine = engine
         self.askedBy = askedBy
         self.created = created
         self.started = started
@@ -75,18 +75,18 @@ public struct StoredBuild: Codable, Hashable, Sendable, Identifiable {
     public var title: TitleID
     public var name: String
     public var platform: Platform
-    public var engineCommit: String
+    public var engine: BuildEngine
     /// The size of everything a device would download for it.
     public var bytes: Int64
     public var finished: Date
     public var lastUsed: Date
 
-    public init(id: String, title: TitleID, name: String, platform: Platform, engineCommit: String, bytes: Int64, finished: Date, lastUsed: Date) {
+    public init(id: String, title: TitleID, name: String, platform: Platform, engine: BuildEngine, bytes: Int64, finished: Date, lastUsed: Date) {
         self.id = id
         self.title = title
         self.name = name
         self.platform = platform
-        self.engineCommit = engineCommit
+        self.engine = engine
         self.bytes = bytes
         self.finished = finished
         self.lastUsed = lastUsed
@@ -101,18 +101,18 @@ public struct HostActivity: Codable, Hashable, Sendable {
 
     public var jobs: [HostJob]
     public var builds: [StoredBuild]
-    /// The engine commit the host builds with now; a stored build of another one is no longer
-    /// what its catalog offers.
-    public var engineCommit: String
+    /// The engines the host offers; a stored build made with anything else is no longer what its
+    /// catalog offers.
+    public var engines: [EngineOffer]
     /// What the stored builds take together, a file several of them share counted once.
     public var storedBytes: Int64
     /// What the host's work waits for; nil while it may work.
     public var paused: Reason?
 
-    public init(jobs: [HostJob] = [], builds: [StoredBuild] = [], engineCommit: String = "", storedBytes: Int64 = 0, paused: Reason? = nil) {
+    public init(jobs: [HostJob] = [], builds: [StoredBuild] = [], engines: [EngineOffer] = [], storedBytes: Int64 = 0, paused: Reason? = nil) {
         self.jobs = jobs
         self.builds = builds
-        self.engineCommit = engineCommit
+        self.engines = engines
         self.storedBytes = storedBytes
         self.paused = paused
     }

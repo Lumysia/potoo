@@ -1,9 +1,21 @@
 import Foundation
+import PotooFakes
 import PotooInterface
 import Testing
 
 struct NextBuildTests {
     private let phone = DeviceInfo(id: "phone", deviceClass: .iPhone, os: OSVersion(26), gpuArchitecture: "g17p")
+
+    private let engines = try! EngineRegistry([EngineDescriptor(id: "engine", name: "Engine", runtime: FakeEngineRuntime(device: "device"))])
+
+    private func catalog(_ game: HostGame) -> HostCatalog {
+        let traits = EngineTraits(engine: "engine", name: "Engine", targets: [EngineTarget(device: .iPhone, minimumOS: OSVersion(26))], buildsOn: [.macOS])
+        return HostCatalog(games: [game], engines: [EngineOffer(traits: traits, versions: [EngineVersion(name: "1", commit: "a"), EngineVersion(name: "2", commit: "b")], current: "b")], published: Date())
+    }
+
+    private func versions(_ updates: Digest?...) -> [HostGame.Version] {
+        updates.map { HostGame.Version(update: $0, number: 0, engines: ["engine": [.iPhone]]) }
+    }
 
     private func artifact(commit: String, library: Digest, dlc: [Chunk] = []) -> ArtifactManifest {
         ArtifactManifest(engine: "engine", engineCommit: commit, title: "0100aaaa00010000", gameBuild: "build", buildKey: "key", chunks: [
@@ -22,34 +34,36 @@ struct NextBuildTests {
     @Test func onlyTheForecastForTheDevicesPlatformAndGameFilesIsUsed() {
         let installed = artifact(commit: "a", library: "library")
         let withDLC = artifact(commit: "a", library: "library", dlc: [Chunk(role: .dlc, digest: "dlc", size: 500)])
-        let game = HostGame(title: installed.title, name: "Made-up Game", base: "base", versions: [], next: [
+        let game = HostGame(title: installed.title, name: "Made-up Game", base: "base", versions: versions("update", "newer"), next: [
             NextBuild(after: installed, platform: .macOS, sources: ["base", "update"], remade: [.code, .shaderLibrary]),
             NextBuild(after: withDLC, platform: .iOS, sources: ["base", "update", "dlc"], remade: [.code, .shaderLibrary]),
             NextBuild(after: installed, platform: .iOS, sources: ["base", "update"], remade: [.code]),
         ])
-        let catalog = HostCatalog(games: [game], engine: "engine", engineCommit: "b", targets: [], published: Date())
+        let catalog = catalog(game)
         var choice = PlayChoice(title: installed.title, host: "host", base: "base", update: "update", chosen: Date())
-        #expect(catalog.update(of: installed, choice: choice, on: phone)?.estimate == GameUpdate.Estimate(download: 120, remakesShaders: false))
+        #expect(catalog.update(of: installed, choice: choice, on: phone, with: engines)?.estimate == GameUpdate.Estimate(download: 120, remakesShaders: false))
         choice.update = "newer"
-        #expect(catalog.update(of: installed, choice: choice, on: phone) == GameUpdate())
-        #expect(catalog.update(of: artifact(commit: "b", library: "library"), choice: choice, on: phone) == nil)
+        #expect(catalog.update(of: installed, choice: choice, on: phone, with: engines) == GameUpdate())
+        #expect(catalog.update(of: artifact(commit: "b", library: "library"), choice: choice, on: phone, with: engines) == nil)
+        choice.engine = EnginePick(engine: "engine", commit: "a")
+        #expect(catalog.update(of: installed, choice: choice, on: phone, with: engines) == nil)
     }
 
     @Test func aFirstDownloadCountsEveryPartTheDeviceTakes() {
         let shaders = Chunk(role: .shaderLibrary, digest: "library-g17p", size: 2700, variant: "g17p")
         let other = Chunk(role: .shaderLibrary, digest: "library-g16", size: 2500, variant: "g16")
         let built = artifact(commit: "a", library: "library", dlc: [shaders, other])
-        let game = HostGame(title: built.title, name: "Made-up Game", base: "base", versions: [], next: [
+        let game = HostGame(title: built.title, name: "Made-up Game", base: "base", versions: versions(nil, "update"), next: [
             NextBuild(after: built, platform: .macOS, sources: ["base", "update"]),
             NextBuild(after: built, platform: .iOS, sources: ["base", "update"]),
         ])
         var choice = PlayChoice(title: built.title, host: "host", base: "base", update: "update", chosen: Date())
-        #expect(game.download(of: choice, on: phone) == Int64(120 + 2700 + 9000 + 2700))
+        #expect(catalog(game).download(of: choice, on: phone, with: engines) == Int64(120 + 2700 + 9000 + 2700))
         choice.update = nil
-        #expect(game.download(of: choice, on: phone) == nil)
+        #expect(catalog(game).download(of: choice, on: phone, with: engines) == nil)
         choice.update = "update"
         choice.base = "other-base"
-        #expect(game.download(of: choice, on: phone) == nil)
+        #expect(catalog(game).download(of: choice, on: phone, with: engines) == nil)
     }
 
     @Test func aCatalogFromAHostThatSaysNothingStillReads() throws {

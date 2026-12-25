@@ -56,7 +56,7 @@ struct BuildHostsModelTests {
     }
 
     @Test func aHostSaysWhatItIsBuildingAndWhatWaits() {
-        let ready = HostStatus(engine: EngineID("nxnative"), engineCommit: "abc", targets: [], freeBytes: 1)
+        let ready = HostStatus(freeBytes: 1)
         var busy = ready
         busy.queued = 2
         #expect(HostEntry(host: BuildHost(id: PersonRef("h"), name: "H", status: ready), thisMac: nil).state == .ready)
