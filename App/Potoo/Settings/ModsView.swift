@@ -25,7 +25,7 @@ struct ModsView: View {
                     }
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("A mod that replaces game files takes effect the next time the game starts. One that changes the game’s code is sent to your build host, which prepares the game again. Two mods that replace the same file can’t be on together.")
+                        Text("A mod that replaces game files takes effect the next time the game starts. One that changes the game’s code is sent to your build host when you update the game. Two mods that replace the same file can’t be on together.")
                         if model.build == nil {
                             Text("Mods can be turned on once this game is on this device.")
                         }
@@ -145,20 +145,16 @@ struct ModToggle: View {
     let item: WorkshopItem
     @Binding var isOn: Bool
 
-    init(model: ModsModel, item: WorkshopItem, isOn: Binding<Bool>) {
+    init(model: ModsModel, item: WorkshopItem, confirm: @escaping (WorkshopItem) -> Void) {
         self.model = model
         self.item = item
-        _isOn = isOn
-    }
-
-    init(model: ModsModel, item: WorkshopItem, confirm: @escaping (WorkshopItem) -> Void) {
-        self.init(model: model, item: item, isOn: Binding(get: { model.isEnabled(item) }, set: { isOn in
+        _isOn = Binding(get: { model.isEnabled(item) }, set: { isOn in
             if isOn, model.needsRebuild(item) {
                 confirm(item)
             } else {
                 Task { await model.setEnabled(isOn, item) }
             }
-        }))
+        })
     }
 
     var body: some View {
@@ -179,8 +175,8 @@ struct ModToggle: View {
 extension View {
     func confirmsModRebuild(_ item: Binding<WorkshopItem?>, model: ModsModel) -> some View {
         question(item) { item in
-            ChoiceList(id: "rebuild-\(item.entry.id)", title: Text("Prepare the Game Again with This Mod?"), message: Text("This mod changes the game’s code, so its patch files go to your build host and the game is prepared again. Only use mods from people you trust."), choices: [
-                Choice(id: "prepare", title: Text("Send to Build Host and Prepare")) { Task { await model.setEnabled(true, item) } },
+            ChoiceList(id: "rebuild-\(item.entry.id)", title: Text("Turn On This Mod?"), message: Text("This mod changes the game’s code, so its patch files go to your build host when you update the game. Only use mods from people you trust."), choices: [
+                Choice(id: "turn-on", title: Text("Turn On")) { Task { await model.setEnabled(true, item) } },
             ])
         }
     }

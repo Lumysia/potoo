@@ -276,9 +276,11 @@ public actor GameInstaller: Installer {
             }
         }
         var update: GameUpdate?
-        if let installed = record?.current?.artifact, preparation?.isRunning != true, let choice = await library.choice(for: title),
+        if let installed = record?.current, preparation?.isRunning != true, let choice = await library.choice(for: title),
            let catalog = await client.catalog(of: choice.host) {
-            update = catalog.update(of: installed, choice: choice, on: device, with: engines)
+            var made = installed.choice
+            if made == nil { made = try? await database.read { db in try InstallTables.cursor(title, db) } }
+            update = catalog.update(of: installed.artifact, madeFrom: made, choice: choice, on: device, with: engines, codeMods: codeMods(of:for:))
         }
         return InstallState(
             title: title,

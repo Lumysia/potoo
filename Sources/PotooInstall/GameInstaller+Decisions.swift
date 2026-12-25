@@ -158,11 +158,13 @@ extension GameInstaller {
         }
     }
 
-    /// A build that runs goes on while its host still offers the engine version it is made with, and
-    /// a game that is installed waits for the player when only the host moved on. Another engine
-    /// than the player had chosen is taken up at once.
+    /// A game that is installed waits for the player to update it, whether the host moved on or
+    /// the player chose something else. A build that runs goes on while its host still offers the
+    /// engine version it is made with and the choice stays; another engine than the player had
+    /// chosen is taken up at once.
     private func mustBegin(_ choice: PlayChoice, cursor: PlayChoice?, record: InstallRecord?, preparation: PreparationRecord?) async throws(Reason) -> Bool {
-        guard let cursor, buildInputs(of: choice) == buildInputs(of: cursor) else { return true }
+        guard record?.current == nil || preparation?.isRunning == true else { return false }
+        guard let cursor, choice.hasTheSameGameFiles(as: cursor), codeMods(of: choice) == codeMods(of: cursor) else { return true }
         guard let catalog = await client.catalog(of: choice.host), let wanted = try? catalog.engine(for: choice, on: device, with: engines) else { return false }
         let running = preparation.flatMap { $0.isRunning ? $0.request.manifest.builtWith : nil }
         let isRepicked = choice.engine != cursor.engine
@@ -173,15 +175,6 @@ extension GameInstaller {
         }
         if isRepicked { try await write { db in try InstallTables.setCursor(choice, for: choice.title, db) } }
         return false
-    }
-
-    private func buildInputs(of choice: PlayChoice) -> PlayChoice {
-        var inputs = choice
-        inputs.mods = codeMods(of: choice)
-        inputs.versionNumber = nil
-        inputs.engine = nil
-        inputs.chosen = .distantPast
-        return inputs
     }
 
     func knownTitles() async -> [TitleID] {

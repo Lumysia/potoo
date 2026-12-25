@@ -25,6 +25,7 @@ struct DecisionIdentityTests {
 
         await rig.host.hold(true)
         try await rig.library.choose(Rig.choice(update: Rig.game.versions[1].update))
+        try await rig.installer.prepare(rig.title, on: nil)
         try await eventually { await rig.world.messages(BuildAccepted.self, for: Rig.person).count == 2 }
         await rig.client.gate.trap(.cancel)
         try await data.set(InstallIntent(device: rig.device.id, title: rig.title, wanted: false, at: Date()), for: key, in: intents)
@@ -55,6 +56,7 @@ struct DecisionIdentityTests {
         let first = try await rig.install()
         await rig.client.gate.trap(.fetch, after: 1)
         try await rig.library.choose(Rig.choice(update: Rig.game.versions[1].update))
+        try await rig.installer.prepare(rig.title, on: nil)
         try await eventually { await rig.client.gate.isHolding(.fetch) }
 
         await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
@@ -92,6 +94,7 @@ struct DecisionIdentityTests {
         try await rig.install()
         await rig.host.hold(true)
         try await rig.library.choose(Rig.choice(update: Rig.game.versions[1].update))
+        try await rig.installer.prepare(rig.title, on: nil)
         try await eventually { await rig.world.messages(BuildAccepted.self, for: Rig.person).count == 2 }
         await rig.installer.stop()
 

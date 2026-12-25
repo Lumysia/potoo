@@ -185,20 +185,39 @@ struct InstallScreensTests {
         #expect(downloads.tasks.isEmpty)
     }
 
-    @Test func choosingAnotherVersionChangesThePlayChoice() async throws {
-        let services = try await TestWorld.services(.standard, deviceClass: .iPhone)
+    @Test func choosingAnotherVersionIsSavedAtOnceAndWaitsForUpdate() async throws {
+        let phone = try await FakeScenario.standard().device
+        let services = TestWorld.services(on: phone)
         let model = InstallOptionsModel(title: lantern.title, services: services)
         await model.load()
-        #expect(!model.hasChanges)
-        model.plan?.version = lantern.versions.first
-        #expect(model.hasChanges)
-        await model.apply()
+        #expect(model.update == nil)
+        let installed = model.install?.current?.request
+        var plan = try #require(model.plan)
+        plan.version = lantern.versions.first
+        await model.choose(plan)
         #expect(model.failure == nil)
-        #expect(!model.hasChanges)
         #expect(await services.library.item(lantern.title)?.choice?.update == nil)
+        await model.load()
+        #expect(model.update != nil)
+        #expect(model.install?.preparation == nil)
+        #expect(model.install?.current?.request == installed)
+
+        plan.version = lantern.versions.last
+        await model.choose(plan)
+        await model.load()
+        #expect(model.update == nil)
+
+        plan.version = lantern.versions.first
+        await model.choose(plan)
+        await model.updateGame()
+        #expect(model.failure == nil)
+        await phone.installer.waitUntilIdle(lantern.title)
+        await model.load()
+        #expect(model.install?.current?.request != installed)
+        #expect(model.update == nil)
     }
 
-    @Test func aModThatReplacesFilesIsSavedAtOnceAndOneThatChangesCodeWaitsForPrepare() async throws {
+    @Test func aModThatReplacesFilesNeedsNoUpdateAndOneThatChangesCodeDoes() async throws {
         let services = try await TestWorld.services(.standard, deviceClass: .iPhone)
         let files = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
@@ -214,24 +233,29 @@ struct InstallScreensTests {
         let boats = try #require(model.mods.items.first { $0.entry.id == patch.id })
         let saved = { await services.library.choice(for: lantern.title)?.mods.map(\.entry) }
 
-        await model.setEnabled(true, night)
-        #expect(model.failure == nil)
-        #expect(model.isEnabled(night))
-        #expect(!model.hasChanges)
+        await model.mods.setEnabled(true, night)
+        await model.load()
+        #expect(model.mods.failure == nil)
         #expect(await saved() == [textures.id])
+        #expect(model.update == nil)
 
-        await model.setEnabled(true, boats)
-        #expect(model.isEnabled(boats))
-        #expect(model.hasChanges)
-        #expect(await saved() == [textures.id])
-        await model.setEnabled(false, boats)
-        #expect(!model.hasChanges)
-
-        await model.setEnabled(true, boats)
-        await model.apply()
-        #expect(model.failure == nil)
-        #expect(!model.hasChanges)
+        await model.mods.setEnabled(true, boats)
+        await model.load()
         #expect(await saved() == [textures.id, patch.id])
+        #expect(model.update != nil)
+        #expect(model.update?.estimate == nil)
+        #expect(model.install?.preparation == nil)
+
+        var plan = try #require(model.plan)
+        plan.version = lantern.versions.first
+        await model.choose(plan)
+        #expect(await saved() == [textures.id, patch.id])
+
+        await model.mods.setEnabled(false, boats)
+        plan.version = lantern.versions.last
+        await model.choose(plan)
+        await model.load()
+        #expect(model.update == nil)
     }
 
     @Test func aGameFromAFolderCanMoveToAHostThatOffersTheSameGame() async throws {
@@ -412,6 +436,7 @@ struct InstallScreensTests {
         choice.dlc = [lantern.dlc[0].digest]
         choice.chosen = Date()
         try await phone.library.choose(choice)
+        try await phone.installer.prepare(lantern.title, on: nil)
         try await eventually { await phone.installer.state(of: lantern.title).current?.request != old }
         await model.load()
         let updated = try #require(model.storage)

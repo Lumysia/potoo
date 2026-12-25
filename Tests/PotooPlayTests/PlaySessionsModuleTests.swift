@@ -273,6 +273,7 @@ private func record(_ session: String, on device: DeviceRef, from start: Date, m
         let game = FakeSamples.lanternValley
         let first = await device.installer.state(of: lantern).current?.request
         try await device.library.choose(PlayChoice(title: game.title, host: FakeScenario.hostPerson, base: game.base, update: game.versions.first?.update, chosen: Date()))
+        try await device.installer.prepare(lantern, on: nil)
         try await eventually {
             let updated = await device.installer.state(of: lantern)
             return updated.current?.request != first && updated.fallback != nil

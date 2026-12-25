@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Version and Storage lists a game's mods under its add-ons. A mod that replaces files is switched on or off at once; one that changes the game's code is used when you prepare the version again. On Home, the round button beside the main button is gone when that button already opens the game's page.
+- Choosing another version, engine, add-ons or a mod that changes the game's code saves it at once and marks the game Update, as a newer build from the host does: it shows in Updates with Update All, on the game's page and in Version and Storage, with its size when the host can tell, and the game you have plays until the new one is ready. Switching back to what you have clears it. Before, Version and Storage had a Prepare This Version button, and a mod switched on elsewhere started a new build at once.
+- Version and Storage lists a game's mods under its add-ons. A mod that replaces files takes effect the next time the game starts. On Home, the round button beside the main button is gone when that button already opens the game's page.
 - Game Settings is the last row of a game's page instead of a gear in its corner, and no longer lists Saves and Mods, which the page has. On Home, the round button beside Play opens the game's page.
 - A save's backups can be deleted: touch and hold one (or right-click on a Mac) for Restore and Delete, or swipe it.
 - A Mac that builds games can use MacNativeGames beside nxnative. On a Mac, the games it has a port of offer it as an engine to choose, and a game goes on with the same save whichever engine you pick.

@@ -9,6 +9,7 @@ struct InstallRecord: Codable, Hashable, Sendable {
         var host: PersonRef
         var artifact: ArtifactManifest
         var extras: [Chunk] = []
+        var choice: PlayChoice?
 
         mutating func add(_ chunk: Chunk) {
             if !extras.contains(chunk) { extras.append(chunk) }

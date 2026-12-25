@@ -102,6 +102,7 @@ struct Rig {
     func choose(_ choice: PlayChoice) async throws -> InstalledBuild {
         let before = await state().current?.request
         try await library.choose(choice)
+        try await installer.prepare(title, on: nil)
         try await eventually {
             let state = await state()
             return state.preparation == nil && state.current?.request != before
