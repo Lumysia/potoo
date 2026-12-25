@@ -108,13 +108,13 @@ struct PlayersModelTests {
         let stacks = TestStacks(players: [Self.ines, Self.noor])
         let model = PlayersModel(stacks: stacks)
         await model.start()
-        await model.remove(Self.ines.id)
+        await model.remove(Self.ines.id, for: "test")
         #expect(model.players.map(\.id) == [Self.noor.id])
         #expect(model.active?.id == Self.noor.id)
         #expect(await stacks.erased == [Self.ines.id])
         #expect(await stacks.erasedSaves == [.primary])
         #expect(await stacks.forgotten.isEmpty)
-        await model.remove(Self.noor.id)
+        await model.remove(Self.noor.id, for: "test")
         #expect(model.failure == .lastPlayer)
         #expect(model.players.count == 1)
     }
@@ -125,7 +125,7 @@ struct PlayersModelTests {
         let model = PlayersModel(stacks: stacks)
         await model.start()
         let opened = await stacks.openCount
-        await model.remove(Self.noor.id)
+        await model.remove(Self.noor.id, for: "test")
         #expect(await stacks.openCount == opened)
         #expect(model.active?.id == Self.ines.id)
         #expect(await stacks.forgotten == [Self.noor.id])
@@ -140,7 +140,7 @@ struct PlayersModelTests {
         await stacks.setForgetting(.failure(.keeperHasDevices), of: Self.noor.id)
         let model = PlayersModel(stacks: stacks)
         await model.start()
-        await model.remove(Self.noor.id)
+        await model.remove(Self.noor.id, for: "test")
         #expect(model.failure == .keeperHasDevices)
         #expect(model.players.count == 2)
         #expect(await stacks.erasedSaves.isEmpty)
@@ -242,11 +242,40 @@ struct PlayersModelTests {
         let model = PlayersModel(stacks: stacks)
         await model.start()
         #expect(model.app?.identity.isOnline == true)
-        await model.signOut()
+        await model.signOut(for: "test")
         #expect(model.failure == nil)
         #expect(model.players.first?.person == nil)
         #expect(model.app?.identity.isOnline == false)
         #expect(await stacks.closesKeepingDownloads == 0, "a forgotten identity brings nothing any more")
+    }
+
+    @Test func theOnlyDeviceOfAnIdentitySignsOutOnlyForItsOwner() async throws {
+        let stacks = TestStacks(players: [Self.noor])
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        guard case .ready(let burrow)? = model.app?.services.burrow else { Issue.record("not online"); return }
+        try await burrow.identity.handOverKeeper(to: burrow.identity.thisDevice)
+        for device in burrow.identity.devices.all where !device.isThisDevice { try await burrow.identity.removeDevice(device.id) }
+        try await eventually { burrow.identity.devices.all.count == 1 && burrow.identity.devices.thisDevice?.isKeeper == true }
+        await stacks.ownerCheck.setAnswer(.fails(.cancelled))
+        await model.signOut(for: "test")
+        #expect(await stacks.ownerCheck.asked == 1)
+        #expect(model.failure == nil)
+        #expect(model.app?.identity.isOnline == true)
+        await stacks.ownerCheck.setAnswer(.passes)
+        await model.signOut(for: "test")
+        #expect(model.app?.identity.isOnline == false)
+    }
+
+    @Test func anOnlinePlayerWhoIsNotPlayingIsRemovedOnlyForTheOwner() async throws {
+        let stacks = TestStacks(players: [Self.ines, Self.noor])
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        await stacks.ownerCheck.setAnswer(.fails(.cancelled))
+        await model.remove(Self.noor.id, for: "test")
+        #expect(model.failure == nil)
+        #expect(model.players.count == 2)
+        #expect(await stacks.forgotten.isEmpty)
     }
 
     @Test func editingAnOnlinePlayerKeepsTheChange() async throws {

@@ -5,16 +5,8 @@ struct RecoveryPhraseButton: View {
     let model: RecoveryPhraseModel
 
     var body: some View {
-        AsyncButton("Recovery Phrase") { await model.show(for: Self.purpose) }
+        AsyncButton("Recovery Phrase") { await model.show(for: OwnerPurpose.recoveryPhrase) }
             .controllerFocus()
-    }
-
-    private static var purpose: String {
-        #if os(macOS)
-        String(localized: "show your recovery phrase", comment: "Completes the Mac's “Potoo is trying to …” when it asks for Touch ID or the password.")
-        #else
-        String(localized: "Show your recovery phrase.", comment: "Shown under the system's Touch ID or passcode prompt.")
-        #endif
     }
 }
 

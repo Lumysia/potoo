@@ -8,6 +8,8 @@ import PotooInterface
 public actor TestStacks: PlayerStacks {
     public nonisolated let players: any Players
     public nonisolated let photos: any PlayerPhotos
+    public nonisolated let ownerCheck = FakeOwnerCheck()
+    public nonisolated var owner: any OwnerCheck { ownerCheck }
     public nonisolated let photosFolder: URL
     public nonisolated let games: any GamesStorage
     private let world = FakeWorld()

@@ -102,8 +102,8 @@ struct PlayerEditor: View {
 
     private func remove() async {
         guard let editing else { return }
-        await players.remove(editing.id)
-        dismiss()
+        await players.remove(editing.id, for: OwnerPurpose.signOut)
+        if players.failure != nil || !players.players.contains(where: { $0.id == editing.id }) { dismiss() }
     }
 
     private func save() async {

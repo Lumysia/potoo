@@ -1,3 +1,5 @@
+import BurrowCore
+import BurrowFake
 import Foundation
 import Observation
 import PotooAppModel
@@ -18,7 +20,7 @@ struct DevicesModelTests {
         try await eventually {
             if case .compare = model.adding { true } else { false }
         }
-        await model.confirmWords(match: true)
+        await model.confirmWords(match: true, for: "test")
         await adding.value
         #expect(model.failure == nil)
         if case .added = model.adding {} else { Issue.record("Expected the device to be added, got \(String(describing: model.adding))") }
@@ -37,7 +39,7 @@ struct DevicesModelTests {
         }
         let adding = Task { await model.add(link: payload) }
         try await eventually { seen.values == [false] }
-        await model.confirmWords(match: true)
+        await model.confirmWords(match: true, for: "test")
         await adding.value
         watching.cancel()
         #expect(seen.values == [false, true])
@@ -59,7 +61,7 @@ struct DevicesModelTests {
         try await eventually {
             if case .compare = model.adding { true } else { false }
         }
-        await model.confirmWords(match: true)
+        await model.confirmWords(match: true, for: "test")
         await adding.value
         #expect(model.failure == nil)
         if case .added = model.adding {} else { Issue.record("Expected the device to be added, got \(String(describing: model.adding))") }
@@ -85,16 +87,90 @@ struct DevicesModelTests {
         #expect(model.mainDevice?.id == other.id)
         #expect(!model.canManage(other) && !model.canManage(this))
 
-        await model.makeMain(this)
+        await model.makeMain(this, for: "test")
         try await eventually { model.isMainDevice }
         #expect(model.mainDevice?.id == this.id)
         #expect(model.canManage(other))
         #expect(!model.canManage(this))
 
-        await model.remove(other)
+        await model.remove(other, for: "test")
         #expect(model.failure == nil)
         try await eventually { !model.devices.contains { $0.id == other.id } }
         #expect(model.devices.map(\.id) == [this.id])
+    }
+
+    private func mainDevice() async throws -> (model: DevicesModel, burrow: Burrow, owner: FakeOwnerCheck) {
+        let device = try await FakeScenario.standard(deviceClass: .mac).device
+        let app = AppModel(services: TestWorld.services(on: device))
+        let burrow = try #require(app.identity.burrow)
+        try await burrow.identity.handOverKeeper(to: burrow.identity.thisDevice)
+        let model = app.devices(on: burrow)
+        try await eventually { model.isMainDevice }
+        return (model, burrow, device.owner)
+    }
+
+    @Test func theMainDeviceChangesNothingWithoutItsOwner() async throws {
+        let (model, burrow, owner) = try await mainDevice()
+        let other = try #require(model.devices.first { !$0.isThisDevice })
+        await owner.setAnswer(.fails(.cancelled))
+        await model.makeMain(other, for: "test")
+        await model.remove(other, for: "test")
+        #expect(await owner.asked == 2)
+        #expect(model.refusal == nil)
+        #expect(burrow.identity.devices.keeper?.isThisDevice == true)
+        #expect(burrow.identity.devices.all.contains { $0.id == other.id })
+
+        await owner.setAnswer(.fails(.devicePasscodeNeeded))
+        await model.remove(other, for: "test")
+        #expect(model.refusal == .devicePasscodeNeeded)
+        #expect(burrow.identity.devices.all.contains { $0.id == other.id })
+
+        await owner.setAnswer(.passes)
+        await model.makeMain(other, for: "test")
+        try await eventually { burrow.identity.devices.keeper?.id == other.id }
+    }
+
+    @Test func aNewDeviceWaitsForTheMainDevicesOwner() async throws {
+        let (model, _, owner) = try await mainDevice()
+        let before = model.devices.count
+        let adding = Task { await model.add(link: LinkPayload.text(qr: Data([1, 2, 3, 4]), shortCode: "K7Q2-9F3M")) }
+        try await eventually {
+            if case .compare = model.adding { true } else { false }
+        }
+        await owner.setAnswer(.fails(.cancelled))
+        await model.confirmWords(match: true, for: "test")
+        guard case .compare(_, confirmed: false) = model.adding else {
+            Issue.record("Expected the words to wait, got \(String(describing: model.adding))")
+            await model.cancelAdding()
+            return
+        }
+        #expect(model.devices.count == before)
+        await owner.setAnswer(.passes)
+        await model.confirmWords(match: true, for: "test")
+        await adding.value
+        try await eventually { model.devices.count == before + 1 }
+    }
+
+    @Test func aRequestStaysUntilTheOwnerApprovesIt() async throws {
+        let device = try await FakeScenario.standard(deviceClass: .mac).device
+        let fake = FakeBurrow()
+        let burrow = fake.burrow
+        try await burrow.identity.handOverKeeper(to: burrow.identity.thisDevice)
+        let model = DevicesModel(burrow: burrow, owner: device.owner)
+        try await eventually { model.isMainDevice }
+        let following = Task { await model.follow() }
+        defer { following.cancel() }
+        try await eventually {
+            if model.requests.isEmpty { _ = fake.requestDevice(named: "Tablet") }
+            return !model.requests.isEmpty
+        }
+        let request = try #require(model.requests.first)
+        await device.owner.setAnswer(.fails(.cancelled))
+        await model.approve(request, for: "test")
+        #expect(model.requests.contains { $0.id == request.id })
+        await device.owner.setAnswer(.passes)
+        await model.approve(request, for: "test")
+        #expect(!model.requests.contains { $0.id == request.id })
     }
 
     @Test func theListPutsThisDeviceFirstThenTheMainDevice() async throws {

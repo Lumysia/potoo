@@ -32,7 +32,7 @@ struct DevicesView: View {
                             AsyncButton("Deny") { await model.deny(request) }
                                 .secondaryButton()
                                 .controllerFocus(shape: .capsule)
-                            AsyncButton("Approve") { await model.approve(request) }
+                            AsyncButton("Approve") { await model.approve(request, for: OwnerPurpose.devices) }
                                 .buttonStyle(.borderedProminent)
                                 .controllerFocus(shape: .capsule)
                         }
@@ -77,6 +77,7 @@ struct DevicesView: View {
         .renameDeviceAlert($renaming, draft: $draftName, model: model)
         .deviceChangeQuestion($change, model: model)
         .failureAlert(model.failure, covered: isAddingDevice) { model.failure = nil }
+        .failureAlert(Binding(get: { isAddingDevice ? nil : model.refusal }, set: { model.refusal = $0 }))
     }
 
     private func rename(_ device: Device) {
@@ -166,9 +167,9 @@ private struct AddDeviceSheet: View {
                                 Text("Waiting for the new device…")
                             }
                         } else {
-                            AsyncButton("They Match") { await model.confirmWords(match: true) }
+                            AsyncButton("They Match") { await model.confirmWords(match: true, for: OwnerPurpose.devices) }
                                 .controllerFocus()
-                            AsyncButton("They Don’t Match", role: .destructive) { await model.confirmWords(match: false) }
+                            AsyncButton("They Don’t Match", role: .destructive) { await model.confirmWords(match: false, for: OwnerPurpose.devices) }
                                 .controllerFocus()
                         }
                     }
@@ -186,6 +187,7 @@ private struct AddDeviceSheet: View {
             .busyScope()
             .navigationTitle("Add Device")
             .failureAlert(model.failure) { model.failure = nil }
+            .failureAlert(Binding(get: { model.refusal }, set: { model.refusal = $0 }))
             .toolbar {
                 if case .added = model.adding {
                     ToolbarItem(placement: .confirmationAction) {
