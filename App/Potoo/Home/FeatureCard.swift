@@ -100,9 +100,15 @@ private struct FeatureBanners: View {
             if let landed = position.viewID(type: TitleID.self), landed != selection { selection = landed }
             isDragged = false
         }
-        .onChange(of: features.indices.contains(index) ? features[index].id : nil, initial: true) { _, chosen in
+        .onChange(of: chosen, initial: true) { _, chosen in
             guard let chosen, position.viewID(type: TitleID.self) != chosen, !isDragged else { return }
             withAnimation(reduceMotion ? nil : .smooth) { position.scrollTo(id: chosen, anchor: .center) }
+        }
+        .onChange(of: [artWidth, rowWidth]) {
+            guard let chosen, !isDragged else { return }
+            var unanimated = Transaction()
+            unanimated.disablesAnimations = true
+            withTransaction(unanimated) { position.scrollTo(id: chosen, anchor: .center) }
         }
         .hoverArrows(canGoBack: index > 0, canGoForward: index < features.count - 1, goBack: { select(index - 1) }, goForward: { select(index + 1) })
     }
@@ -127,6 +133,10 @@ private struct FeatureBanners: View {
         .gameContextMenu(feature.game, primary: actions)
     }
 
+    private var chosen: TitleID? {
+        features.indices.contains(index) ? features[index].id : nil
+    }
+
     private func select(_ position: Int) {
         guard features.indices.contains(position) else { return }
         selection = features[position].id
@@ -137,9 +147,13 @@ struct GameAtmosphere: View {
     let game: Game
 
     var body: some View {
-        CoverBackdrop(game: game, file: game.banner)
-            .overlay { Rectangle().fill(Theme.pageAtmosphere) }
-            .allowsHitTesting(false)
+        ZStack {
+            CoverBackdrop(game: game, file: game.banner)
+                .id(game.id)
+                .transition(.opacity)
+        }
+        .overlay { Rectangle().fill(Theme.pageAtmosphere) }
+        .allowsHitTesting(false)
     }
 }
 
