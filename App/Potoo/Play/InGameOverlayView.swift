@@ -86,6 +86,7 @@ struct InGameOverlayView: View {
         }
         if app.identity.burrow != nil {
             link(.friends) { Label("Friends", systemImage: "person.2") }
+                .badge(app.friendsBadge)
         }
         if overlay.adjustments != nil {
             link(.adjustments) { Label("Adjustments", systemImage: "slider.horizontal.3") }

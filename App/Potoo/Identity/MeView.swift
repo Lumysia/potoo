@@ -234,6 +234,7 @@ struct SettingsHome: View {
         SettingsForm {
             PageLink("Game Defaults") { SettingsView(model: app.settings(for: nil)) }
             PageLink("Appearance") { AppearanceView(model: app.appearance) }
+            PageLink("Notifications") { NotificationsView(model: app.notifications()) }
             if let amiibo = app.amiibo() {
                 PageLink("amiibo") { AmiiboView(model: amiibo) }
             }

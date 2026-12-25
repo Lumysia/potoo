@@ -1,0 +1,81 @@
+import PotooAppModel
+import PotooInterface
+import PotooSystem
+import SwiftUI
+import UserNotifications
+
+final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = NoticeDelegate()
+
+    private weak var app: AppModel?
+    private var waiting: [Tap] = []
+
+    private struct Tap: Sendable {
+        var answer: NoticeAnswer
+        var link: URL?
+        var action: URL?
+    }
+
+    private enum Button: String {
+        case reply, markRead = "mark-read", accept, join
+    }
+
+    func install() {
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        center.setNotificationCategories(Set(NoticeKind.allCases.map(Self.category)))
+    }
+
+    func serve(_ app: AppModel) {
+        self.app = app
+        app.notices.wording = { $0.text }
+        let taps = waiting
+        waiting = []
+        for tap in taps { Task { await self.take(tap) } }
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let info = response.notification.request.content.userInfo
+        let link = (info[LiveNotifier.linkKey] as? String).flatMap(URL.init(string:))
+        let action = (info[LiveNotifier.actionKey] as? String).flatMap(URL.init(string:))
+        let answer: NoticeAnswer? = switch response.actionIdentifier {
+        case UNNotificationDefaultActionIdentifier: .open
+        case Button.reply.rawValue: (response as? UNTextInputNotificationResponse).map { .reply($0.userText) }
+        case Button.markRead.rawValue: .markRead
+        case Button.accept.rawValue: .accept
+        case Button.join.rawValue: .join
+        default: nil
+        }
+        guard let answer else { return }
+        await take(Tap(answer: answer, link: link, action: action))
+    }
+
+    private func take(_ tap: Tap) async {
+        guard let app else { return waiting.append(tap) }
+        #if os(macOS)
+        let overGame = false
+        #else
+        let overGame = true
+        #endif
+        await app.answer(tap.answer, link: tap.link, action: tap.action, overGame: overGame)
+    }
+
+    private static func category(_ kind: NoticeKind) -> UNNotificationCategory {
+        let markRead = UNNotificationAction(identifier: Button.markRead.rawValue, title: String(localized: "Mark as Read"), options: [], icon: UNNotificationActionIcon(systemImageName: "checkmark.message"))
+        let actions: [UNNotificationAction] = switch kind {
+        case .message:
+            [UNTextInputNotificationAction(identifier: Button.reply.rawValue, title: String(localized: "Reply"), options: [], icon: UNNotificationActionIcon(systemImageName: "arrowshape.turn.up.left"), textInputButtonTitle: String(localized: "Send"), textInputPlaceholder: String(localized: "Message")), markRead]
+        case .invitation:
+            [UNNotificationAction(identifier: Button.join.rawValue, title: String(localized: "Join"), options: .foreground, icon: UNNotificationActionIcon(systemImageName: "person.2.fill")), markRead]
+        case .friendRequest:
+            [UNNotificationAction(identifier: Button.accept.rawValue, title: String(localized: "Accept"), options: [], icon: UNNotificationActionIcon(systemImageName: "person.crop.circle.badge.checkmark"))]
+        case .friendAccepted, .roomChat, .game:
+            []
+        }
+        return UNNotificationCategory(identifier: kind.rawValue, actions: actions, intentIdentifiers: [], options: [])
+    }
+}

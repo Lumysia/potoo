@@ -9,6 +9,10 @@ struct PotooApp: App {
     @State private var waitingLinks: [URL] = []
     @Environment(\.scenePhase) private var scenePhase
 
+    init() {
+        NoticeDelegate.shared.install()
+    }
+
     var body: some Scene {
         WindowGroup(id: Self.mainWindow) {
             Group {
@@ -101,7 +105,10 @@ struct PlayersRoot: View {
         case .ready(let app):
             RootView(model: app)
                 .id(ObjectIdentifier(app))
-                .task { await app.run() }
+                .task {
+                    NoticeDelegate.shared.serve(app)
+                    await app.run()
+                }
                 .saveImports(app.saveImport)
                 .appModels(app, players: players)
                 .playerSwitching(players, isInFront: app.presented != .me)

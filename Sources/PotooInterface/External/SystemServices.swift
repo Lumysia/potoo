@@ -35,24 +35,56 @@ public enum FreeSpace {
     public static let reserve: Int64 = 512 * 1024 * 1024
 }
 
-/// A local notification. Tapping it opens `link`, which the app layer routes like any other entry point.
+/// What a notification is about. Each kind has its own switch, and its own buttons on the
+/// notification, under the kind's raw value as the category.
+public enum NoticeKind: String, Hashable, Sendable, CaseIterable {
+    case message
+    case invitation
+    case friendRequest = "friend-request"
+    case friendAccepted = "friend-accepted"
+    case roomChat = "room-chat"
+    case game
+}
+
+/// A local notification. A thread shows one at a time: posting again under the same thread
+/// replaces it. Tapping it opens `link`, which the app layer routes like any other entry point;
+/// `action` is where its kind's own button leads, as joining the room an invitation is for.
 public struct AppNotification: Hashable, Sendable {
-    public var id: String
+    public var thread: String
+    public var kind: NoticeKind
     public var title: String
+    public var subtitle: String?
     public var body: String
     public var link: URL?
+    public var action: URL?
 
-    public init(id: String, title: String, body: String, link: URL? = nil) {
-        self.id = id
+    public init(thread: String, kind: NoticeKind, title: String, subtitle: String? = nil, body: String, link: URL? = nil, action: URL? = nil) {
+        self.thread = thread
+        self.kind = kind
         self.title = title
+        self.subtitle = subtitle
         self.body = body
         self.link = link
+        self.action = action
     }
 }
 
+/// Whether the system shows the app's notifications.
+public enum NoticePermission: Hashable, Sendable {
+    case undecided
+    case allowed
+    case denied
+}
+
 public protocol Notifier: Sendable {
+    /// Shows `notification` if the player allowed notifications, replacing what its thread showed.
     func post(_ notification: AppNotification) async
-    func withdraw(_ id: String) async
+    /// Takes away what `thread` shows, from Notification Center too.
+    func withdraw(_ thread: String) async
+    func permission() async -> NoticePermission
+    /// Asks the player while they haven't decided; after that it returns their answer, which
+    /// only the system's settings change.
+    func askPermission() async -> NoticePermission
 }
 
 /// The device's thermal state; a hot device makes the engine drop to normal performance.
