@@ -45,13 +45,13 @@ public enum FolderArchive {
         guard FileManager.default.fileExists(atPath: base, isDirectory: &isFolder), isFolder.boolValue else {
             throw Reason.notFound.with(["folder": folder.lastPathComponent])
         }
-        guard let enumerator = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey]) else {
+        guard let paths = FileManager.default.enumerator(atPath: base) else {
             throw Reason.notFound.with(["folder": folder.lastPathComponent])
         }
         var entries: [Entry] = []
-        for case let url as URL in enumerator {
+        for case let path as String in paths {
+            let url = folder.appending(path: path)
             let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey])
-            let path = String(url.standardizedFileURL.path.dropFirst(base.count + 1))
             if values?.isSymbolicLink == true {
                 guard let link = try? FileManager.default.destinationOfSymbolicLink(atPath: url.path), InsideLink.isInside(link, from: path), link.utf8.count <= 100 else {
                     throw Reason.unsupported.with(["symlink": url.lastPathComponent])
