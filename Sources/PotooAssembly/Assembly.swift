@@ -185,6 +185,7 @@ actor LiveStacks: PlayerStacks {
     nonisolated let device: DeviceParts
     nonisolated let players: any Players
     nonisolated let photos: any PlayerPhotos
+    nonisolated let owner: any OwnerCheck
     nonisolated let games: any GamesStorage
     private var running: RunningDevice?
 
@@ -192,6 +193,7 @@ actor LiveStacks: PlayerStacks {
         self.device = device
         players = device.players
         photos = device.system.photos
+        owner = device.system.owner
         games = LiveGamesStorage(storage: device.storage)
     }
 

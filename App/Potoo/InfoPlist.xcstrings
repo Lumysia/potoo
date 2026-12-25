@@ -195,43 +195,43 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo prüft mit Face ID, dass du es bist, bevor deine Wiederherstellungsphrase angezeigt wird."
+            "value": "Potoo prüft mit Face ID, dass du es bist, bevor es deine Wiederherstellungsphrase anzeigt, deine Geräte ändert oder deine Identität entfernt."
           }
         },
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Potoo uses Face ID to make sure it’s you before it shows your recovery phrase."
+            "value": "Potoo uses Face ID to make sure it’s you before it shows your recovery phrase, changes your devices or removes your identity."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo usa Face ID para comprobar que eres tú antes de mostrar tu frase de recuperación."
+            "value": "Potoo usa Face ID para comprobar que eres tú antes de mostrar tu frase de recuperación, cambiar tus dispositivos o eliminar tu identidad."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo utilise Face ID pour vérifier que c’est bien vous avant d’afficher votre phrase de récupération."
+            "value": "Potoo utilise Face ID pour vérifier que c’est bien vous avant d’afficher votre phrase de récupération, de modifier vos appareils ou de supprimer votre identité."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "PotooはFace IDを使って、復元フレーズを表示する前に本人であることを確認します。"
+            "value": "PotooはFace IDを使って、復元フレーズの表示、デバイスの変更、IDの削除の前に本人であることを確認します。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo 用面容 ID 确认是你本人，再显示恢复词。"
+            "value": "Potoo 会先用面容 ID 确认是你本人，再显示恢复词、更改你的设备或移除你的身份。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo 會先使用 Face ID 確認是你本人，再顯示復原詞組。"
+            "value": "Potoo 會先使用 Face ID 確認是你本人，再顯示復原詞組、更改你的裝置或移除你的身分。"
           }
         }
       }

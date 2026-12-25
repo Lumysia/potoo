@@ -4,6 +4,7 @@ nonisolated public protocol PlayerStacks: Sendable {
     var players: any Players { get }
     var photos: any PlayerPhotos { get }
     var games: any GamesStorage { get }
+    var owner: any OwnerCheck { get }
     func open(_ player: Player) async throws(Reason) -> OpenedPlayer
     /// Stops what runs whoever plays, so the games folder can move; the next `open` starts it again.
     func rest() async

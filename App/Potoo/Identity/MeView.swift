@@ -60,7 +60,7 @@ struct MeView: View {
         }
         .question($signingOut) { player in
             ChoiceList(id: "sign-out", title: Text("Sign Out on This Device?"), message: Text("\(player.name) stays here as a local player, and saves on this device stop syncing."), choices: [
-                Choice(id: "sign-out", title: Text("Sign Out"), role: .destructive) { Task { await players?.signOut() } },
+                Choice(id: "sign-out", title: Text("Sign Out"), role: .destructive) { Task { await players?.signOut(for: OwnerPurpose.signOut) } },
             ], startsOnCancel: true)
         }
     }

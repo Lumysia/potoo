@@ -294,7 +294,7 @@ public final class AppModel {
     }
 
     public func devices(on burrow: Burrow) -> DevicesModel {
-        DevicesModel(burrow: burrow)
+        DevicesModel(burrow: burrow, owner: services.system.owner)
     }
 
     public func buildHosts(on burrow: Burrow) -> BuildHostsModel {

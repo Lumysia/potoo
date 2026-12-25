@@ -179,8 +179,9 @@ public final class PlayersModel {
         await open(active, resuming: route)
     }
 
-    public func signOut() async {
+    public func signOut(for purpose: String) async {
         guard let app, case .ready(let burrow) = app.services.burrow else { return }
+        if holdsOnlyRoot(burrow) { guard await isOwner(for: purpose) else { return } }
         let player = app.services.player
         let removed: Bool
         do throws(Reason) {
@@ -195,7 +196,7 @@ public final class PlayersModel {
         if !removed { failure = .stillListed }
     }
 
-    public func remove(_ player: PlayerID) async {
+    public func remove(_ player: PlayerID, for purpose: String) async {
         guard players.count > 1, let target = players.first(where: { $0.id == player }) else {
             failure = .lastPlayer
             return
@@ -204,6 +205,7 @@ public final class PlayersModel {
             failure = reason
             return
         }
+        if target.isOnline, mayHoldOnlyRoot(player) { guard await isOwner(for: purpose) else { return } }
         let returning = active?.id == player ? players.first { $0.id != player } : active
         var removed = true
         var forgotten = !target.isOnline
@@ -227,6 +229,20 @@ public final class PlayersModel {
         await refresh()
         if let photo = target.avatar.photo { pictures.release(photo, usedBy: players) }
         if !removed { failure = .stillListed }
+    }
+
+    private func mayHoldOnlyRoot(_ player: PlayerID) -> Bool {
+        guard active?.id == player, case .ready(let burrow)? = app?.services.burrow else { return true }
+        return holdsOnlyRoot(burrow)
+    }
+
+    private func holdsOnlyRoot(_ burrow: Burrow) -> Bool {
+        let devices = burrow.identity.devices
+        return devices.thisDevice?.isKeeper == true && devices.all.count == 1
+    }
+
+    private func isOwner(for purpose: String) async -> Bool {
+        await stacks.owner.passes(for: purpose) { failure = $0 }
     }
 
     private func forget(_ burrow: Burrow) async throws(Reason) -> Bool {

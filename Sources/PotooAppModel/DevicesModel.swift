@@ -24,12 +24,15 @@ public final class DevicesModel: BurrowActing {
     public private(set) var details: [Device.ID: DeviceDetails] = [:]
     public private(set) var adding: Adding?
     public var failure: BurrowError?
+    public var refusal: Reason?
 
+    private let owner: any OwnerCheck
     private var linking: (any Linking)?
     public var isLinking: Bool { linking != nil }
 
-    public init(burrow: Burrow) {
+    public init(burrow: Burrow, owner: any OwnerCheck) {
         self.burrow = burrow
+        self.owner = owner
     }
 
     public var devices: [Device] { burrow.identity.devices.all }
@@ -98,7 +101,9 @@ public final class DevicesModel: BurrowActing {
         self.linking = nil
     }
 
-    public func confirmWords(match: Bool) async {
+    public func confirmWords(match: Bool, for purpose: String) async {
+        let linking = linking
+        if match { guard await isOwner(for: purpose) else { return } }
         if match, case .compare(let words, _) = adding { adding = .compare(words, confirmed: true) }
         await linking?.confirm(wordsMatch: match)
         if !match { await cancelAdding() }
@@ -114,7 +119,8 @@ public final class DevicesModel: BurrowActing {
         adding = nil
     }
 
-    public func approve(_ request: DeviceRequest) async {
+    public func approve(_ request: DeviceRequest, for purpose: String) async {
+        guard await isOwner(for: purpose) else { return }
         await perform { () async throws(BurrowError) in try await self.burrow.identity.approve(request) }
         requests.removeAll { $0.id == request.id }
     }
@@ -124,12 +130,19 @@ public final class DevicesModel: BurrowActing {
         requests.removeAll { $0.id == request.id }
     }
 
-    public func remove(_ device: Device) async {
+    public func remove(_ device: Device, for purpose: String) async {
+        guard await isOwner(for: purpose) else { return }
         await perform { () async throws(BurrowError) in try await self.burrow.identity.removeDevice(device.id) }
     }
 
-    public func makeMain(_ device: Device) async {
+    public func makeMain(_ device: Device, for purpose: String) async {
+        guard await isOwner(for: purpose) else { return }
         await perform { () async throws(BurrowError) in try await self.burrow.identity.handOverKeeper(to: device.id) }
+    }
+
+    private func isOwner(for purpose: String) async -> Bool {
+        guard isMainDevice else { return true }
+        return await owner.passes(for: purpose) { refusal = $0 }
     }
 
     private func take(details: [Device.ID: DeviceDetails]) {

@@ -96,11 +96,11 @@ enum DeviceChange {
         switch self {
         case .remove(let device):
             ChoiceList(id: "remove-\(device.id)", title: Text("Remove \(device.name) from Your Devices?"), message: Text("It stops syncing with your other devices. You can add it again as a new device."), choices: [
-                Choice(id: "remove", title: Text("Remove Device"), role: .destructive) { Task { await model.remove(device) } },
+                Choice(id: "remove", title: Text("Remove Device"), role: .destructive) { Task { await model.remove(device, for: OwnerPurpose.devices) } },
             ], startsOnCancel: true)
         case .makeMain(let device):
             ChoiceList(id: "main-\(device.id)", title: Text("Make \(device.name) Your Main Device?"), message: Text("Your main device approves and removes your other devices."), choices: [
-                Choice(id: "main", title: Text("Make Main Device")) { Task { await model.makeMain(device) } },
+                Choice(id: "main", title: Text("Make Main Device")) { Task { await model.makeMain(device, for: OwnerPurpose.devices) } },
             ])
         }
     }
