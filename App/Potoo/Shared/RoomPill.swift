@@ -41,10 +41,10 @@ private struct RoomPill: ViewModifier {
                 if now.room != nil, let chat = app.play.chat {
                     ToolbarItem(placement: .roomPill) {
                         Button("Room Chat", systemImage: "bubble.left") { open(now) }
+                            .badge(chat.unread)
                             .controllerFocus(isInBar: true, shape: .circle) { open(now) }
                             .accessibilityHint(Text("Shows the room"))
                     }
-                    .badge(chat.unread)
                 }
             }
         }
