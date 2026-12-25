@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A game's page shows its save first: whether it's up to date with iCloud and when this device and iCloud last saved, with a way to its backups. Under Details, each add-on has a row of its own and its name no longer repeats the game's, and each mod is listed with its switch. Scores shows as soon as the game has a board, even before anyone has a score.
 - A game a build host offers opens its page from Library before you get it, as an app does in the App Store: its cover, version, add-ons and download size, your play time from your other devices, your friends' rooms for it, and Get. Before, only its Get button did anything.
 - Everyone in a group sees each other's name and picture, friends or not: over messages, in quotes and replies, in the chat list and in Group Info. Messages from someone who isn't your friend had no name and no picture, so they could look like the person's above, and that person was a short code elsewhere. A name shows once that person has this Potoo; until then their messages have a short code and a drawn picture.
 - More games can play online through rooms: Super Mario Maker 2's course world (uploading, searching, likes and Endless Challenge), the battle relay in Tetris 99, Super Mario Bros. 35 and PAC-MAN 99, and the online parts of Splatoon 2, Super Mario Odyssey, Super Smash Bros. Ultimate, Mario Strikers and Switch Sports. None of these has been tried with the real game yet. Whoever opens the room needs this Potoo.

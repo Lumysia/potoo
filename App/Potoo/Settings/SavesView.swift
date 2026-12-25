@@ -110,7 +110,7 @@ private struct SaveSections: View {
     }
 }
 
-private struct SaveStandingRow: View {
+struct SaveStandingRow: View {
     let standing: SaveStanding
 
     var body: some View {
@@ -127,7 +127,7 @@ private struct SaveStandingRow: View {
     }
 }
 
-private struct SaveCopyRow: View {
+struct SaveCopyRow: View {
     let title: LocalizedStringKey
     let version: SaveVersion?
     let thisDevice: DeviceRef

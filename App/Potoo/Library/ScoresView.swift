@@ -10,6 +10,9 @@ struct ScoresCard: View {
 
     var body: some View {
         Section("Scores") {
+            if model.played.isEmpty {
+                Text("No Scores Yet").foregroundStyle(.secondary)
+            }
             boards
             NavigationLink(value: LibraryDestination.scores(model.title)) {
                 Label("All Boards", systemImage: "list.number")
