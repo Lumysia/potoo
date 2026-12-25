@@ -52,7 +52,7 @@ struct BuildSourcePage: View {
                         Text(verbatim: game.name.resolved(for: Locale.preferredLanguages))
                     }
                 } header: {
-                    Text("\(source.games.count) Games")
+                    Text("Your Games from This Host")
                 }
             }
             Section {
