@@ -47,7 +47,7 @@ struct CreateRoomView: View {
 }
 
 struct RoomAccessPicker: View {
-    private static let options: [RoomAccess] = [.allFriends, .inviteOnly]
+    static let options: [RoomAccess] = [.allFriends, .inviteOnly]
 
     @Binding var access: RoomAccess
 
@@ -69,7 +69,7 @@ struct RoomAccessPicker: View {
         }
     }
 
-    private static func name(of access: RoomAccess) -> Text {
+    static func name(of access: RoomAccess) -> Text {
         switch access {
         case .allFriends: Text("All Friends")
         case .inviteOnly: Text("Invite Only")
@@ -84,6 +84,7 @@ struct RoomView: View {
     @State private var isInviting = false
     @State private var profile: PersonRef?
     @State private var asking: ChoiceList?
+    @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
 
     init(model: RoomModel, play: PlayModel, inGame: Bool = false) {
@@ -103,7 +104,15 @@ struct RoomView: View {
             }
         }
         .busyScope()
-        .navigationTitle(model.state?.isHost == true ? String(localized: "Your Room") : String(localized: "Room"))
+        .navigationTitle(title)
+        .roomSubtitle(model.access.map(RoomAccessPicker.name(of:)))
+        .toolbar {
+            if let state = model.state, !state.isClosed {
+                ToolbarItem(placement: .primaryAction) {
+                    RoomMenu(model: model, isHost: state.isHost, invite: { isInviting = true }, renew: askForNewLink, end: askToEnd)
+                }
+            }
+        }
         .task { await model.follow() }
         .failureAlert($model.failure)
         .question(asking) { asking = nil }
@@ -112,6 +121,17 @@ struct RoomView: View {
             RoomInviteView(model: model)
                 .controllerBack()
         }
+    }
+
+    private var title: String {
+        guard let state = model.state else { return String(localized: "Room") }
+        if state.isHost { return String(localized: "Your Room") }
+        let host = PersonNameText.name(of: state.host, fallback: state.seats.seats.first { $0.person == state.host }?.name ?? "", in: app)
+        return String(localized: "\(host)’s Room")
+    }
+
+    private var chat: RoomChatModel? {
+        play.chat.flatMap { $0.room == model.id ? $0 : nil }
     }
 
     private var endTitle: Text {
@@ -135,29 +155,53 @@ struct RoomView: View {
     }
 
     private func lobbyPage(_ state: RoomState, _ lobby: RoomLobby) -> some View {
-        RoomPage {
-            RoomHeader(title: state.title, gameName: state.gameName) {
-                RoomStatusLine(status: lobby.status)
+        ScrollViewReader { reader in
+            SettingsForm {
+                RoomHeader(title: state.title, gameName: state.gameName) {
+                    RoomStatusLine(status: lobby.status)
+                    RoomStartNote(lobby: lobby)
+                } accessory: {
+                    RoomStartButton(lobby: lobby) {
+                        await play.start(in: model.id)
+                    }
+                }
+                if let requests = state.hosting?.requests, !requests.isEmpty {
+                    JoinRequestsCard(model: model, requests: requests)
+                }
+                RoomSeatsCard(model: model, state: state, lobby: lobby, inGame: inGame, profile: $profile, isInviting: $isInviting) { asking = $0 }
+                if lobby.status.isSettling, let diagnostics = model.diagnostics {
+                    RoomConnectionCard(state: state, diagnostics: diagnostics, isFlowing: model.silentPairs().isEmpty)
+                }
+                if let chat {
+                    Section {
+                        RoomChatLines(chat: chat)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets())
+                            .id(RoomLayout.chatEnd)
+                    }
+                }
             }
-            if let requests = state.hosting?.requests, !requests.isEmpty {
-                JoinRequestsCard(model: model, requests: requests)
+            .onChange(of: chat?.lines.last?.id) {
+                withAnimation(.smooth) { reader.scrollTo(RoomLayout.chatEnd, anchor: .bottom) }
             }
-            RoomSeatsCard(model: model, state: state, lobby: lobby, inGame: inGame, profile: $profile, isInviting: $isInviting) { asking = $0 }
-            if let link = model.link {
-                RoomInviteCard(link: link, invite: { isInviting = true }, renew: askForNewLink)
+        }
+        .safeAreaBar(edge: .bottom) {
+            if let chat {
+                RoomChatComposer(chat: chat)
+                    .frame(maxWidth: RoomLayout.readableWidth)
+                    .frame(maxWidth: .infinity)
             }
-            if let access = model.access {
-                RoomAccessPicker(access: Binding(get: { access }, set: { new in Task { await model.setAccess(new) } }))
-            }
-            if lobby.status.isSettling, let diagnostics = model.diagnostics {
-                RoomConnectionCard(state: state, diagnostics: diagnostics, isFlowing: model.silentPairs().isEmpty)
-            }
-        } actions: {
-            RoomActionBar(lobby: lobby, isHost: state.isHost) {
-                await play.start(in: model.id)
-            } end: {
-                askToEnd()
-            }
+        }
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func roomSubtitle(_ subtitle: Text?) -> some View {
+        if let subtitle {
+            navigationSubtitle(subtitle)
+        } else {
+            self
         }
     }
 }

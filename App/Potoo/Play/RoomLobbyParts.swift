@@ -5,6 +5,7 @@ import SwiftUI
 enum RoomLayout {
     static let readableWidth: CGFloat = 640
     static let seatSide: CGFloat = 56
+    static let chatEnd = "room-chat"
     #if os(macOS)
     static let primaryWidth: CGFloat? = nil
     #else
@@ -28,10 +29,11 @@ struct RoomPage<Content: View, Actions: View>: View {
     }
 }
 
-struct RoomHeader<Line: View>: View {
+struct RoomHeader<Line: View, Accessory: View>: View {
     let title: TitleID
     let gameName: String
     @ViewBuilder let line: Line
+    @ViewBuilder let accessory: Accessory
 
     var body: some View {
         Section {
@@ -43,19 +45,28 @@ struct RoomHeader<Line: View>: View {
 
     private var row: some View {
         HStack(spacing: 14) {
-            TitleArtwork(title: title, cornerRadius: 14)
-                .frame(width: 72, height: 72)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: gameName)
-                    .font(.title2.bold())
-                    .lineLimit(2)
-                line
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+            HStack(spacing: 14) {
+                TitleArtwork(title: title, cornerRadius: 14)
+                    .frame(width: 72, height: 72)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: gameName)
+                        .font(.title2.bold())
+                        .lineLimit(2)
+                    line
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
+            .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
+            accessory
         }
-        .accessibilityElement(children: .combine)
+    }
+}
+
+extension RoomHeader where Accessory == EmptyView {
+    init(title: TitleID, gameName: String, @ViewBuilder line: () -> Line) {
+        self.init(title: title, gameName: gameName, line: line) { EmptyView() }
     }
 }
 
