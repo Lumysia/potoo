@@ -163,11 +163,10 @@ public struct NXNativeBuilder: EngineBuilder {
         guard FileManager.default.fileExists(atPath: folder.path), let checkout = checkouts.existing(job.manifest.engineCommit), ShaderPacks.packs(checkout) else { return }
         let started = ContinuousClock.now
         events(.stepStarted(name: "pack shaders", index: 0, count: 0))
-        let log = job.workFolder.appending(path: "pack-shaders.log")
         let step: (ok: Bool, summary: String)
         do throws(Reason) {
-            let count = try await ShaderPacks(python: config.python, environment: config.environment(with: job.toolchain.developer)).pack(folder, with: checkout, earlier: job.earlier, log: log)
-            step = (true, (try? String(contentsOf: log, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)) ?? "\(count) libraries")
+            let said = try await ShaderPacks(python: config.python, environment: config.environment(with: job.toolchain.developer)).pack(folder, with: checkout, earlier: job.earlier, events: events)
+            step = (true, said.joined(separator: "\n"))
         } catch {
             step = (false, "the library goes out as it is: \(error)")
         }

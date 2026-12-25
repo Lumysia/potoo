@@ -22,37 +22,45 @@ struct ShaderPacks {
         FileManager.default.fileExists(atPath: checkout.appending(path: tool).path)
     }
 
-    /// Replaces the library images in `folder` by their packs. An image that can't be packed stays.
-    func pack(_ folder: URL, with checkout: URL, earlier: [EarlierBuild], log: URL) async throws(Reason) -> Int {
+    /// Replaces the library images in `folder` by their packs and gives back what the tool said of
+    /// them. An image that can't be packed stays.
+    func pack(_ folder: URL, with checkout: URL, earlier: [EarlierBuild], events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(Reason) -> [String] {
         let manager = FileManager.default
-        let bases = earlier.flatMap(Self.library)
+        var environment = environment
+        environment.variables["SHADER_PACK_PROGRESS"] = "json"
+        var offered: Set<[String]> = []
+        let bases = earlier.flatMap(Self.library).filter { offered.insert($0).inserted }.flatMap { ["--base"] + $0 }
         let made = folder.appending(path: ".packs", directoryHint: .isDirectory)
         defer { try? manager.removeItem(at: made) }
         do {
             let images = try manager.contentsOfDirectory(atPath: folder.path).filter { "shaders/\($0)".hasPrefix(BuildOutput.nvnShaderLibraries) && $0.hasSuffix(".img") }
+            var said: [String] = []
             for image in images {
                 let source = folder.appending(path: image)
-                try await Tool.execute(python, [checkout.appending(path: Self.tool).path, "pack", source.path, made.path] + bases, environment: environment, log: log)
+                let run = try await ScriptRun.run(python: python, arguments: [checkout.appending(path: Self.tool).path, "pack", source.path, made.path] + bases, in: folder, environment: environment, progress: PackProgress(), events: events)
+                said += run.tail
                 for file in try manager.contentsOfDirectory(atPath: made.path).sorted() where !file.hasPrefix(".") {
                     let target = folder.appending(path: file)
                     if manager.fileExists(atPath: target.path) { try manager.removeItem(at: target) }
                     try manager.moveItem(at: made.appending(path: file), to: target)
                 }
             }
-            return images.count
+            return said
+        } catch let failure as EngineFailure {
+            throw failure.reason.with(["said": failure.logTail.last ?? ""])
         } catch {
-            let said = (try? String(contentsOf: log, encoding: .utf8))?.split(separator: "\n").last.map(String.init)
-            throw Reason(error).with(["said": said ?? ""])
+            throw Reason(error)
         }
     }
 
-    static func library(of build: EarlierBuild) -> [String] {
+    /// The packs of a build, each with its base when it needs one.
+    static func library(of build: EarlierBuild) -> [[String]] {
         guard let entries = try? NxnativeArtifact(engineData: build.engineData).entries.filter({ $0.path.hasPrefix(BuildOutput.nvnShaderLibraries) }) else { return [] }
         let files = Dictionary(entries.compactMap { entry in build.files[entry.chunk].map { (entry.path, $0.path) } }, uniquingKeysWith: { first, _ in first })
-        return entries.filter { $0.path.hasSuffix(".img") }.flatMap { image -> [String] in
+        return entries.filter { $0.path.hasSuffix(".img") }.compactMap { image in
             let base = image.path.dropLast(4) + Self.base
-            guard let pack = files[image.path], entries.contains(where: { $0.path == base }) == (files[String(base)] != nil) else { return [] }
-            return ["--base", pack] + [files[String(base)]].compactMap(\.self)
+            guard let pack = files[image.path], entries.contains(where: { $0.path == base }) == (files[String(base)] != nil) else { return nil }
+            return [pack] + [files[String(base)]].compactMap(\.self)
         }
     }
 
@@ -66,5 +74,15 @@ struct ShaderPacks {
             let kept = wasPacked && bases.isEmpty ? [NextBuild.Part(chunk: chunk, isRemade: false)] : []
             return kept + [NextBuild.Part(chunk: made, isRemade: isRemade)]
         }
+    }
+}
+
+/// Reads what the tool prints: progress in the build script's own form, and plain lines to keep.
+private struct PackProgress: ScriptProgress {
+    let step = "pack shaders"
+    private var counts = NXNativeProgress()
+
+    mutating func take(_ line: String) -> (events: [EngineBuildEvent], remembered: String?) {
+        ProgressEvent.parse(line) == nil ? ([], line) : counts.take(line)
     }
 }
