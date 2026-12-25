@@ -75,7 +75,7 @@ private struct ActivityFeed: View {
                     posts(shown)
                 }
                 .formStyle(.grouped)
-                .contentMargins(.horizontal, feedMargin, for: .scrollContent)
+                .readingColumn(ActivityStyle.feedWidth)
                 if hasSidebar {
                     Form {
                         ActivitySidebar(activity: activity, model: model)
@@ -128,11 +128,6 @@ private struct ActivityFeed: View {
 
     private func compose() {
         app.open(.newMoment)
-    }
-
-    private var feedMargin: CGFloat {
-        let room = hasSidebar ? width - ActivityStyle.sidebarWidth : width
-        return max(0, (room - ActivityStyle.feedWidth) / 2)
     }
 
     @ViewBuilder

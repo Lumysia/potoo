@@ -5,8 +5,8 @@ enum ReadingColumn {
 }
 
 extension View {
-    func readingColumn() -> some View {
-        modifier(ReadingColumnMargins())
+    func readingColumn(_ width: CGFloat = ReadingColumn.width) -> some View {
+        modifier(ReadingColumnMargins(width: width))
     }
 
     func inReadingColumn() -> some View {
@@ -15,11 +15,13 @@ extension View {
 }
 
 private struct ReadingColumnMargins: ViewModifier {
+    let width: CGFloat
     @State private var available: CGFloat = 0
 
     func body(content: Content) -> some View {
+        let spare = (available - width) / 2
         content
             .onGeometryChange(for: CGFloat.self, of: \.size.width) { available = $0 }
-            .contentMargins(.horizontal, max(0, (available - ReadingColumn.width) / 2), for: .scrollContent)
+            .contentMargins(.horizontal, spare > 0 ? spare : nil, for: .scrollContent)
     }
 }
