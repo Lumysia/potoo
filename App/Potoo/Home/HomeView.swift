@@ -32,8 +32,7 @@ private struct HomeView: View {
 
     var body: some View {
         content
-            .navigationTitle(model.features.isEmpty ? Text("Home") : Text(""))
-            .toolbarTitleDisplayMode(.inline)
+            .navigationTitle("Games")
             .toolbarWithMeButton {
                 DownloadsToolbarItem(app: app, section: .home)
             }
@@ -95,17 +94,6 @@ private struct HomeView: View {
                     .onChange(of: app.play.now?.title) { _, title in
                         choose(Feature.chosen(app.featured, in: features, started: title))
                     }
-                    #if os(iOS)
-                    .toolbar {
-                        if !features.isEmpty {
-                            ToolbarItem(placement: .topBarLeading) {
-                                FeaturePosition(index: index, count: features.count)
-                                    .fixedSize()
-                            }
-                            .sharedBackgroundVisibility(.hidden)
-                        }
-                    }
-                    #endif
                 }
             }
         }
