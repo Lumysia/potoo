@@ -41,7 +41,8 @@ struct ShaderPacks {
             }
             return images.count
         } catch {
-            throw Reason(error)
+            let said = (try? String(contentsOf: log, encoding: .utf8))?.split(separator: "\n").last.map(String.init)
+            throw Reason(error).with(["said": said ?? ""])
         }
     }
 
