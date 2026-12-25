@@ -41,8 +41,8 @@ struct DevicePage: View {
                 .padding(.vertical, 8)
             }
             Section {
-                PaletteChoice("Ring Color", choices: DeviceRing.colors, chosen: Binding(get: { device.color ?? "" }, set: { color in Task { await model.setRing(color, of: device) } }), name: ColorName.name) { color in
-                    Image(systemName: "circle.fill").tint(PlayerAvatarView.color(named: color))
+                ChoiceGrid(choices: DeviceRing.colors, chosen: Binding(get: { device.color ?? "" }, set: { color in Task { await model.setRing(color, of: device) } }), name: ColorName.name) { color, _ in
+                    Circle().fill(PlayerAvatarView.color(named: color).gradient)
                 }
             } header: {
                 Text("Ring Color")
