@@ -193,7 +193,7 @@ private struct ChoicePanel: View {
                     .padding(.top, 8)
             }
             .labelReservedIconWidth(24)
-            .neutralButton()
+            .secondaryButton()
             .buttonBorderShape(.capsule)
             #if os(macOS)
             .controlSize(.extraLarge)

@@ -207,7 +207,7 @@ struct GameDetailView: View {
             }
             if model.canUpdate {
                 AsyncButton("Update") { await model.install() }
-                    .neutralButton()
+                    .secondaryButton()
                     .controllerFocus(shape: .capsule)
             }
             if model.canRetry {

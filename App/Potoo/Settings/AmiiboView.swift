@@ -169,7 +169,7 @@ struct AmiiboView: View {
             AmiiboRow(name: amiibo.name, series: amiibo.figure?.series ?? "", picture: amiibo.figure?.picture)
             if model.canScan {
                 AsyncButton("Scan") { await model.scan(amiibo) }
-                    .neutralButton()
+                    .secondaryButton()
                     .buttonBorderShape(.capsule)
                     .controlSize(.small)
                     .accessibilityLabel(Text("Scan \(amiibo.name)"))
@@ -189,7 +189,7 @@ struct AmiiboView: View {
         HStack {
             AmiiboRow(name: figure.name, series: figure.series, picture: figure.picture)
             AsyncButton("Generate") { await model.generate(figure) }
-                .neutralButton()
+                .secondaryButton()
                 .buttonBorderShape(.capsule)
                 .controlSize(.small)
                 .accessibilityLabel(Text("Generate \(figure.name)"))
