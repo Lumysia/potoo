@@ -175,7 +175,7 @@ private struct FailingEngine: EngineBuilder {
         }
     }
     func banner(of title: TitleID, to file: URL) async throws(Reason) -> Bool { false }
-    func remadeParts(of artifact: ArtifactManifest, at commit: String) async -> Set<ChunkRole>? { nil }
+    func nextParts(after artifact: ArtifactManifest, at commit: String) async -> [NextBuild.Part]? { nil }
     func makesPipelines(_ artifact: ArtifactManifest) -> Bool { false }
     func engineData(for parts: [(part: EnginePart, chunk: Chunk)]) throws(Reason) -> Data { Data() }
 

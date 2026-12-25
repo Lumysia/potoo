@@ -9,6 +9,17 @@ public struct Toolchain: Codable, Hashable, Sendable {
     }
 }
 
+/// A finished build of the same engine and platform, whose parts devices may already have.
+public struct EarlierBuild: Hashable, Sendable {
+    public var engineData: Data
+    public var files: [Digest: URL]
+
+    public init(engineData: Data, files: [Digest: URL]) {
+        self.engineData = engineData
+        self.files = files
+    }
+}
+
 public struct EngineJob: Sendable {
     public var manifest: BuildManifest
     public var buildKey: Digest
@@ -17,14 +28,17 @@ public struct EngineJob: Sendable {
     public var outputFolder: URL
     public var packageFolder: URL
     public var codeMods: [URL]
+    /// This game's first, each game's newest first.
+    public var earlier: [EarlierBuild]
 
-    public init(manifest: BuildManifest, buildKey: Digest, workFolder: URL, outputFolder: URL, packageFolder: URL, codeMods: [URL]) {
+    public init(manifest: BuildManifest, buildKey: Digest, workFolder: URL, outputFolder: URL, packageFolder: URL, codeMods: [URL], earlier: [EarlierBuild] = []) {
         self.manifest = manifest
         self.buildKey = buildKey
         self.workFolder = workFolder
         self.outputFolder = outputFolder
         self.packageFolder = packageFolder
         self.codeMods = codeMods
+        self.earlier = earlier
     }
 }
 
@@ -161,8 +175,9 @@ public protocol EngineBuilder: Sendable {
 
     func build(_ job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EngineOutput
 
-    /// Nil when the engine can't tell. Answers without fetching anything.
-    func remadeParts(of artifact: ArtifactManifest, at commit: String) async -> Set<ChunkRole>?
+    /// The parts of the build `commit` makes after `artifact`, one made again with the size it is
+    /// likely to have. Nil when the engine can't tell. Answers without fetching anything.
+    func nextParts(after artifact: ArtifactManifest, at commit: String) async -> [NextBuild.Part]?
 
     func makesPipelines(_ artifact: ArtifactManifest) -> Bool
 

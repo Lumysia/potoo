@@ -62,8 +62,9 @@ final class TestEngine: EngineBuilder {
 
     func setRemade(_ roles: Set<ChunkRole>?) { state.withLock { $0.remade = roles } }
 
-    func remadeParts(of artifact: ArtifactManifest, at commit: String) async -> Set<ChunkRole>? {
-        artifact.engineCommit == commit ? [] : state.withLock { $0.remade }
+    func nextParts(after artifact: ArtifactManifest, at commit: String) async -> [NextBuild.Part]? {
+        let remade = artifact.engineCommit == commit ? [] : state.withLock { $0.remade }
+        return remade.map { NextBuild.parts(after: artifact, remade: $0) }
     }
 
     var described: [String] { state.withLock { $0.described } }
