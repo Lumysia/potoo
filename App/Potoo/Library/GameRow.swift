@@ -32,9 +32,8 @@ struct GameRow: View {
                     }
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.wholeArea)
                 .accessibilityHint(Text("Shows details"))
             }
             Button {

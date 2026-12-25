@@ -183,8 +183,8 @@ private struct MemberRow: View {
                         .tint(Theme.destructive)
                 }
         } else if member.known != nil, !member.isMe {
-            Button(action: show) { label.contentShape(.rect) }
-                .buttonStyle(.plain)
+            Button(action: show) { label }
+                .buttonStyle(.wholeArea)
                 .controllerFocus(action: show)
         } else {
             label
@@ -196,8 +196,8 @@ private struct MemberRow: View {
         #if os(macOS)
         HStack {
             if member.known != nil {
-                Button(action: show) { label.contentShape(.rect) }
-                    .buttonStyle(.plain)
+                Button(action: show) { label }
+                    .buttonStyle(.wholeArea)
             } else {
                 label
             }

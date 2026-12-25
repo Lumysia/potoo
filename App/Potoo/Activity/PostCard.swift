@@ -94,14 +94,18 @@ struct PostCard: View {
                     }
             }
             if !moment.attachments.isEmpty {
-                MediaGrid(attachments: moment.attachments, store: model.media, fillsColumn: true, showsWhole: open == nil) { view(MediaViewing(attachments: moment.attachments, index: $0)) }
+                MediaGrid(attachments: moment.attachments, store: model.media, fillsColumn: true, showsWhole: open == nil, open: showMedia)
                     .clipShape(.rect(cornerRadius: ActivityStyle.mediaRadius, style: .continuous))
-                    .controllerFocus(shape: .rounded(ActivityStyle.mediaRadius)) { view(MediaViewing(attachments: moment.attachments, index: 0)) }
+                    .controllerFocus(shape: .rounded(ActivityStyle.mediaRadius)) { showMedia(0) }
                     .overlay(alignment: .top) {
                         if game == nil, !isBeside { heroBar }
                     }
             }
         }
+    }
+
+    private func showMedia(_ index: Int) {
+        if let open { open() } else { view(MediaViewing(attachments: moment.attachments, index: index)) }
     }
 
     private var heroBar: some View {
@@ -386,9 +390,8 @@ private struct CommentLine: View {
             .font(.subheadline)
             .multilineTextAlignment(.leading)
             .padding(.leading, comment.replyTo == nil ? 0 : 32)
-            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.wholeArea)
         .accessibilityHint(Text("Replies to this comment"))
         .controllerFocus(action: reply)
         .contextChoices(model.actions(for: comment, in: moment, reply: reply, delete: delete))
@@ -434,9 +437,8 @@ struct CommentRow: View {
                                 .multilineTextAlignment(.leading)
                         }
                     }
-                    .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.wholeArea)
                 .accessibilityHint(Text("Replies to this comment"))
                 .controllerFocus(action: reply)
                 .contextChoices(model.actions(for: comment, in: moment, reply: reply, delete: delete))
@@ -445,5 +447,14 @@ struct CommentRow: View {
                 }
             }
         }
+    }
+}
+
+extension View {
+    func opensPost(_ open: @escaping () -> Void) -> some View {
+        Button(action: open) { self }
+            .buttonStyle(.wholeArea)
+            .accessibilityElement(children: .contain)
+            .accessibilityAction(named: Text("Show Comments"), open)
     }
 }

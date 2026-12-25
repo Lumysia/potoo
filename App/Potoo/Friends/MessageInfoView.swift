@@ -80,8 +80,8 @@ private struct ReceiptRow: View {
 
     var body: some View {
         if row.known != nil {
-            Button(action: show) { label.contentShape(.rect) }
-                .buttonStyle(.plain)
+            Button(action: show) { label }
+                .buttonStyle(.wholeArea)
                 .controllerFocus(action: show)
         } else {
             label

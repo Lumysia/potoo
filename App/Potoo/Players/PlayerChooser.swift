@@ -25,9 +25,8 @@ struct PlayerChooser: View {
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.wholeArea)
                         .accessibilityLabel(Text(verbatim: player.name))
                     }
                 }

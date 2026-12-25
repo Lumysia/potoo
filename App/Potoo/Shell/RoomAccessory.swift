@@ -118,9 +118,8 @@ private struct FriendsBar: View {
                             .accessibilityHidden(true)
                     }
                 }
-                .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.wholeArea)
             .sheetOrigin(.playingNow, in: origins)
             .accessibilityElement(children: .combine)
             .accessibilityHint(Text("Shows who is playing now"))

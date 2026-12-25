@@ -282,9 +282,8 @@ private struct NowLine: View {
                         .foregroundStyle(.tertiary)
                         .accessibilityHidden(true)
                 }
-                .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.wholeArea)
             .accessibilityHint(Text("Shows the room"))
         } else if let since = now.since {
             HStack(spacing: 6) {
