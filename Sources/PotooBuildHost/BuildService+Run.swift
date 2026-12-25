@@ -176,9 +176,9 @@ extension BuildService {
 
     private func handle(_ event: EngineBuildEvent, job: BuildJobID) async {
         switch event {
-        case let .stepStarted(name, index, count):
-            cursor.begin()
-            progress = BuildProgress(job: job, requests: [], step: BuildStep(name: name, reused: false), stepIndex: index, stepCount: count, elapsed: .zero, overall: overall.reach(job: job, index: index, count: count, part: nil, fraction: nil))
+        case let .stepStarted(name, index, count, share):
+            cursor.begin(share: share)
+            progress = BuildProgress(job: job, requests: [], step: BuildStep(name: name, reused: false), stepIndex: index, stepCount: count, elapsed: .zero, overall: overall.reach(job: job, index: index, count: count, share: share, part: nil, fraction: nil))
             await publishStatus(force: true)
         case let .stepProgress(step):
             guard var running = progress else { return }
@@ -189,7 +189,7 @@ extension BuildService {
             running.totalIsEstimate = step.totalIsEstimate
             running.stepRemaining = step.remaining
             running.elapsed = ContinuousClock.now - cursor.started
-            running.overall = overall.reach(job: job, index: running.stepIndex, count: running.stepCount, part: step.detail, fraction: step.work?.fraction)
+            running.overall = overall.reach(job: job, index: running.stepIndex, count: running.stepCount, share: cursor.share, part: step.detail, fraction: step.work?.fraction)
             progress = running
             await publishStatus(force: stepChanged)
         case let .stepEnded(outcome):
@@ -336,17 +336,16 @@ struct OverallProgress {
         self.job = job
     }
 
-    mutating func reach(job: BuildJobID, index: Int, count: Int, part name: String?, fraction: Double?) -> Double? {
+    mutating func reach(job: BuildJobID, index: Int, count: Int, share: ClosedRange<Double>?, part name: String?, fraction: Double?) -> Double? {
         if self.job != job { self = OverallProgress(job: job) }
         guard count > 0 else { return reached }
-        let stepStart = Double(index) / Double(count)
-        let stepEnd = Double(index + 1) / Double(count)
+        let share = share ?? Double(index) / Double(count) ... Double(index + 1) / Double(count)
         let current = Part(index: index, name: name)
         if part != current {
             part = current
-            partStart = max(reached ?? 0, stepStart)
+            partStart = max(reached ?? 0, share.lowerBound)
         }
-        let left = max(stepEnd - partStart, 0)
+        let left = max(share.upperBound - partStart, 0)
         let now = partStart + (name == nil ? left : left / 2) * min(max(fraction ?? 0, 0), 1)
         reached = min(max(reached ?? 0, now), 0.99)
         return reached
@@ -357,6 +356,7 @@ struct StepCursor {
     static let notesPerStep = 4
 
     var index = 0
+    var share: ClosedRange<Double>?
     var startedAt = Date()
     var started = ContinuousClock.now
     var notes: [String] = []
@@ -370,7 +370,8 @@ struct StepCursor {
         ([engine] + notes).filter { !$0.isEmpty }.joined(separator: "; ")
     }
 
-    mutating func begin() {
+    mutating func begin(share: ClosedRange<Double>?) {
+        self.share = share
         notes = []
         startedAt = Date()
         started = ContinuousClock.now

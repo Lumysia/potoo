@@ -21,7 +21,7 @@ struct NXNativeBuildTests {
         let taken = lines.map { progress.take($0) }
         let events = taken.flatMap(\.events)
         #expect(events.count == 6)
-        guard case let .stepStarted(name, index, count) = events[0] else { Issue.record("no start"); return }
+        guard case let .stepStarted(name, index, count, _) = events[0] else { Issue.record("no start"); return }
         #expect((name, index, count) == ("extract v65536", 0, 6))
         guard case let .stepProgress(work) = events[1] else { Issue.record("no progress"); return }
         #expect(work == EngineStepProgress(work: WorkProgress(done: 512, total: 1024), countsBytes: true, remaining: .seconds(3)))

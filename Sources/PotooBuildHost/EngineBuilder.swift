@@ -61,7 +61,9 @@ public struct EngineStepProgress: Hashable, Sendable {
 }
 
 public enum EngineBuildEvent: Hashable, Sendable {
-    case stepStarted(name: String, index: Int, count: Int)
+    /// `share` is the part of the whole build the step takes, 0 to 1; without it every step counts
+    /// the same.
+    case stepStarted(name: String, index: Int, count: Int, share: ClosedRange<Double>? = nil)
     case stepProgress(EngineStepProgress)
     case stepEnded(StepOutcome)
     case note(String)
