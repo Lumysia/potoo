@@ -45,16 +45,3 @@ extension View {
         #endif
     }
 }
-
-struct ActivityChips<Content: View>: View {
-    @ViewBuilder let content: Content
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-        layout { content }
-            .font(.subheadline.weight(.semibold))
-            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-            .buttonStyle(.borderless)
-    }
-}
