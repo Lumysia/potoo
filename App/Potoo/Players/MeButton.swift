@@ -61,6 +61,7 @@ private struct MeToolbar: ViewModifier {
                     .sheetOrigin(section.map(SheetOrigin.me), in: origins)
             }
         }
+        .roomPill(isShown)
     }
 }
 

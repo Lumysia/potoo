@@ -28,6 +28,7 @@ private struct RoomAccessoryHost: ViewModifier {
     @State private var roomGames: [Game] = []
     @State private var isShowingPlayingNow = false
     @State private var width: CGFloat = 0
+    @Environment(\.verticalSizeClass) private var height
 
     func body(content: Content) -> some View {
         let shown = shown
@@ -58,7 +59,7 @@ private struct RoomAccessoryHost: ViewModifier {
     }
 
     private var shown: Shown? {
-        if let now = app.play.now { return .now(now) }
+        if let now = app.play.now { return height == .compact ? nil : .now(now) }
         guard section == .activity, width < ActivityStyle.sidebarFrom, let playing = friends?.activity.playingNow, !playing.isEmpty else { return nil }
         return .friends(playing)
     }
@@ -75,86 +76,13 @@ private struct RoomAccessory: View {
         Group {
             switch shown {
             case .now(let now):
-                NowBar(now: now, isInline: isInline)
+                NowBar(now: now, badge: isInline ? 28 : 36, showsDetail: !isInline)
             case .friends(let playing):
                 FriendsBar(playing: playing, roomGames: roomGames, isInline: isInline, showAll: showAll)
             }
         }
         .padding(.horizontal, isInline ? 8 : 10)
         .controlSize(isInline ? .small : .regular)
-    }
-}
-
-private struct NowBar: View {
-    let now: NowPlaying
-    let isInline: Bool
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        Button(action: open) {
-            HStack(spacing: 10) {
-                GameBadge(title: now.title, size: isInline ? 28 : 36)
-                VStack(alignment: .leading, spacing: 1) {
-                    title
-                        .font(.subheadline.weight(.semibold))
-                    if !isInline {
-                        HStack(spacing: 5) {
-                            LiveDot()
-                            detail
-                        }
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    }
-                }
-                .lineLimit(1)
-                Spacer(minLength: 0)
-                if !isInline, let room = now.room {
-                    SeatFaces(seats: room.others, size: 24)
-                }
-            }
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(now.room == nil ? Text("Goes back to the game") : Text("Shows the room"))
-    }
-
-    @ViewBuilder
-    private var title: some View {
-        if let room = now.room {
-            Text("\(Text(verbatim: room.gameName)) · \(roomName(room))")
-        } else {
-            Text(verbatim: app.library.games.first { $0.id == now.title }?.name ?? now.title.rawValue)
-        }
-    }
-
-    @ViewBuilder
-    private var detail: some View {
-        if let room = now.room {
-            if let latest = app.play.chat?.latest, let said = latest.said {
-                Text("\(count(room)) · \(Text("\(latest.speaker(in: app)): \(said)"))")
-            } else {
-                RoomCount(room: room)
-            }
-        } else if let since = now.since {
-            PlayingFor(since: since)
-        }
-    }
-
-    private func roomName(_ room: NowPlaying.Room) -> Text {
-        guard !room.isHost else { return Text("Your Room") }
-        let seat = room.others.first { $0.person == room.host }
-        return Text("\(PersonNameText.name(of: room.host, fallback: seat?.name, in: app))’s Room")
-    }
-
-    private func count(_ room: NowPlaying.Room) -> Text {
-        if let capacity = room.capacity { Text("\(room.players) of \(capacity)") } else { Text("\(room.players) players") }
-    }
-
-    private func open() {
-        Task {
-            if let room = now.room { await app.play.showRoom(room.id) } else { await app.play.bringForward() }
-        }
     }
 }
 

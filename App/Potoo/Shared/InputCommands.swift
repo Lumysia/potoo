@@ -18,6 +18,7 @@ extension View {
     func controllerBack() -> some View {
         modifier(BackDismisses())
             .controllerFocusGroup()
+            .roomPill()
     }
 
     func inputLayer() -> some View {

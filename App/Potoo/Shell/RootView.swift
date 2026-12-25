@@ -34,6 +34,7 @@ struct RootView: View {
             }
         }
         .tabViewStyle(.tabBarOnly)
+        .environment(\.isInTab, true)
         #if os(iOS)
         .tabBarMinimizeBehavior(.onScrollDown)
         .roomAccessory(section: model.section)
