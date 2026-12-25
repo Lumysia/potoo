@@ -23,7 +23,7 @@ struct BuildClientsTests {
         let manifest = BuildManifest(title: "0100000000001000", engine: "nxnative", engineCommit: "c1", target: target, base: "base", update: nil)
         let artifact = ArtifactManifest(engine: "nxnative", engineCommit: "c1", title: manifest.title, gameBuild: "g", buildKey: "k", chunks: [])
         let folder = BuildFolder(url: root.appending(path: "Builds/Desk"))
-        let catalog = HostCatalog(games: [HostGame(title: manifest.title, name: "Tiles", base: "base", versions: [])], engine: "nxnative", engineCommit: "c1", targets: [target], published: Date())
+        let catalog = HostCatalog(games: [HostGame(title: manifest.title, name: "Tiles", base: "base", versions: [])], engines: [EngineOffer(traits: EngineTraits(engine: "nxnative", name: "nxnative", targets: [EngineTarget(device: .iPhone, minimumOS: OSVersion(26))], buildsOn: [.macOS]), versions: [EngineVersion(name: "1.0", commit: "c1")], current: "c1")], published: Date())
         try folder.add(BuildFolder.Build(manifest: manifest, artifact: artifact, pipelines: []), host: "Desk", catalog: catalog) { digest throws(Reason) in throw .notFound }
         let request = BuildRequest(manifest: manifest, device: device)
         let host = try #require(await clients().hosts().first).id

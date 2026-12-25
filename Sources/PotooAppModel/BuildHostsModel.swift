@@ -66,6 +66,7 @@ public final class BuildHostsModel: BurrowActing {
     public private(set) var hosts: [BuildHost] = []
     public private(set) var folders: [BuildHost] = []
     public private(set) var items: [LibraryItem] = []
+    private var engines: [PersonRef: [EngineOffer]] = [:]
     public var failure: BurrowError?
     public var problem: Reason?
 
@@ -144,7 +145,7 @@ public final class BuildHostsModel: BurrowActing {
         var moves: [PlayChoice] = []
         for game in source.games {
             let choice = items.first { $0.entry.title == game.title }?.choice
-            let offers = await InstallOptionsModel.sources(of: game.title, offering: choice, among: hosts, in: services.buildClient).filter { $0.blocker == nil }
+            let offers = await InstallOptionsModel.sources(of: game.title, offering: choice, among: hosts, services: services).filter { $0.blocker == nil }
             if let offer = offers.first(where: { $0.host.status != nil }) ?? offers.first {
                 moves.append(offer.plan.choice())
             }
@@ -191,7 +192,7 @@ public final class BuildHostsModel: BurrowActing {
 
     private func source(_ host: BuildHost, kind: BuildSource.Kind) -> BuildSource {
         let games = items.filter { ($0.choice?.host ?? $0.entry.host) == host.id }.map(\.entry)
-        return BuildSource(id: host.id, name: host.name, kind: kind, games: games.sorted { $0.name.resolved().localizedStandardCompare($1.name.resolved()) == .orderedAscending })
+        return BuildSource(id: host.id, name: host.name, kind: kind, games: games.sorted { $0.name.resolved().localizedStandardCompare($1.name.resolved()) == .orderedAscending }, engines: engines[host.id] ?? [])
     }
 
     private func burrowPerson(_ host: PersonRef) -> PersonID? {
@@ -201,6 +202,9 @@ public final class BuildHostsModel: BurrowActing {
     private func reload() async {
         let all = await services.buildClient.hosts()
         hosts = all.filter { $0.origin == .person }
+        var engines: [PersonRef: [EngineOffer]] = [:]
+        for host in all { engines[host.id] = await services.buildClient.catalog(of: host.id)?.engines }
+        self.engines = engines
         folders = all.filter { if case .buildFolder = $0.origin { true } else { false } }
         switch await outcome({ () async throws(Reason) in try await self.services.library.items() }) {
         case .success(let read): items = read

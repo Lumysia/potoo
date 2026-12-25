@@ -8,6 +8,7 @@ extension BuildService {
         let cost = JobCost()
         do {
             let manifest = try Wire.decode(BuildManifest.self, from: row.manifest)
+            let engine = try builder(for: manifest.engine)
             let toolchain = try await timed("read the toolchain", job: job) { () async throws(Reason) in try await engine.toolchain(for: manifest) }
             let key = try BuildKeys.buildKey(manifest: Digest(row.manifestDigest), toolchain: toolchain)
             try begin(job) { $0.buildKey = key.rawValue }
@@ -18,7 +19,7 @@ extension BuildService {
                 let staged = try await timed("stage the sources and the build folder", job: job, summary: { "host: started from \($0.startedFrom)" }) { () async throws(Reason) in try prepare(job, manifest: manifest, buildKey: key) }
                 let engineJob = staged.job
                 let output = try await build(engineJob, job: job) { events async throws(EngineFailure) in
-                    try await self.engine.build(engineJob, events: events)
+                    try await engine.build(engineJob, events: events)
                 }
                 artifact = try await timed("store the chunks", job: job) { () async throws(Reason) in try await store(output, of: engineJob, job: job) }
             }
@@ -206,7 +207,7 @@ extension BuildService {
             pairs.append((part, try await ingest(part)))
         }
         let manifest = engineJob.manifest
-        let artifact = ArtifactManifest(engine: manifest.engine, engineCommit: manifest.engineCommit, title: manifest.title, gameBuild: output.gameBuild, buildKey: engineJob.buildKey, chunks: pairs.map(\.chunk), engineData: try engine.engineData(for: pairs))
+        let artifact = ArtifactManifest(engine: manifest.engine, engineCommit: manifest.engineCommit, title: manifest.title, gameBuild: output.gameBuild, buildKey: engineJob.buildKey, chunks: pairs.map(\.chunk), engineData: try builder(for: manifest.engine).engineData(for: pairs))
         let snapshotName = try ContentStore.fileName(of: engineJob.buildKey)
         let snapshot = layout.snapshot(named: snapshotName)
         try FileCloner.remove(snapshot)
@@ -285,7 +286,7 @@ extension BuildService {
         let waitingStates: [JobState] = paused == nil ? [.queued] : [.queued, .running]
         let queued = log.attempt("count-jobs") { try database.reading { db in try JobRow.filter(waitingStates.map(\.rawValue).contains(Column("state"))).fetchCount(db) } } ?? 0
         let free = (try? FileManager.default.attributesOfFileSystem(forPath: layout.root.path)[.systemFreeSize] as? NSNumber)?.int64Value ?? 0
-        let status = HostStatus(engine: offer.engine, engineCommit: offer.engineCommit, targets: offer.targets, freeBytes: free, queued: queued, jobs: shown.map { [$0] } ?? [], paused: queued > 0 ? paused : nil, queue: queue(without: shown?.job))
+        let status = HostStatus(freeBytes: free, queued: queued, jobs: shown.map { [$0] } ?? [], paused: queued > 0 ? paused : nil, queue: queue(without: shown?.job))
         await log.attempt("publish-status") { try await transport.publish(status) }
     }
 }

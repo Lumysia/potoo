@@ -113,6 +113,16 @@ extension Reason {
 
     /// The build host can't get the engine version it is set to build with, `commit`.
     public static let engineVersionMissing = declare("engine-version-missing")
+    /// The build host doesn't offer version `commit` of `engine`.
+    public static let engineVersionNotOffered = declare("engine-version-not-offered")
+    /// None of the build host's engines can build this game for this device.
+    public static let noEngineForDevice = declare("no-engine-for-device")
+    /// The engine's games run on `version` of this device's system or later.
+    public static let engineNeedsNewerSystem = declare("engine-needs-newer-system")
+    /// The device's chip can't do something the engine needs.
+    public static let engineNeedsNewerChip = declare("engine-needs-newer-chip")
+    /// The engine doesn't build on the build host's operating system.
+    public static let engineNotForHost = declare("engine-not-for-host")
     /// Someone plays a game on the build host's machine; its work goes on when they stop.
     public static let hostPlaying = declare("host-playing")
 

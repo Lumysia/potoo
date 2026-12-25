@@ -18,8 +18,7 @@ struct InstallOptionsView: View {
                     Section {
                         AsyncButton("Prepare This Version") { await model.apply() }
                             .controllerFocus()
-                    } footer: {
-                        Text("Your other devices switch too.")
+                            .disabled(plan.wrappedValue.obstacle != nil)
                     }
                 }
             }
@@ -56,6 +55,19 @@ struct InstallOptionsView: View {
                         .controllerFocus()
                 } footer: {
                     Text("Goes back to the version you played before this update. It’s offered until the new version has started once.")
+                }
+            }
+            if let engine = model.builtWith {
+                Section {
+                    LabeledContent("Built With") {
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text(verbatim: "\(engine.name) \(engine.version)")
+                            if !engine.commit.hasPrefix(engine.version) {
+                                Text(verbatim: String(engine.commit.prefix(9)))
+                                    .font(.caption.monospaced())
+                            }
+                        }
+                    }
                 }
             }
             GameStorageSections(model: model)

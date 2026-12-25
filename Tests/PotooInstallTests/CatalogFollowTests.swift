@@ -35,8 +35,8 @@ import Testing
         await rig.finish()
     }
 
-    @Test("a first download the host's engine moves under goes on after a restart, and fetches only what the new build changed")
-    func engineMovesDuringTheFirstDownload() async throws {
+    @Test("a first download whose engine version the host withdraws goes on after a restart, and fetches only what the new build changed")
+    func engineIsWithdrawnDuringTheFirstDownload() async throws {
         let rig = try await Rig.make()
         await rig.client.gate.trap(.fetch, after: 2)
         try await rig.installer.prepare(rig.title, on: nil)
@@ -48,7 +48,7 @@ import Testing
         try Data("half".utf8).write(to: folder.appending(path: "received"))
 
         await rig.host.hold(true)
-        await rig.host.moveEngine(to: "engine-2", remaking: [.code])
+        await rig.host.moveEngine(to: "engine-2", remaking: [.code], withdrawingOthers: true)
         try await rig.host.publish(to: [Rig.person])
         try await eventually { await rig.world.messages(BuildRequest.self, for: rig.host.id).count == 2 }
         await rig.client.gate.release(.fetch)
@@ -69,6 +69,48 @@ import Testing
         for digest in begun where !needed.contains(digest) {
             #expect(!rig.chunkFiles().contains(InstallFolder.fileName(digest.rawValue)))
         }
+        await rig.finish()
+    }
+
+    @Test("a first download goes on with the version it began with while the host still offers it")
+    func engineMovesDuringTheFirstDownload() async throws {
+        let rig = try await Rig.make()
+        await rig.client.gate.trap(.fetch, after: 2)
+        try await rig.installer.prepare(rig.title, on: nil)
+        try await eventually { await rig.client.gate.isHolding(.fetch) }
+
+        await rig.host.moveEngine(to: "engine-2", remaking: [.code])
+        try await rig.decided { try await rig.host.publish(to: [Rig.person]) }
+        await rig.client.gate.release(.fetch)
+        try await eventually { await rig.state().current != nil }
+        #expect(await rig.state().current?.artifact.engineCommit == "0123abcd")
+        #expect(await rig.world.messages(BuildRequest.self, for: rig.host.id).count == 1)
+        try await eventually { await rig.state().update != nil }
+        await rig.finish()
+    }
+
+    @Test("a player who picks a version gets it at once, and the host's newer ones no longer offer an update")
+    func pickingAnEngineVersion() async throws {
+        let rig = try await Rig.make()
+        let first = try await rig.install()
+        await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
+        await rig.host.moveEngine(to: "engine-2")
+        await rig.host.moveEngine(to: "engine-3")
+        try await rig.host.publish(to: [Rig.person])
+        try await eventually { await rig.state().update != nil }
+
+        var choice = Rig.choice()
+        choice.engine = EnginePick(engine: "fake", commit: "engine-2")
+        choice.chosen = Date(timeIntervalSince1970: 2_000)
+        try await rig.library.choose(choice)
+        try await eventually { await rig.settled(after: first.request) }
+        #expect(await rig.state().current?.artifact.engineCommit == "engine-2")
+        #expect(await rig.state().update == nil)
+
+        await rig.host.moveEngine(to: "engine-4", withdrawingOthers: true)
+        try await rig.host.publish(to: [Rig.person])
+        try await eventually { await rig.state().update != nil }
+        #expect(await rig.state().current?.artifact.engineCommit == "engine-2")
         await rig.finish()
     }
 
@@ -146,7 +188,8 @@ import Testing
     @Test("moving the game to another host that offers it prepares it there and keeps the old build until the new one has started")
     func movingToAnotherHost() async throws {
         var catalog = FakeSamples.catalog()
-        catalog.engineCommit = "engine-b"
+        catalog.engines[0].versions = [EngineVersion(name: "b", commit: "engine-b")]
+        catalog.engines[0].current = "engine-b"
         let world = FakeWorld()
         let other = FakeBuildHost(id: "other-host", name: "Other", world: world, catalog: catalog)
         let rig = try await Rig.make(world: world, otherHosts: [other])

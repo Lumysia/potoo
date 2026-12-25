@@ -2,13 +2,15 @@ import Foundation
 import PotooInterface
 
 public enum FakeSamples {
+    static let builtBy: [EngineID: [DeviceClass]] = ["fake": DeviceClass.allCases]
+
     public static let lanternValley = HostGame(
         title: "0100f00d00010000",
         name: "Lantern Valley",
         base: FakeDigest.of("lantern-valley base"),
         versions: [
-            HostGame.Version(update: nil, number: 0, display: "1.0.0"),
-            HostGame.Version(update: FakeDigest.of("lantern-valley 1.2.0"), number: 131_072, display: "1.2.0"),
+            HostGame.Version(update: nil, number: 0, display: "1.0.0", engines: builtBy),
+            HostGame.Version(update: FakeDigest.of("lantern-valley 1.2.0"), number: 131_072, display: "1.2.0", engines: builtBy),
         ],
         dlc: [HostGame.Content(digest: FakeDigest.of("lantern-valley coast"), name: "Coastal Expansion")],
         covers: ["en-US": image(of: coverArt(named: "Lantern Valley"))],
@@ -60,7 +62,7 @@ public enum FakeSamples {
         title: "0100f00d00020000",
         name: "Harbor Racers",
         base: FakeDigest.of("harbor-racers base"),
-        versions: [HostGame.Version(update: FakeDigest.of("harbor-racers 2.0.1"), number: 196_608, display: "2.0.1")]
+        versions: [HostGame.Version(update: FakeDigest.of("harbor-racers 2.0.1"), number: 196_608, display: "2.0.1", engines: builtBy)]
     )
 
     public static let memory: [String: Double] = ["fixed+10": 100, "heap+2a0": 100, "heap+2a8": 3, "heap+300": 12.5]
@@ -100,12 +102,12 @@ public enum FakeSamples {
         SettingDefinition(id: kind.setting, kind: .toggle, title: LocalizedText(["en": "Show friends: \(kind.rawValue)"]), group: "Friends", defaultValue: Varying(.bool(true)), scope: .global, effect: .immediately, delivery: .module)
     } + GameRecordSettings.definitions
 
+    public static let engine = EngineTraits(engine: "fake", name: "Fake engine", targets: DeviceClass.allCases.map { EngineTarget(device: $0, minimumOS: OSVersion(26)) }, buildsOn: [.macOS, .linux])
+
     public static func catalog(published: Date = Date()) -> HostCatalog {
         HostCatalog(
             games: [lanternValley, harborRacers],
-            engine: "fake",
-            engineCommit: "0123abcd",
-            targets: [BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), BuildTarget(platform: .macOS, minimumOS: OSVersion(26))],
+            engines: [EngineOffer(traits: engine, versions: [EngineVersion(name: "1.0", commit: "0123abcd")], current: "0123abcd")],
             published: published
         )
     }

@@ -7,8 +7,9 @@ public final class AddGameModel {
     public struct Shelf: Identifiable, Hashable, Sendable {
         public var id: PersonRef { host.id }
         public var host: BuildHost
+        public var catalog: HostCatalog?
         public var games: [HostGame]
-        public var hasCatalog: Bool
+        public var hasCatalog: Bool { catalog != nil }
     }
 
     public private(set) var shelves: [Shelf] = []
@@ -41,15 +42,19 @@ public final class AddGameModel {
         for host in await services.buildClient.hosts() {
             let catalog = await services.buildClient.catalog(of: host.id)
             let games = (catalog?.games ?? []).sorted { $0.name.resolved().localizedStandardCompare($1.name.resolved()) == .orderedAscending }
-            shelves.append(Shelf(host: host, games: games, hasCatalog: catalog != nil))
+            shelves.append(Shelf(host: host, catalog: catalog, games: games))
         }
         self.shelves = shelves.sorted { $0.host.name.localizedStandardCompare($1.host.name) == .orderedAscending }
         isLoaded = true
     }
 
     public func sources(of title: TitleID, first host: PersonRef) -> [GameSource] {
-        let all = shelves.compactMap { shelf in shelf.games.first { $0.title == title }.map { GameSource(host: shelf.host, game: $0) } }
+        let all = shelves.compactMap { shelf in shelf.games.first { $0.title == title }.flatMap { source(of: $0, on: shelf) } }
         return all.filter { $0.id == host } + all.filter { $0.id != host }.newestFirst
+    }
+
+    private func source(of game: HostGame, on shelf: Shelf) -> GameSource? {
+        shelf.catalog.map { GameSource(host: shelf.host, game: game, engines: services.engineChoices(in: $0)) }
     }
 
     public func add(_ plan: InstallPlan) async -> Bool {

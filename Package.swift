@@ -106,7 +106,7 @@ let package = Package(
             dependencies: ["PotooBuildClient", "PotooAppModel", "PotooSystem", "PotooLibrary", "PotooInstall", "PotooPlay", "PotooSaves", "PotooSettings", "PotooICloud", "PotooConsole", "PotooWorkshop", "PotooNxnative", "PotooPlayers", "PotooRooms", "PotooSigning", "PotooRoomServer", "PotooBurrow", "PotooBuildFolder", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowAssembly", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")],
             swiftSettings: appLayer
         ),
-        .testTarget(name: "PotooInterfaceTests", dependencies: ["PotooInterface"], swiftSettings: concurrency),
+        .testTarget(name: "PotooInterfaceTests", dependencies: ["PotooFakes", "PotooInterface"], swiftSettings: concurrency),
         .testTarget(name: "PotooFakesTests", dependencies: ["PotooTestSupport", "PotooFakes"], swiftSettings: concurrency),
         .target(name: "PotooBuildFolder", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .testTarget(name: "PotooBuildFolderTests", dependencies: ["PotooBuildFolder", "PotooInterface"], swiftSettings: concurrency),

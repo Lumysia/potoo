@@ -10,9 +10,10 @@ import Testing
 struct InstallScreensTests {
     let lantern = FakeSamples.lanternValley
     let racers = FakeSamples.harborRacers
+    let engines = EngineChoices(device: .iPhone, offers: FakeSamples.catalog().engines)
 
     @Test func aPlanStartsFromTheLatestVersionWithEveryAddOn() {
-        let plan = InstallPlan(game: lantern, host: FakeScenario.hostPerson)
+        let plan = InstallPlan(game: lantern, host: FakeScenario.hostPerson, engines: engines)
         #expect(plan.version?.display == "1.2.0")
         #expect(plan.choice().dlc == lantern.dlc.map(\.digest))
         #expect(plan.choice().update == lantern.versions.last?.update)
@@ -21,11 +22,35 @@ struct InstallScreensTests {
     @Test func aPlanFromAChoiceKeepsItsVersionAndMods() throws {
         let mods = [ModSelection(entry: "autumn", version: 1, kind: .resourceMod, files: [])]
         let choice = PlayChoice(title: lantern.title, host: FakeScenario.hostPerson, base: lantern.base, update: nil, dlc: [], mods: mods, chosen: Date())
-        let plan = try #require(InstallPlan(game: lantern, current: choice))
+        let plan = try #require(InstallPlan(game: lantern, current: choice, engines: engines))
         #expect(plan.version?.display == "1.0.0")
         #expect(plan.addOns.isEmpty)
         #expect(plan.choice().mods == mods)
-        #expect(InstallPlan(game: racers, current: choice) == nil)
+        #expect(InstallPlan(game: racers, current: choice, engines: engines) == nil)
+    }
+
+    @Test func anEngineIsChosenFromWhatTheHostOffersForThisDevice() throws {
+        var newer = lantern
+        newer.versions[0].engines = ["other": [.iPhone]]
+        newer.versions[1].engines = ["fake": [.iPhone, .mac], "other": [.mac]]
+        let fake = EngineOffer(traits: FakeSamples.engine, versions: [EngineVersion(name: "1.0", commit: "c1"), EngineVersion(name: "1.0+potoo.1", commit: "c2")], current: "c2")
+        var traits = FakeSamples.engine
+        traits.engine = "other"
+        let other = EngineOffer(traits: traits, versions: [EngineVersion(name: "9", commit: "o9")], current: "o9")
+        var plan = InstallPlan(game: newer, host: FakeScenario.hostPerson, engines: EngineChoices(device: .iPhone, offers: [fake, other]))
+        #expect(plan.offers == [fake] && plan.hostEngine == fake && plan.choice().engine == nil)
+
+        plan.engine = EnginePick(engine: "fake", commit: "c1")
+        #expect(plan.choice().engine == EnginePick(engine: "fake", commit: "c1"))
+        #expect(InstallPlan(game: newer, current: plan.choice(), engines: plan.engines) == plan)
+
+        plan.version = newer.versions[0]
+        #expect(plan.engine == nil && plan.hostEngine == other && plan.obstacle == nil)
+
+        let blocked = EngineChoices(device: .iPhone, obstacles: ["fake": .engineNeedsNewerChip])
+        #expect(InstallPlan(game: newer, host: FakeScenario.hostPerson, engines: blocked).obstacle == .engineNeedsNewerChip)
+        plan = InstallPlan(game: newer, host: FakeScenario.hostPerson, engines: EngineChoices(device: .iPad, offers: [fake, other]))
+        #expect(plan.hostEngine == nil && plan.obstacle == .noEngineForDevice)
     }
 
     @Test func addingFromAHostPreparesTheGameAndMarksItInTheLibrary() async throws {
@@ -36,7 +61,7 @@ struct InstallScreensTests {
         #expect(shelf.host.name == "Studio Mac")
         #expect(shelf.games.map(\.name) == ["Harbor Racers", "Lantern Valley"])
 
-        #expect(await model.add(InstallPlan(game: lantern, host: shelf.host.id)))
+        #expect(try await model.add(#require(model.sources(of: lantern.title, first: shelf.host.id).first).plan))
         #expect(await services.library.item(lantern.title)?.choice?.update == lantern.versions.last?.update)
         await model.reload()
         #expect(model.shelves.first?.games.map(\.name) == ["Harbor Racers", "Lantern Valley"])
@@ -174,7 +199,8 @@ struct InstallScreensTests {
     @Test func aGameFromAFolderCanMoveToAHostThatOffersTheSameGame() async throws {
         let world = FakeWorld()
         var folderCatalog = FakeSamples.catalog()
-        folderCatalog.engineCommit = "folder01"
+        folderCatalog.engines[0].versions = [EngineVersion(name: "folder", commit: "folder01")]
+        folderCatalog.engines[0].current = "folder01"
         let folder = FakeBuildHost(id: "build-folder:shelf", name: "shelf", world: world, catalog: folderCatalog, origin: .buildFolder(name: "shelf", bytes: 1_000))
         let studio = FakeBuildHost(id: FakeScenario.hostPerson, name: "Studio Mac", world: world, catalog: FakeSamples.catalog())
         await world.befriend(FakeScenario.player, FakeScenario.hostPerson)

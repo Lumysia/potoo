@@ -49,7 +49,7 @@ struct DeviceDownloadsTests {
             try await fake.burrow.data.register(DataKinds.all)
         }
         let games = try HomeMenu(try DatabaseQueue())
-        let game = HostGame(title: Self.title, name: "Puzzle Game", base: "base", versions: [HostGame.Version(update: nil, number: 0)])
+        let game = HostGame(title: Self.title, name: "Puzzle Game", base: "base", versions: [HostGame.Version(update: nil, number: 0, engines: ["fake": [.iPhone, .iPad, .mac]])])
         try await games.add(game, from: PersonRef(host))
         try await games.choose(PlayChoice(title: Self.title, host: PersonRef(host), base: "base", chosen: Date(timeIntervalSince1970: 1_000)))
         let folders = try FolderBuildClient(folder: storage.root.appending(path: "Builds"), state: storage.root.appending(path: "requests.json"))
@@ -65,7 +65,7 @@ struct DeviceDownloadsTests {
             storage: storage, workshopKinds: try Registry(WorkshopKind.standard)
         )
         downloads = DeviceDownloads(clients: clients, installer: installer)
-        try say(HostCatalog(games: [game], engine: engine.engine, engineCommit: "c1", targets: [], published: Date()))
+        try say(HostCatalog(games: [game], engines: [EngineOffer(traits: FakeSamples.engine, versions: [EngineVersion(name: "1.0", commit: "c1")], current: "c1")], published: Date()))
     }
 
     func say<Kind: PotooInterface.DataKind>(_ message: Kind) throws {

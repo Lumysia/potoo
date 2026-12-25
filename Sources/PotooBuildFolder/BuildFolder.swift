@@ -73,17 +73,17 @@ public struct BuildFolder: Sendable {
         return try Wire.decode(Index.self, from: data)
     }
 
-    /// Builds of an older engine commit leave, since no device could ask for them any more.
+    /// Builds made with another engine version leave: a folder offers only the one it was last given.
     public func add(_ build: Build, host: String, catalog: HostCatalog, source: (Digest) throws(Reason) -> URL) throws(Reason) {
         var builds = exists ? try read().builds : []
-        builds.removeAll { $0.manifest == build.manifest || $0.manifest.engineCommit != build.manifest.engineCommit }
+        builds.removeAll { $0.manifest == build.manifest || $0.manifest.builtWith != build.manifest.builtWith }
         builds.append(build)
         do {
             try FileManager.default.createDirectory(at: chunks, withIntermediateDirectories: true)
         } catch {
             throw Reason(error)
         }
-        let narrowed = Self.narrow(catalog, to: builds, engineCommit: build.manifest.engineCommit)
+        let narrowed = try Self.narrow(catalog, to: builds, madeWith: build.manifest.builtWith)
         let images = narrowed.games.flatMap(\.images).map(\.digest)
         for digest in build.chunks.map(\.digest) + images {
             let target = try self.chunk(digest)
@@ -109,17 +109,27 @@ public struct BuildFolder: Sendable {
         }
     }
 
-    static func narrow(_ catalog: HostCatalog, to builds: [Build], engineCommit: String) -> HostCatalog {
+    static func narrow(_ catalog: HostCatalog, to builds: [Build], madeWith made: BuildEngine) throws(Reason) -> HostCatalog {
+        guard var offer = catalog.engines.first(where: { $0.id == made.engine }) else { throw Reason.unknownEngine.with(["engine": made.engine.rawValue]) }
+        let targets = Set(builds.map(\.manifest.target))
+        offer.traits.targets = offer.traits.targets.filter { targets.contains($0.build) }
+        offer.versions = [EngineVersion(name: catalog.engines.versionName(of: made), commit: made.commit)]
+        offer.current = made.commit
         var narrowed = catalog
-        narrowed.engineCommit = engineCommit
-        narrowed.targets = Array(Set(builds.map(\.manifest.target))).sorted { "\($0)" < "\($1)" }
+        narrowed.engines = [offer]
         narrowed.games = catalog.games.compactMap { game in
             let held = builds.filter { $0.manifest.title == game.title && $0.manifest.base == game.base }
-            let made = held.map(\.manifest)
-            guard !made.isEmpty else { return nil }
+            let manifests = held.map(\.manifest)
+            guard !manifests.isEmpty else { return nil }
             var game = game
-            game.versions = game.versions.filter { version in made.contains { $0.update == version.update } }
-            game.dlc = game.dlc.filter { content in made.contains { $0.dlc.contains(content.digest) } }
+            game.versions = game.versions.compactMap { version in
+                let platforms = manifests.filter { $0.update == version.update }.map(\.target.platform)
+                guard !platforms.isEmpty else { return nil }
+                var version = version
+                version.engines = [made.engine: offer.traits.targets.map(\.device).filter { platforms.contains($0.platform) }]
+                return version
+            }
+            game.dlc = game.dlc.filter { content in manifests.contains { $0.dlc.contains(content.digest) } }
             game.next = held.map { build in
                 let manifest = build.manifest
                 return NextBuild(after: build.artifact, platform: manifest.target.platform, sources: Set([manifest.base] + manifest.dlc + [manifest.update].compactMap(\.self)))

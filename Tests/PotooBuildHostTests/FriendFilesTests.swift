@@ -125,7 +125,7 @@ struct FriendFilesTests {
         try await DatabaseQueue(path: layout.database.path).write { db in
             try db.execute(sql: "DROP TABLE codeMod; DELETE FROM grdb_migrations WHERE identifier = 'buildhost.code-mods'")
         }
-        let updated = try BuildService(layout: layout, engine: fixture.engine, transport: fixture.transport, offer: HostOffer(engine: "test-engine", engineCommit: "abc1234", targets: []))
+        let updated = try BuildService(layout: layout, engines: [fixture.setup], transport: fixture.transport)
         try await updated.receive(fixture.request(fixture.manifest(base: base, codeMods: [mod])), from: "alice")
         await updated.waitUntilIdle()
         #expect(fixture.engine.builds.first?.codeMods.count == 1)

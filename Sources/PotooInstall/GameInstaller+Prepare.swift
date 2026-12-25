@@ -5,9 +5,10 @@ import PotooInterface
 extension GameInstaller {
     func makePreparation(_ title: TitleID, _ choice: PlayChoice) async throws(Reason) -> PreparationRecord {
         guard let catalog = await client.catalog(of: choice.host) else { throw .unknownHost }
+        let build = try catalog.engine(for: choice, on: device, with: engines)
+        guard let target = try catalog.engines.first(where: { $0.id == build.engine })?.traits.target(for: device) else { throw .noEngineForDevice }
         let manifest = BuildManifest(
-            title: title, engine: catalog.engine, engineCommit: catalog.engineCommit,
-            target: BuildTarget(platform: device.deviceClass.platform, minimumOS: minimumOS),
+            title: title, engine: build.engine, engineCommit: build.commit, target: target,
             base: choice.base, update: choice.update, dlc: choice.dlc, codeMods: codeMods(of: choice).flatMap(\.files)
         )
         let records = (try? await transact { db in try InstallTables.records(db) }) ?? []

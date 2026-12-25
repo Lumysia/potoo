@@ -42,7 +42,7 @@ flowchart LR
     APP2 --> RS2["Room server"]
   end
   subgraph Host["Build host"]
-    BS["nx2potoo build service"] --> NX["nxnative build pipeline<br/>(pinned engine commit)"]
+    BS["nx2potoo build service"] --> NX["nxnative build pipeline<br/>(one named version per build)"]
     BS --> CACHE[("Step results<br/>by input digest")]
     BS --> SRC[("Game sources and keys<br/>(never leave the host)")]
     BS --> BURH["Burrow<br/>(the host is its own person)"]
@@ -61,13 +61,13 @@ flowchart LR
 | Potoo | Library, install, launch, saves, rooms, workshop, friends UI; one code base for three platforms | Everything the player sees | Burrow, engine runtime, build service, room server, iCloud, system services |
 | Burrow | Identity, devices, friends, groups, messages, personal-record sync, short-lived state, live channels, rooms, files, encryption | Swift interfaces and observable read models | Network, local storage, keychain, system push and background time |
 | Engine runtime | Runs an installed game on this device and reports the session; hides every engine-specific switch and format | One interface: what this game can do here, start and end a session | Installed artifacts, the engine host |
-| Build service (one per engine) | Turns a build manifest into downloadable artifacts, caching and timing every step | Capabilities, submit, progress, cancel, download | The engine's build pipeline, game sources, keys, toolchain |
+| Build service (one adapter per engine) | Turns a build manifest into downloadable artifacts, caching and timing every step | Capabilities, submit, progress, cancel, download | The engine's build pipeline, game sources, keys, toolchain |
 | nxroomserver | Plays the game's official online service (NEX, NPLN) on the host's device | Start, stop, logs | The host process and the app's virtual LAN |
 | iCloud | Saves, and beside them the amiibo and cheats a person's devices share | File sync and conflict versions | An Apple account |
 
-**One source for the engine version.** The app and the build service identify the engine by one commit on the nxnative branch that carries the patches the app needs. Considered: keeping a patch queue in the app repo and naming the engine by "upstream commit + patch digest"; every build would apply patches first, conflicts would surface late, and two repos would need aligning.
+**One source for the engine version.** A version of an engine is one commit of it, named for people after its upstream version (`1.0+potoo.2` is Potoo's second change to 1.0). For nxnative the commits are on the branch that carries the patches the app needs. The host lists the versions it offers, its owner picks the one it builds with or turns the engine off, and a player may pick another for a game on their device; a build states only the commit. Considered: keeping a patch queue in the app repo and naming the engine by "upstream commit + patch digest"; every build would apply patches first, conflicts would surface late, and two repos would need aligning.
 
-**Each engine is a pair:** a build service on the host and a runtime on the device, speaking only through an artifact manifest whose format that engine defines. Adding an engine adds a pair and nothing else.
+**Each engine is a pair:** a build service on the host and a runtime on the device, speaking only through an artifact manifest whose format that engine defines. The host describes each engine it has (`EngineTraits`: which devices and systems its games run on, what they need of the device, where it builds), and a device decides from that and from its own hardware whether it can use it. Adding an engine adds a pair and nothing else.
 
 ## 4. Layers inside the app
 
@@ -218,7 +218,7 @@ Burrow rooms decide who may enter, reconnect grace and forwarding; the rooms mod
 ## 9. Build service (summary)
 
 - The host is a Burrow person; the app talks to it with messages, short-lived state and files (section 6).
-- The app submits a **build manifest**: title, content digests of base, update and DLC, ordered code mods, engine commit, target (platform and minimum OS), and the build options that change output. Resource mods are not in it; they are overlaid at launch. The host freezes the final build key (toolchain identity, capture results) when the job actually starts.
+- The app submits a **build manifest**: title, content digests of base, update and DLC, ordered code mods, engine and its commit, target (platform and minimum OS), and the build options that change output. Resource mods are not in it; they are overlaid at launch. The host freezes the final build key (toolchain identity, capture results) when the job actually starts.
 - The host answers with a job id and planned steps (which can be reused), then pushes progress and results. After a disconnect the device resumes by request id.
 - Artifacts are chunks with their own digests: **code** (the framework or app, unsigned), **shader library**, **pipeline archives** (one per GPU architecture, optional, sent after the build as `PipelineReady` because one takes far longer than the build; the device plays without it and adds it without a switch), **game data image** (shared by every platform), **DLC images**, **recommended settings**. Devices fetch only the chunks they lack.
 - Signing happens on the device that plays the game. Chunks and their digests are of the unsigned build; the signed copy is made from them when the build is placed, and belongs to that device alone. The certificate and its private key are imported on each device and stay in its Keychain. Considered: signing once on the host with the team certificate, as Potoo first did; it kept the key in one place, but the host could then build only for apps signed by that same team, so friends could not share one, and every host had to hold somebody's key.
@@ -434,5 +434,5 @@ Potoo's own code is AGPL-3.0-or-later. It links the room server (AGPL-3.0-or-lat
 
 - Linux and Windows hosts follow the approach a community fork already proved (LLVM clang with ld64.lld, an SDK unpacked from Xcode's archive, Apple's Metal compiler for Windows, under Wine on Linux), built into the nxnative branch itself. Whether Mac moves to the same LLVM path is decided by a comparison test.
 - Shader libraries and pipeline archives live outside the code bundle; reading pipeline archives from outside needs a first try.
-- A second engine (for example native Mac ports) would need only a new runtime and possibly no build service. The engine registry is ready; the first version ships with nxnative only.
+- A second engine (for example native Mac ports) would need only a new runtime and possibly no build service. The host's engine list and the engine registry are ready; the first version ships with nxnative only.
 - Whether friends may use a build host: supported by design (befriend and allow-list); the first version serves the owner's devices only.

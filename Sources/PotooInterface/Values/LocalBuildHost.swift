@@ -19,13 +19,20 @@ public struct LocalHostSettings: Codable, Hashable, Sendable {
     public var gameFolders: [String]
     /// The folder the host builds in and keeps its builds in; nil is `defaultOutput`.
     public var output: String?
+    /// What the owner chose for each engine; one that isn't here is at its newest version.
+    public var engines: [EngineID: EngineSwitch]?
 
-    public init(owner: String? = nil, program: String? = nil, pipelineArchives: Bool = false, gameFolders: [String] = [], output: String? = nil) {
+    public init(owner: String? = nil, program: String? = nil, pipelineArchives: Bool = false, gameFolders: [String] = [], output: String? = nil, engines: [EngineID: EngineSwitch]? = nil) {
         self.owner = owner
         self.program = program
         self.pipelineArchives = pipelineArchives
         self.gameFolders = gameFolders
         self.output = output
+        self.engines = engines
+    }
+
+    public func setting(for engine: EngineID) -> EngineSwitch {
+        engines?[engine] ?? .newest
     }
 
     /// The Potoo app's own folder on this Mac.
@@ -33,7 +40,7 @@ public struct LocalHostSettings: Codable, Hashable, Sendable {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Potoo", isDirectory: true)
     }
 
-    /// What the host is whatever it builds: these settings, its engine setup, who it is in
+    /// What the host is whatever it builds: these settings, its engine setups, who it is in
     /// Burrow and its log. Small, and always on the Mac's own disk.
     public static var home: URL { appFolder.appendingPathComponent("BuildHost", isDirectory: true) }
 
@@ -45,6 +52,35 @@ public struct LocalHostSettings: Codable, Hashable, Sendable {
     public var outputFolder: URL {
         output.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? Self.defaultOutput
     }
+}
+
+/// An engine's folder in a build host's home: the versions the host knows, and the setup only the
+/// engine's own adapter reads.
+public struct EngineFolder: Hashable, Sendable {
+    public static let rootName = "engine-setups"
+
+    public let engine: EngineID
+    public let url: URL
+
+    public init(engine: EngineID, in home: URL) {
+        self.engine = engine
+        url = Self.root(in: home).appendingPathComponent(engine.rawValue, isDirectory: true)
+    }
+
+    public static func root(in home: URL) -> URL {
+        home.appendingPathComponent(rootName, isDirectory: true)
+    }
+
+    /// Every engine that has a folder in `home`, by name.
+    public static func all(in home: URL) -> [EngineFolder] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: root(in: home).path)) ?? []
+        return names.filter { !$0.hasPrefix(".") }.sorted().map { EngineFolder(engine: EngineID($0), in: home) }
+    }
+
+    /// Oldest first.
+    public var versions: StoredFile<[EngineVersion]> { StoredFile(url.appendingPathComponent("versions.json")) }
+    public var setup: URL { url.appendingPathComponent("setup.json") }
+    public var isSetUp: Bool { FileManager.default.fileExists(atPath: setup.path) }
 }
 
 /// Who a running host is in Burrow, written into its home so the owner's app on the same Mac
@@ -132,7 +168,7 @@ public struct HostPerson: Codable, Hashable, Sendable, Identifiable {
 }
 
 /// The host's report to the app beside it, written into its home whenever what it says changes:
-/// what its game folders hold, who asks for or has its service besides the owner, and what
+/// what its game folders hold, which engines it has, who asks for or has its service besides the owner, and what
 /// keeps it from building.
 public struct HostReport: Codable, Hashable, Sendable {
     public static let fileName = "host-report.json"
@@ -141,11 +177,14 @@ public struct HostReport: Codable, Hashable, Sendable {
     public var people: [HostPerson]
     /// Why the host can't build now; it goes on serving what it has and keeps trying.
     public var problem: Reason?
+    /// The engines set up on it, also those that are off; nil until the host has looked.
+    public var engines: [HostEngine]?
 
-    public init(folders: [GameFolderReport] = [], people: [HostPerson] = [], problem: Reason? = nil) {
+    public init(folders: [GameFolderReport] = [], people: [HostPerson] = [], problem: Reason? = nil, engines: [HostEngine]? = nil) {
         self.folders = folders
         self.people = people
         self.problem = problem
+        self.engines = engines
     }
 }
 

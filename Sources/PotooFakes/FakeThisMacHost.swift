@@ -121,7 +121,7 @@ public actor FakeThisMacHost: ThisMacHost {
             again.askedBy = []
             shown.jobs.insert(again, at: 0)
         case .build(let title, let platform):
-            shown.jobs.insert(HostJob(id: UUID().uuidString, kind: .game, state: .queued, title: title, name: title.rawValue, platform: platform, engineCommit: shown.engineCommit, created: Date()), at: 0)
+            shown.jobs.insert(HostJob(id: UUID().uuidString, kind: .game, state: .queued, title: title, name: title.rawValue, platform: platform, engine: BuildEngine(engine: shown.engines.first?.id ?? "fake", commit: shown.engines.first?.current ?? ""), created: Date()), at: 0)
         case .delete(let build):
             shown.builds.removeAll { $0.id == build }
             shown.storedBytes = shown.builds.map(\.bytes).reduce(0, +)
@@ -143,6 +143,34 @@ public actor FakeThisMacHost: ThisMacHost {
         followers[id] = continuation
         continuation.onTermination = { [weak self] _ in Task { await self?.forget(id) } }
         return stream
+    }
+
+    private var known: [HostEngine] = []
+    private var settings: [EngineID: EngineSwitch] = [:]
+
+    public func report(_ engines: [HostEngine]) {
+        known = engines
+        changed()
+    }
+
+    public func engines() async -> [HostEngine] {
+        known
+    }
+
+    public func setting(for engine: EngineID) async -> EngineSwitch {
+        settings[engine] ?? .newest
+    }
+
+    public func set(_ engine: EngineID, to setting: EngineSwitch) async throws(Reason) {
+        if let refusal { throw refusal }
+        settings[engine] = setting
+        guard let index = known.firstIndex(where: { $0.id == engine }) else { return }
+        known[index].current = switch setting {
+        case .off: nil
+        case .newest: known[index].versions.last?.commit
+        case .version(let commit): commit
+        }
+        changed()
     }
 
     public func makesPipelineArchives() async -> Bool {

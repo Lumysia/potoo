@@ -3,18 +3,24 @@ import GRDB
 import PotooInterface
 
 extension BuildService {
-    public func getReady() async throws(Reason) {
-        try await engine.prepare()
-        try await describeControl()
-    }
-
     public func describeControl() async throws(Reason) {
-        let missing = try database.reading { db in
-            try String.fetchAll(db, sql: "SELECT digest FROM source WHERE title IS NOT NULL AND digest NOT IN (SELECT source FROM control)")
-        }
         let readable = try readableSources()
-        let waiting = missing.filter { readable.contains($0) }
-        if !waiting.isEmpty { _ = try await describe(waiting.map { Digest($0) }) }
+        for engine in engines where engine.reading != nil {
+            let waiting = try database.reading { db in
+                try String.fetchAll(db, sql: """
+                    SELECT digest FROM source LEFT JOIN sourceEngine ON source = digest AND engine = ?
+                    WHERE reads IS NULL OR (reads AND digest NOT IN (SELECT source FROM control))
+                    """, arguments: [engine.id.rawValue])
+            }.filter { readable.contains($0) }.map { Digest($0) }
+            guard !waiting.isEmpty else { continue }
+            let found = try await describe(waiting, with: engine)
+            try database.writing { db in
+                for (source, description) in zip(waiting, found) {
+                    guard let description else { continue }
+                    try SourceRow.filter(key: source.rawValue).filter(Column("title") == nil).updateAll(db, Column("title").set(to: description.title.rawValue), Column("kind").set(to: description.kind), Column("version").set(to: description.version))
+                }
+            }
+        }
         try await findBanners()
         let offered = try offeredImages()
         let stored = try storedCovers().values.flatMap(\.values).map(\.digest) + storedBanners().values
@@ -37,7 +43,7 @@ extension BuildService {
         }
         for title in titles {
             let file = folder.appending(path: title)
-            guard let found = try? await engine.banner(of: TitleID(title), to: file) else { break }
+            guard let found = await banner(of: title, to: file) else { break }
             var row = BannerRow(title: title, stored: nil)
             if found {
                 let stored = try layout.chunks.adopt(file)
@@ -48,12 +54,48 @@ extension BuildService {
         }
     }
 
-    func describe(_ sources: [Digest]) async throws(Reason) -> [SourceDescription?] {
+    /// Nil when it isn't known yet.
+    private func banner(of title: String, to file: URL) async -> Bool? {
+        var isKnown = true
+        for engine in engines {
+            guard let found = try? await engine.setup.builder.banner(of: TitleID(title), to: file) else {
+                isKnown = false
+                continue
+            }
+            if found { return true }
+        }
+        return isKnown ? false : nil
+    }
+
+    /// What the first engine that reads the file says. Fails only when no engine could look at it.
+    func describe(_ source: Digest) async throws(Reason) -> SourceDescription? {
+        var description: SourceDescription?
+        var failure: Reason? = .engineNotSetUp
+        var isRead = false
+        for engine in engines where engine.reading != nil {
+            do throws(Reason) {
+                let found = try await describe([source], with: engine).first ?? nil
+                description = description ?? found
+                isRead = true
+            } catch {
+                failure = error
+            }
+        }
+        if let failure, !isRead { throw failure }
+        return description
+    }
+
+    private func describe(_ sources: [Digest], with engine: HostedEngine) async throws(Reason) -> [SourceDescription?] {
+        guard let commit = engine.reading else { return [] }
         let control = layout.staged.appending(path: "control-\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: control) }
-        let found = try await engine.describe(try sources.map { source throws(Reason) in try location(of: source) }, control: control)
+        let found = try await engine.setup.builder.describe(try sources.map { source throws(Reason) in try location(of: source) }, at: commit, control: control)
+        let known = try database.reading { db in
+            try Set(ControlRow.fetchAll(db).map(\.source))
+        }
         for (source, description) in zip(sources, found) {
-            guard let images = description?.covers else { continue }
+            try database.writing { db in try SourceEngineRow(source: source.rawValue, engine: engine.id.rawValue, reads: description != nil).save(db) }
+            guard !known.contains(source.rawValue), let images = description?.covers else { continue }
             var covers: [String: CoverImage] = [:]
             for (tag, file) in images {
                 let stored = try layout.chunks.adopt(file)

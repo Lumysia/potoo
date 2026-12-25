@@ -5,9 +5,8 @@ import PotooOutbox
 
 public actor BuildService {
     public nonisolated let layout: HostLayout
-    let engine: any EngineBuilder
+    var engines: [HostedEngine]
     let transport: any HostTransport
-    let offer: HostOffer
     let pipelineArchives: Bool
     let database: DatabaseQueue
     let outbox: OutboxSender<HostMessage>
@@ -24,12 +23,15 @@ public actor BuildService {
     public nonisolated let activityChanges: AsyncStream<Void>
     let activityChanged: AsyncStream<Void>.Continuation
 
-    public init(layout: HostLayout, engine: any EngineBuilder, transport: any HostTransport, offer: HostOffer, pipelineArchives: Bool = false) throws(Reason) {
+    public init(layout: HostLayout, engines: [EngineSetup], transport: any HostTransport, pipelineArchives: Bool = false) throws(Reason) {
         try FileManager.default.createDirectory(at: layout.root, withIntermediateDirectories: true, reason: "host-root")
         self.layout = layout
-        self.engine = engine
+        self.engines = engines.map { setup in
+            var engine = HostedEngine(setup: setup)
+            engine.settle()
+            return engine
+        }
         self.transport = transport
-        self.offer = offer
         self.pipelineArchives = pipelineArchives
         (activityChanges, activityChanged) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
         self.database = try HostDatabase.open(at: layout.database)
@@ -38,7 +40,7 @@ public actor BuildService {
 
     public func importSource(_ file: URL) async throws(Reason) -> Digest {
         let digest = try layout.sources.add(file.resolvingSymlinksInPath())
-        let description = try await describe([digest]).first ?? nil
+        let description = try await describe(digest)
         let row = SourceRow(digest: digest.rawValue, size: try layout.sources.size(of: digest), name: file.lastPathComponent, importedAt: Date(), title: description?.title.rawValue, kind: description?.kind, version: description?.version)
         try database.writing { db in
             if try SourceRow.fetchOne(db, key: digest.rawValue) == nil { try row.insert(db) }
@@ -63,15 +65,19 @@ public actor BuildService {
         let banners = try banners()
         let shown = try displayVersions()
         let named = try database.reading { db in try Self.storedNames(db) }
+        let readers = try database.reading { db in try Self.readers(db) }
+        let offers = offers()
         let games = Dictionary(grouping: sources) { $0.title ?? "" }.sorted { $0.key < $1.key }.compactMap { title, rows -> HostGame? in
             guard let base = rows.last(where: { $0.kind == .base }) else { return nil }
-            let updates = rows.filter { $0.kind == .update }.map { HostGame.Version(update: Digest($0.digest), number: $0.version ?? 0, display: shown[$0.digest]) }
+            let updates = rows.filter { $0.kind == .update }.map { HostGame.Version(update: Digest($0.digest), number: $0.version ?? 0, display: shown[$0.digest], engines: engines(building: $0, over: base, offers: offers, readers: readers)) }
+            let versions = [HostGame.Version(update: nil, number: base.version ?? 0, display: shown[base.digest], engines: engines(building: base, over: base, offers: offers, readers: readers))] + updates
+            guard versions.contains(where: { !$0.engines.isEmpty }) else { return nil }
             let name = Self.name(of: base, updates: rows, in: named)
             let dlc = rows.filter { $0.kind == .dlc }.map { HostGame.Content(digest: Digest($0.digest), name: named[$0.digest] ?? Self.addOnName($0.name, of: Array(name.values.values))) }
             let newest = (rows.filter { $0.kind == .update }.reversed() + [base]).lazy.compactMap { art[$0.digest] }.first { !$0.isEmpty }
-            return HostGame(title: TitleID(title), name: name, base: Digest(base.digest), versions: [HostGame.Version(update: nil, number: base.version ?? 0, display: shown[base.digest])] + updates, dlc: dlc, covers: newest ?? [:], banner: banners[title], next: next[title])
+            return HostGame(title: TitleID(title), name: name, base: Digest(base.digest), versions: versions, dlc: dlc, covers: newest ?? [:], banner: banners[title], next: next[title])
         }
-        return HostCatalog(games: games, engine: offer.engine, engineCommit: offer.engineCommit, targets: offer.targets, settings: settings, published: Date())
+        return HostCatalog(games: games, engines: offers, settings: settings, published: Date())
     }
 
     static func name(of base: SourceRow, updates: [SourceRow], in named: [String: LocalizedText]) -> LocalizedText {
@@ -242,7 +248,7 @@ public actor BuildService {
     func finishedArtifact(for manifest: BuildManifest, manifestDigest: Digest) async throws(Reason) -> ArtifactManifest? {
         let candidates = try database.reading { db in try BuildRow.filter(Column("manifestDigest") == manifestDigest.rawValue).fetchAll(db) }
         guard !candidates.isEmpty else { return nil }
-        let key = try BuildKeys.buildKey(manifest: manifestDigest, toolchain: try await engine.toolchain(for: manifest))
+        let key = try BuildKeys.buildKey(manifest: manifestDigest, toolchain: try await builder(for: manifest.engine).toolchain(for: manifest))
         return try usableArtifact(for: key)
     }
 
@@ -258,7 +264,7 @@ public actor BuildService {
     }
 
     public func makeWay(for applications: [URL]) async {
-        await pause(for: applications.contains(where: engine.isGame) ? .hostPlaying : nil)
+        await pause(for: applications.contains { application in engines.contains { $0.setup.builder.isGame(application) } } ? .hostPlaying : nil)
     }
 
     func takeUpWork() async {

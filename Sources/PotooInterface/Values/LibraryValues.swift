@@ -28,9 +28,11 @@ public struct PlayChoice: Codable, Hashable, Sendable {
     public var versionNumber: Int64?
     public var dlc: [Digest]
     public var mods: [ModSelection]
+    /// Nil builds with whatever the host builds with.
+    public var engine: EnginePick?
     public var chosen: Date
 
-    public init(title: TitleID, host: PersonRef, base: Digest, update: Digest? = nil, versionNumber: Int64? = nil, dlc: [Digest] = [], mods: [ModSelection] = [], chosen: Date) {
+    public init(title: TitleID, host: PersonRef, base: Digest, update: Digest? = nil, versionNumber: Int64? = nil, dlc: [Digest] = [], mods: [ModSelection] = [], engine: EnginePick? = nil, chosen: Date) {
         self.title = title
         self.host = host
         self.base = base
@@ -38,6 +40,7 @@ public struct PlayChoice: Codable, Hashable, Sendable {
         self.versionNumber = versionNumber
         self.dlc = dlc
         self.mods = mods
+        self.engine = engine
         self.chosen = chosen
     }
 }

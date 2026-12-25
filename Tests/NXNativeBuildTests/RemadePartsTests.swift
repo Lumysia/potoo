@@ -30,7 +30,7 @@ struct RemadePartsTests {
         try engine("aaaaaa1", chain: "111", inputs: [puzzle.rawValue: "p1", racer.rawValue: "r1"])
         try engine("aaaaaa2", chain: "111", inputs: [puzzle.rawValue: "p1", racer.rawValue: "r2"])
         try engine("aaaaaa3", chain: "222", inputs: [puzzle.rawValue: "p1", racer.rawValue: "r2"])
-        let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/nowhere", engineCommit: "aaaaaa3", python: "/bin/sh", keys: "/keys"), root: root)
+        let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/nowhere", python: "/bin/sh", keys: "/keys"), root: root)
         let made = try artifact(puzzle, commit: "aaaaaa1", library: "shaders/b-111.img")
         #expect(await builder.remadeParts(of: made, at: "aaaaaa1") == [])
         #expect(await builder.remadeParts(of: made, at: "aaaaaa2") == [.code])

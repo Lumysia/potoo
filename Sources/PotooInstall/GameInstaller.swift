@@ -15,7 +15,6 @@ public actor GameInstaller: Installer {
     let engines: EngineRegistry
     let workshopKinds: Registry<WorkshopKind>
     let workshop: (any Workshop)?
-    let minimumOS: OSVersion
     let now: @Sendable () -> Date
     let board = PreparationBoard()
     let chunks: ChunkStore
@@ -47,7 +46,6 @@ public actor GameInstaller: Installer {
         workshopKinds: Registry<WorkshopKind>,
         workshop: (any Workshop)? = nil,
         thisMacChunks: (any ThisMacChunks)? = nil,
-        minimumOS: OSVersion = OSVersion(26),
         volumes: URL = FolderPresence.volumes,
         now: @escaping @Sendable () -> Date = Date.init,
         announceCableWants: (@Sendable () -> Void)? = nil
@@ -60,7 +58,6 @@ public actor GameInstaller: Installer {
         self.engines = engines
         self.workshopKinds = workshopKinds
         self.workshop = workshop
-        self.minimumOS = minimumOS
         self.now = now
         (workEnded, ended) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
         self.chunks = ChunkStore(folder: folder, device: device, storage: storage, client: client, engines: engines, thisMacChunks: thisMacChunks, board: board, now: now, announceCableWants: announceCableWants, ended: ended)
@@ -281,7 +278,7 @@ public actor GameInstaller: Installer {
         var update: GameUpdate?
         if let installed = record?.current?.artifact, preparation?.isRunning != true, let choice = await library.choice(for: title),
            let catalog = await client.catalog(of: choice.host) {
-            update = catalog.update(of: installed, choice: choice, on: device)
+            update = catalog.update(of: installed, choice: choice, on: device, with: engines)
         }
         return InstallState(
             title: title,

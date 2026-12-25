@@ -4,7 +4,7 @@ import PotooInterface
 
 extension BuildService {
     func planPipelines(for request: BuildRequestID, person: PersonRef, device: DeviceInfo, artifact: ArtifactManifest, manifest: BuildManifest) async {
-        guard pipelineArchives, engine.makesPipelines(artifact) else { return }
+        guard pipelineArchives, (try? builder(for: artifact.engine))?.makesPipelines(artifact) == true else { return }
         let queued: Bool
         do {
             let key = try await pipelineKey(for: artifact, manifest: manifest, architecture: device.gpuArchitecture)
@@ -37,7 +37,7 @@ extension BuildService {
     /// checks a bundled archive.
     func pipelineKey(for artifact: ArtifactManifest, manifest: BuildManifest, architecture: String) async throws(Reason) -> Digest {
         let libraries = artifact.chunks.filter { $0.role == .shaderLibrary }.map(\.digest).sorted()
-        let toolchain = try await engine.toolchain(for: manifest)
+        let toolchain = try await builder(for: manifest.engine).toolchain(for: manifest)
         return .sha256(of: try Wire.encode(PipelineKeyParts(libraries: libraries, engineCommit: manifest.engineCommit, architecture: architecture, minimumOS: manifest.target.minimumOS, toolchain: toolchain.components)))
     }
 
@@ -66,8 +66,9 @@ extension BuildService {
             }
             let inputs = try stagedInputs(for: manifest)
             let engineJob = EngineJob(manifest: manifest, buildKey: buildKey, workFolder: work, outputFolder: output, packageFolder: inputs.packages, codeMods: inputs.codeMods)
+            let engine = try builder(for: manifest.engine)
             let part = try await build(engineJob, job: job) { events async throws(EngineFailure) in
-                try await self.engine.buildPipelines(engineJob, architecture: architecture, events: events)
+                try await engine.buildPipelines(engineJob, architecture: architecture, events: events)
             }
             let chunk = try await ingest(part)
             try database.writing { db in

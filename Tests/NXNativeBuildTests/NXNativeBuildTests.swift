@@ -60,7 +60,7 @@ struct NXNativeBuildTests {
 
     @Test func argumentsNameOnlyStagedInputsAndExplicitChoices() throws {
         let root = URL(filePath: "/host")
-        let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/repo", engineCommit: "abcdef1", python: "/py", keys: "/keys/prod.keys"), root: root)
+        let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/repo", python: "/py", keys: "/keys/prod.keys"), root: root)
         var manifest = BuildManifest(title: "0100000000010000", engine: NXNativeBuilder.id, engineCommit: "abcdef1", target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: "sha256:00")
         let job = EngineJob(manifest: manifest, buildKey: "sha256:11", workFolder: root.appending(path: "jobs/j/work"), outputFolder: root.appending(path: "jobs/j/out"), packageFolder: root.appending(path: "staged/packages/p"), codeMods: [root.appending(path: "staged/code-mods/a"), root.appending(path: "staged/code-mods/b")])
         let arguments = try builder.arguments(for: job, gpu: "none")
@@ -137,7 +137,7 @@ struct NXNativeBuildTests {
         #expect(pipelines.variant == "applegpu_g17g")
         #expect(try output.parts().map(\.path) == parts.map(\.path))
 
-        let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/repo", engineCommit: "abcdef1", python: "/py", keys: "/keys"), root: root)
+        let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/repo", python: "/py", keys: "/keys"), root: root)
         let manifest = BuildManifest(title: "0100000000010000", engine: NXNativeBuilder.id, engineCommit: "abcdef1", target: BuildTarget(platform: .macOS, minimumOS: OSVersion(26)), base: "sha256:00")
         let job = EngineJob(manifest: manifest, buildKey: "sha256:11", workFolder: root, outputFolder: out, packageFolder: root, codeMods: [])
         let arguments = try builder.arguments(for: job, gpu: "none")

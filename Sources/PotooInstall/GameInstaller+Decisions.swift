@@ -105,7 +105,7 @@ extension GameInstaller {
             let choice = await self.library.choice(for: title)
             let wanted = intent?.wanted == true
             var effects = Effects(restore: record.map { !self.isWhole($0) } ?? false, rollback: record?.pendingRollback != nil)
-            if wanted, let choice, await self.isBehind(choice, cursor: cursor, record: record, preparation: preparation) {
+            if wanted, let choice, try await self.mustBegin(choice, cursor: cursor, record: record, preparation: preparation) {
                 effects.cancel = await self.begin(title).cancel
             } else if let preparation, preparation.isRunning, wanted {
                 self.follow(preparation)
@@ -138,7 +138,7 @@ extension GameInstaller {
                 (try InstallTables.intent(key, db), try InstallTables.cursor(title, db), try InstallTables.record(title, db), try InstallTables.preparation(title, db))
             }
             guard intent?.wanted == true, let choice = await self.library.choice(for: title),
-                  await self.isBehind(choice, cursor: cursor, record: record, preparation: preparation)
+                  try await self.mustBegin(choice, cursor: cursor, record: record, preparation: preparation)
             else { return Effects() }
             return await self.begin(title)
         }
@@ -158,19 +158,28 @@ extension GameInstaller {
         }
     }
 
-    private func isBehind(_ choice: PlayChoice, cursor: PlayChoice?, record: InstallRecord?, preparation: PreparationRecord?) async -> Bool {
+    /// A build that runs goes on while its host still offers the engine version it is made with, and
+    /// a game that is installed waits for the player when only the host moved on. Another engine
+    /// than the player had chosen is taken up at once.
+    private func mustBegin(_ choice: PlayChoice, cursor: PlayChoice?, record: InstallRecord?, preparation: PreparationRecord?) async throws(Reason) -> Bool {
         guard let cursor, buildInputs(of: choice) == buildInputs(of: cursor) else { return true }
-        guard record?.current == nil || preparation?.isRunning == true else { return false }
-        guard let made = preparation?.request.manifest.engineCommit ?? record?.current?.artifact.engineCommit,
-              let catalog = await client.catalog(of: choice.host)
-        else { return false }
-        return catalog.engineCommit != made
+        guard let catalog = await client.catalog(of: choice.host), let wanted = try? catalog.engine(for: choice, on: device, with: engines) else { return false }
+        let running = preparation.flatMap { $0.isRunning ? $0.request.manifest.builtWith : nil }
+        let isRepicked = choice.engine != cursor.engine
+        if let made = running ?? record?.current?.artifact.builtWith ?? preparation?.request.manifest.builtWith, made != wanted {
+            if isRepicked { return true }
+            if running != nil { return !catalog.offers(made) }
+            return record?.current == nil
+        }
+        if isRepicked { try await write { db in try InstallTables.setCursor(choice, for: choice.title, db) } }
+        return false
     }
 
     private func buildInputs(of choice: PlayChoice) -> PlayChoice {
         var inputs = choice
         inputs.mods = codeMods(of: choice)
         inputs.versionNumber = nil
+        inputs.engine = nil
         inputs.chosen = .distantPast
         return inputs
     }

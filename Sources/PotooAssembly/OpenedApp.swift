@@ -145,6 +145,7 @@ public struct OpenedApp: Sendable {
         AppServices(
             library: library,
             installer: installer,
+            engines: parts.engines,
             buildClient: running.downloads.clients,
             sessions: sessions,
             saves: saves,

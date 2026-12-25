@@ -9,13 +9,15 @@ public struct HostGame: Codable, Hashable, Sendable {
         public var number: Int64
         /// The version the game shows players (`1.2.0`); nil when its package names none.
         public var display: String?
+        /// The host's engines that can build it, and the devices each builds it for.
+        public var engines: [EngineID: [DeviceClass]]
 
-        public init(update: Digest?, number: Int64, display: String? = nil) {
+        public init(update: Digest?, number: Int64, display: String? = nil, engines: [EngineID: [DeviceClass]]) {
             self.update = update
             self.number = number
             self.display = display
+            self.engines = engines
         }
-
     }
 
     public struct Content: Codable, Hashable, Sendable {
@@ -81,21 +83,18 @@ public struct CoverImage: Codable, Hashable, Sendable {
 /// Message from a build host to each person allowed to use it: what it can build.
 /// A newer catalog replaces the older one.
 public struct HostCatalog: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.host-catalog", version: 2, category: .message(.app), maximumBytes: DataKindDescriptor.largestBytes)
+    public static let descriptor = DataKindDescriptor(name: "potoo.host-catalog", version: 3, category: .message(.app), maximumBytes: DataKindDescriptor.largestBytes)
 
     public var games: [HostGame]
-    public var engine: EngineID
-    public var engineCommit: String
-    public var targets: [BuildTarget]
+    /// The engines it builds with, the one it prefers first. An engine its owner turned off isn't here.
+    public var engines: [EngineOffer]
     /// Settings that change the build, registered by the build service.
     public var settings: [SettingDefinition]
     public var published: Date
 
-    public init(games: [HostGame], engine: EngineID, engineCommit: String, targets: [BuildTarget], settings: [SettingDefinition] = [], published: Date) {
+    public init(games: [HostGame], engines: [EngineOffer], settings: [SettingDefinition] = [], published: Date) {
         self.games = games
-        self.engine = engine
-        self.engineCommit = engineCommit
-        self.targets = targets
+        self.engines = engines
         self.settings = settings
         self.published = published
     }
@@ -336,13 +335,10 @@ public enum BuildStanding: Hashable, Sendable {
     case running(BuildProgress)
 }
 
-/// A build host's status: online, what it can build, and its jobs' progress, updated at most once a second.
+/// A build host's status: online, and its jobs' progress, updated at most once a second.
 public struct HostStatus: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.host-status", version: 1, category: .status(.ownAndFriends, expiry: .seconds(90)))
+    public static let descriptor = DataKindDescriptor(name: "potoo.host-status", version: 2, category: .status(.ownAndFriends, expiry: .seconds(90)))
 
-    public var engine: EngineID
-    public var engineCommit: String
-    public var targets: [BuildTarget]
     public var freeBytes: Int64
     public var queued: Int
     public var jobs: [BuildProgress]
@@ -352,10 +348,7 @@ public struct HostStatus: DataKind {
     /// nobody what others build. Nil from a host that doesn't say.
     public var queue: [QueuedBuild]?
 
-    public init(engine: EngineID, engineCommit: String, targets: [BuildTarget], freeBytes: Int64, queued: Int = 0, jobs: [BuildProgress] = [], paused: Reason? = nil, queue: [QueuedBuild]? = nil) {
-        self.engine = engine
-        self.engineCommit = engineCommit
-        self.targets = targets
+    public init(freeBytes: Int64, queued: Int = 0, jobs: [BuildProgress] = [], paused: Reason? = nil, queue: [QueuedBuild]? = nil) {
         self.freeBytes = freeBytes
         self.queued = queued
         self.jobs = jobs

@@ -50,6 +50,9 @@ struct ThisMacHostPage: View {
         if case .on(let card?) = model.state {
             sharing(card)
         }
+        if !model.engines.isEmpty {
+            engines
+        }
         if !model.people.isEmpty {
             people
         }
@@ -108,6 +111,18 @@ struct ThisMacHostPage: View {
             Text("Share This Mac")
         } footer: {
             Text("Show this code to the person who wants to use this Mac, or send it to them.")
+        }
+    }
+
+    private var engines: some View {
+        Section {
+            ForEach(model.engines) { engine in
+                HostEngineRow(engine: engine, hostIsOn: model.isOn) { await model.set(engine.id, to: $0) }
+            }
+        } header: {
+            Text("Engines")
+        } footer: {
+            Text("What this Mac builds games with. Builds already under way finish with the version they started with, and games on your devices keep working until you update them.")
         }
     }
 

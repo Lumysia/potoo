@@ -32,10 +32,11 @@ struct BuildServiceTests {
         let game = catalog.games[0]
         #expect(game.name == "Puzzle Game")
         #expect(game.base == base)
-        #expect(game.versions == [HostGame.Version(update: nil, number: 0, display: "1.0.0"), HostGame.Version(update: update, number: 131_072)])
+        let everywhere: [EngineID: [DeviceClass]] = ["test-engine": DeviceClass.allCases]
+        #expect(game.versions == [HostGame.Version(update: nil, number: 0, display: "1.0.0", engines: everywhere), HostGame.Version(update: update, number: 131_072, engines: everywhere)])
         #expect(game.dlc == [HostGame.Content(digest: dlc, name: "Puzzle Pack")])
         #expect(catalog.games[1].base == other)
-        #expect(catalog.engineCommit == "abc1234")
+        #expect(catalog.engines.map(\.current) == ["abc1234"])
     }
 
     @Test(arguments: [
@@ -372,7 +373,7 @@ struct BuildServiceTests {
         #expect(try await fixture.host.jobs().map(\.state) == ["queued"])
         #expect(fixture.transport.messages(BuildFinished.self).isEmpty)
 
-        let restarted = try BuildService(layout: HostLayout(root: fixture.root), engine: fixture.engine, transport: fixture.transport, offer: HostOffer(engine: "test-engine", engineCommit: "abc1234", targets: []))
+        let restarted = try BuildService(layout: HostLayout(root: fixture.root), engines: [fixture.setup], transport: fixture.transport)
         try await restarted.resume()
         await restarted.waitUntilIdle()
         #expect(fixture.transport.messages(BuildFinished.self).map(\.request) == [request.id])

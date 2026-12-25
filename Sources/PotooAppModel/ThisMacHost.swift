@@ -8,12 +8,29 @@ public final class ThisMacHostModel {
     public private(set) var folders: HostFolders?
     public private(set) var people: [HostPerson] = []
     public private(set) var problem: Reason?
+    public private(set) var engines: [Engine] = []
     public private(set) var makesPipelineArchives = false
     public private(set) var started: Date?
     public private(set) var unfinished: [HostJob] = []
     public private(set) var isPaused = false
     public var failure: Reason?
     private let host: any ThisMacHost
+
+    public struct Engine: Identifiable, Hashable, Sendable {
+        public var engine: HostEngine
+        public var setting: EngineSwitch
+        public var id: EngineID { engine.id }
+
+        /// The version the owner chose, by its place in the list; a version that left it counts as the newest.
+        public var chosen: EngineVersion? {
+            if case .version(let commit) = setting, let version = engine.versions.first(where: { $0.commit == commit }) { return version }
+            return setting == .off ? nil : engine.versions.last
+        }
+
+        public var current: EngineVersion? { engine.versions.first { $0.commit == engine.current } }
+        /// The version the host builds with until it has the chosen one.
+        public var isBehind: Bool { chosen != nil && current != chosen }
+    }
 
     public init(host: any ThisMacHost) {
         self.host = host
@@ -36,6 +53,9 @@ public final class ThisMacHostModel {
         folders = await host.folders()
         people = await host.people()
         problem = await host.problem()
+        var engines: [Engine] = []
+        for engine in await host.engines() { engines.append(Engine(engine: engine, setting: await host.setting(for: engine.id))) }
+        self.engines = engines
         makesPipelineArchives = await host.makesPipelineArchives()
         started = await host.started()
         await reloadActivity()
@@ -59,6 +79,11 @@ public final class ThisMacHostModel {
 
     public func setMakesPipelineArchives(_ on: Bool) async {
         failure = await attempt { try await self.host.setMakesPipelineArchives(on) }
+        await reload()
+    }
+
+    public func set(_ engine: EngineID, to setting: EngineSwitch) async {
+        failure = await attempt { try await self.host.set(engine, to: setting) }
         await reload()
     }
 
@@ -104,7 +129,7 @@ public final class BuildHostActivityModel {
     public private(set) var jobs: [HostJob] = []
     public private(set) var builds: [StoredBuild] = []
     public private(set) var storedBytes: Int64 = 0
-    public private(set) var engineCommit = ""
+    public private(set) var engines: [EngineOffer] = []
     public private(set) var paused: Reason?
     public private(set) var availableBytes: Int64?
     public var failure: Reason?
@@ -117,8 +142,8 @@ public final class BuildHostActivityModel {
     public var open: [HostJob] { jobs.filter(\.state.isOpen) }
     public var recent: [HostJob] { jobs.filter { !$0.state.isOpen } }
 
-    public func isCurrent(_ build: StoredBuild) -> Bool {
-        build.engineCommit == engineCommit
+    public func isOffered(_ build: StoredBuild) -> Bool {
+        engines.contains { $0.id == build.engine.engine && $0.offers(build.engine.commit) }
     }
 
     public func reload() async {
@@ -127,7 +152,7 @@ public final class BuildHostActivityModel {
         jobs = activity.jobs
         builds = activity.builds
         storedBytes = activity.storedBytes
-        engineCommit = activity.engineCommit
+        engines = activity.engines
         paused = open.isEmpty ? nil : activity.paused
         availableBytes = await host.folders().outputAvailableBytes
     }

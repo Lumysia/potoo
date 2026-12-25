@@ -29,6 +29,14 @@ struct SourceRow: Codable, FetchableRecord, PersistableRecord {
     var version: Int64?
 }
 
+/// Whether an engine reads a game file; no row while it hasn't been asked.
+struct SourceEngineRow: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "sourceEngine"
+    var source: String
+    var engine: String
+    var reads: Bool
+}
+
 extension SourceDescription.Kind: DatabaseValueConvertible {}
 
 /// Kept apart from the game sources, so nothing a friend sends is ever read as a game, offered to
@@ -302,6 +310,15 @@ enum HostDatabase {
                 t.column("name", .text).notNull()
             }
             try db.execute(sql: "INSERT INTO codeMod (digest, name) SELECT digest, name FROM source WHERE title IS NULL")
+        }
+        migrator.registerMigration("buildhost.engines") { db in
+            try db.create(table: "sourceEngine") { t in
+                t.column("source", .text).notNull()
+                t.column("engine", .text).notNull()
+                t.column("reads", .boolean).notNull()
+                t.primaryKey(["source", "engine"])
+            }
+            try db.execute(sql: "INSERT INTO sourceEngine (source, engine, reads) SELECT digest, 'nxnative', title IS NOT NULL FROM source")
         }
         return migrator
     }

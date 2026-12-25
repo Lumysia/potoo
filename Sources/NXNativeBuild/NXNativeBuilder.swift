@@ -13,7 +13,13 @@ public struct NXNativeBuilder: EngineBuilder {
     public static let id: EngineID = "nxnative"
     public let packageExtensions: Set<String> = ["nsp", "nsz", "xci", "xcz"]
 
-    public var engine: EngineID { Self.id }
+    public let traits = EngineTraits(
+        engine: id,
+        name: "nxnative",
+        targets: DeviceClass.allCases.map { EngineTarget(device: $0, minimumOS: OSVersion(26)) },
+        needs: [.bcTextures],
+        buildsOn: [.macOS]
+    )
     let config: NXNativeConfig
     private let checkouts: EngineCheckouts
     private let shaderChain: ShaderChain
@@ -28,8 +34,12 @@ public struct NXNativeBuilder: EngineBuilder {
         MainModule.title(of: application) != nil
     }
 
-    public func prepare() async throws(Reason) {
-        _ = try await checkout(config.engineCommit)
+    public func isReady(_ commit: String) -> Bool {
+        checkouts.existing(commit) != nil
+    }
+
+    public func prepare(_ commit: String) async throws(Reason) {
+        _ = try await checkout(commit)
     }
 
     public func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain {
@@ -41,8 +51,8 @@ public struct NXNativeBuilder: EngineBuilder {
         ])
     }
 
-    public func describe(_ files: [URL], control: URL) async throws(Reason) -> [SourceDescription?] {
-        let extractor = try await checkout(config.engineCommit).appending(path: "dm/tools/nx_extract_bin/nx_extract")
+    public func describe(_ files: [URL], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {
+        let extractor = try await checkout(commit).appending(path: "dm/tools/nx_extract_bin/nx_extract")
         let listing = try await Tool.output(extractor.path, [config.keys, "--contents"] + files.map(\.path) + ["--control", control.path], environment: config.environment, success: Self.someUnreadable)
         return Self.descriptions(fromContents: listing, count: files.count).enumerated().map { index, description in
             description.map { found in

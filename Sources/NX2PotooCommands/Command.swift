@@ -1,6 +1,5 @@
 import ArgumentParser
 import Foundation
-import NXNativeBuild
 import PotooBuildFolder
 import PotooBuildHost
 import PotooInterface
@@ -9,7 +8,7 @@ public struct NX2Potoo: AsyncParsableCommand {
     public static let configuration = CommandConfiguration(
         commandName: "nx2potoo",
         abstract: "The nxnative build service for Potoo.",
-        subcommands: [Import.self, Scan.self, Catalog.self, Build.self, Export.self, Jobs.self, Serve.self, Cable.self]
+        subcommands: [Import.self, Scan.self, Catalog.self, Build.self, Export.self, Engines.self, Jobs.self, Serve.self, Cable.self]
     )
 
     public init() {}
@@ -24,19 +23,20 @@ struct HostPlaces {
     var output: URL
     var settings: LocalHostSettings?
 
-    func host(transport: any HostTransport = PrintTransport(), pipelineArchives: Bool = false) throws -> BuildService {
+    func setups() throws -> [EngineSetup] {
+        try EngineSetups(home: home, output: output).read(settings)
+    }
+
+    func host(engines: EngineSetups? = nil, transport: any HostTransport = PrintTransport(), pipelineArchives: Bool = false) throws -> BuildService {
         guard FolderPresence.of(output) != .disconnected else {
             throw ValidationError("the builds folder's drive isn't connected: \(output.path)")
         }
-        let config = try NXNativeConfig.load(from: home)
-        let builder = NXNativeBuilder(config: config, root: output)
-        let offer = HostOffer(engine: NXNativeBuilder.id, engineCommit: config.engineCommit, targets: Platform.allCases.map { BuildTarget(platform: $0, minimumOS: OSVersion(26)) })
-        return try BuildService(layout: HostLayout(root: output), engine: builder, transport: transport, offer: offer, pipelineArchives: pipelineArchives)
+        return try BuildService(layout: HostLayout(root: output), engines: try engines?.read(settings) ?? setups(), transport: transport, pipelineArchives: pipelineArchives)
     }
 }
 
 struct HostOptions: ParsableArguments {
-    @Option(help: "The host's folder: its builds, chunks, sources, database and nxnative.json.")
+    @Option(help: "The host's folder: its builds, chunks, sources, database and engine setups.")
     var root: String?
     @Flag(help: "Be the host of the Potoo app on this Mac: its engine setup, and the game folders and builds folder chosen in the app.")
     var app = false
@@ -105,7 +105,8 @@ struct Catalog: AsyncParsableCommand {
 
 struct BuildOptions: ParsableArguments {
     @Option(help: "The game's title id.") var title: String
-    @Option(help: "The engine commit to build with (default: the one the host offers).") var engineCommit: String?
+    @Option(help: "The engine to build with (default: the host's first).") var engine: String?
+    @Option(help: "The engine commit to build with, listed or not (default: the one the host builds with).") var engineCommit: String?
     @Option(help: "Digest of the base game.") var base: String
     @Option(help: "Digest of the update.") var update: String?
     @Option(help: "Digests of DLC.") var dlc: [String] = []
@@ -113,8 +114,11 @@ struct BuildOptions: ParsableArguments {
     @Flag(help: "Build the Mac app instead of the iOS framework.") var mac = false
     @Option(help: "The asking devices' GPU architecture (MTLDevice.architecture), which their pipeline archive is made for.") var gpu = "applegpu_g17p"
 
-    func manifest(home: URL) throws -> BuildManifest {
-        BuildManifest(title: TitleID(title), engine: NXNativeBuilder.id, engineCommit: try engineCommit ?? NXNativeConfig.load(from: home).engineCommit, target: BuildTarget(platform: mac ? .macOS : .iOS, minimumOS: OSVersion(26)), base: Digest(base), update: update.map { Digest($0) }, dlc: dlc.map { Digest($0) }, codeMods: codeMod.map { Digest($0) })
+    func manifest(on host: BuildService) async throws -> BuildManifest {
+        let engines = await host.hostEngines()
+        guard let hosted = engine.map({ name in engines.first { $0.id.rawValue == name } }) ?? engines.first else { throw ValidationError("no such engine is set up") }
+        guard let commit = engineCommit ?? hosted.current ?? hosted.versions.last?.commit else { throw ValidationError("\(hosted.traits.name) has no version yet") }
+        return BuildManifest(title: TitleID(title), engine: hosted.id, engineCommit: commit, target: try hosted.traits.target(for: device(0)), base: Digest(base), update: update.map { Digest($0) }, dlc: dlc.map { Digest($0) }, codeMods: codeMod.map { Digest($0) })
     }
 
     func device(_ index: Int) -> DeviceInfo {
@@ -151,7 +155,7 @@ struct Build: AsyncParsableCommand {
 
     func run() async throws {
         let host = try options.host()
-        let manifest = try build.manifest(home: try options.places().home)
+        let manifest = try await build.manifest(on: host)
         let started = ContinuousClock.now
         try await serve(host, (0..<requests).map { BuildRequest(manifest: manifest, device: build.device($0)) })
         let elapsed = ContinuousClock.now - started
@@ -172,7 +176,7 @@ struct Export: AsyncParsableCommand {
         let transport = ExportTransport()
         let places = try options.places()
         let host = try places.host(transport: transport, pipelineArchives: pipelines)
-        let manifest = try build.manifest(home: places.home)
+        let manifest = try await build.manifest(on: host)
         let request = BuildRequest(manifest: manifest, device: build.device(0))
         let serving = Task { try await serve(host, [request]) }
         if !pipelines {

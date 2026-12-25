@@ -36,7 +36,7 @@ struct BurrowBuildClientTests {
     }
 
     func catalog(published: Date = Date()) -> HostCatalog {
-        HostCatalog(games: [HostGame(title: "0100000000010000", name: "Puzzle Game", base: "base", versions: [HostGame.Version(update: nil, number: 0)])], engine: "nxnative", engineCommit: "abc1234", targets: [], published: published)
+        HostCatalog(games: [HostGame(title: "0100000000010000", name: "Puzzle Game", base: "base", versions: [HostGame.Version(update: nil, number: 0, engines: ["nxnative": [.iPhone]])])], engines: [EngineOffer(traits: EngineTraits(engine: "nxnative", name: "Engine", targets: [EngineTarget(device: .iPhone, minimumOS: OSVersion(26))], buildsOn: [.macOS]), versions: [EngineVersion(name: "1.0", commit: "abc1234")], current: "abc1234")], published: published)
     }
 
     func request() -> BuildRequest {
@@ -59,7 +59,7 @@ struct BurrowBuildClientTests {
         try fromHost(catalog())
         let device = DeviceID(host.description)
         let peer = PeerDevice(person: host, device: try #require(device))
-        try fake.setStatus(HostStatus(engine: "nxnative", engineCommit: "abc1234", targets: [], freeBytes: 1, queued: 0), in: StatusKind(HostStatus.self), from: peer)
+        try fake.setStatus(HostStatus(freeBytes: 1, queued: 0), in: StatusKind(HostStatus.self), from: peer)
         try await eventually {
             let catalog = await client.catalog(of: hostID)
             return await client.hosts().first?.status != nil && catalog != nil
@@ -96,7 +96,7 @@ struct BurrowBuildClientTests {
         let device = DeviceID(host.description)
         let peer = PeerDevice(person: host, device: try #require(device))
         let progress = { (id: BuildRequestID) in BuildProgress(job: "job", requests: [id], step: BuildStep(name: "compile", reused: false), stepIndex: 0, stepCount: 1, elapsed: .seconds(1)) }
-        var status = HostStatus(engine: "nxnative", engineCommit: "abc1234", targets: [], freeBytes: 1, queued: 1, paused: .hostPlaying)
+        var status = HostStatus(freeBytes: 1, queued: 1, paused: .hostPlaying)
         try fake.setStatus(status, in: StatusKind(HostStatus.self), from: peer)
         try await eventually { await client.hosts().first?.status?.paused == .hostPlaying }
         let request = request()
@@ -118,7 +118,7 @@ struct BurrowBuildClientTests {
         let device = DeviceID(host.description)
         let peer = PeerDevice(person: host, device: try #require(device))
         let request = request()
-        var status = HostStatus(engine: "nxnative", engineCommit: "abc1234", targets: [], freeBytes: 1, queued: 3, queue: [QueuedBuild(requests: ["other"], ahead: 1), QueuedBuild(requests: [request.id], ahead: 2)])
+        var status = HostStatus(freeBytes: 1, queued: 3, queue: [QueuedBuild(requests: ["other"], ahead: 1), QueuedBuild(requests: [request.id], ahead: 2)])
         try fake.setStatus(status, in: StatusKind(HostStatus.self), from: peer)
         try await eventually { await client.hosts().first?.status?.queue?.count == 2 }
         try await client.submit(request, to: hostID, attachments: [])
@@ -132,7 +132,7 @@ struct BurrowBuildClientTests {
         status.jobs = [progress]
         try fake.setStatus(status, in: StatusKind(HostStatus.self), from: peer)
         #expect(await updates.next() == .standing(.running(progress)))
-        #expect(HostStatus(engine: "nxnative", engineCommit: "abc1234", targets: [], freeBytes: 1, queue: [QueuedBuild(requests: [request.id], ahead: 0)]).standing(of: request.id, after: .running(progress)) == .running(progress))
+        #expect(HostStatus(freeBytes: 1, queue: [QueuedBuild(requests: [request.id], ahead: 0)]).standing(of: request.id, after: .running(progress)) == .running(progress))
     }
 
     @Test func aRequestGoesToTheHostsConversationAndItsAnswersReplay() async throws {
@@ -213,7 +213,7 @@ struct BurrowBuildClientTests {
         let device = DeviceID(host.description)
         let peer = PeerDevice(person: host, device: try #require(device))
         try fromHost(catalog())
-        try fake.setStatus(HostStatus(engine: "nxnative", engineCommit: "abc1234", targets: [], freeBytes: 1), in: StatusKind(HostStatus.self), from: peer)
+        try fake.setStatus(HostStatus(freeBytes: 1), in: StatusKind(HostStatus.self), from: peer)
         try await eventually {
             let catalog = await client.catalog(of: hostID)
             let status = await client.hosts().first?.status
@@ -292,7 +292,7 @@ struct BurrowBuildClientTests {
         await client.connect(fake.burrow)
         let newer = catalog(published: Date(timeIntervalSince1970: 2000))
         var older = catalog(published: Date(timeIntervalSince1970: 1000))
-        older.engineCommit = "old"
+        older.engines[0].current = "old"
         try fromHost(newer)
         try await eventually { await client.catalog(of: hostID) != nil }
         let next = request()
@@ -300,7 +300,7 @@ struct BurrowBuildClientTests {
         try fromHost(older)
         try fromHost(BuildFinished(request: next.id, result: .failed(step: "pack", logTail: [], reason: .notEnoughSpace)))
         for await _ in client.updates(of: next, from: hostID) {}
-        #expect(await client.catalog(of: hostID)?.engineCommit == "abc1234")
+        #expect(await client.catalog(of: hostID)?.engines.map(\.current) == ["abc1234"])
     }
 }
 

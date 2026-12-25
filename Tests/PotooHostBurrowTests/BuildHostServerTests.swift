@@ -24,13 +24,12 @@ struct BuildHostServerTests {
         try await fake.burrow.data.register(DataKinds.all)
         friend = fake.requestFriendship(from: Profile(name: "Player"))
         try await fake.burrow.friends.accept(friend)
-        let offer = HostOffer(engine: "test-engine", engineCommit: "abc1234", targets: [])
-        service = try BuildService(layout: layout, engine: FailingEngine(), transport: BurrowHostTransport(burrow: fake.burrow, chunks: layout.chunks.folder), offer: offer)
+        service = try BuildService(layout: layout, engines: [EngineSetup(builder: FailingEngine(), versions: [EngineVersion(name: "1.0", commit: "abc1234")])], transport: BurrowHostTransport(burrow: fake.burrow, chunks: layout.chunks.folder))
         server = BuildHostServer(service: service, burrow: fake.burrow, incoming: incoming, ownerFile: root.appending(path: "owner.json"))
     }
 
-    func request(mods: [Digest] = []) -> BuildRequest {
-        BuildRequest(manifest: BuildManifest(title: "0100000000010000", engine: "test-engine", engineCommit: "abc1234", target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: "base", codeMods: mods), device: DeviceInfo(id: "phone", deviceClass: .iPhone, os: OSVersion(26), gpuArchitecture: "applegpu_g17p"))
+    func request(mods: [Digest] = [], engineCommit: String = "abc1234") -> BuildRequest {
+        BuildRequest(manifest: BuildManifest(title: "0100000000010000", engine: "test-engine", engineCommit: engineCommit, target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: "base", codeMods: mods), device: DeviceInfo(id: "phone", deviceClass: .iPhone, os: OSVersion(26), gpuArchitecture: "applegpu_g17p"))
     }
 
     func send<Kind: PotooInterface.DataKind>(_ message: Kind, with attachments: [BurrowCore.Attachment] = []) throws {
@@ -61,6 +60,17 @@ struct BuildHostServerTests {
 
     func isAnswered(_ request: BuildRequest) async throws {
         try await eventually { try await answers(BuildFinished.self).contains { $0.request == request.id } }
+    }
+
+    @Test func aVersionTheHostDoesNotOfferIsRefused() async throws {
+        try await serving {
+            let asked = request(engineCommit: "0ld0001")
+            try send(asked)
+            try await isAnswered(asked)
+            let answer = try await answers(BuildFinished.self).first { $0.request == asked.id }
+            guard case .failed(_, _, let reason) = try #require(answer).result else { Issue.record("built"); return }
+            #expect(reason == Reason.engineVersionNotOffered.with(["engine": "test-engine", "commit": "0ld0001"]))
+        }
     }
 
     @Test func aCatalogLongerThanAMessageGoesOutAsAFileAndOnlyOnce() async throws {
@@ -141,13 +151,14 @@ struct BuildHostServerTests {
 }
 
 private struct FailingEngine: EngineBuilder {
-    let engine: EngineID = "test-engine"
+    let traits = EngineTraits(engine: "test-engine", name: "Test Engine", targets: [EngineTarget(device: .iPhone, minimumOS: OSVersion(26))], buildsOn: [.current])
     let packageExtensions: Set<String> = ["nsp"]
 
     func isGame(_ application: URL) -> Bool { false }
-    func prepare() async throws(Reason) {}
+    func isReady(_ commit: String) -> Bool { true }
+    func prepare(_ commit: String) async throws(Reason) {}
     func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain { Toolchain(["compiler": "1"]) }
-    func describe(_ files: [URL], control: URL) async throws(Reason) -> [SourceDescription?] {
+    func describe(_ files: [URL], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {
         files.map { file in
             guard let text = try? String(contentsOf: file, encoding: .utf8), text.hasPrefix("game ") else { return nil }
             return SourceDescription(title: "0100000000010000", kind: .base, version: 0, covers: [:], names: ["en": String(text.dropFirst(5))])

@@ -4,19 +4,20 @@ import PotooInterface
 
 extension BuildService {
     func nextBuilds() async throws(Reason) -> [String: [NextBuild]] {
+        let offers = Dictionary(offers().map { ($0.id.rawValue, $0.current) }, uniquingKeysWith: { first, _ in first })
         let builds = try database.reading { db in
-            try BuildRow.filter(Column("engine") == offer.engine.rawValue).order(Column("finishedAt").desc).fetchAll(db)
+            try BuildRow.filter(offers.keys.contains(Column("engine"))).order(Column("finishedAt").desc).fetchAll(db)
         }.filter { FileManager.default.fileExists(atPath: layout.snapshot(named: $0.snapshot).path) }
         let packages = Set(try database.reading { db in try String.fetchAll(db, sql: "SELECT digest FROM source WHERE title IS NOT NULL") })
         var seen: Set<String> = []
         var result: [String: [NextBuild]] = [:]
         for build in builds {
-            guard let platform = Platform(rawValue: build.platform),
+            guard let commit = offers[build.engine], let platform = Platform(rawValue: build.platform),
                   let sources = try? JSONDecoder().decode([Digest].self, from: Data(build.sources.utf8)) else { continue }
             let game = sources.filter { packages.contains($0.rawValue) }
-            guard seen.insert("\(build.title) \(platform.rawValue) \(game)").inserted else { continue }
+            guard seen.insert("\(build.title) \(build.engine) \(platform.rawValue) \(game)").inserted else { continue }
             let artifact = try Wire.decode(ArtifactManifest.self, from: build.artifact)
-            guard let remade = await engine.remadeParts(of: artifact, at: offer.engineCommit) else { continue }
+            guard let remade = try await builder(for: artifact.engine).remadeParts(of: artifact, at: commit) else { continue }
             result[build.title, default: []].append(NextBuild(after: artifact, platform: platform, sources: Set(game), remade: remade))
         }
         return result
