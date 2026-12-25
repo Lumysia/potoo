@@ -12,6 +12,8 @@ public actor FakeSaveCloud: SaveCloud {
     private var refusedHistory: Set<TitleID> = []
     private let hub = EventHub<TitleID>()
     public private(set) var downloaded: [TitleID] = []
+    private var holdsDownloads = false
+    private var heldDownloads: [CheckedContinuation<Void, Never>] = []
 
     public init(account: String = "fake-account") {
         state = .available(account: account)
@@ -44,8 +46,18 @@ public actor FakeSaveCloud: SaveCloud {
 
     public func download(_ title: TitleID, at place: SaveCloudPlace) async throws(Reason) {
         guard case .available = state else { throw .cloudUnavailable }
+        if holdsDownloads { await withCheckedContinuation { heldDownloads.append($0) } }
         downloaded.append(title)
     }
+
+    public func holdDownloads(_ on: Bool) {
+        holdsDownloads = on
+        guard !on else { return }
+        for download in heldDownloads { download.resume() }
+        heldDownloads = []
+    }
+
+    public var isDownloadHeld: Bool { !heldDownloads.isEmpty }
 
     public func lineage(of title: TitleID, owner: SaveOwner, as part: SavePart) async throws(Reason) -> SaveLineage {
         guard case .available = state, !refusedHistory.contains(title) else { throw .cloudUnavailable }

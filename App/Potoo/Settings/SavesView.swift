@@ -74,14 +74,25 @@ private struct SaveSections: View {
     let delete: (SaveSnapshot) -> Void
 
     var body: some View {
-        if let standing = save.standing {
+        if save.isLoading || save.standing != nil {
             Section {
-                SaveStandingRow(standing: standing)
+                if let standing = save.standing {
+                    SaveStandingRow(standing: standing)
+                } else {
+                    SaveLoadingRow()
+                }
             } header: {
                 if !isOnly { Text(save.part.kind == .device ? "Shared Save" : "Your Save") }
             } footer: {
                 if save.part.kind == .device { Text("Everyone who plays on this device shares this save.") }
             }
+        }
+        if save.isLoading {
+            Section("Latest Save") {
+                SaveCopyLoadingRow(title: "This Device")
+                SaveCopyLoadingRow(title: "iCloud")
+            }
+        } else if let standing = save.standing {
             Section("Latest Save") {
                 SaveCopyRow(title: "This Device", version: standing.local, thisDevice: thisDevice)
                 if standing.cloud != nil {
@@ -102,7 +113,9 @@ private struct SaveSections: View {
             }
         }
         Section {
-            if save.backups.isEmpty {
+            if save.isLoading {
+                ProgressView()
+            } else if save.backups.isEmpty {
                 Text("No Backups Yet")
                     .foregroundStyle(.secondary)
             }
@@ -131,6 +144,24 @@ struct SaveStandingRow: View {
             Image(systemName: summary.symbol)
                 .foregroundStyle(summary.isWarning ? AnyShapeStyle(Theme.warning) : AnyShapeStyle(.secondary))
         }
+    }
+}
+
+struct SaveLoadingRow: View {
+    var body: some View {
+        Label {
+            Text("Loading").font(.headline)
+        } icon: {
+            ProgressView()
+        }
+    }
+}
+
+struct SaveCopyLoadingRow: View {
+    let title: LocalizedStringKey
+
+    var body: some View {
+        LabeledContent(title) { ProgressView() }
     }
 }
 
