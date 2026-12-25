@@ -6,15 +6,16 @@ import PotooInterface
 public final class SavesModel {
     public struct Save: Identifiable, Sendable {
         public let part: SavePart
-        public let standing: SaveStanding?
-        public let backups: [SaveSnapshot]
+        public fileprivate(set) var standing: SaveStanding?
+        public fileprivate(set) var backups: [SaveSnapshot] = []
+        /// Nothing is known of this save yet. Its cloud copy may take a while to come down.
+        public fileprivate(set) var isLoading = true
 
         public var id: SavePart { part }
     }
 
     public let title: TitleID
-    public private(set) var saves: [Save] = []
-    public private(set) var isLoaded = false
+    public private(set) var saves: [Save]
     public var failure: Reason?
 
     private let services: AppServices
@@ -22,6 +23,7 @@ public final class SavesModel {
     public init(title: TitleID, services: AppServices) {
         self.title = title
         self.services = services
+        saves = [Save(part: .player(services.slot))]
     }
 
     public var slot: UserSlot { services.slot }
@@ -38,33 +40,37 @@ public final class SavesModel {
     }
 
     public func reload() async {
+        let parts = await services.saves.parts(of: title, for: slot)
+        guard !Task.isCancelled else { return }
+        saves = parts.map { part in saves.first { $0.part == part } ?? Save(part: part) }
         let records: [PlayRecord]
         do throws(Reason) {
             records = try await services.sessions.records(of: title)
         } catch {
+            guard !Task.isCancelled else { return }
             failure = error
-            isLoaded = true
+            for index in saves.indices { saves[index].isLoading = false }
             return
         }
-        let parts = await services.saves.parts(of: title, for: slot)
-        var shown: [Save] = []
         for part in parts {
             var standing: SaveStanding?
             do throws(Reason) {
                 standing = try await services.saves.standing(of: title, part: part, expected: records.newestSave(part.kind, ofGameKeeping: Set(parts.map(\.kind))))
             } catch {
+                guard !Task.isCancelled else { return }
                 failure = error
             }
             var backups: [SaveSnapshot] = []
             do throws(Reason) {
                 backups = try await services.saves.snapshots(of: title, part: part).sorted { ($0.taken, $0.commit) > ($1.taken, $1.commit) }
             } catch {
+                guard !Task.isCancelled else { return }
                 failure = error
             }
-            shown.append(Save(part: part, standing: standing, backups: backups))
+            guard !Task.isCancelled else { return }
+            guard let index = saves.firstIndex(where: { $0.part == part }) else { continue }
+            saves[index] = Save(part: part, standing: standing, backups: backups, isLoading: false)
         }
-        saves = shown
-        isLoaded = true
     }
 
     public func restore(_ backup: SaveSnapshot) async {

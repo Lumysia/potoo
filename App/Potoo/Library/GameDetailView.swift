@@ -317,7 +317,11 @@ struct GameDetailView: View {
         let saves = model.saves.saves
         ForEach(saves) { save in
             Section(Self.header(of: save, isOnly: saves.count == 1)) {
-                if let standing = save.standing {
+                if save.isLoading {
+                    SaveLoadingRow()
+                    SaveCopyLoadingRow(title: "This Device")
+                    SaveCopyLoadingRow(title: "iCloud")
+                } else if let standing = save.standing {
                     SaveStandingRow(standing: standing)
                     SaveCopyRow(title: "This Device", version: standing.local, thisDevice: model.saves.thisDevice)
                     if standing.cloud != nil {

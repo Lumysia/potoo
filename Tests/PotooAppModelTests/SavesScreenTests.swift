@@ -34,7 +34,7 @@ struct SavesScreenTests {
             Issue.record("one line of play needs no question")
             return
         }
-        #expect(model.isLoaded && model.failure == nil)
+        #expect(model.saves.allSatisfy { !$0.isLoading } && model.failure == nil)
     }
 
     @Test func aGameThatKeepsTwoSavesShowsBoth() async throws {
@@ -48,6 +48,36 @@ struct SavesScreenTests {
         #expect(model.saves.map(\.part) == [.player(.primary), .device])
         #expect(model.saves.map { $0.standing?.local?.digest } == [FakeDigest.of("one"), FakeDigest.of("the house")])
         #expect(model.saves.map(\.backups.count) == [1, 0])
+    }
+
+    @Test func bothSavesShowAsLoadingUntilICloudHasBroughtThemDown() async throws {
+        let world = try await FakeScenario.standard()
+        let phone = world.device
+        await phone.engine.setSaveKinds([.player, .device], of: lantern.title)
+        await phone.engine.setLocalSave(Data("the house".utf8), of: lantern.title, part: .device)
+        try await play(phone, saving: ["one"])
+        await world.cloud.holdDownloads(true)
+        let model = SavesModel(title: lantern.title, services: TestWorld.services(on: phone))
+        #expect(model.saves.map(\.isLoading) == [true])
+
+        let loading = Task { await model.reload() }
+        while await !world.cloud.isDownloadHeld { await Task.yield() }
+        #expect(model.saves.map(\.part) == [.player(.primary), .device])
+        #expect(model.saves.map(\.isLoading) == [true, true])
+        await world.cloud.holdDownloads(false)
+        await loading.value
+        #expect(model.saves.map(\.isLoading) == [false, false])
+        #expect(model.saves.allSatisfy { $0.standing != nil } && model.failure == nil)
+
+        await world.cloud.holdDownloads(true)
+        let again = Task { await model.reload() }
+        while await !world.cloud.isDownloadHeld { await Task.yield() }
+        #expect(model.saves.map { $0.standing?.local?.digest } == [FakeDigest.of("one"), FakeDigest.of("the house")])
+        again.cancel()
+        await world.cloud.holdDownloads(false)
+        await again.value
+        #expect(model.saves.map { $0.standing?.local?.digest } == [FakeDigest.of("one"), FakeDigest.of("the house")])
+        #expect(model.failure == nil)
     }
 
     @Test func aForkShowsTheQuestionALaunchWouldAskAndChangesNothing() async throws {

@@ -18,6 +18,17 @@ extension SavesModule {
         return SaveStanding(cloud: compared.cloud, folder: compared.folder, local: report?.local, cloudCopy: compared.folder == nil ? nil : report?.cloud, check: compared.check)
     }
 
+    private struct StepTimes {
+        private(set) var line = ""
+        private var last = ContinuousClock.now
+
+        mutating func ended(_ step: String) {
+            let now = ContinuousClock.now
+            line += (line.isEmpty ? "" : " ") + "\(step)=\((now - last).milliseconds)ms"
+            last = now
+        }
+    }
+
     private struct Comparison {
         var cloud: SaveCloudStatus?
         var folder: URL?
@@ -26,7 +37,10 @@ extension SavesModule {
     }
 
     private func compare(_ title: TitleID, _ part: SavePart, expected: Digest?) async throws(Reason) -> Comparison {
+        var steps = StepTimes()
+        defer { Self.log.note("compare title=\(title.rawValue) part=\(part.rawValue) \(steps.line)") }
         let game = try await ready(title, for: part)
+        steps.ended("ready")
         guard let cloud, try await owner(of: part) != nil else {
             if part == .device { try await takeEarlyImport(of: title, game, from: nil) }
             return Comparison(check: .ready(SaveDecision(choice: .offline)))
@@ -45,18 +59,27 @@ extension SavesModule {
         let place: SaveCloudPlace
         do throws(Reason) {
             place = try await self.place(of: title, in: cloud)
+            steps.ended("place")
             try await cloud.download(title, at: place)
+            steps.ended("download")
             try await claimDeviceSave(title, game, cloud, into: place)
+            steps.ended("claim")
             try await separateCloud(title, game, cloud, into: place)
+            steps.ended("separate")
             if part == .device {
                 try await takeEarlyImport(of: title, game, from: place)
                 try await bringAlong(title, game, from: place)
+                steps.ended("along")
             }
         } catch {
+            steps.ended("failed")
+            Self.log.problem("step=compare title=\(title.rawValue) part=\(part.rawValue) reason=\(error.logged)")
             return Comparison(cloud: status, check: .ask(.cloudUnavailable(error)))
         }
         await appendWaiting()
+        steps.ended("append")
         let report = try await game.runtime.saveReport(of: title, part: part, cloud: place)
+        steps.ended("report")
         let alwaysAsk = await settings?.value(of: Self.alwaysAsk, for: nil)?.value == .bool(true)
         let history: SaveLineage
         do throws(Reason) {
@@ -64,6 +87,7 @@ extension SavesModule {
         } catch {
             return Comparison(cloud: status, folder: place.folder, report: report, check: .ask(.cloudUnavailable(error)))
         }
+        steps.ended("history")
         if part == .device {
             let digests = Set(history.entries.map(\.digest))
             await Self.log.attempt("take-set-aside title=\(title.rawValue)") { try await writing(store) { [rows] db in try rows.takeSetAside(of: title, in: digests, in: db) } }
