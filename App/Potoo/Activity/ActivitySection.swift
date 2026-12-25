@@ -21,6 +21,7 @@ struct ActivitySection: View {
                             .controllerFocus(isDefault: true, shape: .capsule, action: setUp)
                     }
                     .navigationTitle("Activity")
+                    .tabRootTitle()
                     .meButton()
                     .controllerFocusGroup()
                 }
@@ -105,6 +106,7 @@ private struct ActivityFeed: View {
             }
         }
         .navigationTitle("Activity")
+        .tabRootTitle()
         .sectionSearch(text: $model.searchText)
         .toolbarWithMeButton {
             ToolbarItem {
@@ -166,6 +168,7 @@ private struct ActivityFeed: View {
             row(opening: moment.id) {
                 PostCard(moment: moment, model: model, open: { opened = moment.id }, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
             }
+            .listRowSeparator(moment.id == shown.first?.id ? .hidden : .automatic, edges: .top)
         }
         if feed.hasOlder {
             Group {

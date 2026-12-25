@@ -33,6 +33,7 @@ private struct HomeView: View {
     var body: some View {
         content
             .navigationTitle("Games")
+            .tabRootTitle()
             .toolbarWithMeButton {
                 DownloadsToolbarItem(app: app, section: .home)
             }
