@@ -160,8 +160,8 @@ public final class GameDetailModel {
     }
 
     private func source(of item: LibraryItem) async -> Source? {
-        if let current = game?.install.current {
-            return current.contents.map(Source.init)
+        if let contents = game?.install.current?.contents {
+            return Source(contents)
         }
         guard let choice = item.choice, let game = await services.offer(of: choice, title: title) else { return nil }
         return Source(BuildContents(of: choice, in: game))
