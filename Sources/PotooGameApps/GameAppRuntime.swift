@@ -3,36 +3,36 @@ import Foundation
 import PotooInterface
 import PotooNxnative
 
-/// Runs the apps the MacNativeGames ports build. A port is a whole app of its own: it is started
-/// with a home folder of Potoo's, and plays the save every engine shares.
-public actor MacNativeRuntime: EngineRuntime {
-    static let minimumOS = OSVersion(26)
-
-    public nonisolated let engine: EngineID = .macNative
-    let root: URL
+/// Runs games that are each a Mac app of their own. One is started as a child process with a home
+/// of Potoo's, and plays the save every engine shares.
+public actor GameAppRuntime: EngineRuntime {
+    public nonisolated let engine: EngineID
+    private let games: any GameAppEngine
+    private let root: URL
     let saves: any SharedSaves
-    private let screenshots: URL?
     private let pace: SessionPace
-    private var running: [SessionID: MacNativeSession] = [:]
+    private var running: [SessionID: GameAppSession] = [:]
     private var starting: TitleID?
     private let settling = Turns<SessionID>()
 
-    public init(places: NxnativePlaces, saves: NxnativeRuntime) {
-        self.init(root: places.root.appendingPathComponent("macnative", isDirectory: true), saves: saves, screenshots: places.screenshots, pace: SessionPace())
+    package init(_ games: any GameAppEngine, places: NxnativePlaces, saves: NxnativeRuntime) {
+        self.init(games, root: places.root.appendingPathComponent(games.id.rawValue, isDirectory: true), saves: saves, pace: SessionPace())
     }
 
-    init(root: URL, saves: any SharedSaves, screenshots: URL?, pace: SessionPace) {
+    package init(_ games: any GameAppEngine, root: URL, saves: any SharedSaves, pace: SessionPace) {
+        engine = games.id
+        self.games = games
         self.root = root
         self.saves = saves
-        self.screenshots = screenshots
         self.pace = pace
     }
 
     public func place(_ build: InstalledBuild) async throws(Reason) {
         let artifact = try NxnativeArtifact(engineData: build.artifact.engineData)
+        let games = games, title = title(build.title)
         try await offThePool { () throws(Reason) in
             try Placement.lay(artifact.entries, of: build, in: build.folder.standardizedFileURL)
-            _ = try PlacedPort(in: build.folder)
+            _ = try games.game(in: build.folder, title: title)
         }
     }
 
@@ -42,9 +42,9 @@ public actor MacNativeRuntime: EngineRuntime {
     }
 
     public func launchBlocker(of build: InstalledBuild, on device: DeviceInfo) async -> Reason? {
-        guard device.deviceClass == .mac, device.os >= Self.minimumOS else { return Reason.unsupported.with(["os": device.os.description]) }
+        guard device.deviceClass == .mac, device.os >= games.minimumOS else { return Reason.unsupported.with(["os": device.os.description]) }
         do {
-            return try PlacedPort(in: build.folder).port.canKeep(await saveKinds(of: build)) ? nil : Reason.unsupported.with(["save": "device"])
+            return try games.game(in: build.folder, title: title(build.title)).canKeep(await saveKinds(of: build)) ? nil : Reason.unsupported.with(["save": "device"])
         } catch {
             return error
         }
@@ -57,7 +57,7 @@ public actor MacNativeRuntime: EngineRuntime {
     public func settings(of build: InstalledBuild) async throws(Reason) -> [SettingDefinition] { [] }
 
     public func saveKinds(of build: InstalledBuild) async -> Set<SaveKind> {
-        SaveKinds.read((try? Data(contentsOf: PlacedPort.folder(in: build.folder).appendingPathComponent(MacNativePort.control))) ?? Data())
+        SaveKinds.read((try? Data(contentsOf: games.control(in: build.folder))) ?? Data())
     }
 
     public func sharedPlay(of build: InstalledBuild) async -> SharedPlay? { nil }
@@ -73,28 +73,26 @@ public actor MacNativeRuntime: EngineRuntime {
             guard !folder.isAlive else { throw Reason.busy }
             _ = await settle(folder)
         }
-        let placed = try PlacedPort(in: plan.build.folder), port = placed.port, kinds = await saveKinds(of: plan.build)
-        guard port.canKeep(kinds) else { throw Reason.unsupported.with(["save": "device"]) }
-        let home = GameHome(title: self.title(title), dataFolder: port.dataFolder)
+        let game = try games.game(in: plan.build.folder, title: self.title(title)), home = game.home, kinds = await saveKinds(of: plan.build)
+        guard game.canKeep(kinds) else { throw Reason.unsupported.with(["save": "device"]) }
         try home.prepare()
         let facts = SessionFacts(session: plan.id, title: title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, commitBase: try await saves.lastCommit(of: title), created: Date())
         let folder = try SessionFolder.create(facts, in: sessions)
         do throws(Reason) {
             let users = await saves.consoleUsers(of: plan)
             guard let playing = users[plan.userSlot] else { throw Reason.unexpected.with(["missing": "user"]) }
-            let played = try await SavePlacing(plan: plan, kinds: kinds, port: port, home: home, folder: folder, saves: saves).place(users)
-            try folder.write(PlayRecord(dataFolder: home.dataFolder, saves: played))
+            let played = try await SavePlacing(plan: plan, kinds: kinds, game: game, folder: folder, saves: saves).place(users)
+            try folder.write(PlayRecord(home: home.name, saves: played))
             let named = Set(plan.users.keys).union([plan.userSlot]).sorted()
-            try home.write(named.compactMap { slot in users[slot].map { ($0, plan.users[slot]?.name ?? "") } }, playing: playing)
-            let session = MacNativeSession(facts, folder: folder, home: home, played: played, saves: saves, cloud: plan.saves.cloud, pace: pace)
-            if let screenshots { try? FileManager.default.createDirectory(at: screenshots, withIntermediateDirectories: true) }
-            let environment = GameEnvironment.make(home, screenshots: screenshots, inheriting: ProcessInfo.processInfo.environment)
+            let players = named.compactMap { slot in users[slot].map { GamePlayer(id: $0, name: plan.users[slot]?.name ?? "", isPlaying: $0 == playing) } }
+            let launch = try game.launch(players, inheriting: ProcessInfo.processInfo.environment)
+            let session = GameAppSession(facts, engine: engine, folder: folder, home: home, played: played, saves: saves, cloud: plan.saves.cloud, pace: pace)
             running[plan.id] = session
-            let game = try PlayedGame.start(placed.launcher, environment: environment, alive: AliveLock(file: folder.alive)) { [weak self] exit in
+            let process = try PlayedGame.start(launch, alive: AliveLock(file: folder.alive)) { [weak self] exit in
                 Task { await self?.finish(plan.id, exit) }
             }
-            folder.write(processID: game.pid)
-            await session.play(game)
+            folder.write(processID: process.pid)
+            await session.play(process)
             return session
         } catch {
             running[plan.id] = nil
@@ -145,9 +143,9 @@ public actor MacNativeRuntime: EngineRuntime {
         }
     }
 
-    private func session(of folder: SessionFolder, _ facts: SessionFacts) -> MacNativeSession? {
+    private func session(of folder: SessionFolder, _ facts: SessionFacts) -> GameAppSession? {
         guard let record = folder.readPlayed() else { return nil }
-        return MacNativeSession(facts, folder: folder, home: GameHome(title: title(facts.title), dataFolder: record.dataFolder), played: record.saves, saves: saves, cloud: nil, pace: pace)
+        return GameAppSession(facts, engine: engine, folder: folder, home: games.home(record.home, title: title(facts.title)), played: record.saves, saves: saves, cloud: nil, pace: pace)
     }
 
     public func forget(_ session: SessionID) async {
@@ -183,9 +181,7 @@ public actor MacNativeRuntime: EngineRuntime {
     }
 
     private func caches(of title: TitleID) -> [URL] {
-        let shared = GameHome(title: self.title(title), dataFolder: "").shared
-        let games = (try? FileManager.default.contentsOfDirectory(at: shared, includingPropertiesForKeys: nil)) ?? []
-        return games.map { $0.appendingPathComponent("shader-cache", isDirectory: true) }.filter { FileManager.default.fileExists(atPath: $0.path) }
+        games.caches(title: self.title(title)).filter { FileManager.default.fileExists(atPath: $0.path) }
     }
 
     func refuseWhilePlayed(_ title: TitleID) throws(Reason) {
@@ -194,7 +190,7 @@ public actor MacNativeRuntime: EngineRuntime {
 
     private var sessions: URL { root.appendingPathComponent("sessions", isDirectory: true) }
 
-    func title(_ title: TitleID) -> URL {
+    private func title(_ title: TitleID) -> URL {
         root.appendingPathComponent("titles", isDirectory: true).appendingPathComponent(title.rawValue, isDirectory: true)
     }
 

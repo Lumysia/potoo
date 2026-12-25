@@ -35,23 +35,3 @@ public struct MacNativePort: Codable, Hashable, Sendable {
         separatesDeviceSave || kinds.count < 2
     }
 }
-
-/// A port as it lies in an installed game's folder.
-struct PlacedPort {
-    let port: MacNativePort
-    let launcher: URL
-
-    init(in install: URL) throws(Reason) {
-        let folder = Self.folder(in: install), app = folder.appendingPathComponent(MacNativePort.app, isDirectory: true)
-        guard let data = try? Data(contentsOf: folder.appendingPathComponent(MacNativePort.file)) else { throw Reason.notInstalled.with(["missing": "code"]) }
-        port = try Wire.decode(MacNativePort.self, from: data)
-        let info = (try? Data(contentsOf: app.appendingPathComponent("Contents/Info.plist"))).flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) as? [String: Any] }
-        guard let name = info?["CFBundleExecutable"] as? String, !name.contains("/") else { throw Reason.damagedFile.with(["missing": "launcher"]) }
-        launcher = app.appendingPathComponent("Contents/MacOS/\(name)")
-        guard FileManager.default.isExecutableFile(atPath: launcher.path) else { throw Reason.damagedFile.with(["missing": "launcher"]) }
-    }
-
-    static func folder(in install: URL) -> URL {
-        install.appendingPathComponent(MacNativePort.folder, isDirectory: true)
-    }
-}

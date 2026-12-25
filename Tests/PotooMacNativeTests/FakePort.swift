@@ -1,5 +1,7 @@
 import Foundation
 import PotooBuildHost
+import PotooGameApps
+import PotooGameAppsSupport
 import PotooInterface
 import PotooNxnative
 @testable import PotooMacNative
@@ -31,7 +33,7 @@ struct FakePort {
     let saves = ShelfOfSaves()
     let build: InstalledBuild
     var tools: URL { build.folder.appendingPathComponent("game/Game.app/Contents/MacOS", isDirectory: true) }
-    var home: GameHome { GameHome(title: root.appendingPathComponent("engine/titles/\(Self.title.rawValue)", isDirectory: true), dataFolder: "Lantern") }
+    var home: MacNativeHome { MacNativeHome(title: root.appendingPathComponent("engine/titles/\(Self.title.rawValue)", isDirectory: true), name: "Lantern") }
 
     init(control: [Int] = [0x3080], separatesDeviceSave: Bool = false) throws {
         root = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-macnative-\(UUID().uuidString)", isDirectory: true)
@@ -54,8 +56,8 @@ struct FakePort {
         try Placement.lay(entries, of: build, in: folder)
     }
 
-    func runtime() -> MacNativeRuntime {
-        MacNativeRuntime(root: root.appendingPathComponent("engine", isDirectory: true), saves: saves, screenshots: root.appendingPathComponent("Pictures/Potoo", isDirectory: true), pace: Self.pace)
+    func runtime() -> GameAppRuntime {
+        GameAppRuntime(MacNativeEngine(screenshots: root.appendingPathComponent("Pictures/Potoo", isDirectory: true)), root: root.appendingPathComponent("engine", isDirectory: true), saves: saves, pace: Self.pace)
     }
 
     func plan(_ steps: String, starts: [SavePart: SaveStart]? = nil, slot: UserSlot = .primary) -> SessionPlan {
@@ -68,7 +70,7 @@ struct FakePort {
         return SessionPlan(build: build, userSlot: slot, users: [slot: SessionUser(name: "Ana")], saves: starts.map { SavePlan(starts: $0, cloud: place) } ?? .localOnly)
     }
 
-    func play(_ plan: SessionPlan, on runtime: MacNativeRuntime? = nil, during event: (EngineEvent, any EngineSession) async throws -> Void = { _, _ in }) async throws -> [EngineEvent] {
+    func play(_ plan: SessionPlan, on runtime: GameAppRuntime? = nil, during event: (EngineEvent, any EngineSession) async throws -> Void = { _, _ in }) async throws -> [EngineEvent] {
         let runtime = runtime ?? self.runtime()
         let session = try await runtime.start(plan)
         var events: [EngineEvent] = []
@@ -89,20 +91,5 @@ struct FakePort {
 
     func remove() {
         try? FileManager.default.removeItem(at: root)
-    }
-}
-
-extension [EngineEvent] {
-    var commits: [SaveCommit] {
-        compactMap { if case .saveCommitted(let commit) = $0 { commit } else { nil } }
-    }
-
-    var isPlayable: Bool {
-        contains { if case .playable = $0 { true } else { false } }
-    }
-
-    var outcome: SessionOutcome? {
-        guard case .ended(let outcome, _)? = last else { return nil }
-        return outcome
     }
 }
