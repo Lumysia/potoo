@@ -1,4 +1,3 @@
-import Dispatch
 import Foundation
 import PotooInterface
 
@@ -25,13 +24,7 @@ extension NxnativeRuntime {
         let tail = follow(session, in: folder, endsWithEndLine: false)
         tail.drain()
         running[facts.session] = Running(session: session, folder: folder, tail: tail, heartbeat: heartbeat(folder), title: facts.title)
-        let alive = folder.alive.path
-        DispatchQueue.global(qos: .utility).async { [weak self] in
-            let descriptor = open(alive, O_RDONLY | O_CLOEXEC)
-            if descriptor >= 0 {
-                flock(descriptor, LOCK_EX)
-                close(descriptor)
-            }
+        AliveLock(file: folder.alive).released { [weak self] in
             Task { await self?.finish(facts.session, exit: nil) }
         }
         let evidence = session.history.evidence(facts, heartbeat: folder.readHeartbeat(), exit: nil)

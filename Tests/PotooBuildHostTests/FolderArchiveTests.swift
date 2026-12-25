@@ -37,6 +37,31 @@ struct FolderArchiveTests {
         #expect(try String(contentsOf: extracted.appending(path: "dm/naïve.json"), encoding: .utf8) == "é")
     }
 
+    @Test func aLinkInsideTheFolderIsKeptAndOneLeadingOutIsRefused() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "archive-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = root.appending(path: "Game.app"), extracted = root.appending(path: "extracted")
+        for made in [folder.appending(path: "Helpers/data"), folder.appending(path: "Resources/game"), extracted] {
+            try FileManager.default.createDirectory(at: made, withIntermediateDirectories: true)
+        }
+        try Data("world".utf8).write(to: folder.appending(path: "Helpers/data/map"))
+        try FileManager.default.createSymbolicLink(atPath: folder.appending(path: "Resources/game/data").path, withDestinationPath: "../../Helpers/data")
+        try FolderArchive.write(folder, to: root.appending(path: "out.tar"))
+        _ = try run("/usr/bin/tar", ["-xf", root.appending(path: "out.tar").path, "-C", extracted.path])
+        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: extracted.appending(path: "Resources/game/data").path) == "../../Helpers/data")
+        #expect(try String(contentsOf: extracted.appending(path: "Resources/game/data/map"), encoding: .utf8) == "world")
+
+        try FileManager.default.createSymbolicLink(atPath: folder.appending(path: "Resources/out").path, withDestinationPath: "../../elsewhere")
+        #expect(throws: Reason.self) { try FolderArchive.write(folder, to: root.appending(path: "out.tar")) }
+    }
+
+    @Test func aLinkMayClimbOnlyAtItsStartAndNotOutOfTheFolder() {
+        #expect(InsideLink.isInside("name", from: "link"))
+        #expect(InsideLink.isInside("../b/c", from: "a/link"))
+        for out in ["../b", "/etc", "b/../c", "..", "", "../../b"] { #expect(!InsideLink.isInside(out, from: "link"), "\(out)") }
+        #expect(!InsideLink.isInside("../../b", from: "a/link"))
+    }
+
     @Test func aMissingFolderIsAnErrorNotAnEmptyArchive() {
         let root = FileManager.default.temporaryDirectory.appending(path: "archive-\(UUID().uuidString)")
         #expect(throws: Reason.self) { try FolderArchive.write(root.appending(path: "Missing.framework"), to: root.appending(path: "out.tar")) }

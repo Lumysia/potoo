@@ -64,17 +64,29 @@ extension NxnativeRuntime {
     }
 
     public func separateSaves(of build: InstalledBuild) async throws(Reason) -> JointSave? {
-        let saves = saves, kinds = await saveKinds(of: build), title = build.title
+        try await separateSaves(of: build.title, kinds: await saveKinds(of: build))
+    }
+
+    package func separateSaves(of title: TitleID, kinds: Set<SaveKind>) async throws(Reason) -> JointSave? {
+        let saves = saves
         return try await workingOnSave(of: title) { () throws(Reason) in try saves.separate(title, kinds: kinds) }
     }
 
     public func separateCopy(_ folder: URL, of build: InstalledBuild, into target: URL) async throws(Reason) -> JointSave? {
-        let saves = saves, kinds = await saveKinds(of: build)
+        try await separateCopy(folder, kinds: await saveKinds(of: build), into: target)
+    }
+
+    package func separateCopy(_ folder: URL, kinds: Set<SaveKind>, into target: URL) async throws(Reason) -> JointSave? {
+        let saves = saves
         return try await offThePool { () throws(Reason) in try saves.separateCopy(folder, kinds: kinds, into: target) }
     }
 
     public func separateCloudSave(of build: InstalledBuild, from folder: URL, slot: UserSlot, into cloud: SaveCloudPlace) async throws(Reason) -> JointSave? {
-        let saves = saves, kinds = await saveKinds(of: build), title = build.title
+        try await separateCloudSave(of: build.title, kinds: await saveKinds(of: build), from: folder, slot: slot, into: cloud)
+    }
+
+    package func separateCloudSave(of title: TitleID, kinds: Set<SaveKind>, from folder: URL, slot: UserSlot, into cloud: SaveCloudPlace) async throws(Reason) -> JointSave? {
+        let saves = saves
         return try await offThePool { () throws(Reason) in try saves.separateCloud(title, kinds: kinds, from: folder, slot: slot, into: cloud) }
     }
 
@@ -90,7 +102,7 @@ extension NxnativeRuntime {
             guard report.cloud?.digest == start.against else { throw Reason.cloudChanged }
             guard part == .device, kinds != [.device] else { continue }
             let saves = saves, title = plan.build.title
-            try await offThePool { () throws(Reason) in try saves.allowDeviceSend(of: title, over: start.against) }
+            try await offThePool { () throws(Reason) in try saves.allowSend(of: title, part: part, over: start.against, in: cloud) }
         }
     }
 

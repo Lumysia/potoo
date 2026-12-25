@@ -8,6 +8,7 @@ extension StandInSaves {
     func report(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) throws(Reason) -> SaveReport { SaveReport(local: nil, cloud: nil) }
     func exportCloud(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to target: URL) throws(Reason) {}
     func send(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool { true }
+    func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, in cloud: SaveCloudPlace) throws(Reason) {}
     func restore(of title: TitleID, part: SavePart, from source: URL) throws(Reason) -> SaveVersion { throw Reason.unsupported }
     func exportLocal(of title: TitleID, part: SavePart, to target: URL) throws(Reason) {}
     func erase(_ title: TitleID, part: SavePart) throws(Reason) {}
@@ -16,5 +17,4 @@ extension StandInSaves {
     func separateCopy(_ copy: URL, kinds: Set<SaveKind>, into target: URL) throws(Reason) -> JointSave? { nil }
     func separateCloud(_ title: TitleID, kinds: Set<SaveKind>, from folder: URL, slot: UserSlot, into cloud: SaveCloudPlace) throws(Reason) -> JointSave? { nil }
     func claimDevice(_ title: TitleID, from folder: URL, into cloud: SaveCloudPlace) throws(Reason) {}
-    func allowDeviceSend(of title: TitleID, over digest: Digest?) throws(Reason) {}
 }

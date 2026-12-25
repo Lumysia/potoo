@@ -1,6 +1,6 @@
 import Foundation
-struct SessionLine: Decodable, Equatable, Sendable {
-    enum Event: String, Sendable {
+package struct SessionLine: Codable, Equatable, Sendable {
+    package enum Event: String, Sendable {
         case start
         case frame
         case commit
@@ -8,26 +8,26 @@ struct SessionLine: Decodable, Equatable, Sendable {
         case end
     }
 
-    var event: Event?
-    var time: Date
-    var pid: Int32
-    var titleID: String?
-    var outcome: String?
-    var signal: Int32?
-    var exitCode: Int32?
-    var user: Int?
-    var commitNumber: Int?
-    var hash: String?
-    var snapshot: String?
+    package var event: Event?
+    package var time: Date
+    package var pid: Int32
+    package var titleID: String?
+    package var outcome: String?
+    package var signal: Int32?
+    package var exitCode: Int32?
+    package var user: Int?
+    package var commitNumber: Int?
+    package var hash: String?
+    package var snapshot: String?
 
     private enum CodingKeys: String, CodingKey {
-        case ev, t, pid, outcome, sig, user, n, hash
+        case schema, ev, t, pid, outcome, sig, user, n, hash
         case snapshot = "dir"
         case titleID = "title_id"
         case exitCode = "exit_code"
     }
 
-    init(from decoder: any Decoder) throws {
+    package init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         event = Event(rawValue: try container.decode(String.self, forKey: .ev))
         time = Date(timeIntervalSince1970: try container.decode(Double.self, forKey: .t))
@@ -42,7 +42,23 @@ struct SessionLine: Decodable, Equatable, Sendable {
         snapshot = try container.decodeIfPresent(String.self, forKey: .snapshot)
     }
 
-    init(event: Event?, time: Date, pid: Int32 = 1, outcome: String? = nil, signal: Int32? = nil, exitCode: Int32? = nil, user: Int? = nil, commitNumber: Int? = nil, hash: String? = nil, snapshot: String? = nil) {
+    package func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(Self.schema, forKey: .schema)
+        try container.encode(event?.rawValue, forKey: .ev)
+        try container.encode(time.timeIntervalSince1970, forKey: .t)
+        try container.encode(pid, forKey: .pid)
+        try container.encodeIfPresent(titleID, forKey: .titleID)
+        try container.encodeIfPresent(outcome, forKey: .outcome)
+        try container.encodeIfPresent(signal, forKey: .sig)
+        try container.encodeIfPresent(exitCode, forKey: .exitCode)
+        try container.encodeIfPresent(user, forKey: .user)
+        try container.encodeIfPresent(commitNumber, forKey: .n)
+        try container.encodeIfPresent(hash, forKey: .hash)
+        try container.encodeIfPresent(snapshot, forKey: .snapshot)
+    }
+
+    package init(event: Event?, time: Date, pid: Int32 = 1, outcome: String? = nil, signal: Int32? = nil, exitCode: Int32? = nil, user: Int? = nil, commitNumber: Int? = nil, hash: String? = nil, snapshot: String? = nil) {
         self.event = event
         self.time = time
         self.pid = pid
@@ -54,11 +70,14 @@ struct SessionLine: Decodable, Equatable, Sendable {
         self.hash = hash
         self.snapshot = snapshot
     }
-    static func complete(in data: Data) -> (lines: [SessionLine], consumed: Int) {
+
+    private static let schema = 1
+
+    package static func complete(in data: Data) -> (lines: [SessionLine], consumed: Int) {
         guard let last = data.lastIndex(of: UInt8(ascii: "\n")) else { return ([], 0) }
         let decoder = JSONDecoder()
         let lines = data[data.startIndex..<last].split(separator: UInt8(ascii: "\n")).compactMap { line -> SessionLine? in
-            guard let schema = try? decoder.decode(Schema.self, from: line), schema.schema == 1 else { return nil }
+            guard let schema = try? decoder.decode(Schema.self, from: line), schema.schema == Self.schema else { return nil }
             return try? decoder.decode(SessionLine.self, from: line)
         }
         return (lines, data.distance(from: data.startIndex, to: last) + 1)

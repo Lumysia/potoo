@@ -1,4 +1,5 @@
 import Foundation
+import MacNativeBuild
 import NXNativeBuild
 import PotooBuildHost
 import PotooHostBurrow
@@ -9,6 +10,7 @@ import Synchronization
 enum EngineAdapters {
     static let all: [(engine: EngineID, make: @Sendable (_ setup: URL, _ output: URL) throws(Reason) -> any EngineBuilder)] = [
         (NXNativeBuilder.id, { setup, output throws(Reason) in NXNativeBuilder(config: try .read(setup), root: output) }),
+        (MacNativeBuilder.id, { setup, output throws(Reason) in MacNativeBuilder(config: try .read(setup), root: output) }),
     ]
 }
 

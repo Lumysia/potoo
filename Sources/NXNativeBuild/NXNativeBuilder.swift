@@ -1,13 +1,8 @@
+import EngineTools
 import Foundation
 import PotooBuildHost
 import PotooInterface
 import PotooNxnative
-import Subprocess
-#if canImport(System)
-import System
-#else
-import SystemPackage
-#endif
 
 public struct NXNativeBuilder: EngineBuilder {
     public static let id: EngineID = "nxnative"
@@ -26,7 +21,7 @@ public struct NXNativeBuilder: EngineBuilder {
 
     public init(config: NXNativeConfig, root: URL) {
         self.config = config
-        checkouts = EngineCheckouts(repository: config.repository, folder: root.appending(path: "engines"), environment: config.environment)
+        checkouts = EngineCheckouts(repository: config.repository, folder: root.appending(path: "engines"), holds: "scripts", environment: config.environment)
         shaderChain = ShaderChain(checkouts: checkouts, python: config.python, environment: config.environment)
     }
 
@@ -43,25 +38,16 @@ public struct NXNativeBuilder: EngineBuilder {
     }
 
     public func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain {
-        let sdk = manifest.target.platform == .iOS ? "iphoneos" : "macosx"
-        return Toolchain([
-            "xcode": try await Tool.output("/usr/bin/xcodebuild", ["-version"], environment: config.environment).split(separator: "\n").joined(separator: " "),
-            "metal": String(try await Tool.output("/usr/bin/xcrun", ["metal", "--version"], environment: config.environment).split(separator: "\n").first ?? ""),
-            "sdk": "\(sdk) " + (try await Tool.output("/usr/bin/xcrun", ["--sdk", sdk, "--show-sdk-build-version"], environment: config.environment)),
-        ])
+        try await XcodeFacts.toolchain(sdk: manifest.target.platform == .iOS ? "iphoneos" : "macosx", environment: config.environment)
     }
 
     public func describe(_ files: [URL], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {
         let extractor = try await checkout(commit).appending(path: "dm/tools/nx_extract_bin/nx_extract")
         let listing = try await Tool.output(extractor.path, [config.keys, "--contents"] + files.map(\.path) + ["--control", control.path], environment: config.environment, success: Self.someUnreadable)
         return Self.descriptions(fromContents: listing, count: files.count).enumerated().map { index, description in
-            description.map { found in
-                let folder = control.appending(path: "\(index)", directoryHint: .isDirectory)
-                var found = found
-                found.covers = Self.covers(in: folder)
-                let control = Self.controlData(in: folder)
-                found.displayVersion = control.flatMap(ControlPlay.displayVersion(in:))
-                found.names = control.map { Dictionary(ControlTitles.read($0).map { ($0.tag, $0.title) }, uniquingKeysWith: { first, _ in first }) } ?? [:]
+            description.map {
+                var found = $0
+                ControlFolder(control.appending(path: "\(index)", directoryHint: .isDirectory)).describe(&found)
                 return found
             }
         }
@@ -69,21 +55,6 @@ public struct NXNativeBuilder: EngineBuilder {
 
     public func banner(of title: TitleID, to file: URL) async throws(Reason) -> Bool {
         try await ShopArt.fetch(title, to: file)
-    }
-
-    static func controlData(in folder: URL) -> Data? {
-        let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
-        return files.first { $0.lastPathComponent == "control.nacp" }.flatMap { try? Data(contentsOf: $0) }
-    }
-
-    static func covers(in folder: URL) -> [String: URL]? {
-        guard FileManager.default.fileExists(atPath: folder.path) else { return nil }
-        let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
-        return Dictionary(files.compactMap { file -> (String, URL)? in
-            let name = file.deletingPathExtension().lastPathComponent
-            guard file.pathExtension == "jpg", name.hasPrefix("icon_"), let tag = ControlLanguages.tags[String(name.dropFirst("icon_".count))] else { return nil }
-            return (tag, file)
-        }, uniquingKeysWith: { first, _ in first })
     }
 
     static func descriptions(fromContents listing: String, count: Int) -> [SourceDescription?] {
@@ -172,7 +143,7 @@ public struct NXNativeBuilder: EngineBuilder {
         events(.stepEnded(StepOutcome(name: "prewarm host", ok: true, warning: !made, summary: made ? "the game's Mac host" : "no Mac host of this game: the device compiles the prewarm pipelines", elapsed: ContinuousClock.now - started)))
     }
 
-    private func runScript(for job: EngineJob, gpu: String, target: PlatformBuild, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> NSPScript.Result {
+    private func runScript(for job: EngineJob, gpu: String, target: PlatformBuild, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> ScriptRun.Result {
         let arguments: [String]
         let checkout: URL
         do {
@@ -184,7 +155,7 @@ public struct NXNativeBuilder: EngineBuilder {
         } catch {
             throw EngineFailure(step: "prepare", logTail: [], reason: Reason(error))
         }
-        return try await NSPScript.run(python: config.python, script: checkout.appending(path: "scripts/build_ipa_from_nsp.py"), arguments: arguments, in: checkout, environment: config.environment, events: events)
+        return try await ScriptRun.run(python: config.python, arguments: [checkout.appending(path: "scripts/build_ipa_from_nsp.py").path] + arguments, in: checkout, environment: config.environment, progress: NXNativeProgress(), events: events)
     }
 
     func arguments(for job: EngineJob, gpu: String) throws(Reason) -> [String] {

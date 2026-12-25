@@ -299,7 +299,7 @@ private struct Shelf {
         #expect(try shelf.store.report(of: shelf.title, part: part, cloud: bo).cloud == nil)
 
         try shelf.place("island, a week on", in: "save_device")
-        try shelf.store.allowDeviceSend(of: shelf.title, over: claimed.cloud?.digest)
+        try shelf.store.allowSend(of: shelf.title, part: part, over: claimed.cloud?.digest, in: ana)
         #expect(try shelf.store.send(of: shelf.title, part: part, cloud: ana))
         let newer = try #require(try shelf.store.report(of: shelf.title, part: part, cloud: ana).cloud)
         #expect(newer.digest != claimed.cloud?.digest)

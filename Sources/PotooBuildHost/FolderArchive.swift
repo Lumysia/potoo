@@ -11,7 +11,7 @@ public enum FolderArchive {
         do {
             for entry in entries {
                 try output.write(contentsOf: try header(for: entry))
-                guard !entry.isDirectory else { continue }
+                guard entry.isFile else { continue }
                 let input = try FileHandle(forReadingFrom: entry.url)
                 defer { try? input.close() }
                 while let block = try input.readBlock(upToCount: 8 << 20), !block.isEmpty {
@@ -33,7 +33,10 @@ public enum FolderArchive {
         var url: URL
         var isDirectory: Bool
         var executable: Bool
+        var link: String?
         var size: Int64
+
+        var isFile: Bool { !isDirectory && link == nil }
     }
 
     static func entries(of folder: URL) throws(Reason) -> [Entry] {
@@ -48,13 +51,17 @@ public enum FolderArchive {
         var entries: [Entry] = []
         for case let url as URL in enumerator {
             let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey])
-            guard values?.isSymbolicLink != true else {
-                throw Reason.unsupported.with(["symlink": url.lastPathComponent])
-            }
             let path = String(url.standardizedFileURL.path.dropFirst(base.count + 1))
+            if values?.isSymbolicLink == true {
+                guard let link = try? FileManager.default.destinationOfSymbolicLink(atPath: url.path), InsideLink.isInside(link, from: path), link.utf8.count <= 100 else {
+                    throw Reason.unsupported.with(["symlink": url.lastPathComponent])
+                }
+                entries.append(Entry(path: path, url: url, isDirectory: false, executable: false, link: link, size: 0))
+                continue
+            }
             let isDirectory = values?.isDirectory == true
             let executable = !isDirectory && FileManager.default.isExecutableFile(atPath: url.path)
-            entries.append(Entry(path: isDirectory ? path + "/" : path, url: url, isDirectory: isDirectory, executable: executable, size: isDirectory ? 0 : Int64(values?.fileSize ?? 0)))
+            entries.append(Entry(path: isDirectory ? path + "/" : path, url: url, isDirectory: isDirectory, executable: executable, link: nil, size: isDirectory ? 0 : Int64(values?.fileSize ?? 0)))
         }
         return entries.sorted { Array($0.path.utf8).lexicographicallyPrecedes(Array($1.path.utf8)) }
     }
@@ -70,7 +77,8 @@ public enum FolderArchive {
         put(octal(UInt64(entry.size), width: 12), at: 124, width: 12, in: &block)
         put(octal(0, width: 12), at: 136, width: 12, in: &block)
         put(String(repeating: " ", count: 8), at: 148, width: 8, in: &block)
-        block[156] = entry.isDirectory ? UInt8(ascii: "5") : UInt8(ascii: "0")
+        block[156] = entry.isDirectory ? UInt8(ascii: "5") : entry.link == nil ? UInt8(ascii: "0") : UInt8(ascii: "2")
+        put(entry.link ?? "", at: 157, width: 100, in: &block)
         put("ustar", at: 257, width: 6, in: &block)
         put("00", at: 263, width: 2, in: &block)
         put(prefix, at: 345, width: 155, in: &block)

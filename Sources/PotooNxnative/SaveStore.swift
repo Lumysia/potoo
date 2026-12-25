@@ -45,6 +45,18 @@ struct SaveStore: Sendable {
         return Self.naming(cloud.people) { save_sync_send_user(live.path, title.rawValue, folder.path, part.engineNumber) == 1 }
     }
 
+    /// The engine sends a save only over the cloud copy it last saw. Its own starts note that down,
+    /// except for the device's save when the players' are in another folder.
+    func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, in cloud: SaveCloudPlace) throws(Reason) {
+        let live = try folder(of: title, part: part), file = try cloudFile(of: title, part: part, in: cloud)
+        try create(live.deletingLastPathComponent())
+        do {
+            try Data("base\t\(digest?.rawValue ?? "")\nfile\t\(file.lastPathComponent)\n".utf8).write(to: SaveCopy.piece(".sync", of: live), options: .atomic)
+        } catch {
+            throw Reason(error)
+        }
+    }
+
     func exportLocal(of title: TitleID, part: SavePart, to target: URL) throws(Reason) {
         try locked(title, part) { live throws(Reason) in
             try settlePull(of: live, part)
@@ -84,18 +96,6 @@ struct SaveStore: Sendable {
             try? FileManager.default.removeItem(at: SaveCopy.piece(".pending", of: live))
             guard let restored = try version(of: live) else { throw Reason.notFound.with(["save": "restored"]) }
             return restored
-        }
-    }
-
-    /// The engine sends a save only over the cloud copy it last saw, and it doesn't look at the
-    /// device's when the players' saves are in another folder.
-    func allowDeviceSend(of title: TitleID, over digest: Digest?) throws(Reason) {
-        let live = try folder(of: title, part: .device)
-        try create(live.deletingLastPathComponent())
-        do {
-            try Data("base\t\(digest?.rawValue ?? "")\nfile\t\(Self.deviceBundle)\n".utf8).write(to: SaveCopy.piece(".sync", of: live), options: .atomic)
-        } catch {
-            throw Reason(error)
         }
     }
 

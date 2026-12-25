@@ -1,11 +1,11 @@
 import Foundation
 import PotooInterface
 
-enum SaveKinds {
+package enum SaveKinds {
     private static let playerSize = 0x3080
     private static let deviceSize = 0x3090
 
-    static func read(_ control: Data) -> Set<SaveKind> {
+    package static func read(_ control: Data) -> Set<SaveKind> {
         var kinds: Set<SaveKind> = []
         if size(in: control, at: playerSize) > 0 { kinds.insert(.player) }
         if size(in: control, at: deviceSize) > 0 { kinds.insert(.device) }
