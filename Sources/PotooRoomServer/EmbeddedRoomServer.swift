@@ -72,6 +72,11 @@ public actor EmbeddedRoomServer: PotooInterface.RoomServer {
         _ = RoomServerKit.RoomServer.showOwnScoresOnly(ownOnly, account: account)
     }
 
+    public func setFriends(_ friends: Set<String>, of account: String) async {
+        guard running != nil, let account = UInt64(account, radix: 16) else { return }
+        RoomServerKit.RoomServer.setFriends(Set(friends.compactMap { UInt64($0, radix: 16) }), account: account)
+    }
+
     public nonisolated func kept() -> AsyncStream<PotooInterface.KeptRecord> {
         changes.subscribe()
     }

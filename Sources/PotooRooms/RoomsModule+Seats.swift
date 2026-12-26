@@ -39,6 +39,9 @@ extension RoomsModule {
         case .ownScoresOnly(let ownOnly):
             guard entry.state.isHost, let account = sender.flatMap({ entry.state.seats.seat($0) })?.account else { return }
             await server.showOwnScoresOnly(ownOnly, account: account)
+        case .friends(let friends):
+            guard entry.state.isHost, entry.state.kind == .friends, let account = sender.flatMap({ entry.state.seats.seat($0) })?.account else { return }
+            await server.setFriends(friends, of: account)
         case .kept(let record):
             guard sender == Self.hostSeat else { return }
             await told(record, in: id)

@@ -1,5 +1,6 @@
 import BurrowCore
 import Foundation
+import Observation
 import PotooInterface
 
 extension RoomsModule {
@@ -45,6 +46,28 @@ extension RoomsModule {
             await server.showOwnScoresOnly(ownOnly, account: seat.account)
         } else {
             _ = try? await entry.link.send(.notice(.ownScoresOnly(ownOnly)), to: Self.hostSeat)
+        }
+    }
+
+    func followFriends(in id: RoomRef) -> Task<Void, Never>? {
+        guard let directory = parts?.directory else { return nil }
+        return Task { @MainActor [weak self] in
+            var last: Set<PersonID>?
+            for await friends in Observations({ Set(directory.friends.map(\.id)) }) where friends != last {
+                last = friends
+                await self?.tellFriends(friends, in: id)
+            }
+        }
+    }
+
+    private func tellFriends(_ friends: Set<PersonID>, in id: RoomRef) async {
+        guard let title = rooms[id]?.state.title else { return }
+        let accounts = await records.accounts(of: friends, in: title)
+        guard let entry = rooms[id], let seat = entry.state.seat.flatMap({ entry.state.seats.seat($0) }) else { return }
+        if entry.state.isHost {
+            await server.setFriends(accounts, of: seat.account)
+        } else {
+            _ = try? await entry.link.send(.notice(.friends(accounts)), to: Self.hostSeat)
         }
     }
 

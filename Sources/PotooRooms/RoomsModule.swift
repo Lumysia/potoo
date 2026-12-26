@@ -224,6 +224,7 @@ public actor RoomsModule: Rooms {
             })
         }
         if serving { entry.tasks.append(followScores(in: id, of: spec.title)) }
+        if serving, kind == .friends, let friends = followFriends(in: id) { entry.tasks.append(friends) }
         rooms[id] = entry
         Self.log.note("open room=\(id.rawValue) kind=\(state.logName) services=\(spec.services.count) capacity=\(spec.capacity)")
         hub.send(.state(id))
@@ -323,7 +324,10 @@ public actor RoomsModule: Rooms {
             await rooms[id]?.network.seated(seat, host: Self.hostSeat)
             hub.send(.state(id))
             await offerRecords(as: request.account, in: id)
-            if let services = rooms[id]?.state.services, !services.isEmpty { rooms[id]?.tasks.append(followScores(in: id, of: title)) }
+            if let services = rooms[id]?.state.services, !services.isEmpty {
+                rooms[id]?.tasks.append(followScores(in: id, of: title))
+                if kind == .friends, let friends = followFriends(in: id) { rooms[id]?.tasks.append(friends) }
+            }
             guard let state = rooms[id]?.state else { throw .roomClosed }
             return state
         case .failure(let reason):

@@ -92,6 +92,9 @@ public protocol RoomServer: Sendable {
     /// Whether the boards the running server answers this account with hold only its own
     /// scores; every account sees everyone's until told otherwise.
     func showOwnScoresOnly(_ ownOnly: Bool, account: String) async
+    /// The accounts of this account's friends, replacing those told before: a game's search for
+    /// friends' uploads then finds only theirs, and until told, everyone's.
+    func setFriends(_ friends: Set<String>, of account: String) async
     func logs() -> AsyncStream<RoomServerLog>
 }
 
