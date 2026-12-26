@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Every game installed on your device is on Home for every player who uses it: the games you played first, then the ones you haven't played yet, marked Not played yet. After switching to a player who had played something, games only another player had played were missing from Home.
 - Settings stay where they are when you change them, on Mac, iPhone and iPad alike, and when you open the page again too: the common ones on top and the rest under More Settings, always in the same place. A changed setting says Changed under its name and can be reset from its row, and More Settings says Changed while one of its settings is changed. A changed setting used to move up to the common ones the next time the page opened, so it seemed to jump or disappear.
 - In a room with friends, Clubhouse Games' globe keeps one card for you instead of adding a new one at every visit, and its friends page shows only your own friends' cards, also when you are in somebody else's room. A friend's card is there once they have opened the globe online in a room with friends, with score sharing on. In somebody else's room you see the cards that room has: the host's friends' and the players' own.
 - A tap on the game in the middle of Home plays it while an update for it is being built or downloaded too, as its cover in Continue Playing does. It opened the game's page instead.

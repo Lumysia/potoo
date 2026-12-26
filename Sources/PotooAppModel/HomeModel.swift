@@ -5,7 +5,6 @@ import PotooInterface
 @Observable
 public final class HomeModel {
     public static let featureLimit = 5
-    public static let continuePlayingLimit = 12
 
     public let library: LibraryModel
     public let play: PlayModel
@@ -20,7 +19,7 @@ public final class HomeModel {
     }
 
     public var continuePlaying: [Game] {
-        Feature.recentlyPlayed(library.games, besides: features, limit: Self.continuePlayingLimit)
+        Feature.onHome(library.games, besides: features)
     }
 }
 
@@ -53,17 +52,15 @@ public struct Feature: Identifiable, Hashable, Sendable {
     }
 
     static func pick(from games: [Game], now: NowPlaying? = nil, limit: Int) -> [Feature] {
-        let byName = games.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        let named = byName(games)
         let recent = recentlyPlayed(games).map { Feature(game: $0, reason: .lastPlayed($0.lastPlayed ?? .distantPast)) }
         var candidates = now.flatMap { now in games.first { $0.id == now.title }.map { [Feature(game: $0, reason: .now(now))] } } ?? []
         candidates += recent.prefix(1)
-        candidates += byName.filter(\.isUpdateWaiting).map { Feature(game: $0, reason: .updated) }
-        candidates += byName.filter(\.isNewlyInstalled).map { Feature(game: $0, reason: .added) }
-        candidates += byName.filter { $0.install.preparation != nil }.map { Feature(game: $0, reason: .preparing) }
+        candidates += named.filter(\.isUpdateWaiting).map { Feature(game: $0, reason: .updated) }
+        candidates += named.filter(\.isNewlyInstalled).map { Feature(game: $0, reason: .added) }
+        candidates += named.filter { $0.install.preparation != nil }.map { Feature(game: $0, reason: .preparing) }
         candidates += recent.dropFirst()
-        if candidates.isEmpty {
-            candidates = byName.filter(\.isInstalled).map { Feature(game: $0, reason: .notPlayed) }
-        }
+        candidates += notPlayed(named).map { Feature(game: $0, reason: .notPlayed) }
         var picked: [Feature] = []
         for feature in candidates where picked.count < limit && !picked.contains(where: { $0.id == feature.id }) {
             picked.append(Feature(game: feature.game, reason: reason(feature.reason, for: feature.game)))
@@ -86,9 +83,17 @@ public struct Feature: Identifiable, Hashable, Sendable {
         games.filter { $0.lastPlayed != nil }.sorted(by: LibraryModel.Order.recent.areInIncreasingOrder)
     }
 
-    static func recentlyPlayed(_ games: [Game], besides features: [Feature], limit: Int) -> [Game] {
+    static func byName(_ games: [Game]) -> [Game] {
+        games.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    static func notPlayed(_ games: [Game]) -> [Game] {
+        games.filter { $0.isInstalled && $0.lastPlayed == nil }
+    }
+
+    static func onHome(_ games: [Game], besides features: [Feature]) -> [Game] {
         let featured = Set(features.map(\.id))
-        return Array(recentlyPlayed(games).filter { !featured.contains($0.id) }.prefix(limit))
+        return (recentlyPlayed(games) + notPlayed(byName(games))).filter { !featured.contains($0.id) }
     }
 }
 
