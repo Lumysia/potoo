@@ -65,10 +65,13 @@ struct PersonIconView: View {
     let person: PersonRef
     var size: CGFloat = 28
     @Environment(AppModel.self) private var app
+    @Environment(PlayersModel.self) private var players: PlayersModel?
 
     var body: some View {
         if let known = Self.known(person, in: app) {
             PersonAvatarView(person: known, size: size)
+        } else if Self.isMe(person, in: app), let mine = players?.active {
+            PlayerAvatarView(avatar: mine.avatar, size: size)
         } else {
             Image(systemName: "person.crop.circle")
                 .font(.system(size: size))

@@ -199,14 +199,21 @@ public struct GameRecord: RecordKind {
     /// the session leads to the save and the build it was played with.
     public var made: Date?
     public var session: SessionID?
+    /// The first value this record had, nil while it still has it: games send every board a save
+    /// holds when they first go online, so only a later value was surely played for.
+    public var first: Data?
+    /// When `first` was stored.
+    public var begun: Date?
 
-    public init(title: TitleID, account: String, key: String, value: Data, made: Date? = nil, session: SessionID? = nil) {
+    public init(title: TitleID, account: String, key: String, value: Data, made: Date? = nil, session: SessionID? = nil, first: Data? = nil, begun: Date? = nil) {
         self.title = title
         self.account = account
         self.key = key
         self.value = value
         self.made = made
         self.session = session
+        self.first = first
+        self.begun = begun
     }
 
     public var recordKey: String { Self.recordKey(title: title, account: account, key: key) }
@@ -218,9 +225,10 @@ public struct GameRecord: RecordKind {
     public var kept: KeptRecord { KeptRecord(account: account, key: key, value: value) }
 }
 
-/// What a person called one of a game's boards, which the games themselves never name.
+/// What a person called one of a game's boards and how they read its scores, which the games
+/// themselves never say. It is theirs alone: no friend gets it.
 public struct BoardLabel: RecordKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.board-label", version: 1, category: .record(.latestPerKey, .ownAndFriends))
+    public static let descriptor = DataKindDescriptor(name: "potoo.board-label.own", version: 1, category: .record(.latestPerKey, .own))
 
     public var title: TitleID
     public var board: String
@@ -229,14 +237,16 @@ public struct BoardLabel: RecordKind {
     public var name: String?
     /// Which end wins, where the game doesn't say.
     public var order: ScoreOrder?
+    public var unit: ScoreUnit?
     public var made: Date
 
-    public init(title: TitleID, board: String, gameName: String? = nil, name: String?, order: ScoreOrder?, made: Date = Date()) {
+    public init(title: TitleID, board: String, gameName: String? = nil, name: String?, order: ScoreOrder? = nil, unit: ScoreUnit? = nil, made: Date = Date()) {
         self.title = title
         self.board = board
         self.gameName = gameName
         self.name = name
         self.order = order
+        self.unit = unit
         self.made = made
     }
 

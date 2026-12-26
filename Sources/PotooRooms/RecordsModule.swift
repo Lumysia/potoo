@@ -8,9 +8,10 @@ public actor RecordsModule: GameRecords {
 
     static let shared = LatestRecords<String, GameRecord>(GameRecord.self)
     static let unshared = LatestRecords<String, Unshared<GameRecord>>(Unshared<GameRecord>.self)
-    static let sharedLabels = LatestRecords<String, BoardLabel>(BoardLabel.self)
-    static let unsharedLabels = LatestRecords<String, Unshared<BoardLabel>>(Unshared<BoardLabel>.self)
+    static let labels = LatestRecords<String, BoardLabel>(BoardLabel.self)
     static let log = Log("records")
+    private static let togetherWithin: TimeInterval = 5
+    private static let boardsTogether = 3
 
     private struct Person {
         var data: AppData
@@ -37,8 +38,7 @@ public actor RecordsModule: GameRecords {
         person = Person(data: data, directory: directory, me: me)
         let set = settings.changes()
         let mine = data.changes(in: Self.shared), kept = data.changes(in: Self.unshared)
-        let named = data.changes(in: Self.sharedLabels), keptNames = data.changes(in: Self.unsharedLabels)
-        let friends = data.others(changing: Self.shared), friendsNames = data.others(changing: Self.sharedLabels)
+        let named = data.changes(in: Self.labels), friends = data.others(changing: Self.shared)
         following = [
             Task { [weak self] in
                 await self?.placeAll()
@@ -47,9 +47,7 @@ public actor RecordsModule: GameRecords {
             Task { [weak self] in for await records in mine { await self?.changed(Set(records.values.map(\.title))) } },
             Task { [weak self] in for await records in kept { await self?.changed(Set(records.values.map(\.record.title))) } },
             Task { [weak self] in for await labels in named { await self?.changed(Set(labels.values.map(\.title))) } },
-            Task { [weak self] in for await labels in keptNames { await self?.changed(Set(labels.values.map(\.record.title))) } },
             Task { [weak self] in for await friend in friends { await self?.friendChanged(friend) } },
-            Task { [weak self] in for await friend in friendsNames { await self?.friendChanged(friend) } },
         ]
     }
 
@@ -64,28 +62,40 @@ public actor RecordsModule: GameRecords {
     public func boards(of title: TitleID) async -> [ScoreBoard] {
         guard let person else { return [] }
         let me = PersonRef(person.me)
-        var scores: [(PersonRef, RecordedScore)] = []
+        var scores: [String: [(RecordedScore, BoardScore)]] = [:]
         if let account = await accounts(title, me) {
-            scores += await own(of: title).filter { $0.account == account }.compactMap { record in server.score(in: record.kept).map { (me, $0) } }
+            add(await own(of: title).filter { $0.account == account }, of: me, to: &scores)
         }
-        for (friend, records) in await friendsRecords(of: title) {
-            scores += records.compactMap { record in server.score(in: record.kept).map { (friend, $0) } }
-        }
+        for (friend, records) in await friendsRecords(of: title) { add(records, of: friend, to: &scores) }
         let labels = await labels(of: title)
-        let ids = Set(scores.map(\.1.board)).union(labels.keys)
-        return ids.map { id in
-            let found = scores.filter { $0.1.board == id }
+        return Set(scores.keys).union(labels.keys).map { id in
+            let found = scores[id] ?? []
             let label = labels[id]
-            var board = ScoreBoard(id: id, gameName: found.first?.1.name ?? label?.label.gameName ?? id, gameOrder: found.lazy.compactMap(\.1.order).first, label: label?.label, labelledBy: label?.person, scores: [])
+            var board = ScoreBoard(id: id, gameName: found.first?.0.name ?? label?.gameName ?? id, gameOrder: found.lazy.compactMap(\.0.order).first, label: label, scores: [])
             let isBetter: (BoardScore, BoardScore) -> Bool = board.order == .highestFirst ? { $0.value > $1.value } : { $0.value < $1.value }
             var best: [PersonRef: BoardScore] = [:]
-            for (person, score) in found {
-                let score = BoardScore(person: person, value: score.value, made: score.made)
-                if best[person].map({ isBetter(score, $0) }) ?? true { best[person] = score }
-            }
+            for (_, score) in found where best[score.person].map({ isBetter(score, $0) }) ?? true { best[score.person] = score }
             board.scores = best.values.sorted { $0.value == $1.value ? $0.person.rawValue < $1.person.rawValue : isBetter($0, $1) }
             return board
         }.sorted { $0.gameName.compare($1.gameName, options: .numeric) == .orderedAscending }
+    }
+
+    private func add(_ records: [GameRecord], of person: PersonRef, to scores: inout [String: [(RecordedScore, BoardScore)]]) {
+        let read = records.compactMap { record in
+            server.score(in: record.kept).map { score in
+                let before = record.first.flatMap { server.score(in: KeptRecord(account: record.account, key: record.key, value: $0)) }
+                let begun = before.map { $0.made ?? record.begun } ?? score.made ?? record.made
+                return (score, begun: begun, isFirst: before.map { $0.value == score.value } ?? true)
+            }
+        }
+        for (score, begun, isFirst) in read {
+            let together = read.filter { other in
+                guard let begun, let its = other.begun else { return false }
+                return abs(its.timeIntervalSince(begun)) <= Self.togetherWithin
+            }
+            let isFromSave = isFirst && Set(together.map(\.0.board)).count >= Self.boardsTogether
+            scores[score.board, default: []].append((score, BoardScore(person: person, value: score.value, made: score.made, isFromSave: isFromSave)))
+        }
     }
 
     public func stored(of title: TitleID) async -> StoredGameRecords? {
@@ -108,16 +118,14 @@ public actor RecordsModule: GameRecords {
         }
     }
 
-    public func label(_ board: ScoreBoard.ID, of title: TitleID, name: String?, order: ScoreOrder?) async throws(Reason) {
+    public func label(_ board: ScoreBoard.ID, of title: TitleID, name: String?, order: ScoreOrder?, unit: ScoreUnit?) async throws(Reason) {
         let data = try connected().data
         let known = await boards(of: title).first { $0.id == board }
         try await writing.take(.everything) { () async throws(Reason) in
-            let shares = await shares(title)
-            let key = BoardLabel.recordKey(title: title, board: board)
-            let label = name == nil && order == nil ? nil : BoardLabel(title: title, board: board, gameName: known?.gameName, name: name, order: order)
+            let isLabelled = name != nil || order != nil || unit != nil
+            let label = isLabelled ? BoardLabel(title: title, board: board, gameName: known?.gameName, name: name, order: order, unit: unit) : nil
             do {
-                try await data.set(shares ? label : nil, for: key, in: Self.sharedLabels)
-                try await data.set(shares ? nil : label.map(Unshared.init), for: key, in: Self.unsharedLabels)
+                try await data.set(label, for: BoardLabel.recordKey(title: title, board: board), in: Self.labels)
             } catch {
                 throw Reason(error)
             }
@@ -142,7 +150,8 @@ public actor RecordsModule: GameRecords {
         await writing.take(.everything) {
             let shares = await shares(title)
             let key = GameRecord.recordKey(title: title, account: record.account, key: record.key)
-            let stored = record.value.map { GameRecord(title: title, account: record.account, key: record.key, value: $0, made: Date(), session: session) }
+            let before = await own(of: title).first { $0.recordKey == key }
+            let stored = record.value.map { GameRecord(title: title, account: record.account, key: record.key, value: $0, made: Date(), session: session, first: before.map { $0.first ?? $0.value }, begun: before.map { $0.begun ?? $0.made } ?? nil) }
             do {
                 try await data.set(shares ? stored : nil, for: key, in: Self.shared)
                 try await data.set(shares ? nil : stored.map(Unshared.init), for: key, in: Self.unshared)
@@ -199,21 +208,10 @@ public actor RecordsModule: GameRecords {
         return found
     }
 
-    private func labels(of title: TitleID) async -> [String: (label: BoardLabel, person: PersonRef)] {
-        guard let person else { return [:] }
-        var labels: [String: (label: BoardLabel, person: PersonRef)] = [:]
-        func take(_ label: BoardLabel, from id: PersonRef) {
-            if labels[label.board].map({ label.made > $0.label.made }) ?? true { labels[label.board] = (label, id) }
-        }
-        for friend in await friends(of: person) {
-            let given = await Self.read { try await person.data.of(friend).values(in: Self.sharedLabels) }
-            for label in given.values where label.title == title { take(label, from: PersonRef(friend)) }
-        }
-        let shared = await Self.read { try await person.data.values(in: Self.sharedLabels) }.values
-        let unshared = await Self.read { try await person.data.values(in: Self.unsharedLabels) }.values.map(\.record)
-        let own = Dictionary((shared + unshared).filter { $0.title == title }.map { ($0.board, $0) }) { $1.made > $0.made ? $1 : $0 }
-        for (board, label) in own { labels[board] = (label, PersonRef(person.me)) }
-        return labels
+    private func labels(of title: TitleID) async -> [String: BoardLabel] {
+        guard let data = person?.data else { return [:] }
+        let own = await Self.read { try await data.values(in: Self.labels) }.values.filter { $0.title == title }
+        return Dictionary(own.map { ($0.board, $0) }) { $0.made > $1.made ? $0 : $1 }
     }
 
     private static func read<Value>(_ values: () async throws -> [String: Value]) async -> [String: Value] {
@@ -230,29 +228,28 @@ public actor RecordsModule: GameRecords {
         guard let data = person?.data else { return }
         await writing.take(.everything) {
             do {
-                try await place(in: data, shared: Self.shared, unshared: Self.unshared, title: \.title, made: \.made)
-                try await place(in: data, shared: Self.sharedLabels, unshared: Self.unsharedLabels, title: \.title, made: \.made)
+                try await place(in: data)
             } catch {
                 Self.log.problem("phase=place reason=\(Reason(error).code)")
             }
         }
     }
 
-    private func place<Record>(in data: AppData, shared: LatestRecords<String, Record>, unshared: LatestRecords<String, Unshared<Record>>, title: (Record) -> TitleID, made: (Record) -> Date?) async throws(BurrowError) {
-        let open = try await data.values(in: shared), closed = try await data.values(in: unshared)
+    private func place(in data: AppData) async throws(BurrowError) {
+        let open = try await data.values(in: Self.shared), closed = try await data.values(in: Self.unshared)
         var sharing: [TitleID: Bool] = [:]
         for key in Set(open.keys).union(closed.keys) {
             guard let record = open[key] ?? closed[key]?.record else { continue }
-            let newest = closed[key].map { Self.isNewer(made($0.record), than: open[key].flatMap(made)) || open[key] == nil ? $0.record : record } ?? record
-            let game = title(newest)
+            let newest = closed[key].map { Self.isNewer($0.record.made, than: open[key]?.made) || open[key] == nil ? $0.record : record } ?? record
+            let game = newest.title
             let shares: Bool
             if let known = sharing[game] { shares = known } else { shares = await self.shares(game); sharing[game] = shares }
             if shares, closed[key] != nil {
-                try await data.set(newest, for: key, in: shared)
-                try await data.set(nil, for: key, in: unshared)
+                try await data.set(newest, for: key, in: Self.shared)
+                try await data.set(nil, for: key, in: Self.unshared)
             } else if !shares, open[key] != nil {
-                try await data.set(Unshared(newest), for: key, in: unshared)
-                try await data.set(nil, for: key, in: shared)
+                try await data.set(Unshared(newest), for: key, in: Self.unshared)
+                try await data.set(nil, for: key, in: Self.shared)
             }
         }
     }
@@ -267,7 +264,6 @@ public actor RecordsModule: GameRecords {
 
     private func friendChanged(_ friend: PersonID) async {
         guard let data = person?.data.of(friend) else { return }
-        let records = await Self.read { try await data.values(in: Self.shared) }, labels = await Self.read { try await data.values(in: Self.sharedLabels) }
-        changed(Set(records.values.map(\.title)).union(labels.values.map(\.title)))
+        changed(Set(await Self.read { try await data.values(in: Self.shared) }.values.map(\.title)))
     }
 }

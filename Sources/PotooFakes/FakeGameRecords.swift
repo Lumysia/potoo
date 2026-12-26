@@ -27,11 +27,10 @@ public actor FakeGameRecords: GameRecords {
         hub.send(title)
     }
 
-    public func label(_ board: ScoreBoard.ID, of title: TitleID, name: String?, order: ScoreOrder?) async throws(Reason) {
+    public func label(_ board: ScoreBoard.ID, of title: TitleID, name: String?, order: ScoreOrder?, unit: ScoreUnit?) async throws(Reason) {
         guard let index = boards(of: title).firstIndex(where: { $0.id == board }) else { throw .notFound }
-        let isLabelled = name != nil || order != nil
-        boards[title]?[index].label = isLabelled ? BoardLabel(title: title, board: board, name: name, order: order) : nil
-        boards[title]?[index].labelledBy = isLabelled ? me : nil
+        let isLabelled = name != nil || order != nil || unit != nil
+        boards[title]?[index].label = isLabelled ? BoardLabel(title: title, board: board, name: name, order: order, unit: unit) : nil
         hub.send(title)
     }
 

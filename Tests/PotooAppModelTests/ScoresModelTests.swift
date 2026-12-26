@@ -1,3 +1,4 @@
+import Foundation
 import PotooAppModel
 import PotooFakes
 import PotooInterface
@@ -30,19 +31,25 @@ import Testing
     @Test func aBoardIsNamedAndUnnamed() async throws {
         let (model, _) = try await model([ScoreBoard(id: "1", gameName: "1", scores: [BoardScore(person: friend, value: 5)])])
         await model.reload()
-        await model.label(model.boards[0], name: "  Sprint ", order: .highestFirst)
-        #expect(model.boards[0].label?.name == "Sprint" && model.boards[0].labelledBy == me)
+        await model.label(model.boards[0], name: "  Sprint ", order: .highestFirst, unit: .hundredths)
+        #expect(model.boards[0].label?.name == "Sprint" && model.boards[0].unit == .hundredths)
         #expect(model.boards[0].label?.order == nil, "the order nobody changed isn't set by anyone")
-        await model.label(model.boards[0], name: "", order: .highestFirst)
+        await model.label(model.boards[0], name: "", order: .highestFirst, unit: .number)
         #expect(model.boards[0].label == nil)
     }
 
-    @Test func theCardLeavesOutBoardsNobodyHasAScoreOn() async throws {
-        let empty = ScoreBoard(id: "2", gameName: "2", label: BoardLabel(title: title, board: "2", name: "Puzzle", order: nil), labelledBy: me, scores: [])
-        let (model, _) = try await model([ScoreBoard(id: "1", gameName: "1", scores: [BoardScore(person: me, value: 5)]), empty])
+    @Test func boardsNobodyPlayedAreKeptApart() async throws {
+        let empty = ScoreBoard(id: "2", gameName: "2", label: BoardLabel(title: title, board: "2", name: "Puzzle"), scores: [])
+        let untouched = ScoreBoard(id: "3", gameName: "3", scores: [BoardScore(person: me, value: 5, isFromSave: true)])
+        let (model, _) = try await model([ScoreBoard(id: "1", gameName: "1", scores: [BoardScore(person: me, value: 5)]), empty, untouched])
         await model.reload()
-        #expect(model.boards.count == 2)
         #expect(model.played.map(\.id) == ["1"])
+        #expect(model.others.map(\.id) == ["2", "3"])
+    }
+
+    @Test(arguments: [(ScoreUnit.number, 9000, "9,000"), (.hundredths, 9000, "1:30.00"), (.milliseconds, 61_005, "1:01.005"), (.sixtieths, 90, "0:01.50"), (.hundredths, 360_000, "1:00:00.00")])
+    func aScoreReadsAsWhatItCounts(unit: ScoreUnit, score: Int64, text: String) {
+        #expect(unit.text(score, locale: Locale(identifier: "en_US")) == text)
     }
 
     @Test func equalScoresShareAPlace() {

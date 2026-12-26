@@ -28,7 +28,6 @@ public enum DataKinds {
         GameRecord.self,
         Unshared<GameRecord>.self,
         BoardLabel.self,
-        Unshared<BoardLabel>.self,
         DeviceDetails.self,
     ]
 
