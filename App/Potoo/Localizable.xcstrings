@@ -27328,6 +27328,46 @@
         }
       }
     },
+    "The last game hasn’t finished closing. Close Potoo completely, open it again, then play.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das letzte Spiel wurde noch nicht vollständig beendet. Schließe Potoo ganz, öffne es wieder und spiele dann."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El último juego aún no ha terminado de cerrarse. Cierra Potoo por completo, vuelve a abrirlo y juega."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dernier jeu n’a pas fini de se fermer. Fermez complètement Potoo, rouvrez-le, puis jouez."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前のゲームがまだ終了していません。Potooを完全に終了し、開き直してからプレイしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一个游戏还没有完全关闭。请彻底关闭 Potoo，重新打开后再玩。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一個遊戲還沒有完全關閉。請完全關閉 Potoo，重新打開後再玩。"
+          }
+        }
+      }
+    },
     "The Macs that build games for your devices.": {
       "localizations": {
         "de": {

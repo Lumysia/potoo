@@ -1,3 +1,4 @@
+import PotooInterface
 import Testing
 @testable import PotooNxnative
 
@@ -29,20 +30,30 @@ import Testing
         #expect(images.hasEnded)
     }
 
-    @Test func theNextGameWaitsForTheEndingOne() async {
+    @Test func theNextGameWaitsForTheEndingOne() async throws {
         let game = Game()
         let images = FrameworkImages(screen: Screen())
         images.end(game)
         var idle = false
         let waiter = Task {
-            await images.idle()
+            try await images.idle()
             idle = true
         }
         await Task.yield()
         #expect(!idle)
         game.done?()
-        await waiter.value
+        try await waiter.value
         #expect(idle)
+    }
+
+    @Test func aGameThatNeverFinishesEndingRefusesTheNextOne() async throws {
+        let game = Game()
+        let images = FrameworkImages(screen: Screen())
+        images.end(game)
+        await #expect(throws: Reason.previousGameEnding) { try await images.idle(atMost: .milliseconds(10)) }
+        game.done?()
+        try await images.idle(atMost: .milliseconds(10))
+        #expect(images.hasEnded)
     }
 
     @Test func aGameThatCannotEndStopsWithTheProcess() {
