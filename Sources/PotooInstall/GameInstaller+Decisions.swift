@@ -77,13 +77,18 @@ extension GameInstaller {
                 }
                 follow(begun)
             } catch {
-                board.fail(title, error)
+                refuse(title, error)
             }
             return Effects(cancel: replaced.flatMap { $0.isRunning ? $0.request.id : nil })
         } catch {
-            board.fail(title, error)
+            refuse(title, error)
             return Effects()
         }
+    }
+
+    private func refuse(_ title: TitleID, _ reason: Reason) {
+        log.problem("title=\(title.rawValue) phase=not-begun reason=\(reason.logged)")
+        board.fail(title, reason)
     }
 
     func settle(_ title: TitleID) async {

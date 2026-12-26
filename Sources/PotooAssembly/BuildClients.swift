@@ -17,11 +17,17 @@ actor BuildClients: BuildServiceClient {
         var pipelines: Task<Void, Never>?
     }
 
+    private struct HeardCatalog {
+        let catalog: HostCatalog
+        let offer: Digest?
+    }
+
     private let folders: FolderBuildClient
     private let makeClient: @Sendable () -> BurrowBuildClient
     private var playing: Side
     private var staying: [Side] = []
     private var changesFollower: Task<Void, Never>?
+    private var heard: [PersonRef: HeardCatalog] = [:]
     private let hub = EventHub<BuildClientChange>()
     private let pipelines = ReplayLog<PipelineUpdate>(supersedes: ==)
 
@@ -41,12 +47,25 @@ actor BuildClients: BuildServiceClient {
                 for await update in client.pipelineUpdates() { pipelines.append(update) }
             })
         }
-        let changes = playing.client.changes()
+        let client = playing.client
+        let changes = client.changes()
         changesFollower?.cancel()
-        changesFollower = Task { [hub] in
-            for await change in changes { hub.send(change) }
+        changesFollower = Task { [weak self] in
+            for await change in changes { await self?.pass(change, from: client) }
         }
         return playing.burrow
+    }
+
+    private func pass(_ change: BuildClientChange, from client: BurrowBuildClient) async {
+        guard case .catalog(let host) = change else {
+            hub.send(change)
+            return
+        }
+        guard let catalog = await client.catalog(of: host), heard[host].map({ $0.catalog.published < catalog.published }) ?? true else { return }
+        let offer = try? catalog.offer
+        let changed = offer == nil || heard[host]?.offer != offer
+        heard[host] = HeardCatalog(catalog: catalog, offer: offer)
+        if changed { hub.send(change) }
     }
 
     func connect(_ burrow: Burrow, of player: PlayerID) async -> Bool {
@@ -95,7 +114,10 @@ actor BuildClients: BuildServiceClient {
     }
 
     func catalog(of host: PersonRef) async -> HostCatalog? {
-        FolderBuildClient.isFolder(host) ? await folders.catalog(of: host) : await playing.client.catalog(of: host)
+        if FolderBuildClient.isFolder(host) { return await folders.catalog(of: host) }
+        let current = await playing.client.catalog(of: host)
+        guard let earlier = heard[host]?.catalog else { return current }
+        return current.map { $0.published < earlier.published ? earlier : $0 } ?? earlier
     }
 
     func submit(_ request: BuildRequest, to host: PersonRef, attachments: [URL]) async throws(Reason) {

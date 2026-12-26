@@ -1,9 +1,12 @@
 import BurrowCore
+import BurrowFake
 import Foundation
 @testable import PotooAssembly
-import PotooBuildClient
+@testable import PotooBuildClient
 import PotooBuildFolder
 import PotooInterface
+import PotooTestSupport
+import Synchronization
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -41,5 +44,47 @@ struct BuildClientsTests {
         await #expect(throws: Reason.unknownHost) {
             try await clients().submit(request, to: host, attachments: [])
         }
+    }
+
+    private func catalog(_ name: String, published: TimeInterval) -> HostCatalog {
+        HostCatalog(games: [HostGame(title: "0100000000001000", name: LocalizedText(stringLiteral: name), base: "base", versions: [])], engines: [], published: Date(timeIntervalSince1970: published))
+    }
+
+    @Test @MainActor func aCatalogHeardWhileAnotherPlayerWasOnHoldsUntilANewerOfferArrives() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let made = Mutex<[BurrowBuildClient]>([])
+        let clients = BuildClients(folders: try FolderBuildClient(folder: root.appending(path: "Builds"), state: root.appending(path: "requests.json"))) {
+            let client = BurrowBuildClient(roots: [:]) { _ in AsyncStream { $0.finish() } }
+            made.withLock { $0.append(client) }
+            return client
+        }
+        let fake = FakeBurrow(.fresh("Player"))
+        let host = fake.requestFriendship(from: Profile(name: "Studio Mac"))
+        let other = fake.requestFriendship(from: Profile(name: "Den PC"))
+        let announced = Mutex<[PersonRef]>([])
+        let changes = clients.changes()
+        let recording = Task {
+            for await change in changes {
+                if case .catalog(let host) = change { announced.withLock { $0.append(host) } }
+            }
+        }
+        defer { recording.cancel() }
+
+        _ = await clients.enter("first")
+        let first = try #require(made.withLock { $0.last })
+        await first.take(catalog("Tiles", published: 2000), from: host)
+        try await eventually { announced.withLock { $0.count } == 1 }
+        await clients.leave(stayingOpen: false)
+
+        _ = await clients.enter("second")
+        let second = try #require(made.withLock { $0.last })
+        await second.take(catalog("Old Tiles", published: 1000), from: host)
+        #expect(await clients.catalog(of: PersonRef(host))?.published == Date(timeIntervalSince1970: 2000))
+        await second.take(catalog("Tiles", published: 3000), from: host)
+        await second.take(catalog("New Tiles", published: 4000), from: host)
+        await second.take(catalog("Blocks", published: 4000), from: other)
+        try await eventually { announced.withLock { $0.last } == PersonRef(other) }
+        #expect(announced.withLock { $0 } == [PersonRef(host), PersonRef(host), PersonRef(other)])
+        #expect(await clients.catalog(of: PersonRef(host))?.games.first?.name == "New Tiles")
     }
 }
