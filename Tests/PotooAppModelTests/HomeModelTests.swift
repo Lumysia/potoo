@@ -50,8 +50,22 @@ struct HomeModelTests {
         #expect(features.map(\.reason) == [.notPlayed, .notPlayed])
         #expect(features[0].action == .play)
 
-        let withOnePlayed = installed + [Sample.game("played", lastPlayed: Sample.day(2), installed: true)]
-        #expect(Feature.pick(from: withOnePlayed, limit: 5).map(\.id) == ["played"])
+    }
+
+    @Test func everyGameOnThisDeviceIsOnHomeWhateverThePlayerPlayedElsewhere() {
+        let unplayed = ["zinnia", "aster", "marigold", "fern"].map { Sample.game(TitleID($0), installed: true) }
+        let played = (1...3).map { Sample.game(TitleID("played-\($0)"), lastPlayed: Sample.day($0), installed: true) }
+        let gone = Sample.game("gone", lastPlayed: Sample.day(5))
+        let offered = Sample.game("offered")
+        let games = unplayed + played + [gone, offered]
+
+        let features = Feature.pick(from: games, limit: HomeModel.featureLimit)
+        #expect(features.map(\.id) == ["gone", "played-3", "played-2", "played-1", "aster"])
+        #expect(features.last?.reason == .notPlayed)
+
+        let shelf = Feature.onHome(games, besides: features)
+        #expect(shelf.map(\.id) == ["fern", "marigold", "zinnia"])
+        #expect(Set(features.map(\.id) + shelf.map(\.id)).isSuperset(of: games.filter(\.isInstalled).map(\.id)))
     }
 
     @Test func aGameBeingPreparedLeadsWithItsPreparationInsteadOfPlay() {
@@ -119,9 +133,8 @@ struct HomeModelTests {
     @Test func continuePlayingLeavesOutTheGamesTheCardsShow() {
         let games = (1...8).map { Sample.game(TitleID("game-\($0)"), lastPlayed: Sample.day($0), installed: true) }
         let features = Feature.pick(from: games, limit: HomeModel.featureLimit)
-        let rest = Feature.recentlyPlayed(games, besides: features, limit: HomeModel.continuePlayingLimit)
+        let rest = Feature.onHome(games, besides: features)
         #expect(rest.map(\.id) == [3, 2, 1].map { TitleID("game-\($0)") })
-        #expect(Feature.recentlyPlayed(games, besides: features, limit: 2).count == 2)
     }
 }
 
