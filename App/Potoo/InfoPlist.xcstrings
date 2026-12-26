@@ -54,43 +54,43 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo sucht im selben Netzwerk nach den Geräten deiner Freunde, damit ihr direkt chatten und zusammen spielen könnt."
+            "value": "Potoo sucht im selben Netzwerk und in deiner Nähe nach den Geräten deiner Freunde, damit ihr direkt chatten und zusammen spielen könnt."
           }
         },
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Potoo looks for your friends’ devices on the same network, so you can chat and play together directly."
+            "value": "Potoo looks for your friends’ devices on the same network or close by, so you can chat and play together directly."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo busca los dispositivos de tus amigos en la misma red para que podáis chatear y jugar juntos directamente."
+            "value": "Potoo busca los dispositivos de tus amigos en la misma red o cerca de ti para que podáis chatear y jugar juntos directamente."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo recherche les appareils de vos amis sur le même réseau, pour discuter et jouer ensemble directement."
+            "value": "Potoo recherche les appareils de vos amis sur le même réseau ou à proximité, pour discuter et jouer ensemble directement."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potooは同じネットワークにあるフレンドのデバイスを探し、直接チャットしたりプレイしたりできるようにします。"
+            "value": "Potooは同じネットワークや近くにあるフレンドのデバイスを探し、直接チャットしたりプレイしたりできるようにします。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo 会在同一网络中寻找好友的设备，让你们直接聊天、一起玩。"
+            "value": "Potoo 会在同一网络中和附近寻找好友的设备，让你们直接聊天、一起玩。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo 會在同一個網路中尋找好友的裝置，讓你們可以直接聊天、一起玩。"
+            "value": "Potoo 會在同一個網路中和附近尋找好友的裝置，讓你們可以直接聊天、一起玩。"
           }
         }
       }

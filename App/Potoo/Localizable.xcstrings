@@ -44610,42 +44610,42 @@
         }
       }
     },
-    "Friends, chats and rooms come back when it’s online again.": {
+    "With Wi-Fi on, friends near you can still chat and play with you. Everyone else comes back when this device is online again.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Freunde, Chats und Räume sind wieder da, sobald es online ist."
+            "value": "Bei eingeschaltetem WLAN können Freunde in deiner Nähe weiter mit dir chatten und spielen. Alle anderen sind wieder da, sobald dieses Gerät online ist."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los amigos, chats y salas volverán cuando se conecte de nuevo."
+            "value": "Con el Wi-Fi activado, los amigos que tengas cerca pueden seguir chateando y jugando contigo. Los demás volverán cuando este dispositivo se conecte de nuevo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les amis, les discussions et les salons reviennent dès qu’il est de nouveau en ligne."
+            "value": "Avec le Wi-Fi activé, les amis près de vous peuvent toujours discuter et jouer avec vous. Les autres reviennent dès que cet appareil est de nouveau en ligne."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "オンラインに戻ると、フレンド、チャット、ルームがまた使えます。"
+            "value": "Wi-Fiがオンなら、近くにいるフレンドとはチャットもプレイもできます。ほかのフレンドは、このデバイスがオンラインに戻ると表示されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "联网后，好友、聊天和房间会回来。"
+            "value": "打开 Wi-Fi，身边的好友仍能和你聊天、一起玩。其他人要等这台设备联网后才会回来。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "重新上線後，好友、聊天和房間就會恢復。"
+            "value": "開啟 Wi-Fi，身邊的好友仍能和你聊天、一起玩。其他人要等這台裝置重新上線後才會恢復。"
           }
         }
       }
