@@ -31,9 +31,22 @@ public struct SettingsPage: Hashable, Sendable {
         public var resettable: Bool
     }
 
-    public struct Section: Hashable, Sendable {
+    public enum Block: Hashable, Sendable {
+        case common
+        case more
+    }
+
+    public struct Section: Identifiable, Hashable, Sendable {
+        public struct ID: Hashable, Sendable {
+            public var block: Block
+            public var group: String
+        }
+
+        public var block: Block
         public var group: String
         public var rows: [Row]
+
+        public var id: ID { ID(block: block, group: group) }
     }
 
     public var sections: [Section]
@@ -67,12 +80,12 @@ public struct SettingsPage: Hashable, Sendable {
                 hidden.append(row)
             }
         }
-        return SettingsPage(sections: sections(shown), more: sections(hidden))
+        return SettingsPage(sections: sections(shown, in: .common), more: sections(hidden, in: .more))
     }
 
     public func limited(to settings: Set<SettingID>) -> SettingsPage {
         let rows = (sections + more).flatMap(\.rows).filter { settings.contains($0.definition.id) }
-        return SettingsPage(sections: Self.sections(rows), more: [])
+        return SettingsPage(sections: Self.sections(rows, in: .common), more: [])
     }
 
     private static func dependentsUnderParents(_ definitions: [SettingDefinition]) -> [SettingDefinition] {
@@ -104,13 +117,13 @@ public struct SettingsPage: Hashable, Sendable {
         return condition.values.contains(value)
     }
 
-    private static func sections(_ rows: [Row]) -> [Section] {
+    private static func sections(_ rows: [Row], in block: Block) -> [Section] {
         var sections: [Section] = []
         for row in rows {
             if let index = sections.firstIndex(where: { $0.group == row.definition.group }) {
                 sections[index].rows.append(row)
             } else {
-                sections.append(Section(group: row.definition.group, rows: [row]))
+                sections.append(Section(block: block, group: row.definition.group, rows: [row]))
             }
         }
         return sections

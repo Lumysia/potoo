@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Opening More Settings on a Mac only adds the other settings under it. The settings above it changed into the hidden ones and a heading such as Controls was left empty, until More Settings was closed again.
 - Every game installed on your device is on Home for every player who uses it: the games you played first, then the ones you haven't played yet, marked Not played yet. After switching to a player who had played something, games only another player had played were missing from Home.
 - Friends can join an online game of Super Mario Party Jamboree in a room. The game found it and went in, then left again at once without saying why, because the room said the game was closed.
 - Settings stay where they are when you change them, on Mac, iPhone and iPad alike, and when you open the page again too: the common ones on top and the rest under More Settings, always in the same place. A changed setting says Changed under its name and can be reset from its row, and More Settings says Changed while one of its settings is changed. A changed setting used to move up to the common ones the next time the page opened, so it seemed to jump or disappear.
