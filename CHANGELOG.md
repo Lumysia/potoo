@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Friends near you can play together with no network at all, such as in airplane mode on a plane or in a car: with Wi-Fi on, iPhones, iPads and Macs that are already friends find each other and connect directly, so you can open a room, join and chat as usual. Before, this needed a Wi-Fi network both devices were on.
+- Friends near you can play together when one or all of you have no network, such as in airplane mode on a plane or in a car: with Wi-Fi on, iPhones, iPads and Macs that are already friends find each other and connect directly, so you can open a room, join and chat as usual. Before, this needed a Wi-Fi network both devices were on.
 - Opening More Settings on a Mac only adds the other settings under it. The settings above it changed into the hidden ones and a heading such as Controls was left empty, until More Settings was closed again.
 - Every game installed on your device is on Home for every player who uses it: the games you played first, then the ones you haven't played yet, marked Not played yet. After switching to a player who had played something, games only another player had played were missing from Home.
 - Friends can join an online game of Super Mario Party Jamboree in a room. The game found it and went in, then left again at once without saying why, because the room said the game was closed.
