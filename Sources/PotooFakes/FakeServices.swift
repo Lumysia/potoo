@@ -134,6 +134,7 @@ public actor FakeRoomServer: RoomServer {
     private var matchedAccounts: Set<String> = []
     public private(set) var held: [KeptRecord] = []
     public private(set) var seeingOwnOnly: Set<String> = []
+    public private(set) var friends: [String: Set<String>] = [:]
     private let hub = EventHub<RoomServerLog>()
     private let changes = EventHub<KeptRecord>(keepingNewest: 4096)
 
@@ -150,6 +151,7 @@ public actor FakeRoomServer: RoomServer {
         matchedAccounts = []
         held = []
         seeingOwnOnly = []
+        friends = [:]
         hub.send(RoomServerLog(at: Date(), event: "stopped"))
     }
 
@@ -196,6 +198,11 @@ public actor FakeRoomServer: RoomServer {
     public func showOwnScoresOnly(_ ownOnly: Bool, account: String) {
         guard configuration != nil else { return }
         if ownOnly { seeingOwnOnly.insert(account) } else { seeingOwnOnly.remove(account) }
+    }
+
+    public func setFriends(_ friends: Set<String>, of account: String) {
+        guard configuration != nil else { return }
+        self.friends[account] = friends
     }
 
     public static func score(_ value: Int64, on board: String, account: String, order: ScoreOrder? = nil) -> KeptRecord {

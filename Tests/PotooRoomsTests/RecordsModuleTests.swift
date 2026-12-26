@@ -218,4 +218,18 @@ struct RecordsModuleTests {
         try await guest.settings.set(GameRecordSettings.showScores, to: .bool(true), layer: .person, for: title)
         try await eventually { await host.server.seeingOwnOnly == [mira] }
     }
+
+    @Test func eachPlayersFriendsReachTheHostsServerAndFollowTheirList() async throws {
+        let board = Switchboard()
+        let host = await Device(board, name: "Mira"), guest = await Device(board, name: "Ines")
+        let kai = "00000000000000c3", noor = "00000000000000d4"
+        _ = try await befriend("Kai", account: kai, on: host, board: board, sharing: [])
+        let friend = try await befriend("Noor", account: noor, on: guest, board: board, sharing: [])
+        let room = try await host.rooms.open(RoomsModuleTests.spec, as: seat(mira, "Mira"))
+        _ = try await guest.rooms.enter(.pass(try #require(room.hosting?.pass)), as: seat(ines, "Ines"))
+        try await eventually { await host.server.friends == [mira: [kai], ines: [noor]] }
+
+        try await guest.burrow.burrow.friends.remove(friend)
+        try await eventually { await host.server.friends == [mira: [kai], ines: []] }
+    }
 }

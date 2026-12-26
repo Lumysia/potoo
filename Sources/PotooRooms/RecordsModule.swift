@@ -218,6 +218,14 @@ public actor RecordsModule: GameRecords {
         await log.attempt("read", values) ?? [:]
     }
 
+    func accounts(of people: Set<PersonID>, in title: TitleID) async -> Set<String> {
+        var found: Set<String> = []
+        for person in people {
+            if let account = await accounts(title, PersonRef(person)) { found.insert(account) }
+        }
+        return found
+    }
+
     private func friends(of person: Person) async -> [PersonID] {
         await MainActor.run { person.directory.friends.map(\.id) }
     }

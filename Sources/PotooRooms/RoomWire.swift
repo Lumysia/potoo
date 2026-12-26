@@ -30,6 +30,7 @@ enum RoomNotice: Codable, Equatable {
     case heard(seat: Int, from: [Int: Int], matched: Set<Int>)
     case records([KeptRecord])
     case ownScoresOnly(Bool)
+    case friends(Set<String>)
     case kept(KeptRecord)
     case say(UUID, RoomLine.Body)
     case said(SaidLine)
