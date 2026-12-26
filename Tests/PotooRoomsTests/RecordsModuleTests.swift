@@ -113,20 +113,16 @@ struct RecordsModuleTests {
         let score = FakeRoomServer.score(120, on: "1", account: mira)
         await device.records.store(score, of: title, session: nil)
         await device.records.store(score, of: "0100000000020000", session: nil)
-        try await device.records.label("1", of: title, name: "Sprint", order: nil)
         #expect(await shared(device).count == 2)
 
         try await device.settings.set(GameRecordSettings.shareScores, to: .bool(false), layer: .person, for: title)
-        try await eventually { try await device.burrow.burrow.data.values(in: RecordsModule.sharedLabels).isEmpty }
-        #expect(await shared(device).map(\.title) == ["0100000000020000"])
-        #expect(await unshared(device).map(\.title) == [title])
-        #expect(await device.records.boards(of: title).first?.label?.name == "Sprint")
+        try await eventually { await unshared(device).map(\.title) == [title] }
+        try await eventually { await shared(device).map(\.title) == ["0100000000020000"] }
         #expect(await device.records.stored(of: title)?.count == 1)
 
         try await device.settings.set(GameRecordSettings.shareScores, to: .bool(true), layer: .person, for: title)
-        try await eventually { try await device.burrow.burrow.data.values(in: RecordsModule.sharedLabels).count == 1 }
+        try await eventually { await unshared(device).isEmpty }
         #expect(await shared(device).count == 2)
-        #expect(await unshared(device).isEmpty)
     }
 
     @Test func ofARecordInBothKindsTheNewerIsKept() async throws {
@@ -160,26 +156,44 @@ struct RecordsModuleTests {
         #expect(boards[0].scores.map(\.person) == [me, her] && boards[0].scores.map(\.value) == [500, 300])
         #expect(boards[1].scores.map(\.person) == [her, me] && boards[1].gameOrder == .lowestFirst)
 
-        try await device.records.label("2", of: title, name: "Sprint", order: .lowestFirst)
+        try await device.records.label("2", of: title, name: "Sprint", order: .lowestFirst, unit: .hundredths)
         let labelled = try #require(await device.records.boards(of: title).first { $0.id == "2" })
-        #expect(labelled.label?.name == "Sprint" && labelled.labelledBy == me)
+        #expect(labelled.label?.name == "Sprint" && labelled.unit == .hundredths)
         #expect(labelled.scores.map(\.person) == [her, me])
     }
 
-    @Test func theNewestFriendsLabelShowsUntilThePersonSetsTheirOwn() async throws {
-        let board = Switchboard()
-        let device = await Device(board, name: "Ines")
-        let one = try await befriend("Mira", account: mira, on: device, board: board, sharing: [FakeRoomServer.score(1, on: "1", account: mira)])
-        let two = try await befriend("Oren", account: "00000000000000c3", on: device, board: board, sharing: [])
-        for (person, name, day) in [(one, "Old", 1.0), (two, "New", 2.0)] {
-            let label = BoardLabel(title: title, board: "1", name: name, order: nil, made: Date(timeIntervalSince1970: day))
-            try await device.burrow.share([label.recordKey: label], in: RecordsModule.sharedLabels, from: person)
-        }
-        #expect(await device.records.boards(of: title).first?.label?.name == "New")
-        try await device.records.label("1", of: title, name: "Mine", order: nil)
+    @Test func whatAPersonCallsABoardIsReadByTheirOwnDevicesOnly() async throws {
+        #expect(BoardLabel.descriptor.category == .record(.latestPerKey, .own))
+        let device = await Device(Switchboard(), name: "Ines")
+        await device.records.store(FakeRoomServer.score(5, on: "1", account: ines), of: title, session: nil)
+        try await device.records.label("1", of: title, name: "Mine", order: nil, unit: nil)
         #expect(await device.records.boards(of: title).first?.label?.name == "Mine")
-        try await device.records.label("1", of: title, name: nil, order: nil)
-        #expect(await device.records.boards(of: title).first?.labelledBy?.rawValue == two.description)
+        try await device.records.label("1", of: title, name: nil, order: nil, unit: nil)
+        #expect(await device.records.boards(of: title).first?.label == nil)
+    }
+
+    @Test func scoresThatCameTogetherAreFromTheSaveUntilOneChanges() async throws {
+        let device = await Device(Switchboard(), name: "Ines")
+        for board in ["1", "2", "3"] {
+            await device.records.store(FakeRoomServer.score(30, on: board, account: ines), of: title, session: nil)
+        }
+        #expect(await device.records.boards(of: title).map(\.isPlayed) == [false, false, false])
+        await device.records.store(FakeRoomServer.score(45, on: "2", account: ines), of: title, session: nil)
+        #expect(await device.records.boards(of: title).map(\.isPlayed) == [false, true, false])
+        await device.records.store(FakeRoomServer.score(50, on: "2", account: ines), of: title, session: nil)
+        #expect(await device.records.boards(of: title).map(\.isPlayed) == [false, true, false])
+    }
+
+    @Test func aScoreThatCameAloneWasPlayed() async throws {
+        let device = await Device(Switchboard(), name: "Ines")
+        await device.records.store(FakeRoomServer.score(30, on: "1", account: ines), of: title, session: nil)
+        #expect(await device.records.boards(of: title).map(\.isPlayed) == [true])
+    }
+
+    @Test func aBoardWhereSavesDisagreeIsPlayed() {
+        let scores = [30, 30].map { BoardScore(person: PersonRef("\(UUID())"), value: $0, isFromSave: true) }
+        #expect(!ScoreBoard(id: "1", gameName: "1", scores: scores).isPlayed)
+        #expect(ScoreBoard(id: "1", gameName: "1", scores: scores + [BoardScore(person: "c", value: 41, isFromSave: true)]).isPlayed)
     }
 
     @Test func deletingAGamesRecordsLeavesOtherGamesAndFriends() async throws {

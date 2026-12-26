@@ -22,7 +22,7 @@ struct SettingsView: View {
             if let page = model.page {
                 SettingSections(sections: page.sections, model: model)
                 if !page.more.isEmpty {
-                    MoreSettingsRow(isExpanded: $showsMore)
+                    ExpandingRow(title: "More Settings", isExpanded: $showsMore)
                     if showsMore {
                         SettingSections(sections: page.more, model: model)
                     }
@@ -48,32 +48,6 @@ struct SettingsView: View {
         .task { await model.follow() }
         .task { if showsTools { await model.followSession() } }
         .failureAlert($model.failure)
-    }
-}
-
-private struct MoreSettingsRow: View {
-    @Binding var isExpanded: Bool
-
-    var body: some View {
-        Section {
-            Button(action: toggle) {
-                HStack {
-                    Text("More Settings")
-                    Spacer()
-                    Image(systemName: "chevron.forward")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                }
-            }
-            .buttonStyle(.wholeArea)
-            .controllerFocus(action: toggle)
-            .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
-        }
-    }
-
-    private func toggle() {
-        withAnimation { isExpanded.toggle() }
     }
 }
 

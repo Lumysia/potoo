@@ -27,7 +27,7 @@ struct ScoresCard: View {
                 BoardName(board: board)
                     .font(.subheadline.weight(.semibold))
                 ForEach(board.ranked.prefix(Self.scoresShown), id: \.score.person) { place in
-                    ScoreRow(place: place)
+                    ScoreRow(place: place, unit: board.unit)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -38,6 +38,7 @@ struct ScoresCard: View {
 struct ScoresPage: View {
     @State private var model: ScoresModel
     @State private var renaming: ScoreBoard?
+    @State private var showsOthers = false
 
     init(model: ScoresModel) {
         _model = State(initialValue: model)
@@ -45,25 +46,14 @@ struct ScoresPage: View {
 
     var body: some View {
         SettingsForm {
-            ForEach(model.boards) { board in
-                Section {
-                    if board.scores.isEmpty {
-                        Text("No Scores Yet").foregroundStyle(.secondary)
-                    }
-                    ForEach(board.ranked, id: \.score.person) { place in
-                        ScoreRow(place: place)
-                    }
-                } header: {
-                    HStack {
-                        BoardName(board: board)
-                        Spacer()
-                        Button("Rename Board", systemImage: "pencil") { renaming = board }
-                            .labelStyle(.iconOnly)
-                            .buttonStyle(.borderless)
-                            .controllerFocus(shape: .circle) { renaming = board }
-                    }
-                } footer: {
-                    BoardOrigin(board: board)
+            if model.played.isEmpty, !model.others.isEmpty {
+                Section { Text("No Scores Yet").foregroundStyle(.secondary) }
+            }
+            ForEach(model.played) { BoardSection(board: $0, renaming: $renaming) }
+            if !model.others.isEmpty {
+                ExpandingRow(title: "Other Boards", isExpanded: $showsOthers)
+                if showsOthers {
+                    ForEach(model.others) { BoardSection(board: $0, renaming: $renaming) }
                 }
             }
         }
@@ -76,7 +66,34 @@ struct ScoresPage: View {
         .task { await model.follow() }
         .failureAlert($model.failure)
         .presentsSheet(item: $renaming) { board in
-            BoardLabelEditor(board: board) { name, order in await model.label(board, name: name, order: order) }
+            BoardLabelEditor(board: board) { name, order, unit in await model.label(board, name: name, order: order, unit: unit) }
+        }
+    }
+}
+
+private struct BoardSection: View {
+    let board: ScoreBoard
+    @Binding var renaming: ScoreBoard?
+
+    var body: some View {
+        Section {
+            if board.scores.isEmpty {
+                Text("No Scores Yet").foregroundStyle(.secondary)
+            }
+            ForEach(board.ranked, id: \.score.person) { place in
+                ScoreRow(place: place, unit: board.unit)
+            }
+        } header: {
+            HStack {
+                BoardName(board: board)
+                Spacer()
+                Button("Rename Board", systemImage: "pencil") { renaming = board }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .controllerFocus(shape: .circle) { renaming = board }
+            }
+        } footer: {
+            BoardOrigin(board: board)
         }
     }
 }
@@ -85,38 +102,32 @@ private struct BoardName: View {
     let board: ScoreBoard
 
     var body: some View {
-        if let name = board.label?.name {
-            Text(verbatim: name)
-        } else {
-            Text(board.gameTitle)
-        }
+        Text(verbatim: board.label?.name ?? board.gameTitle)
     }
 }
 
 private struct BoardOrigin: View {
     let board: ScoreBoard
-    @Environment(AppModel.self) private var app
 
     var body: some View {
-        if let person = board.labelledBy, board.label != nil {
-            let isMine = PersonIconView.isMe(person, in: app)
+        if board.label?.name != nil || board.setsOrder {
             VStack(alignment: .leading, spacing: 2) {
-                if board.label?.name != nil {
-                    if isMine { Text("Named by you · \(Text(board.gameTitle))") } else { Text("Named by \(name(of: person)) · \(Text(board.gameTitle))") }
-                }
-                if board.setsOrder {
-                    if isMine { Text("You set which score is best") } else { Text("\(Text(verbatim: name(of: person))) set which score is best") }
-                }
+                if board.label?.name != nil { Text("Named by you · \(board.gameTitle)") }
+                if board.setsOrder { Text("You set which score is best") }
             }
         }
     }
-
-    private func name(of person: PersonRef) -> String { PersonNameText.name(of: person, in: app) }
 }
 
 private struct ScoreRow: View {
     let place: ScoreBoard.Place
+    let unit: ScoreUnit
     @Environment(AppModel.self) private var app
+    @Environment(PlayersModel.self) private var players: PlayersModel?
+
+    private var ownName: String? {
+        PersonIconView.isMe(place.score.person, in: app) ? players?.active?.name ?? String(localized: "You") : nil
+    }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -126,11 +137,11 @@ private struct ScoreRow: View {
                 .frame(minWidth: 18, alignment: .trailing)
             PersonIconView(person: place.score.person, size: 28)
             Group {
-                if PersonIconView.isMe(place.score.person, in: app) { Text("You") } else { PersonNameText(person: place.score.person) }
+                if let ownName { Text(verbatim: ownName) } else { PersonNameText(person: place.score.person) }
             }
             .lineLimit(1)
             Spacer(minLength: 8)
-            Text(place.score.value, format: .number)
+            Text(verbatim: unit.text(place.score.value))
                 .monospacedDigit()
                 .fontWeight(place.rank == 1 ? .semibold : .regular)
         }
@@ -140,17 +151,19 @@ private struct ScoreRow: View {
 
 struct BoardLabelEditor: View {
     let board: ScoreBoard
-    let save: (String, ScoreOrder) async -> Void
+    let save: (String, ScoreOrder, ScoreUnit) async -> Void
     @State private var name: String
     @State private var order: ScoreOrder
+    @State private var unit: ScoreUnit
     @FocusState private var isNaming: Bool
     @Environment(\.dismiss) private var dismiss
 
-    init(board: ScoreBoard, save: @escaping (String, ScoreOrder) async -> Void) {
+    init(board: ScoreBoard, save: @escaping (String, ScoreOrder, ScoreUnit) async -> Void) {
         self.board = board
         self.save = save
         _name = State(initialValue: board.label?.name ?? "")
         _order = State(initialValue: board.order)
+        _unit = State(initialValue: board.unit)
     }
 
     var body: some View {
@@ -161,7 +174,18 @@ struct BoardLabelEditor: View {
                         .focused($isNaming)
                         .controllerField($isNaming)
                 } footer: {
-                    Text("Games don’t say what their boards are called. Friends you share scores with see the name you give, marked as yours.")
+                    Text("Only you see this name.")
+                }
+                Section {
+                    Picker("Show As", selection: $unit) {
+                        ForEach(ScoreUnit.allCases, id: \.self) { $0.name.tag($0) }
+                    }
+                    .controllerPicker($unit, options: ScoreUnit.allCases, title: Text("Show As")) { $0.name }
+                    if let score = board.scores.first {
+                        LabeledContent("Preview") {
+                            Text(verbatim: unit.text(score.value)).monospacedDigit()
+                        }
+                    }
                 }
                 if board.gameOrder == nil {
                     Section {
@@ -183,7 +207,7 @@ struct BoardLabelEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     AsyncButton("Save") {
-                        await save(name, order)
+                        await save(name, order, unit)
                         dismiss()
                     }
                     .defaultButton()
@@ -194,7 +218,7 @@ struct BoardLabelEditor: View {
         .onAppear { isNaming = true }
         .inputLayer()
         #if os(macOS)
-        .frame(width: 420, height: 300)
+        .frame(width: 420, height: 380)
         #else
         .presentationDetents([.medium, .large])
         #endif
@@ -210,7 +234,18 @@ private extension ScoreOrder {
     }
 }
 
+private extension ScoreUnit {
+    var name: Text {
+        switch self {
+        case .number: Text("Number")
+        case .hundredths: Text("Hundredths of a Second")
+        case .milliseconds: Text("Milliseconds")
+        case .sixtieths: Text("60ths of a Second")
+        }
+    }
+}
+
 private extension ScoreBoard {
-    var gameTitle: LocalizedStringResource { "Board \(gameName)" }
+    var gameTitle: String { gameName.allSatisfy(\.isNumber) ? String(localized: "Board \(gameName)") : gameName }
     var setsOrder: Bool { gameOrder == nil && label?.order != nil }
 }
