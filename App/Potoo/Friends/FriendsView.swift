@@ -202,7 +202,7 @@ private struct FriendsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("This Device Is Offline")
                             .font(.headline)
-                        Text("With Wi-Fi on, friends near you can still chat and play with you. Everyone else comes back when this device is online again.")
+                        Text("To play with friends near you, turn on Wi-Fi in Settings. You don’t need to join a network. Airplane mode can turn Wi-Fi off. Everyone else comes back when this device is online again.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
