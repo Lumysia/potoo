@@ -1,5 +1,5 @@
 {
-  "originHash" : "7e1624159b981d5908a41c77362ffb1e1351ff4aecb7a8050c3fec277df8fae9",
+  "originHash" : "05390464a202c883a696e8abfdc779f421fe5d29726c1c6c7b3bcdb6cbf3699c",
   "pins" : [
     {
       "identity" : "burrow",
@@ -23,8 +23,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Lumysia/nxroomserver.git",
       "state" : {
-        "revision" : "ff9a871d386bbde87714003902955c3a74f6b412",
-        "version" : "0.15.3"
+        "revision" : "5eece869d265c38af58da08c7bd1f193e08fc1ff",
+        "version" : "0.15.4"
       }
     },
     {
