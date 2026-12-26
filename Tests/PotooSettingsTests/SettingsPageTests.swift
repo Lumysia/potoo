@@ -75,6 +75,27 @@ private func registeredByEveryone() async throws -> SettingsModule {
         #expect((page.sections + page.more).flatMap(\.rows).filter(\.isChanged).map(\.definition.id) == ["engine.fake.rumble"])
     }
 
+    @Test func aGroupInBothBlocksIsTwoSectionsThatCannotBeMistakenForEachOther() async throws {
+        let settings = try SettingsModule(database: try DatabaseQueue(), deviceClass: .mac)
+        let toggle = { (id: SettingID, group: String, common: Bool) in
+            SettingDefinition(id: id, kind: .toggle, title: LocalizedText(["en": id.rawValue]), group: group, isCommon: common, defaultValue: Varying(.bool(false)), delivery: .engine)
+        }
+        await settings.register([
+            toggle("engine.fake.docked", "Game", true),
+            toggle("engine.fake.frames", "Game", false),
+            toggle("engine.fake.rumble", "Controls", true),
+            toggle("engine.fake.motion", "Controls", false),
+        ], from: "engine.fake", for: nil)
+
+        let page = await SettingsPage.build(from: settings, for: nil)
+        let all = page.sections + page.more
+        #expect(page.sections.map(\.group) == page.more.map(\.group))
+        #expect(Set(all.map(\.id)).count == all.count)
+        #expect(page.sections.allSatisfy { $0.block == .common })
+        #expect(page.more.allSatisfy { $0.block == .more })
+        #expect(page.limited(to: ["engine.fake.frames"]).sections.map(\.id) == [SettingsPage.Section.ID(block: .common, group: "Game")])
+    }
+
     @Test func aGamePageDrawsEngineAndModSettingsWithoutCodeForEither() async throws {
         let settings = try await registeredByEveryone()
         try await settings.set("engine.fake.render-scale", to: .double(1.5), layer: .person, for: game)

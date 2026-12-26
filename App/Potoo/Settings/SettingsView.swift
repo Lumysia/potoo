@@ -69,7 +69,7 @@ private struct SettingSections: View {
     let model: SettingsModel
 
     var body: some View {
-        ForEach(sections, id: \.group) { section in
+        ForEach(sections) { section in
             Section(SuppliedText.registered(section.group)) {
                 ForEach(section.rows, id: \.definition.id) { row in
                     SettingRow(row: row, model: model)
