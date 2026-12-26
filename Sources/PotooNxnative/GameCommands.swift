@@ -157,7 +157,6 @@ enum GameLines {
         }
     }
 
-    /// The path is the rest of the line, so only a line break can't be in it.
     static func amiiboScan(_ path: String) -> String? {
         path.contains(where: \.isNewline) ? nil : "amiibo scan \(path)"
     }

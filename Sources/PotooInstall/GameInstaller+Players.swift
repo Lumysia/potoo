@@ -6,12 +6,10 @@ struct Preparing {
 }
 
 extension GameInstaller {
-    /// The requests whose answers or chunks the installer still waits for.
     public func requestsUnderWay() async -> Set<BuildRequestID> {
         Set(preparations.values.map(\.request)).union(withdrawn.values).union(joins.keys).union(await chunks.errands.map(\.request))
     }
 
-    /// Stops what the leaving player's Burrow was needed for; `resume` picks it up again.
     public func pause(except staying: Set<BuildRequestID>) async {
         let repairing = Set(await chunks.errands.filter { staying.contains($0.request) && $0.kind == .restore }.map(\.title))
         let preparing = preparations.filter { !staying.contains($0.value.request) }

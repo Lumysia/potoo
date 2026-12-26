@@ -3,8 +3,6 @@ import GRDB
 import PotooInterface
 
 extension BuildService {
-    /// A folder that can't be listed keeps what was read from it, so a drive that comes back costs
-    /// nothing.
     @discardableResult
     public func scan(_ folders: [URL], excluding: [URL] = [], progress: (@Sendable ([GameFolderReport]) -> Void)? = nil) async throws(Reason) -> [GameFolderReport] {
         let paths = folders.map { GameFolderList.normalized($0.path) }
@@ -97,8 +95,6 @@ extension BuildService {
         return Set(frozen.map { "sha256:" + $0 }).union(inFolders)
     }
 
-    /// Frozen, so the build reads exactly the bytes its manifest names whatever happens to the
-    /// folder meanwhile.
     func freeze(_ sources: Set<Digest>) throws(Reason) {
         for source in sources where !layout.sources.contains(source) {
             let files = try database.reading { db in try SourceFileRow.filter(Column("digest") == source.rawValue).order(Column("path")).fetchAll(db) }

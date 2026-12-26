@@ -41,8 +41,6 @@ extension GameInstaller {
         Task { await held.report() }
     }
 
-    /// Withdrawing this device's intent removes the game in the same transaction, so the two never
-    /// part.
     private func adopt(_ intent: InstallIntent, since fence: RecordOutbox.Fence) async {
         let title = intent.title
         let mine = intent.device == device.id

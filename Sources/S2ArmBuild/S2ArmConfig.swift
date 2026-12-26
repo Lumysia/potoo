@@ -6,9 +6,7 @@ import PotooInterface
 public struct S2ArmConfig: Codable, Sendable {
     public typealias Release = Download
 
-    /// It never leaves the host.
     public var keys: String
-    /// The disk image of each version, by the commit it was made from.
     public var releases: [String: Release]
 
     public init(keys: String, releases: [String: Release]) {

@@ -3,7 +3,6 @@ import Foundation
 import SwiftASN1
 @testable import PotooSigning
 
-/// Certificates made on the spot, issued as Apple's are: a root, an intermediate and a developer's.
 struct TestSigners {
     static let shared = TestSigners()
     static let team = "TEAM123456"

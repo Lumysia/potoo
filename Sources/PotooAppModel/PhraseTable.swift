@@ -1,6 +1,5 @@
 import Foundation
 
-/// A row may hold `%@` where the text carries a value ("extract %@" for "extract 1.2.0").
 public struct PhraseTable: Sendable {
     public struct Match: Equatable, Sendable {
         public var phrase: String

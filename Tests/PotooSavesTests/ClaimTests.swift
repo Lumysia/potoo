@@ -10,7 +10,6 @@ private let mira = SaveOwner.device(of: FakeScenario.player)
 private let noor = Player(id: "noor", name: "Noor", avatar: PlayerAvatar(animal: "hare", color: "green"), person: "person-noor")
 private let hers = SaveOwner.device(of: "person-noor")
 
-/// The island one cloud kept for everyone, last played on `writer`.
 struct OldIsland {
     let days: [String]
     let writer: DeviceRef

@@ -26,8 +26,6 @@ extension ChunkStore {
         }
     }
 
-    /// If files joined the store since `read`, `protected` may miss them, so nothing is deleted.
-    /// What only work in flight needed is owed another cleanup once it ends.
     func collect(keeping protected: InstallFolder.Protected, asOf read: Int) async -> Bool {
         guard epoch == read else { return false }
         var protected = protected

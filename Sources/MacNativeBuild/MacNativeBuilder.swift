@@ -6,7 +6,6 @@ import PotooMacNative
 import PotooNxnative
 import Synchronization
 
-/// Drives a checkout of MacNativeGames as its own launcher does, without changing a line of it.
 public struct MacNativeBuilder: EngineBuilder {
     public static let id: EngineID = .macNative
     public let packageExtensions: Set<String> = ["nsp", "nsz", "xci", "xcz"]
@@ -104,7 +103,6 @@ public struct MacNativeBuilder: EngineBuilder {
     }
 }
 
-/// What each version of the engine builds, read once from its checkout.
 final class KnownPorts: Sendable {
     private let folder: URL
     private let read = Mutex<[String: [String: PortFacts.Port]]>([:])

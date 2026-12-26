@@ -1,7 +1,6 @@
 import PotooInterface
 
 extension S2ArmConfig {
-    /// The versions Potoo was tried with, oldest first.
     public static let versions = [EngineVersion(name: "v0.8.5", commit: "56915d99c9c4374d8c73edb711cae1ea65eeb73b")]
 
     public static func recipe(keys: String) -> S2ArmConfig {

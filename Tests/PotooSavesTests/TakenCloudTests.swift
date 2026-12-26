@@ -15,7 +15,6 @@ import Testing
 
         var engine: FakeEngineRuntime { phone.fake.engine }
 
-        /// Ines played A here and went on to B on the Mac; only the cloud has B.
         init() async throws {
             scenario = try await FakeScenario.standard()
             phone = try Station(scenario.device, cloud: scenario.cloud, others: [TakenCloudTests.ines])

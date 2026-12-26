@@ -129,8 +129,6 @@ enum InstallTables {
         try record(title, db) ?? InstallRecord(title: title)
     }
 
-    /// Marks every host whose builds here change, so that host hears which of its chunks this
-    /// device keeps.
     static func save(_ record: InstallRecord, _ db: Database) throws {
         let before = try recordOrEmpty(record.title, db)
         let changed = Set(before.builds).symmetricDifference(record.builds)

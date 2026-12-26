@@ -64,8 +64,6 @@ final class GamesFolderRecord: Sendable {
         stored.withLock { $0 = new }
     }
 
-    /// Waits while either drive is away; what fails keeps the note and is tried again at the next
-    /// open.
     func finish() throws(Reason) {
         let stored = current
         if let staging = stored.staging.map(Self.url) {
@@ -79,7 +77,6 @@ final class GamesFolderRecord: Sendable {
         }
     }
 
-    /// What can't be cleared now stays in the note for the next open.
     func giveUp(_ mark: MoveMark, in source: URL, returningTo before: Stored) {
         do throws(Reason) {
             if let staging = current.staging.map(Self.url) {
@@ -155,7 +152,6 @@ enum Volume {
         }
     }
 
-    /// Returns once what was written to the volume is on the drive.
     static func flush(_ url: URL) throws(Reason) {
         #if canImport(Darwin)
         guard sync_volume_np(url.path, SYNC_VOLUME_FULLSYNC | SYNC_VOLUME_WAIT) == 0 || errno == ENOTSUP else { throw GamesFolder.posixFailure() }

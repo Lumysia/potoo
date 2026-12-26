@@ -3,9 +3,6 @@ import GRDB
 import PotooBurrow
 import PotooInterface
 
-/// Each decision about a game runs alone for that game: it reads what it decides on and commits in
-/// the same turn. Long work runs outside that turn and commits only if the decision that started it
-/// still stands, named by its request.
 public actor GameInstaller: Installer {
     let database: any DatabaseWriter
     let folder: InstallFolder
@@ -33,8 +30,6 @@ public actor GameInstaller: Installer {
     var folderOpen = false
     public nonisolated let workEnded: AsyncStream<Void>
     let ended: AsyncStream<Void>.Continuation
-
-    /// A build whose code signature ends sooner than this isn't switched to; the host signs again.
 
     public init(
         database: any DatabaseWriter,
@@ -70,7 +65,6 @@ public actor GameInstaller: Installer {
         }
     }
 
-    /// Call once at startup, before any session runs.
     public func start() async {
         let changes = library.changes()
         listeners.append(Task { [weak self] in
@@ -228,8 +222,6 @@ public actor GameInstaller: Installer {
         }
     }
 
-    /// A failed first launch rolls back at once when the fallback is whole, otherwise once it is
-    /// repaired.
     public func firstLaunchEnded(_ title: TitleID, request: BuildRequestID, playable: Bool) async {
         let effects = try? await turn(title) { () async throws(Reason) -> Effects in
             let stored = try await self.transact { db in try InstallTables.record(title, db) }

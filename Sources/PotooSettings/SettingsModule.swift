@@ -4,8 +4,6 @@ import GRDB
 import PotooBurrow
 import PotooInterface
 
-/// Registrations persist, so a game's settings stay listed after a restart until its registrant
-/// replaces them.
 public actor SettingsModule: SettingsStore {
     private static let log = Log("settings")
 

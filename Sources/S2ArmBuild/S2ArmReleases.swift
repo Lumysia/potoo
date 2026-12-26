@@ -2,7 +2,6 @@ import Foundation
 import PotooBuildHost
 import PotooInterface
 
-/// The versions of S2Arm on this machine, each its makers' own app, fetched as they released it.
 actor S2ArmReleases {
     typealias Unpack = @Sendable (_ image: URL, _ app: URL) async throws(Reason) -> Void
 
@@ -91,7 +90,6 @@ actor S2ArmReleases {
     }
 }
 
-/// The parts of the engine's app this adapter calls.
 struct S2ArmApp: Sendable {
     let url: URL
 
@@ -114,7 +112,6 @@ struct S2ArmApp: Sendable {
         }
     }
 
-    /// What its launcher sets, with everything it keeps between runs inside `work`.
     func environment(developer: String?, work: URL) -> ToolEnvironment {
         let python = runtime.appending(path: "python/bin/python3").path, host = host.appending(path: "Contents/MacOS/s2arm-host").path
         let cache = work.appending(path: "cache", directoryHint: .isDirectory), scratch = work.appending(path: "tmp", directoryHint: .isDirectory)

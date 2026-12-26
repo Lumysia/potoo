@@ -98,8 +98,6 @@ public actor GameCovers {
         return task
     }
 
-    /// The art of a game that may not be in the library, such as one a friend plays: its cover
-    /// from any host this person uses, else its shop banner.
     public func cover(of title: TitleID) async -> URL? {
         for host in await client.hosts() {
             guard let cover = await client.catalog(of: host.id)?.games.first(where: { $0.title == title })?.cover(for: languages) else { continue }

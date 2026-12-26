@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Always keeps `tailWidth` free on the sender's side, so every bubble of a run lines up.
 nonisolated struct BubbleShape: Shape {
     static let tailWidth: CGFloat = 6
 

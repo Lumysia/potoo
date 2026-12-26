@@ -32,7 +32,6 @@ nonisolated enum MediaImport {
         return picked
     }
 
-    /// The file browser lends files only while it asks for them, so they are copied.
     @concurrent static func drafts(fromFiles files: [URL]) async -> PickedMedia {
         var picked = PickedMedia()
         for file in files {

@@ -2,8 +2,6 @@ import Crypto
 import Foundation
 import PotooInterface
 
-/// The list of a bundle's files that its signature seals (`_CodeSignature/CodeResources`), by the
-/// rules codesign writes for a flat bundle and for one with a Contents folder.
 struct ResourceSeal {
     static let folder = "_CodeSignature"
     static let file = "CodeResources"
@@ -12,7 +10,6 @@ struct ResourceSeal {
     let root: URL
     let executable: String
     let isDeep: Bool
-    /// The code hash of each signed thing inside the bundle, by its path.
     let nested: [String: Data]
 
     func write() throws(Reason) -> Data {

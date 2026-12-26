@@ -21,8 +21,6 @@ enum FrameworkCopy {
         return copy
     }
 
-    /// The process environment is the game's: switches an earlier session left are dropped before
-    /// this session's are set.
     static func replaceEnvironment(with environment: [String: String]) {
         for key in ProcessInfo.processInfo.environment.keys where key.hasPrefix(LaunchEnvironment.prefix) { unsetenv(key) }
         for (key, value) in environment { setenv(key, value, 1) }

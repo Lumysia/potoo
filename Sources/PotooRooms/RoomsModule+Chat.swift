@@ -30,8 +30,6 @@ extension RoomsModule {
         hub.send(.chat(id))
     }
 
-    /// Lines leave in the order they were said, so one task sends them; the host's copy coming
-    /// back is what makes a line sent.
     func sendLines(in id: RoomRef, through link: BurrowLink) {
         let (lines, outbox) = AsyncStream.makeStream(of: RoomChatLog.Unsent.self)
         rooms[id]?.outbox = outbox
@@ -72,7 +70,6 @@ extension RoomsModule {
         hub.send(.chat(id))
     }
 
-    /// Whoever comes in reads what the room said before, then everyone reads that they came.
     func noteSeats(since before: SeatTable, in id: RoomRef) {
         guard let entry = rooms[id], entry.state.isHost else { return }
         let now = entry.state.seats.seats
@@ -86,7 +83,6 @@ extension RoomsModule {
         }
     }
 
-    /// Only seats get the chat: someone Burrow let in but the host refused a seat reads nothing.
     @discardableResult
     private func add(_ body: RoomLine.Body, as line: UUID = UUID(), by author: RoomLine.Author, in id: RoomRef) -> Bool {
         guard let said = rooms[id]?.chat.add(body, id: line, by: author), let entry = rooms[id] else { return false }

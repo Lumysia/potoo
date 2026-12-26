@@ -1,6 +1,5 @@
 import Foundation
 
-/// Names come from the image, so each is checked before it becomes a path.
 struct FileImage {
     struct File: Equatable {
         var path: [String]

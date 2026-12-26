@@ -4,12 +4,10 @@ import PotooInterface
 public struct InstallPlan: Hashable, Sendable {
     public let game: HostGame
     public let host: PersonRef
-    /// An engine that can't build the version isn't picked any more.
     public var version: HostGame.Version? {
         didSet { if let engine, !offers(engine) { self.engine = nil } }
     }
     public var addOns: Set<Digest>
-    /// Nil builds with what the host builds with.
     public var engine: EnginePick?
     public let engines: EngineChoices
     private let mods: [ModSelection]
@@ -34,13 +32,10 @@ public struct InstallPlan: Hashable, Sendable {
         engine = choice.engine.flatMap { offers($0) ? following($0) : nil }
     }
 
-    /// The engines that build the chosen version for this device.
     public var offers: [EngineOffer] { version.map(engines.offers(for:)) ?? [] }
 
-    /// What the host builds with by itself, by name; nil when nothing it has builds this version.
     public var hostEngine: EngineOffer? { offers.first }
 
-    /// The engine versions to choose from, each engine's newest first.
     public var engineOptions: [EngineOption<EnginePick?>] {
         offers.flatMap { offer in
             offer.versions.options(following: offer.current, tagged: .host, as: follow(offer.id)) { EnginePick(engine: offer.id, commit: $0) }
@@ -61,7 +56,6 @@ public struct InstallPlan: Hashable, Sendable {
         return pick.commit == nil || pick.commit == current ? follow(pick.engine) : pick
     }
 
-    /// Why this version can't be built for this device.
     public var obstacle: Reason? {
         guard let version else { return nil }
         do throws(Reason) {

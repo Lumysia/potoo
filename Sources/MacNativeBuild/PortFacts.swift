@@ -3,13 +3,10 @@ import Foundation
 import PotooBuildHost
 import PotooInterface
 
-/// What the engine's own code says about its ports and about game files, asked in its own words so
-/// that a new version of it needs nothing here.
 struct PortFacts {
     struct Port: Codable, Hashable {
         var game: String
         var dataFolder: String
-        /// The game versions it builds; nil when it takes any update.
         var versions: [Int64]?
         var buildsAlone: Bool
 
@@ -37,13 +34,10 @@ struct PortFacts {
         try await ask(["contents", config.keys, control.path] + files.map(\.path))
     }
 
-    /// The main module's build id, as the engine's other tools and mods name a build.
     func buildID(of file: URL, title: String, isUpdate: Bool) async throws(Reason) -> String {
         try await ask(["module", config.keys, file.path, title, isUpdate ? "update" : "base"])
     }
 
-    /// Whether the engine takes the macOS SDK of its developer folder. A library it makes can't be
-    /// made with one that has a space in its path.
     func verdict() async throws(Reason) -> XcodeVerdict {
         var verdict: XcodeVerdict = try .read(try await run(Self.compilers, []))
         if developer?.contains(" ") == true { verdict.fits = false }
@@ -56,8 +50,8 @@ struct PortFacts {
     print(json.dumps({'fits': macos_sdk.sdk(dict(os.environ), ())[1] is not None, 'isTested': False, 'needs': str(macos_sdk.NEEDED)}))
     """
 
-    /// The engine's plan for a set of files. Without its own Python it can't open packages, and plans
-    /// them with their versions unknown instead of saying so.
+    /// Without its own Python the engine can't open packages, and plans them with their versions
+    /// unknown instead of saying so.
     func classify(_ arguments: [String]) async throws(Reason) -> String {
         try await run(Self.jobs, ["classify"] + arguments)
     }
@@ -74,7 +68,6 @@ struct PortFacts {
         return answer
     }
 
-    /// The script is an argument, so it can start itself again with the engine's own Python.
     private static let start = "import sys; exec(sys.argv[1])"
 
     private static let ownPython = #"""

@@ -9,7 +9,6 @@ public final class InstallOptionsModel {
     public private(set) var storage: GameStorage?
     public private(set) var records: StoredGameRecords?
     public private(set) var source: BuildHost?
-    /// What the installed build was made with.
     public private(set) var builtWith: InstalledEngine?
     public private(set) var otherSources: [Source] = []
     public private(set) var plan: InstallPlan?

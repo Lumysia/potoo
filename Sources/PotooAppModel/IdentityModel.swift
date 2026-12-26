@@ -36,7 +36,6 @@ public final class IdentityModel {
 
     public var isWorking: Bool { working != nil }
 
-    /// Closing while creating or recovering would leave an identity behind the sheet's back.
     public var canCancel: Bool {
         if case .saveRecoveryPhrase = step { return false }
         return working == nil || working == .link

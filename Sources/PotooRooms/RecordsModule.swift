@@ -23,8 +23,6 @@ public actor RecordsModule: GameRecords {
     private let accounts: Accounts
     private var person: Person?
     private var following: [Task<Void, Never>] = []
-    /// Writes go one at a time: a move reads both kinds and writes them over several steps, and a
-    /// score stored in between would be undone.
     private let writing = Turns<Everything>()
     private let hub = EventHub<TitleID>()
 

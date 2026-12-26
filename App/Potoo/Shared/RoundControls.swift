@@ -16,7 +16,6 @@ extension View {
     }
 }
 
-/// The Mac's button toggle draws its on state as a white disc whatever the tint.
 struct GlassCircleToggleStyle: ToggleStyle {
     let side: CGFloat
 

@@ -2,12 +2,9 @@ import Foundation
 import PotooBuildHost
 import PotooInterface
 
-/// A folder an engine made, as the parts a device keeps: its big files each one stored once, and
-/// everything else of it in one archive.
 public enum FolderParts {
     public static let bigFile: Int64 = 32 << 20
 
-    /// The big files leave `folder` for `space`, where the archive goes too.
     public static func split(_ folder: URL, as path: String, role: ChunkRole, bigFiles: ChunkRole, into space: URL) throws(Reason) -> [EnginePart] {
         let manager = FileManager.default
         let kept = space.appending(path: "big", directoryHint: .isDirectory)

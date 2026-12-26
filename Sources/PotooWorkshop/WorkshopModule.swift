@@ -130,7 +130,6 @@ public actor WorkshopModule: Workshop {
         return nil
     }
 
-    /// A mod of the same name keeps its id, so a newer copy stays the mod the game uses.
     func place(_ found: FoundMod, of title: TitleID, as shared: WorkshopEntry? = nil) throws(Reason) -> StoredMod {
         let games = folder(of: title)
         let earlier = shared.flatMap { entry in mods(of: title).first { $0.identity.id == entry.id } }

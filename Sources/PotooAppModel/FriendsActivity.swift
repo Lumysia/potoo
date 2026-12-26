@@ -13,7 +13,6 @@ public final class FriendsActivity {
         public let title: TitleID
         public let gameName: String
         public let since: Date
-        /// False for a room whose game hasn't come up yet; `since` is then when the room opened.
         public let isPlaying: Bool
         public let room: PotooInterface.FriendRoom?
         public let canJoin: Bool

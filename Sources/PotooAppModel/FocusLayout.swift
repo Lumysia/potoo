@@ -1,9 +1,5 @@
 import Foundation
 
-/// Finds the next stop by where the buttons and rows sit on screen. Focus starts on the default
-/// item, else the first on screen outside the bars, which are reached by moving to them. A layout
-/// that waits to be entered (a page's toolbar, the pane beside a list) holds no focus until `enter`
-/// and again after `leave`.
 public struct FocusLayout<ID: Hashable> {
     public private(set) var focused: ID?
 
@@ -102,8 +98,6 @@ public struct FocusLayout<ID: Hashable> {
         return abs(a.frame.minY - b.frame.minY) > 1 ? a.frame.minY < b.frame.minY : a.frame.minX < b.frame.minX
     }
 
-    /// A sideways miss counts three times as much, so a row below is found before one far to the
-    /// side.
     private func nearest(to frame: CGRect, _ direction: GridDirection) -> ID? {
         var best: (id: ID, score: CGFloat)?
         for (id, item) in reachable where id != focused {

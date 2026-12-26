@@ -9,8 +9,7 @@ import Darwin
 import Glibc
 #endif
 
-/// Made from the session's id alone, so an app that started again finds the game it left running,
-/// and short, since a socket's address holds little more than a hundred bytes.
+/// Short, since a socket's address holds little more than a hundred bytes.
 struct ControlSocket: Sendable {
     let path: String
 
@@ -23,7 +22,6 @@ struct ControlSocket: Sendable {
         path = folder.appendingPathComponent("potoo-\(name).sock").path
     }
 
-    /// Nil also when a game stays silent for `patience`, as a hung one would.
     func ask(_ request: String, patience: Duration = ControlLine.patience) async -> String? {
         let path = path
         return await withCheckedContinuation { continuation in

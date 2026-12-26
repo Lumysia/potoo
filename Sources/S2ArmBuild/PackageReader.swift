@@ -2,7 +2,6 @@ import Foundation
 import PotooBuildHost
 import PotooInterface
 
-/// What the engine's own reader says a game file holds.
 struct PackageReader {
     struct Package: Decodable {
         var baseId: String

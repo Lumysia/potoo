@@ -6,10 +6,8 @@ import PotooInterface
 public struct NXNativeConfig: Codable, Sendable {
     public var repository: String
     public var python: String
-    /// It never leaves the host.
     public var keys: String
     public var path: String
-    /// Nil when the repository and the Python were put here by hand.
     public var source: EngineSource?
 
     public init(repository: String, python: String, keys: String, path: String = "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", source: EngineSource? = nil) {

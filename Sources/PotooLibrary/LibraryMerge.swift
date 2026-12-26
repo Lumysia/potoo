@@ -2,8 +2,6 @@ import Foundation
 import GRDB
 import PotooInterface
 
-/// Each step is one transaction and running it again changes nothing, so a run cut short finishes
-/// at the next launch.
 public enum LibraryMerge {
     public static func run(device: URL, players: [URL]) throws(Reason) {
         do {

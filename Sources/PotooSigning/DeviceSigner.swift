@@ -2,9 +2,6 @@ import Foundation
 import PotooInterface
 import Synchronization
 
-/// Signs the games of this device as the app itself is signed. Where the system runs only such
-/// code (`isRequired`) a game without a usable certificate stays as it came and says why it can't
-/// start; elsewhere it gets an ad hoc signature.
 public final class DeviceSigner: GameSigning {
     private enum Held {
         case unread
@@ -47,11 +44,8 @@ public final class DeviceSigner: GameSigning {
         return identity
     }
 
-    /// Whether a certificate can be kept here at all: an ad hoc app has no Keychain of its own.
     public var takesCertificates: Bool { app.team != nil }
 
-    /// Makes sure the code carries the signature this device needs now; it is left alone when it does.
-    /// Where none is required, code that can't be signed stays as it came.
     public func prepare(_ game: GameBundle) throws(Reason) {
         let identity: SigningIdentity?
         do {
@@ -68,7 +62,6 @@ public final class DeviceSigner: GameSigning {
         try game.sign(as: identity, at: now())
     }
 
-    /// Why the system wouldn't run the code, nil when it would, or will once it is prepared.
     public func blocker(of game: GameBundle) -> Reason? {
         guard isRequired else { return nil }
         do {
@@ -79,7 +72,6 @@ public final class DeviceSigner: GameSigning {
         }
     }
 
-    /// Code signed before it came here runs as long as its certificate is one the app may load.
     private func isTrusted(_ game: GameBundle) -> Bool {
         guard game.team != nil, game.team == app.team else { return false }
         return game.certificates.contains { $0.team == app.team && app.refusal(of: $0, at: now()) == nil }
@@ -117,8 +109,6 @@ public final class DeviceSigner: GameSigning {
     }
 
     #if canImport(Darwin)
-    /// Takes a certificate that whoever installed the app left for it: `certificate.p12` and
-    /// `password` in `folder`. Both are deleted, whether or not they were of use.
     public func takeDelivered(from folder: URL) throws(Reason) -> Bool {
         let file = folder.appendingPathComponent("certificate.p12")
         guard let data = try? Data(contentsOf: file) else { return false }

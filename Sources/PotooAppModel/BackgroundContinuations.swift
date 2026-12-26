@@ -1,13 +1,8 @@
 import Foundation
 import PotooInterface
 
-/// Ended early by the player or the system, a continuation is asked for again when the player comes
-/// back to Potoo and the work still goes on. One is asked for only once the work shows itself going
-/// on, so a preparation picked up from an earlier run whose failure is already decided never gets
-/// one only to end it as failed. The system ends a task whose bar stands still for about half a
-/// minute, goes back or is full while it still runs, so the bar runs once across the build, the
-/// download and the layout, stays short of full until the work is done, and creeps on while the
-/// work has nothing to count.
+/// The system ends a task whose bar stands still for about half a minute, goes back or is full
+/// while it still runs.
 public struct BackgroundContinuations: Sendable {
     public enum Command: Hashable, Sendable {
         case submit(TitleID)
@@ -67,15 +62,10 @@ public struct BackgroundContinuations: Sendable {
         standing[title] = .ended
     }
 
-    /// The player is in Potoo again, so work whose continuation ended early may have a new one.
     public mutating func cameBack() {
         standing = standing.filter { $0.value != .ended }
     }
 
-    /// How far along the system's bar for `task` is, given how far its current phase is. Work with
-    /// nothing new to count is taken to need as long again as it has already gone without, and
-    /// the bar creeps toward the end of its phase at that rate. Work that goes back to an earlier
-    /// phase (a new build asked for in the middle of the download) shares what is left of the bar.
     public mutating func bar(of task: DownloadsModel.Task, phaseDone: Double, at now: ContinuousClock.Instant) -> Double {
         let (phase, start, whole): (Int, Double, Double) = switch task.preparation {
         case .building: (0, 0, 0.4)
@@ -117,7 +107,6 @@ public struct BackgroundContinuations: Sendable {
         done + floor * (1 - done / fullWhileWorking)
     }
 
-    /// How long ago the work last had something new to count, for the log.
     public func uncounted(_ title: TitleID, at now: ContinuousClock.Instant) -> Duration? {
         bars[title].map { now - $0.countedAt }
     }

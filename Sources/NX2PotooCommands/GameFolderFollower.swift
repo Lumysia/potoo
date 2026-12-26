@@ -79,8 +79,6 @@ struct GameFolderFollower {
     }
 }
 
-/// Rewritten only when what it says changes, so writing it never looks like news to whoever follows
-/// the folder it is in.
 final class ReportFile: Sendable {
     private let url: URL
     private let written = Mutex(HostReport())
@@ -121,7 +119,6 @@ final class ReportFile: Sendable {
     }
 }
 
-/// In a folder of its own, so a build's progress wakes nobody who follows the host's home.
 struct ActivityFile {
     let server: BuildHostServer
     let service: BuildService

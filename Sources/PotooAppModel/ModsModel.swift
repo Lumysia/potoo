@@ -57,7 +57,6 @@ public final class ModsModel {
         return item.entry.fits(title, build: build)
     }
 
-    /// The mods on this device that `engine` can use; all of them while the engine isn't known.
     public func applied(by engine: EngineID?) -> [WorkshopItem] {
         let present = items.filter(\.onDevice)
         guard let descriptor = engine.flatMap({ services.engines[$0] }) else { return present }

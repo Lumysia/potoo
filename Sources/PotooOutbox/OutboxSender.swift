@@ -1,8 +1,6 @@
 import GRDB
 import PotooInterface
 
-/// One item at a time however many callers ask at once, so an older value never lands after a newer
-/// one.
 public final class OutboxSender<Item: OutboxItem>: Sendable {
     private let table: OutboxTable<Item>
     private let database: any DatabaseWriter
@@ -14,7 +12,6 @@ public final class OutboxSender<Item: OutboxItem>: Sendable {
         self.database = database
     }
 
-    /// An item that can never go is dropped, so it holds back nothing.
     public func send(_ deliver: (Item) async throws -> Void) async {
         await rounds.run {
             var held: Set<String> = []

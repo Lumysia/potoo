@@ -16,7 +16,6 @@ nonisolated public struct NowPlaying: Hashable, Sendable {
     public var title: TitleID
     public var since: Date?
     public var room: Room?
-    /// The game was started and has yet to show its first picture.
     public var isStarting = false
 
     public var isRunning: Bool { since != nil }

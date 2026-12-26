@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// The load commands of one 64-bit little-endian program or library: what a signature covers and
-/// where it goes.
 struct MachO {
     static let magic: UInt32 = 0xFEED_FACF
     static let universalMagics: Set<UInt32> = [0xCAFE_BABE, 0xCAFE_BABF]
@@ -124,12 +122,10 @@ struct MachO {
         }
     }
 
-    /// Where the signed bytes end and the signature starts.
     var codeLimit: UInt64 {
         signature.map { UInt64($0.offset) } ?? (size + 15) / 16 * 16
     }
 
-    /// The header of the same code with room for a signature of `length` bytes at `codeLimit`.
     func header(signatureLength length: Int) throws(Reason) -> Data {
         guard let linkedit, linkedit.fileOffset + linkedit.fileSize == size, codeLimit + UInt64(length) <= UInt64(UInt32.max) else { throw Self.unreadable(file, "linkedit") }
         var header = header

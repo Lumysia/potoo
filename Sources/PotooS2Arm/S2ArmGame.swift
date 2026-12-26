@@ -6,7 +6,6 @@ extension Identifier where Tag == EngineTag {
     public static let s2arm: EngineID = "s2arm"
 }
 
-/// A game as the build host makes it: the engine's Mac app, and the folder of the game it plays.
 public struct S2ArmGame {
     public static let game = "game"
     public static let app = "engine/S2ArmGame.app"

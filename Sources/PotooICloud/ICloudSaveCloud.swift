@@ -122,7 +122,6 @@ public actor ICloudSaveCloud: SaveCloud {
         }
     }
 
-    /// The watch also reports every step of an upload, which changes nothing in the file.
     private struct Contents: Equatable {
         var modified: Date?
         var size: Int?

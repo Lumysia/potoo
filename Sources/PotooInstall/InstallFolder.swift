@@ -4,8 +4,7 @@ import Glibc
 #endif
 import PotooInterface
 
-/// Nothing here is stored as an absolute path, since the root moves with every iOS app update. The
-/// root may be on a drive that isn't connected, so every change first asks `available()`.
+/// Nothing here is stored as an absolute path, since the root moves with every iOS app update.
 struct InstallFolder: Sendable {
     let root: URL
     let volumes: URL
@@ -185,8 +184,7 @@ struct InstallFolder: Sendable {
         return Set(Set(before).subtracting(Self.names(in: chunks)).compactMap(Self.id(ofFile:)).map(Digest.init(rawValue:)))
     }
 
-    /// The id's UTF-8 bytes in lowercase hex: any id fits, and two ids never meet on a case-
-    /// insensitive volume.
+    /// Hex, so two ids never meet on a case-insensitive volume.
     static func fileName(_ id: String) -> String {
         id.utf8.map { String(format: "%02x", $0) }.joined()
     }

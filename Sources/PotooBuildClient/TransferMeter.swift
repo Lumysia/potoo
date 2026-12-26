@@ -1,8 +1,6 @@
 import BurrowCore
 import Foundation
 
-/// Only bytes that arrived while the fetch ran count, over only the time it ran, so earlier runs,
-/// cable writes and waits stay out.
 struct TransferMeter {
     private(set) var resumed: UInt64 = 0
     private(set) var fetched: UInt64 = 0

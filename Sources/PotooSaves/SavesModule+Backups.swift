@@ -66,8 +66,6 @@ extension SavesModule {
         return version
     }
 
-    /// Only its build tells that a game keeps nothing but the device's save, so one brought in
-    /// before the game was installed waited as its player's.
     func takeEarlyImport(of title: TitleID, _ game: GameEngine, from place: SaveCloudPlace?) async throws(Reason) {
         guard let build = game.build, await game.runtime.saveKinds(of: build) == [.device] else { return }
         try await once("\(title.rawValue)/early") { module async throws(Reason) in
@@ -93,8 +91,6 @@ extension SavesModule {
         }
     }
 
-    /// An island played here without an identity, or as the second player when all shared one, was
-    /// this player's too. They go on from a copy unless they have one, which then is a backup.
     func bringAlong(_ title: TitleID, _ game: GameEngine, from place: SaveCloudPlace) async throws(Reason) {
         try await once("\(title.rawValue)/along") { module async throws(Reason) in
             let slot = module.slot, device = SavePart.device
@@ -199,8 +195,6 @@ extension SavesModule {
         for folder in folders { try? FileManager.default.removeItem(at: storage.folder(.snapshots).appendingPathComponent(folder, isDirectory: true)) }
     }
 
-    /// The first slot's place held a device's save too before those had their own, and only the
-    /// game's build tells which.
     private func isOwn(_ title: TitleID, _ slot: UserSlot, _ game: GameEngine) async throws(Reason) -> Bool {
         if slot != .primary { return true }
         if let build = game.build { return await game.runtime.saveKinds(of: build).contains(.player) }

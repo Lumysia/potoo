@@ -10,7 +10,6 @@ enum AmiiboSource {
         base.appendingPathComponent("images/icon_\(figure.prefix(8))-\(figure.suffix(8)).png")
     }
 
-    /// A figure's id holds its kind, its number and, at the end, the number of its series.
     static func figures(in list: Data) -> [AmiiboFigure] {
         guard let root = try? JSONSerialization.jsonObject(with: list) as? [String: Any], let amiibos = root["amiibos"] as? [String: Any] else { return [] }
         let series = root["amiibo_series"] as? [String: String] ?? [:]

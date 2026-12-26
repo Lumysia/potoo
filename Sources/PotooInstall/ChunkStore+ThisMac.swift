@@ -26,8 +26,6 @@ extension ChunkStore {
         return true
     }
 
-    /// Chunks are swapped in whole, one at a time, so an app that quits halfway leaves each as it
-    /// was or linked.
     func shareWithThisMac(_ builds: [InstallRecord.Build]) async {
         guard thisMacChunks != nil else { return }
         for build in builds {

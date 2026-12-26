@@ -3,8 +3,6 @@ import Foundation
 import PotooInterface
 import PotooNxnative
 
-/// Runs games that are each a Mac app of their own. One is started as a child process with a home
-/// of Potoo's, and plays the save every engine shares.
 public actor GameAppRuntime: EngineRuntime {
     public nonisolated let engine: EngineID
     private let games: any GameAppEngine
@@ -139,7 +137,6 @@ public actor GameAppRuntime: EngineRuntime {
         for folder in folders() where !folder.isAlive && folder.readFacts()?.title == title { _ = await settle(folder) }
     }
 
-    /// A game that outlived the app saved with nobody watching.
     private func settle(_ folder: SessionFolder) async -> SessionEvidence? {
         guard let facts = folder.readFacts(), let session = session(of: folder, facts) else { return nil }
         return await settling.take(facts.session) {

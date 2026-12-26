@@ -3,8 +3,6 @@ import PotooGameApps
 import PotooInterface
 import PotooNxnative
 
-/// The home folder a game is started with, so its settings, saves and logs are apart from those of
-/// a copy the player runs without Potoo.
 struct MacNativeHome: GameAppHome {
     static let deviceSave = "device"
     static let sendsNothing = ["usage-stats-off", "build-errors-off", "crash-reports-off"]
@@ -24,7 +22,6 @@ struct MacNativeHome: GameAppHome {
     var shaderCache: URL { data.appendingPathComponent("shader-cache", isDirectory: true) }
     var logFolder: URL { url.appendingPathComponent("Library/Logs/MacNativeGames", isDirectory: true) }
     var exits: URL { logFolder.appendingPathComponent("exits.log") }
-    /// The shaders a port would offer to send to its makers.
     var contribution: URL { data.appendingPathComponent("shader-list-contribution.txt") }
     var previous: URL { title.appendingPathComponent("previous", isDirectory: true) }
 

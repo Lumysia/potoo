@@ -27,7 +27,6 @@ private final class Title {
         }
     }
 
-    /// What is in place, nil when nothing is, and "mixed" when the pieces are not one save's.
     func played() -> String? {
         let found = SaveCopy.allPieces.map { suffix -> String? in
             let piece = SaveCopy.piece(suffix, of: holder.live), isFolder = ["", "-backups"].contains(suffix)
@@ -69,8 +68,6 @@ private final class Title {
         #expect(title.played() == "ana")
     }
 
-    /// Every step of a change of holder is one file operation, so each stop is a folder with only
-    /// the first of them done.
     @Test(arguments: 0...14, ["ana", "ben", "cleo"])
     func aChangeCutShortAnywhereLosesAndMixesNothing(after moves: Int, then name: String) throws {
         let title = try Title()

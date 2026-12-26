@@ -35,7 +35,6 @@ public enum Loopback {
         withUnsafeMutablePointer(to: &address) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { body($0, socklen_t(MemoryLayout<sockaddr_in>.size)) } }
     }
 
-    /// Close-on-exec, so a game the app starts doesn't inherit it.
     public static func bound(_ type: Int32, port: UInt16, reuse: Bool = false) -> Int32? {
         let fd = socket(AF_INET, type, 0)
         guard fd >= 0 else { return nil }

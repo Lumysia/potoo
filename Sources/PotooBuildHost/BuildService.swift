@@ -278,8 +278,6 @@ public actor BuildService {
         running.task.cancel()
     }
 
-    /// It counts as cancelled from now on, though the engine takes a while to stop, so a new
-    /// request for the same build gets a job of its own.
     @discardableResult
     func abandon(_ job: BuildJobID) -> Bool {
         guard let running, running.job == job else { return false }

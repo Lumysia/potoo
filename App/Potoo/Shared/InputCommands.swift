@@ -58,7 +58,6 @@ private struct KeyCommands: ViewModifier {
             .controllerCommands(perform)
     }
 
-    /// The keys move the page's own focus, so a controller's focus leaves the toolbar or pane.
     private func usedKeys() {
         ControllerInput.shared.used(.keys)
         regions.leave()
@@ -109,8 +108,6 @@ private struct ControllerTarget: ViewModifier {
     }
 }
 
-/// The handler from the view's latest update, so a command never reaches values it has since
-/// replaced.
 private final class LatestHandler {
     var perform: (InputCommand) -> Bool = { _ in false }
 }

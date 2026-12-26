@@ -9,14 +9,10 @@ import System
 import SystemPackage
 #endif
 
-/// Reads what an engine's build script prints, a line at a time.
 public protocol ScriptProgress: Sendable {
-    /// The step it is at, which a failure is told of.
     var step: String { get }
-    /// Why it stopped, when it says so itself.
     var failure: String? { get }
 
-    /// What a line says, and what of it is worth showing after a failure.
     mutating func take(_ line: String) -> (events: [EngineBuildEvent], remembered: String?)
 }
 

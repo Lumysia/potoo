@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// A file with several hard links is copied once and linked again, so shared bytes take no more
-/// room after the copy than before.
 enum FolderCopy {
     static func size(of folder: URL) throws(Reason) -> Int64 {
         var seen: Set<FileIdentity> = []
@@ -14,7 +12,6 @@ enum FolderCopy {
         return bytes
     }
 
-    /// What was copied before a failure stays for the caller to remove.
     static func copy(_ source: URL, to destination: URL, progress: (Int64) -> Void) throws(Reason) {
         let manager = FileManager.default
         var copies: [FileIdentity: URL] = [:]

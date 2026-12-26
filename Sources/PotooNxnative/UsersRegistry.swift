@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// `<DM_SAVE>.users`, written before each session, so a slot never falls back to the first user
-/// because the engine hadn't heard of it.
 enum UsersRegistry {
     static func text(_ users: [UserSlot: String]) -> String? {
         guard !users.isEmpty else { return nil }

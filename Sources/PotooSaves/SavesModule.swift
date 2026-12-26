@@ -3,8 +3,6 @@ import GRDB
 import PotooBurrow
 import PotooInterface
 
-/// The engine's own sync is the only cloud writer; this module decides whether it runs and which
-/// version a session starts from.
 public actor SavesModule: Saves {
     public struct GameEngine: Sendable {
         public var runtime: any EngineRuntime
@@ -86,23 +84,18 @@ public actor SavesModule: Saves {
         return game
     }
 
-    /// Everything that reads or changes the device save in place comes through here first, since the
-    /// last one to play may have been another player.
     func ready(_ title: TitleID, for part: SavePart) async throws(Reason) -> GameEngine {
         let game = try await ready(title)
         if part == .device { try await hold(title, for: rows, game) }
         return game
     }
 
-    /// Before a game's saves were separated its old place may still have to become the first
-    /// player's, so nobody is named yet.
     func hold(_ title: TitleID, for holder: SaveRows, _ game: GameEngine) async throws(Reason) {
         let first = try await firstHolder()
         guard try await reading(store, { db in try SavesTables.isSeparated(title, in: db) }) else { return }
         try await game.runtime.holdDeviceSave(of: title, for: holder.person, first: first.person)
     }
 
-    /// Whose the device's saves are that were here before each player had their own.
     @discardableResult
     func firstHolder() async throws(Reason) -> SaveRows {
         if let first = try await reading(store, { db in try SaveRows.first(in: db) }) { return first }
@@ -161,8 +154,6 @@ public actor SavesModule: Saves {
         return await Self.log.attempt("read-parts") { try await reading(store) { [rows] db in try rows.parts(in: db) } } ?? []
     }
 
-    /// The engine's send replaces only the cloud version it last saw, so another device's newer
-    /// save is never overwritten.
     func send(_ title: TitleID, _ part: SavePart) async {
         guard let cloud, case .available = await cloud.status() else { return }
         do throws(Reason) {

@@ -116,8 +116,6 @@ public final class PlayersModel {
         }
     }
 
-    /// Names the player itself, since the question clears `awaitingRoomExit` as it closes, before
-    /// or after its button's action runs.
     public func leaveRoomsAndSwitch(to player: PlayerID) async {
         awaitingRoomExit = nil
         await play(as: player)
@@ -255,7 +253,6 @@ public final class PlayersModel {
         }
     }
 
-    /// An open part reads and writes the games folder, so the player's part is closed for the move.
     func moveGames(to folder: URL?) async -> Reason? {
         if let reason = await switchBlocker() { return reason }
         guard !opening, let player = active else { return .busy }

@@ -30,7 +30,6 @@ extension BuildHostServer {
         }
     }
 
-    /// Files arrive in their own time, so a device that stops sending holds up nobody else.
     private func take(_ request: BuildRequest, from person: PersonRef, with attachments: [Attachment]) async throws(Reason) {
         guard try await !service.knows(request.id), arrivals[request.id] == nil else { return }
         Self.log("request \(request.id) for \(request.manifest.title) \(request.manifest.target.platform)")

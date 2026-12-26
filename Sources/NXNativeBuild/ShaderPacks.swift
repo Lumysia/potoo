@@ -4,13 +4,9 @@ import PotooBuildHost
 import PotooInterface
 import PotooNxnative
 
-/// The shader libraries of a build, packed by the engine's `shader_pack.py`: compressed shader by
-/// shader, or as a small pack on a library an earlier build shipped, which devices already have.
 struct ShaderPacks {
-    /// What a packed library comes to, of the library it is made from.
-    static let packed = 0.24
-    /// What the next library comes to as a pack on this one, of this one packed.
-    static let next = 0.07
+    static let packedShare = 0.24
+    static let nextPackShare = 0.07
 
     private static let tool = "dm/tools/shader_pack.py"
     private static let base = ".base"
@@ -22,8 +18,6 @@ struct ShaderPacks {
         FileManager.default.fileExists(atPath: checkout.appending(path: tool).path)
     }
 
-    /// Replaces the library images in `folder` by their packs and gives back what the tool said of
-    /// them. An image that can't be packed stays.
     func pack(_ folder: URL, with checkout: URL, earlier: [EarlierBuild], events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(Reason) -> [String] {
         let manager = FileManager.default
         var environment = environment
@@ -53,7 +47,6 @@ struct ShaderPacks {
         }
     }
 
-    /// The packs of a build, each with its base when it needs one.
     static func library(of build: EarlierBuild) -> [[String]] {
         guard let entries = try? NxnativeArtifact(engineData: build.engineData).entries.filter({ $0.path.hasPrefix(BuildOutput.nvnShaderLibraries) }) else { return [] }
         let files = Dictionary(entries.compactMap { entry in build.files[entry.chunk].map { (entry.path, $0.path) } }, uniquingKeysWith: { first, _ in first })
@@ -64,12 +57,11 @@ struct ShaderPacks {
         }
     }
 
-    /// The library chunks after a library of `artifact` is made again, or packed for the first time.
     static func nextLibrary(after artifact: ArtifactManifest, entries: [NxnativeArtifact.Entry], wasPacked: Bool, isRemade: Bool) -> [NextBuild.Part] {
         let bases = Set(entries.filter { $0.path.hasSuffix(base) }.map(\.chunk))
         return artifact.chunks.filter { $0.role == .shaderLibrary }.flatMap { chunk -> [NextBuild.Part] in
             if bases.contains(chunk.digest) { return [NextBuild.Part(chunk: chunk, isRemade: false)] }
-            let share = wasPacked ? (bases.isEmpty ? next : 1) : packed
+            let share = wasPacked ? (bases.isEmpty ? nextPackShare : 1) : packedShare
             let made = Chunk(role: chunk.role, digest: .sha256(of: Data("next \(chunk.digest)".utf8)), size: Int64(Double(chunk.size) * share), variant: chunk.variant)
             let kept = wasPacked && bases.isEmpty ? [NextBuild.Part(chunk: chunk, isRemade: false)] : []
             return kept + [NextBuild.Part(chunk: made, isRemade: isRemade)]
@@ -77,7 +69,6 @@ struct ShaderPacks {
     }
 }
 
-/// Reads what the tool prints: progress in the build script's own form, and plain lines to keep.
 private struct PackProgress: ScriptProgress {
     let step = "pack shaders"
     private var counts = NXNativeProgress()

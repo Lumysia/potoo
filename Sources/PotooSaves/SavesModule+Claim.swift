@@ -2,8 +2,6 @@ import Foundation
 import GRDB
 import PotooInterface
 
-/// The cloud once kept one device save per game for everyone who used it. It belongs to whoever
-/// began its history, in whichever slot they play here, and everyone else starts without it.
 extension SavesModule {
     private enum Beginner {
         case owner
@@ -43,7 +41,6 @@ extension SavesModule {
         return .owner
     }
 
-    /// Only a copy that nobody played on here goes, and it stays among the backups.
     private func setAside(_ title: TitleID, takenFrom history: SaveLineage, _ runtime: any EngineRuntime) async throws(Reason) {
         let part = SavePart.device
         let played = try await reading(store) { [rows] db in try rows.entries(of: title, part: part, in: db) }

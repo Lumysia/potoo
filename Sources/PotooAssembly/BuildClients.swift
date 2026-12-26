@@ -4,8 +4,6 @@ import PotooBuildClient
 import PotooBuildFolder
 import PotooInterface
 
-/// Building through the open player's Burrow, through the Burrow of a player who left while it
-/// still brings what they asked for, and from this device's build folders.
 actor BuildClients: BuildServiceClient {
     enum Carrier: Hashable {
         case folder
@@ -33,8 +31,7 @@ actor BuildClients: BuildServiceClient {
         playing = Side(player: nil, client: makeClient())
     }
 
-    /// Returns the player's Burrow when it is still open from before, since one identity must
-    /// never be open twice.
+    /// One identity must never be open twice.
     func enter(_ player: PlayerID) -> Burrow? {
         if let index = staying.firstIndex(where: { $0.player == player }) {
             playing = staying.remove(at: index)
@@ -67,7 +64,6 @@ actor BuildClients: BuildServiceClient {
         if stayingOpen { staying.append(left) } else { await close(left) }
     }
 
-    /// Closes the Burrow of every player who left, besides `players`.
     func keepOpen(_ players: Set<PlayerID>) async {
         let ending = staying.filter { side in side.player.map { !players.contains($0) } ?? true }
         staying.removeAll { side in ending.contains { $0.player == side.player } }

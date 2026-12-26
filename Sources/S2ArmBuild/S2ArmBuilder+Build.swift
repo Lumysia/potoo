@@ -43,7 +43,6 @@ extension S2ArmBuilder {
     }
 }
 
-/// The game folder the engine made, which its host program is started with.
 struct MadeGame {
     static let shaders = "shaders"
     /// Raised when the parts made of the same engine output change, so a finished build isn't handed out
@@ -63,7 +62,6 @@ struct MadeGame {
         }
     }
 
-    /// The main module's build id, from its header, as mods name a build.
     func gameBuild() throws(Reason) -> GameBuildID {
         do {
             let file = try FileHandle(forReadingFrom: root.appending(path: "exefs/main"))
@@ -101,7 +99,6 @@ struct MadeGame {
             + FolderParts.split(shaders, as: "\(S2ArmGame.game)/\(Self.shaders)", role: .shaderLibrary, bigFiles: .shaderLibrary, into: folder.appending(path: "parts/shaders"))
     }
 
-    /// It links to what it unpacked elsewhere, such as DLC, which stays behind.
     private func fillLinks() throws {
         let manager = FileManager.default
         while true {

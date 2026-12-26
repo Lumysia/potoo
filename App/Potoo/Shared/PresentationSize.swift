@@ -46,8 +46,6 @@ extension View {
 }
 
 extension View {
-    /// A scroll view with nothing in it has no height to fit, so the presentation keeps its own
-    /// size instead of closing around the bars alone.
     func reportsContentHeight() -> some View {
         modifier(ReportsContentHeight())
     }
@@ -59,8 +57,6 @@ extension View {
     }
 }
 
-/// On the Mac a covered page stays where it is and gives no sign when it is in front again, so its
-/// place in the list says so.
 @MainActor @Observable
 private final class ContentFit {
     private struct Page {
@@ -148,8 +144,6 @@ private struct ReportsContentHeight: ViewModifier {
     }
 }
 
-/// `countsBars` is off for a window's toolbar: its inset changes while the window resizes, so
-/// counting it would resize the window again within the same layout.
 private struct FitsContentHeight: ViewModifier {
     let heights: ClosedRange<CGFloat>
     let countsBars: Bool

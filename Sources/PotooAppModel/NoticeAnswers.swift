@@ -12,8 +12,6 @@ public enum NoticeAnswer: Hashable, Sendable {
 }
 
 extension AppModel {
-    /// A notification's links come from this app, so they act at once, without the question a link
-    /// from outside asks first. Over a running game the in-game panel opens where the link leads.
     public func answer(_ answer: NoticeAnswer, link: URL?, action: URL?, overGame: Bool) async {
         let route = link.flatMap { try? AppRoute(url: $0) }
         switch answer {

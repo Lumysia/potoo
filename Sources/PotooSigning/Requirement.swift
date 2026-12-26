@@ -1,6 +1,5 @@
 import Foundation
 
-/// The rule the system knows signed code by across versions: its identifier and who signed it.
 enum Requirement {
     private static let identifier: UInt32 = 2
     private static let and: UInt32 = 6

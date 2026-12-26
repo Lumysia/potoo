@@ -178,8 +178,6 @@ public final class SaveImportModel {
         }
     }
 
-    /// Copied beside the folder and moved in whole, so an import that runs meanwhile never sees
-    /// half of it.
     private func copyIn(_ url: URL) async throws -> String {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         if url.standardizedFileURL.deletingLastPathComponent().path == folder.standardizedFileURL.path { return url.lastPathComponent }

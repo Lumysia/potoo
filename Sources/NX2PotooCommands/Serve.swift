@@ -93,7 +93,6 @@ struct Serve: AsyncParsableCommand {
 }
 
 extension Serve {
-    /// In a process of its own, so a fault on the cable never takes the host down.
     static func serveCable(for service: BuildService) async {
         #if os(macOS)
         guard let executable = Bundle.main.executableURL else { return }

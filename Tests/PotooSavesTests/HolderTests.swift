@@ -9,7 +9,6 @@ private let second = UserSlot(rawValue: 2)!
 private let mira = SaveOwner.device(of: FakeScenario.player)
 private let noor = SaveOwner.device(of: "person-noor")
 
-/// One device with two players; each is a station of its own over the same engine and history.
 private struct Shared {
     let scenario: FakeScenario
     let device: DatabaseQueue
@@ -36,7 +35,6 @@ private struct Shared {
 }
 
 private extension Station {
-    /// Plays a day on the island and fails when a question comes up.
     func day(_ text: String) async throws {
         let asked = RecordedDecisions(choosing: nil)
         let id = try await sessions.start(LaunchRequest(title: game.title), decisions: asked)

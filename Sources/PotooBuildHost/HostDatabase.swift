@@ -29,7 +29,6 @@ struct SourceRow: Codable, FetchableRecord, PersistableRecord {
     var version: Int64?
 }
 
-/// Whether an engine reads a game file; no row while it hasn't been asked.
 struct SourceEngineRow: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "sourceEngine"
     var source: String
@@ -39,8 +38,6 @@ struct SourceEngineRow: Codable, FetchableRecord, PersistableRecord {
 
 extension SourceDescription.Kind: DatabaseValueConvertible {}
 
-/// Kept apart from the game sources, so nothing a friend sends is ever read as a game, offered to
-/// anyone, or built as one.
 struct CodeModRow: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "codeMod"
     var digest: String

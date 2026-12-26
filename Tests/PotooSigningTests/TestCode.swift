@@ -1,7 +1,6 @@
 import Foundation
 @testable import PotooSigning
 
-/// The smallest files the signer takes for a library or a program: a header, `__TEXT`, `__LINKEDIT`.
 enum TestCode {
     static let linkedit = 0x8000
 

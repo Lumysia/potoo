@@ -1,5 +1,3 @@
-/// For state that nothing announces; a test that can await an event does that instead. Throws
-/// instead of recording an issue because a target outside the test bundles can't import `Testing`.
 nonisolated(nonsending) public func eventually(
     within limit: Duration = .seconds(30), file: String = #fileID, line: Int = #line, _ condition: () async throws -> Bool
 ) async throws {

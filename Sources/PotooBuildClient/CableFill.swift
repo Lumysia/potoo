@@ -3,8 +3,6 @@ import Foundation
 import PotooInterface
 import Synchronization
 
-/// Every step runs in `run`'s one loop, so a pause for a new write never lands between a feed and
-/// its resume.
 actor CableFill {
     static let quiet = Duration.seconds(30)
 
@@ -105,8 +103,6 @@ actor CableFill {
         wake.yield()
     }
 
-    /// The cable starts where the fetch held every byte from the start, so the two together hold
-    /// the cable file's length.
     static func progress(_ paused: TransferProgress, cable size: Int64) -> TransferProgress {
         var progress = paused
         progress.downloaded = min(max(paused.downloaded, size - paused.reused), paused.toDownload)

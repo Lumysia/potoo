@@ -39,8 +39,6 @@ public struct SettingsPage: Hashable, Sendable {
     public var sections: [Section]
     public var more: [Section]
 
-    /// Rows already on `previous` keep their place there, so a change never moves a row between the
-    /// page and "More" while it is open.
     public static func build(from store: any SettingsStore, for title: TitleID?, editors: Set<String> = [], keepingPlacesOf previous: SettingsPage? = nil) async -> SettingsPage {
         let definitions = await store.definitions(for: title).filter { $0.scope != .app && (title == nil || $0.scope != .global) }
         var resolved: [SettingID: ResolvedSetting] = [:]

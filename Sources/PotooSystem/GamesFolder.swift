@@ -6,7 +6,6 @@ import Glibc
 import Foundation
 import PotooInterface
 
-/// One move of the games, as an empty file that lies in them while they move.
 struct MoveMark: Codable, Equatable {
     private let id: UUID
 
@@ -47,7 +46,6 @@ struct MoveMark: Codable, Equatable {
 }
 
 enum GamesFolder {
-    /// A link counts by itself, wherever it leads; nil with `errno` set for what can't be read.
     static func kind(of url: URL) -> mode_t? {
         var found = stat()
         return lstat(url.path, &found) == 0 ? found.st_mode & S_IFMT : nil
@@ -71,7 +69,6 @@ enum GamesFolder {
         }
     }
 
-    /// Takes away an empty folder and nothing else.
     static func clear(_ url: URL) throws(Reason) {
         guard rmdir(url.path) != 0, errno != ENOENT else { return }
         if errno == ENOTEMPTY || errno == EEXIST || errno == ENOTDIR { throw Reason.gamesFolderTaken.with(["folder": url.path]) }

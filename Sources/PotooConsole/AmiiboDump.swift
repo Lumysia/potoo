@@ -1,8 +1,6 @@
 import Crypto
 import Foundation
 
-/// The engine reads only the tag's serial number and the figure's id, both stored in the clear; no
-/// tag is copied.
 enum AmiiboDump {
     static let size = 540
     static let sizes = 520...4096
@@ -15,8 +13,6 @@ enum AmiiboDump {
         return bytes[figureRange].map { String(format: "%02x", $0) }.joined()
     }
 
-    /// The serial number comes from the figure's id, so a figure is the same amiibo on every
-    /// device.
     static func make(figure id: String) -> Data? {
         let digits = Array(id.lowercased())
         guard digits.count == 16, digits.allSatisfy(\.isHexDigit), id.lowercased().hasSuffix("02") else { return nil }

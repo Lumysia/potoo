@@ -8,7 +8,6 @@ public final class SavesModel {
         public let part: SavePart
         public fileprivate(set) var standing: SaveStanding?
         public fileprivate(set) var backups: [SaveSnapshot] = []
-        /// Nothing is known of this save yet. Its cloud copy may take a while to come down.
         public fileprivate(set) var isLoading = true
 
         public var id: SavePart { part }

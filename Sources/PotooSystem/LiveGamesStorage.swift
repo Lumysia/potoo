@@ -57,7 +57,6 @@ public actor LiveGamesStorage: GamesStorage {
         return GamesMove(chosen: chosen, folder: target, volumeName: volume, bytes: bytes, copies: holding && !sameVolume)
     }
 
-    /// Copied beside the target and renamed into place, so the target is whole or absent.
     public func move(to chosen: URL?, progress: @escaping @Sendable (Int64) -> Void) async throws(Reason) {
         try? games.finish()
         guard let plan = try await plan(to: chosen) else { return }

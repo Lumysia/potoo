@@ -145,7 +145,6 @@ extension FakeEngineRuntime {
         _ = await cloud.replace(title, owner: owner, ifCurrent: nil, with: held, version: SaveVersion(digest: FakeDigest.of(held), modified: Date()))
     }
 
-    /// Runs before each cloud copy is unpacked, to change it or fail meanwhile.
     public func onCloudExport(_ act: (@Sendable () async throws(Reason) -> Void)?) {
         cloudExport = act
     }

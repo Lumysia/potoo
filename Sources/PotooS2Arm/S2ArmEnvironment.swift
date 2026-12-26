@@ -3,7 +3,6 @@ import PotooGameApps
 import PotooInterface
 import PotooNxnative
 
-/// The engine is set up by its environment alone, with the names its own launcher uses.
 struct S2ArmEnvironment {
     private static let owned = ["S2A_", "NXGAL_", "DM_"]
 

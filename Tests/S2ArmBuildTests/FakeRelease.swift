@@ -3,7 +3,6 @@ import PotooBuildHost
 import PotooInterface
 @testable import S2ArmBuild
 
-/// An app laid out as the engine's release is, whose tools answer from what the test's files hold.
 struct FakeRelease {
     static let title: TitleID = "0100000000010000"
     static let commit = "0123456789abcdef0123456789abcdef01234567"

@@ -1,11 +1,9 @@
 import Foundation
 import PotooInterface
 
-/// A certificate and its private key as they are kept.
 public struct KeptIdentity: Codable, Sendable {
     public var certificate: Data
     public var key: Data
-    /// Issuers that came with the certificate.
     public var issuers: [Data]
 }
 
@@ -18,8 +16,6 @@ public protocol IdentityVault: Sendable {
 #if canImport(Darwin)
 import Security
 
-/// This device only: never synced, backed up to another device or shared with another app. It opens
-/// after the first unlock, since a download that ends while the device is locked is signed too.
 public struct KeychainVault: IdentityVault {
     private let service: String
 
@@ -60,7 +56,6 @@ public struct KeychainVault: IdentityVault {
 }
 
 extension KeptIdentity {
-    /// Reads a `.p12` file.
     public init(pkcs12 data: Data, password: String) throws(Reason) {
         var options: [CFString: Any] = [kSecImportExportPassphrase: password]
         #if os(macOS)

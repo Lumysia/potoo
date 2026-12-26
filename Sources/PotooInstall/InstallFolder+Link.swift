@@ -7,7 +7,6 @@ extension InstallFolder {
         return true
     }
 
-    /// The file stays another folder's too: it is only linked, never written.
     func fillDownload(of digest: Digest, withLinkTo file: URL) throws(Reason) {
         removeDownload(digest)
         let destination = try startDownload(digest)

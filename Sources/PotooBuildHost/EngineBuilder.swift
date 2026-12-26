@@ -2,10 +2,8 @@ import Foundation
 import PotooInterface
 
 public struct Toolchain: Hashable, Sendable {
-    /// What a build key is made from.
     public var components: [String: String]
     public var compiler: Compiler?
-    /// The developer folder every tool of the build runs with.
     public var developer: String?
 
     public init(_ components: [String: String], compiler: Compiler? = nil, developer: String? = nil) {
@@ -15,7 +13,6 @@ public struct Toolchain: Hashable, Sendable {
     }
 }
 
-/// A finished build of the same engine and platform, whose parts devices may already have.
 public struct EarlierBuild: Hashable, Sendable {
     public var engineData: Data
     public var files: [Digest: URL]
@@ -30,13 +27,10 @@ public struct EngineJob: Sendable {
     public var manifest: BuildManifest
     public var buildKey: Digest
     public var workFolder: URL
-    /// A path that doesn't exist yet, in a folder that does.
     public var outputFolder: URL
     public var packageFolder: URL
     public var codeMods: [URL]
-    /// This game's first, each game's newest first.
     public var earlier: [EarlierBuild]
-    /// The one its key names, whatever is installed meanwhile.
     public var toolchain: Toolchain
 
     public init(manifest: BuildManifest, buildKey: Digest, workFolder: URL, outputFolder: URL, packageFolder: URL, codeMods: [URL], earlier: [EarlierBuild] = [], toolchain: Toolchain = Toolchain([:])) {
@@ -84,8 +78,6 @@ public struct EngineStepProgress: Hashable, Sendable {
 }
 
 public enum EngineBuildEvent: Hashable, Sendable {
-    /// `share` is the part of the whole build the step takes, 0 to 1; without it every step counts
-    /// the same.
     case stepStarted(name: String, index: Int, count: Int, share: ClosedRange<Double>? = nil)
     case stepProgress(EngineStepProgress)
     case stepEnded(StepOutcome)
@@ -98,7 +90,6 @@ public struct StepOutcome: Codable, Hashable, Sendable {
     public var warning: Bool
     public var summary: String
     public var elapsed: Duration
-    /// Nil when the engine doesn't say.
     public var reused: Bool?
 
     public init(name: String, ok: Bool, warning: Bool = false, summary: String, elapsed: Duration, reused: Bool? = nil) {
@@ -161,23 +152,18 @@ public protocol EngineBuilder: Sendable {
 
     var packageExtensions: Set<String> { get }
 
-    /// Whether Potoo runs the engine as its makers release it, so its versions are named as theirs.
     var isUnmodified: Bool { get }
 
     func isGame(_ application: URL) -> Bool
 
-    /// The devices the engine at `commit` builds this version of a game it reads for.
     func devices(for title: TitleID, version: Int64, at commit: String) -> [DeviceClass]
 
-    /// Whether the engine at `commit` is on this machine, so building with it needs nothing fetched.
     func isReady(_ commit: String) -> Bool
 
     func prepare(_ commit: String) async throws(Reason)
 
     func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain
 
-    /// What the engine at `commit`, which is ready, compiles with here: the newest installed compiler
-    /// it was tested with, or else the newest it takes. Nil when it has no compiler to choose.
     func compiler(at commit: String) async throws(Reason) -> Compiler?
 
     func describe(_ files: [URL], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?]
@@ -188,8 +174,6 @@ public protocol EngineBuilder: Sendable {
 
     func build(_ job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EngineOutput
 
-    /// The parts of the build `commit` makes after `artifact`, one made again with the size it is
-    /// likely to have. Nil when the engine can't tell. Answers without fetching anything.
     func nextParts(after artifact: ArtifactManifest, at commit: String) async -> [NextBuild.Part]?
 
     func makesPipelines(_ artifact: ArtifactManifest) -> Bool

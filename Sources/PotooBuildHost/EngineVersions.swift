@@ -1,9 +1,6 @@
 import PotooInterface
 
 extension [EngineVersion] {
-    /// Adds `commit` as the newest version. Its name is the upstream version it is made from, the last
-    /// one's unless `upstream` says otherwise, with `+potoo.N` counted from 1 for each upstream version
-    /// unless the commit is upstream's own.
     public mutating func add(_ commit: String, upstream: String? = nil, isUpstream: Bool = false) throws(Reason) -> EngineVersion {
         if let known = first(where: { $0.commit.hasPrefix(commit) || commit.hasPrefix($0.commit) }) {
             throw Reason.alreadyRegistered.with(["version": known.name, "commit": known.commit])

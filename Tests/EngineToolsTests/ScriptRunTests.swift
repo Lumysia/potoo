@@ -4,7 +4,6 @@ import PotooBuildHost
 import PotooInterface
 import Testing
 
-/// Every line is a step, and one that starts with "!" is why it fails.
 private struct Spoken: ScriptProgress {
     private(set) var step = "start"
     private(set) var failure: String?

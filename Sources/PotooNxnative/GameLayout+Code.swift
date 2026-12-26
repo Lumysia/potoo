@@ -7,7 +7,6 @@ extension GameLayout {
         GameBundle(FileManager.default.fileExists(atPath: framework.path) ? framework : app)
     }
 
-    /// Gives a Mac game its names and icon, then the code its signature, which seals them.
     func prepareCode(with signer: DeviceSigner) throws(Reason) {
         #if os(macOS)
         try? GameIdentity(app: app).apply()

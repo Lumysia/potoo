@@ -2,7 +2,6 @@ import Foundation
 import PotooGameApps
 import PotooInterface
 
-/// A port as it lies in an installed game's folder.
 struct PlacedPort: GameApp {
     let title: URL
     let port: MacNativePort

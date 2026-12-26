@@ -124,8 +124,6 @@ extension AppServices {
         return entries
     }
 
-    /// The installed game that joins a room: the one asked for, the room's own, or another that
-    /// plays with it, one that fits before one whose difference is then named. Nil when none is.
     func game(joining pass: RoomPass, preferring title: TitleID? = nil) async -> TitleID? {
         let installed = await installer.states().filter { $0.current != nil }.map(\.title)
         let first = [title, pass.title].compactMap(\.self).filter(installed.contains)

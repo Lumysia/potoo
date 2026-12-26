@@ -1,6 +1,5 @@
 import Foundation
 
-/// Words a game writes to its log once.
 struct LogMark {
     private let line: Data
     private var read: [URL: UInt64] = [:]

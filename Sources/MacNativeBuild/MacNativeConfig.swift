@@ -6,15 +6,12 @@ import PotooInterface
 public struct MacNativeConfig: Codable, Sendable {
     public var repository: String
     public var python: String
-    /// It never leaves the host.
     public var keys: String
-    /// A folder of the console's own files, which a few games take their fonts or faces from.
     public var firmware: String?
-    /// Where the engine's tools keep their downloads. No folder in its path may have a space in its
-    /// name, since a library they make can't be made there.
+    /// No folder in its path may have a space in its name, since a library the engine's tools make
+    /// can't be made there.
     public var home: String
     public var path: String
-    /// Nil when the repository and the Python were put here by hand.
     public var source: EngineSource?
 
     public init(repository: String, python: String, keys: String, firmware: String? = nil, home: String? = nil, path: String = "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", source: EngineSource? = nil) {
@@ -50,7 +47,6 @@ public struct MacNativeConfig: Codable, Sendable {
         return ToolEnvironment(path: path, variables: variables)
     }
 
-    /// Its builder sends errors to its makers unless these files say not to.
     static let sendsNothing = ["usage-stats-off", "build-errors-off", "crash-reports-off"]
 
     func prepareHome() throws(Reason) {

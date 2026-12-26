@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// Whose device save is in place. Everyone else's waits beside it in a folder of theirs. Each move
-/// is written down before it is made, so a change of holder cut short goes on where it stopped.
 struct DeviceSaveHolder {
     private struct Note: Codable {
         var holder: String
@@ -20,7 +18,6 @@ struct DeviceSaveHolder {
 
     var isNoted: Bool { FileManager.default.fileExists(atPath: file.path) }
 
-    /// Without a note the save is from before anyone had their own, which makes it `first`'s.
     func isHeld(by holder: String, first: String) throws(Reason) -> Bool {
         if let note = try read() { return note.holder == holder && note.next == nil }
         guard holder == first else { return false }

@@ -2,8 +2,6 @@ import BurrowCore
 import PotooInstall
 import PotooInterface
 
-/// The downloads of a device whoever plays on it. A player only lends their Burrow: when another
-/// player comes, the Burrow of the one who left stays open until what they asked for is here.
 actor DeviceDownloads {
     let clients: BuildClients
     let installer: GameInstaller
@@ -30,7 +28,6 @@ actor DeviceDownloads {
         }
     }
 
-    /// An identity set up while its player was already leaving has nobody left to close it.
     func connect(_ burrow: Burrow, of player: PlayerID) async {
         await turns.take(.everything) {
             if await clients.connect(burrow, of: player) {
@@ -49,7 +46,6 @@ actor DeviceDownloads {
         }
     }
 
-    /// Ends what a player who left still brings, so their identity can be forgotten.
     func end(_ player: PlayerID) async {
         await turns.take(.everything) {
             let others = await clients.playersStaying.subtracting([player])

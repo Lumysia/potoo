@@ -6,7 +6,6 @@ import PotooS2Arm
 import PotooNxnative
 import Synchronization
 
-/// Drives the build script inside S2Arm's own released app, as its launcher does.
 public struct S2ArmBuilder: EngineBuilder {
     public static let id: EngineID = .s2arm
     public let isUnmodified = true
@@ -63,7 +62,6 @@ public struct S2ArmBuilder: EngineBuilder {
         try await xcode(at: commit).compiler
     }
 
-    /// Its own launcher takes the newest one installed, whichever that is.
     private func xcode(at commit: String) async throws(Reason) -> Xcode {
         try await xcodes.pick(for: commit) { _ in XcodeVerdict(fits: true) }
     }
@@ -100,8 +98,6 @@ public struct S2ArmBuilder: EngineBuilder {
     }
 }
 
-/// The game versions seen here whose program is 32-bit, which this engine can't run. A game may
-/// turn 64-bit with an update, so its base is still worth having.
 final class UnsupportedGames: Sendable {
     private let file: StoredFile<[String: Set<Int64>]>
     private let known: Mutex<[String: Set<Int64>]>

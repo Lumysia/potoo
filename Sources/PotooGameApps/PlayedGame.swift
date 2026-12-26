@@ -16,7 +16,6 @@ struct PlayedGame: Sendable {
     let pid: Int32
     let isRunning: @Sendable () -> Bool
 
-    /// Some games finish writing their save only when they are asked to quit, not when signalled.
     func stop(asking: Bool) async {
         if asking, await GameProcess.quit(pid) {
             let end = ContinuousClock.now + Self.patience

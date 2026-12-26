@@ -218,8 +218,6 @@ actor LocalBuildHost: ThisMacHost {
         return "\(size.int64Value)-\(modified.timeIntervalSince1970)"
     }
 
-    /// Needs no player and no network, so whatever keeps the rest of the app from opening doesn't
-    /// keep an old host running.
     static func registerUpdatedProgram() async {
         do {
             guard let settings = try LocalHostSettings.stored.read(), let program else { return }

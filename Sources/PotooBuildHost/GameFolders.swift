@@ -8,7 +8,6 @@ public struct PackageFile: Hashable, Sendable {
 }
 
 public enum GameFolders {
-    /// Nil when the folder can't be listed, which says nothing about what it holds.
     public static func packages(in folder: URL, extensions: Set<String>, excluding: [URL] = []) -> [PackageFile]? {
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
         guard (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) != nil,

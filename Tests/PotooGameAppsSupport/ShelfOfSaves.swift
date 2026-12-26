@@ -3,7 +3,6 @@ import PotooInterface
 import PotooNxnative
 import Synchronization
 
-/// The shared store with a save's text as its digest.
 package final class ShelfOfSaves: SharedSaves {
     package struct Shelf {
         package var here: [SavePart: String] = [:]
@@ -11,7 +10,6 @@ package final class ShelfOfSaves: SharedSaves {
         package var allowed: [SavePart: String?] = [:]
         package var commit = 0
         package var holder: PersonRef?
-        /// What was in place each time another player's save took it.
         package var parked: [[SavePart: String]] = []
     }
 

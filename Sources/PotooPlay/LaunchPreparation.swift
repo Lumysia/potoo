@@ -100,7 +100,6 @@ struct Followed: Sendable {
     var gameName: String
     var firstLaunch: Bool
     var lastSave: SaveCommit?
-    /// Saves committed before the first frame, which count only once it comes.
     var held: [SaveCommit] = []
     var unrecorded = false
 

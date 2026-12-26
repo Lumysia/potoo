@@ -1,8 +1,6 @@
 import BurrowCore
 import Foundation
 
-/// A profile travels with a friend code lookup, so a device knows a host before the host has sent
-/// it anything.
 public enum HostProfile {
     public static let field = "potoo.host"
 

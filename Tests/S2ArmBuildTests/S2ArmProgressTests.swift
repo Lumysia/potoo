@@ -5,7 +5,6 @@ import PotooInterface
 import Testing
 
 struct S2ArmProgressTests {
-    /// The counters of a real build with nothing cached, each where it changed.
     private static let recorded: [(at: Int, changed: [(name: String, done: Int, total: Int)])] = [
         (31, [("刷新各阶段", 4, 11), ("直连库·两张表", 6866, 19538)]),
         (61, [("直连库·两张表", 19538, 19538), ("直连库·编批库（MB）", 406, 3576)]),
@@ -34,7 +33,6 @@ struct S2ArmProgressTests {
     ]
     private static let end = 1324
 
-    /// Every report repeats the counters of all the earlier ones, as S2Arm's do.
     private static func reports() -> [(at: Int, lines: [String])] {
         var seen: [(name: String, done: Int, total: Int)] = []
         return recorded.map { at, changed in

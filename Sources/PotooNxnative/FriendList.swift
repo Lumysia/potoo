@@ -2,8 +2,6 @@ import Foundation
 import PotooInterface
 import Synchronization
 
-/// `DM_ONLINE_FRIENDS`: one line each of account, status (0 offline, 1 online, 2 in this room),
-/// favourite and the name the game shows.
 enum FriendList {
     static let nicknameBytes = 32
 
@@ -37,7 +35,6 @@ enum FriendList {
     }
 }
 
-/// The engine reads the file at every call, so a rewrite reaches the running game.
 final class SessionFriends: Sendable {
     private struct State {
         var friends: [SessionFriend]

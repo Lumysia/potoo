@@ -7,20 +7,18 @@ package struct SessionPace: Sendable {
     var look: Duration = .seconds(1)
     var quiet: TimeInterval = 3
     var beat: TimeInterval = 60
-    /// Not every game's log names its first frame; one that has run this long shows something.
-    var shown: TimeInterval = 180
+    var assumedShown: TimeInterval = 180
 
     package init() {}
 
-    package init(look: Duration, quiet: TimeInterval, beat: TimeInterval, shown: TimeInterval) {
+    package init(look: Duration, quiet: TimeInterval, beat: TimeInterval, assumedShown: TimeInterval) {
         self.look = look
         self.quiet = quiet
         self.beat = beat
-        self.shown = shown
+        self.assumedShown = assumedShown
     }
 }
 
-/// The engine tells nothing about a running game, so its log and its save folder are watched.
 actor GameAppSession: EngineSession {
     private struct Watched {
         var save: PlayedSave
@@ -92,7 +90,7 @@ actor GameAppSession: EngineSession {
             await game?.stop(asking: false)
             return false
         }
-        if history.playable == nil, let started = history.started, frame.isShown(in: home.logs) || now.timeIntervalSince(started) >= pace.shown {
+        if history.playable == nil, let started = history.started, frame.isShown(in: home.logs) || now.timeIntervalSince(started) >= pace.assumedShown {
             record(SessionLine(event: .frame, time: now))
         }
         guard history.playable != nil else { return true }
@@ -107,9 +105,6 @@ actor GameAppSession: EngineSession {
         return !isEnded
     }
 
-    /// The last save is taken before the session says it ended. One the game was still writing when
-    /// it failed is left where it is, and the save before it stays the current one. `seen` is when
-    /// the end was noticed, for a game that left no word of how it ended.
     func finish(_ exit: ExitRecord?, seen: Date? = nil) async {
         guard !isEnded else { return }
         isEnded = true

@@ -3,7 +3,6 @@ import Foundation
 import PotooBuildHost
 import PotooInterface
 
-/// A commit never changes, so each answer is asked for once.
 actor ShaderChain {
     struct Version: Hashable {
         var chain: String

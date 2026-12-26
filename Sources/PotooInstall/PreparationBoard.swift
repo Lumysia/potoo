@@ -2,8 +2,6 @@ import Foundation
 import PotooInterface
 import Synchronization
 
-/// A report from any other request than the one that started the preparation is stale and changes
-/// nothing.
 final class PreparationBoard: Sendable {
     fileprivate struct Entry {
         var owner: BuildRequestID?

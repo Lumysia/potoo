@@ -28,7 +28,6 @@ extension Reason {
     }
 }
 
-/// AFC's code for a path that isn't there.
 private let afcNotFound: Int32 = 8
 
 typealias DeviceRef = UnsafeMutableRawPointer
@@ -37,7 +36,6 @@ struct Handed<Value>: @unchecked Sendable {
     let value: Value
 }
 
-/// MobileDevice delivers events on the run loop that subscribed, so it gets a thread of its own.
 final class AttachWatcher: Sendable {
     let api: MobileDeviceAPI
     let found: AsyncStream<any CableDevice>.Continuation
