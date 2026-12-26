@@ -12,8 +12,9 @@ public final class BuildHostPeople {
 
     public init(builds: any BuildServiceClient) {
         following = Task { [weak self] in
+            let changes = builds.changes()
             await self?.reload(from: builds)
-            for await change in builds.changes() where change == .hosts {
+            for await change in changes where change == .hosts {
                 await self?.reload(from: builds)
             }
         }

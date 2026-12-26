@@ -220,6 +220,8 @@ public final class PlayModel {
         await services.sessions.stop()
     }
 
+    private var newestReload = 0
+
     public func followNow() async {
         let sessions = services.sessions.changes()
         let rooms = services.rooms.changes()
@@ -244,8 +246,11 @@ public final class PlayModel {
     }
 
     private func reloadNow() async {
+        newestReload += 1
+        let reload = newestReload
         let session = await services.sessions.current()
         let room = if let id = session?.room { await services.rooms.state(of: id) } else { await services.rooms.seated() }
+        guard reload == newestReload else { return }
         now = NowPlaying.make(session: session, room: room)
         let open = room.flatMap { $0.isClosed ? nil : $0.id }
         if chat?.room != open {
