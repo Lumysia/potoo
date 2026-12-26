@@ -41,29 +41,47 @@ extension GameInstaller {
         Task { await held.report() }
     }
 
+    private enum Adoption {
+        case kept
+        case told
+        case taken(stopped: BuildRequestID?, present: Bool)
+    }
+
     private func adopt(_ intent: InstallIntent, since fence: RecordOutbox.Fence) async {
         let title = intent.title
         let mine = intent.device == device.id
-        let effects = try? await turn(title) { () async throws(Reason) -> Effects in
-            let (adopted, stopped, present) = try await self.transact { db -> (Bool, BuildRequestID?, Bool) in
-                guard try InstallTables.outbox.mayAdopt(InstallIntent.self, key: intent.recordKey, since: fence, in: db),
-                      try InstallTables.intent(intent.recordKey, db) != intent
-                else { return (false, nil, false) }
-                try InstallTables.storeIntent(intent, db)
-                guard mine else { return (true, nil, false) }
-                if !intent.wanted {
-                    return (true, try Self.forget(title, db), false)
+        let effects = try? await turn(title) { () async throws(Reason) -> Effects? in
+            let adoption = try await self.transact { db -> Adoption in
+                guard try InstallTables.outbox.mayAdopt(InstallIntent.self, key: intent.recordKey, since: fence, in: db) else { return .kept }
+                let stored = try InstallTables.intent(intent.recordKey, db)
+                if let stored, stored.at >= intent.at {
+                    guard mine, stored != intent else { return .kept }
+                    try InstallTables.outbox.write(stored, in: db)
+                    return .told
                 }
-                return (true, nil, try InstallTables.record(title, db) != nil || InstallTables.preparation(title, db) != nil)
+                try InstallTables.storeIntent(intent, db)
+                guard mine else { return .kept }
+                if !intent.wanted {
+                    return .taken(stopped: try Self.forget(title, db), present: false)
+                }
+                return .taken(stopped: nil, present: try InstallTables.record(title, db) != nil || InstallTables.preparation(title, db) != nil)
             }
-            guard adopted, mine else { return Effects() }
-            if !intent.wanted {
+            switch adoption {
+            case .kept:
+                return nil
+            case .told:
+                self.sendIntents()
+                return nil
+            case .taken(let stopped, _) where !intent.wanted:
                 self.stopWork(on: title)
                 return Effects(cancel: stopped, collect: true)
+            case .taken(_, let present):
+                guard !present, await self.library.choice(for: title) != nil else { return nil }
+                return await self.begin(title)
             }
-            return present ? Effects() : await self.begin(title)
         }
-        await apply(effects ?? Effects(), to: title)
-        if mine, !intent.wanted, effects?.collect == true { await dropCache(of: title) }
+        guard let effects = effects ?? nil else { return }
+        await apply(effects, to: title)
+        if mine, !intent.wanted, effects.collect { await dropCache(of: title) }
     }
 }
