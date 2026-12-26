@@ -162,7 +162,7 @@ private func storedRows(_ database: DatabaseQueue) throws -> Int {
             #expect(await settings.resolve(for: other, delivery: .engine, session: [:]) == [mode: .string("handheld")])
             #expect(Set(await settings.definitions(for: nil).map(\.id)) == [mode, extra])
             let page = await SettingsPage.build(from: settings, for: game)
-            #expect((page.sections + page.more).flatMap(\.rows).allSatisfy { !$0.changedForGame })
+            #expect((page.sections + page.more).flatMap(\.rows).allSatisfy { !$0.isChanged })
 
             await settings.register([nil: [definition(mode, "handheld")], other: [definition(mode, "handheld")]], from: "engine.fake")
             #expect(await settings.value(of: mode, for: game)?.value == .string("handheld"))
@@ -183,6 +183,6 @@ private func storedRows(_ database: DatabaseQueue) throws -> Int {
         await settings.register([nil: [definition(mode, "handheld")], game: [definition(mode, "docked")]], from: "engine.fake")
         try await settings.set(mode, to: .string("handheld"), layer: .person, for: game)
         let page = await SettingsPage.build(from: settings, for: game)
-        #expect(page.sections.flatMap(\.rows).map(\.changedForGame) == [true])
+        #expect(page.more.flatMap(\.rows).map(\.isChanged) == [true])
     }
 }

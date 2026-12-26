@@ -75,7 +75,7 @@ public final class SettingsModel {
     }
 
     public func reload() async {
-        let built = await SettingsPage.build(from: services.settings, for: title, keepingPlacesOf: page)
+        let built = await SettingsPage.build(from: services.settings, for: title)
         page = live.map(built.limited) ?? built
     }
 

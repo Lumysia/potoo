@@ -27,7 +27,7 @@ public struct SettingsPage: Hashable, Sendable {
         public var definition: SettingDefinition
         public var resolved: ResolvedSetting
         public var editor: SettingEditor
-        public var changedForGame: Bool
+        public var isChanged: Bool
         public var resettable: Bool
     }
 
@@ -39,33 +39,28 @@ public struct SettingsPage: Hashable, Sendable {
     public var sections: [Section]
     public var more: [Section]
 
-    public static func build(from store: any SettingsStore, for title: TitleID?, editors: Set<String> = [], keepingPlacesOf previous: SettingsPage? = nil) async -> SettingsPage {
+    public static func build(from store: any SettingsStore, for title: TitleID?, editors: Set<String> = []) async -> SettingsPage {
         let definitions = await store.definitions(for: title).filter { $0.scope != .app && (title == nil || $0.scope != .global) }
         var resolved: [SettingID: ResolvedSetting] = [:]
         var changed: Set<SettingID> = []
         for definition in definitions {
             guard let value = await store.value(of: definition.id, for: title) else { continue }
             resolved[definition.id] = value
-            if title != nil, value.layer > .recommended, let global = await store.value(of: definition.id, for: nil), global.layer <= .recommended || global.value != value.value {
+            guard value.layer > .recommended else { continue }
+            if title == nil {
+                changed.insert(definition.id)
+            } else if let global = await store.value(of: definition.id, for: nil), global.layer <= .recommended || global.value != value.value {
                 changed.insert(definition.id)
             }
         }
-        let placesBefore = previous?.places ?? [:]
         var isShown: [SettingID: Bool] = [:]
         var shown: [Row] = []
         var hidden: [Row] = []
         for definition in dependentsUnderParents(definitions) {
-            guard let value = resolved[definition.id], isVisible(definition, given: resolved) else { continue }
-            let row = Row(definition: definition, resolved: value, editor: SettingEditor(definition.kind, editors: editors), changedForGame: changed.contains(definition.id), resettable: value.layer > .recommended)
-            let shows: Bool
-            if let parent = definition.condition?.setting, let parentShows = isShown[parent] {
-                shows = parentShows
-            } else if let place = placesBefore[definition.id] {
-                shows = place
-            } else {
-                shows = definition.isCommon || (title == nil ? row.resettable : row.changedForGame)
-            }
+            let shows = definition.condition.flatMap { isShown[$0.setting] } ?? definition.isCommon
             isShown[definition.id] = shows
+            guard let value = resolved[definition.id], isVisible(definition, given: resolved) else { continue }
+            let row = Row(definition: definition, resolved: value, editor: SettingEditor(definition.kind, editors: editors), isChanged: changed.contains(definition.id), resettable: value.layer > .recommended)
             if shows {
                 shown.append(row)
             } else {
@@ -78,13 +73,6 @@ public struct SettingsPage: Hashable, Sendable {
     public func limited(to settings: Set<SettingID>) -> SettingsPage {
         let rows = (sections + more).flatMap(\.rows).filter { settings.contains($0.definition.id) }
         return SettingsPage(sections: Self.sections(rows), more: [])
-    }
-
-    private var places: [SettingID: Bool] {
-        var places: [SettingID: Bool] = [:]
-        for row in sections.flatMap(\.rows) { places[row.definition.id] = true }
-        for row in more.flatMap(\.rows) { places[row.definition.id] = false }
-        return places
     }
 
     private static func dependentsUnderParents(_ definitions: [SettingDefinition]) -> [SettingDefinition] {
