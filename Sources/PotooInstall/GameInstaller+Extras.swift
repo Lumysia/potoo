@@ -3,8 +3,6 @@ import GRDB
 import PotooInterface
 
 extension GameInstaller {
-    /// The stream replays after a restart, so an archive the build already joined is not kept
-    /// again.
     func archiveArrived(_ chunk: Chunk, for request: BuildRequestID) async {
         guard chunk.variant == nil || chunk.variant == device.gpuArchitecture else { return }
         let kept = try? await transact { db -> Bool in
@@ -18,8 +16,6 @@ extension GameInstaller {
         await joinArchives()
     }
 
-    /// A build is laid out again only while no session runs it, otherwise at the next cleanup
-    /// point.
     func joinArchives() async {
         guard let (archives, records, preparations) = try? await transact({ db in
             (try InstallTables.archives(db), try InstallTables.records(db), try InstallTables.preparations(db))

@@ -108,8 +108,6 @@ public enum Assembly {
         #endif
     }
 
-    /// iPhone and iPad run only code signed with a certificate their profiles list; a Mac and the
-    /// simulator run anything.
     private static func signer(root: URL) -> DeviceSigner {
         #if os(iOS) && !targetEnvironment(simulator)
         let isRequired = true

@@ -3,8 +3,6 @@ import GRDB
 import PotooInterface
 
 extension GameInstaller {
-    /// Runs only where the installer itself ends nothing a session uses. If files were added while
-    /// it read the records, it reads them again.
     func collect() async {
         while true {
             let epoch = await chunks.epoch
@@ -136,8 +134,6 @@ extension GameInstaller {
         board.changed(title)
     }
 
-    /// Names what the game already has to the client first, since the player whose request this is
-    /// may not have fetched it.
     func fetching(_ errand: Errand, missing: [Chunk], from host: PersonRef, layout: Int64, _ work: () async throws(Reason) -> Void) async throws(Reason) {
         if !missing.isEmpty {
             let builds = try await transact { db in try InstallTables.record(errand.title, db)?.builds ?? [] }
@@ -148,7 +144,6 @@ extension GameInstaller {
         try await chunks.holding(errand, missing: missing, from: host, layout: layout, work)
     }
 
-    /// The folder may hold a damaged copy, so the build is laid out afresh.
     func restoreBuild(_ build: InstallRecord.Build, checkingStore: Bool) async throws(Reason) {
         let needed = build.chunks(for: device)
         if checkingStore {

@@ -3,7 +3,6 @@ import Foundation
 import PotooInterface
 
 extension NXNativeConfig {
-    /// The versions Potoo was tried with, oldest first.
     public static let versions = [EngineVersion(name: "1.0.202612221652+potoo.4", commit: "850a019e0")]
 
     public static func recipe(keys: String, root: URL) -> NXNativeConfig {

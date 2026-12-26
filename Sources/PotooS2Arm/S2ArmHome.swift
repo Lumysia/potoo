@@ -3,9 +3,6 @@ import PotooGameApps
 import PotooInterface
 import PotooNxnative
 
-/// The folders of one title. The engine reads a player's save from a folder of theirs when it
-/// starts and then plays on a console storage of its own, which each start makes anew so that the
-/// saves given are the only ones there.
 struct S2ArmHome: GameAppHome {
     private static let refused = "savedata-problem"
     private static let imported = "savedata-"
@@ -33,7 +30,6 @@ struct S2ArmHome: GameAppHome {
     /// the id in its save, so the halves are swapped for it to meet the same user in both.
     static func user(_ id: String) -> String { String(id.suffix(16) + id.prefix(16)) }
 
-    /// The engine takes the other players' folders only with this name.
     static func folder(of id: String) -> String { "SaveData-\(user(id))" }
 
     func prepare() throws(Reason) {
@@ -55,7 +51,6 @@ struct S2ArmHome: GameAppHome {
         }
     }
 
-    /// What the engine wrote down about the saves it read or couldn't read.
     private func records() -> [URL] {
         ((try? FileManager.default.contentsOfDirectory(at: console, includingPropertiesForKeys: nil)) ?? []).filter { $0.lastPathComponent.hasPrefix(Self.imported) }
     }
@@ -75,7 +70,6 @@ struct S2ArmHome: GameAppHome {
     func exit(of pid: Int32) -> ExitRecord? { nil }
 }
 
-/// Whose save a folder of the console's storage is, from the record beside its files.
 struct ConsoleSave: Hashable {
     private static let user = 0x08..<0x18
     private static let kind = 0x20

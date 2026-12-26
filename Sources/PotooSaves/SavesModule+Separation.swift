@@ -142,8 +142,6 @@ extension SavesModule {
         }
     }
 
-    /// `played` can hold play the cloud never heard of, and tells which of the two copies came from
-    /// the other.
     private func adopt(_ history: [SaveLineageEntry], played: [SaveLineageEntry], separation: SaveSeparation, settled: Bool, of title: TitleID) async throws(Reason) {
         let player = player, slot = slot, rows = rows
         let known = Set(history.map(\.id))

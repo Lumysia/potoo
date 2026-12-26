@@ -27,7 +27,6 @@ actor RecordedDecisions: LaunchDecisions {
     func proceed(despite warning: Reason) async -> Bool { true }
 }
 
-/// A history row as it was before the device's saves named a holder.
 func leaveBeforeHolders(_ entry: SaveLineageEntry, kept: Bool, in db: Database) throws {
     try db.execute(
         sql: "INSERT INTO saves_lineage (id, title, slot, entry, appended, kept) VALUES (?, ?, ?, ?, 0, ?)",

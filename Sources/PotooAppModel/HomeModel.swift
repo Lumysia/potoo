@@ -31,7 +31,6 @@ public struct Feature: Identifiable, Hashable, Sendable {
         case added
         case preparing
         case now(NowPlaying)
-        /// On this device but not played by this player, for a player who has nothing else to show.
         case notPlayed
     }
 
@@ -40,14 +39,12 @@ public struct Feature: Identifiable, Hashable, Sendable {
 
     public var id: TitleID { game.id }
 
-    /// Installing starts on the game's own page, which says what it takes.
     public var action: Game.MainAction {
         let now: NowPlaying? = if case .now(let now) = reason { now } else { nil }
         let action = game.mainAction(now: now)
         return action == .install ? .view : action
     }
 
-    /// The main action already opens the game's page, so a second way there would only repeat it.
     public var hasDetailsButton: Bool { action != .view }
 
     private static func reason(_ usual: Reason, for game: Game) -> Reason {

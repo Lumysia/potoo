@@ -7,16 +7,12 @@ import PotooInterface
 import S2ArmBuild
 import Synchronization
 
-/// An engine this program can build with: from a setup somebody wrote by hand, or by getting all it
-/// needs itself.
 struct EngineAdapter: Sendable {
     let engine: EngineID
-    /// What a host whose versions nobody wrote down offers.
     let versions: [EngineVersion]
     let setUp: @Sendable (_ setup: URL, _ output: URL) throws(Reason) -> any EngineBuilder
     let getting: @Sendable (_ keys: String, _ output: URL) -> any EngineBuilder
 
-    /// Adding an engine is one entry here and its adapter.
     static let all = [
         EngineAdapter(engine: NXNativeBuilder.id, versions: NXNativeConfig.versions) { setup, output throws(Reason) in
             NXNativeBuilder(config: try .read(setup), root: output)
@@ -30,10 +26,8 @@ struct EngineAdapter: Sendable {
     ]
 }
 
-/// Every engine as a host has it, keeping an engine's adapter while its setup stays the same.
 final class EngineSetups: Sendable {
     private struct Read {
-        /// Nil when nobody set the engine up by hand.
         var setup: Data?
         var builder: any EngineBuilder
     }
@@ -43,7 +37,6 @@ final class EngineSetups: Sendable {
     private let keys: URL?
     private let builders = Mutex<[EngineID: Read]>([:])
 
-    /// `keys` are what an engine reads games with when no setup names its own.
     init(home: URL, output: URL, keys: URL?) {
         self.home = home
         self.output = output

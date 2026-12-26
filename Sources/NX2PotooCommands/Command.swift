@@ -27,7 +27,6 @@ struct HostPlaces {
         try engines().read(settings)
     }
 
-    /// Only the app's own host has the keys that were imported into the app.
     func engines() -> EngineSetups {
         EngineSetups(home: home, output: output, keys: keys)
     }

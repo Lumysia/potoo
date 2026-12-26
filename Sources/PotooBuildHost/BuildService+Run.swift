@@ -124,9 +124,6 @@ extension BuildService {
         var why: String
     }
 
-    /// An earlier attempt at the same manifest, else an ended attempt at the same files under
-    /// another commit (the engine's per-shader cache doesn't depend on the commit), else the
-    /// finished build sharing the most sources.
     private func nearestWorkFolder(for manifest: BuildManifest, manifestDigest: Digest, excluding job: BuildJobID) throws(Reason) -> WorkStart? {
         let failedStates = [JobState.failed.rawValue, JobState.cancelled.rawValue]
         let attempts = try database.reading { db in
@@ -241,8 +238,6 @@ extension BuildService {
         return Chunk(role: part.role, digest: fileID, size: try layout.chunks.size(of: stored), variant: part.variant)
     }
 
-    /// All or nothing, so a host that stops in between never has an ended job somebody still waits
-    /// for.
     @discardableResult
     private func conclude(_ job: BuildJobID, _ state: JobState, _ result: BuildFinished.Result, _ cost: JobCost) throws(Reason) -> [AnsweredRequest] {
         try database.writing { db in

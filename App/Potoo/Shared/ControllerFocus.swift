@@ -61,9 +61,6 @@ extension View {
         modifier(RegionOwner(region: .bar, entry: .up, isAlone: false))
     }
 
-    /// Moving right from the list enters the pane; B, or moving left from its leftmost stop, goes
-    /// back. While focus is in the pane the list doesn't answer the controller or show focus. A
-    /// pane shown alone, its list hidden on a narrow screen, has focus without being entered.
     func controllerPane(isAlone: Bool) -> some View {
         modifier(RegionOwner(region: .pane, entry: .right, isAlone: isAlone))
     }

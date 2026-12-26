@@ -3,7 +3,6 @@ import CryptoExtras
 import Foundation
 import PotooInterface
 
-/// Values never reach a log or an error.
 struct ConsoleKeys: Sendable {
     enum KeyArea: Int, CaseIterable, Sendable {
         case application, ocean, system

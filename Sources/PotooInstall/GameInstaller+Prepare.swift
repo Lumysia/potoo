@@ -86,7 +86,6 @@ extension GameInstaller {
         choice.mods.filter { workshopKinds[$0.kind]?.effect[device.deviceClass.platform] == .build }
     }
 
-    /// A choice keeps the mods its engine can't use, for when the player goes back to one that can.
     func codeMods(of choice: PlayChoice, for engine: EngineID) -> [ModSelection] {
         codeMods(of: choice).filter { mod in workshopKinds[mod.kind].map { engines[engine]?.uses($0) ?? false } ?? false }
     }

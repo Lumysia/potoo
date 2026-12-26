@@ -28,8 +28,6 @@ struct CheatCollection: Sendable {
         root.appendingPathComponent(document.rawValue, isDirectory: true).appendingPathComponent("\(title).json")
     }
 
-    /// A build written both under its whole id and under the engine's name is one build; a member
-    /// that names no build is left out.
     static func builds(in data: Data, of title: TitleID) -> [String: CheatFile]? {
         guard let value = OrderedValue(json: data), case .object(let members) = value else { return nil }
         var builds: [String: [CheatFile]] = [:]

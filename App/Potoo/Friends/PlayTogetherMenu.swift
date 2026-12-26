@@ -2,8 +2,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// A menu's content is only built once it opens, so the games are found beforehand by
-/// `findsGamesToPlayTogether`.
 struct PlayTogetherGames: View {
     let games: [Game]
     let chat: InviteChat

@@ -3,11 +3,8 @@ import GRDB
 import PotooBurrow
 import PotooInterface
 
-/// The history as one player has it: every player's own saves, and of the device's saves the one
-/// kept for them. Players without an identity share theirs.
 struct SaveRows: Sendable {
     static let shared = ""
-    /// Rows from before the device's saves named a holder, until the first player is known.
     static let undecided = "?"
 
     let holder: String
@@ -26,7 +23,6 @@ struct SaveRows: Sendable {
         part == .device ? holder : Self.shared
     }
 
-    /// Whose the rows that name nobody are, decided once for the device.
     static func first(in db: Database) throws -> SaveRows? {
         try String.fetchOne(db, sql: "SELECT holder FROM \(SavesTables.first)").map(SaveRows.init(holder:))
     }
@@ -76,7 +72,6 @@ struct SaveRows: Sendable {
         )
     }
 
-    /// Whether the version of an entry is among the backups; nil when there is no such entry.
     func isKept(_ entry: String, of part: SavePart, in db: Database) throws -> Bool? {
         try Bool.fetchOne(db, sql: "SELECT kept FROM \(SavesTables.lineage) WHERE id = ? AND holder = ?", arguments: [entry, holder(of: part)])
     }
@@ -119,7 +114,6 @@ struct SaveRows: Sendable {
         )
     }
 
-    /// A copy set aside as someone else's comes to whoever's history has it.
     func takeSetAside(of title: TitleID, in history: Set<Digest>, in db: Database) throws {
         let part = SavePart.device
         let found = try Row.fetchAll(

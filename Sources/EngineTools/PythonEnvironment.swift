@@ -2,8 +2,7 @@ import Foundation
 import PotooBuildHost
 import PotooInterface
 
-/// A Python of an engine's own, which the host makes with uv, so nothing of the Mac's is used or
-/// changed. No folder in its path may have a space in its name, which some engines' tools can't take.
+/// No folder in its path may have a space in its name, which some engines' tools can't take.
 public struct PythonEnvironment: Codable, Hashable, Sendable {
     public static let uv = Download(
         url: "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-apple-darwin.tar.gz",
@@ -19,7 +18,6 @@ public struct PythonEnvironment: Codable, Hashable, Sendable {
         var packages: [String]
     }
 
-    /// What every engine's shares: uv, the Pythons it fetched and its cache.
     private let tools: URL
     private let folder: URL
     private let version: String
@@ -36,7 +34,6 @@ public struct PythonEnvironment: Codable, Hashable, Sendable {
 
     public var python: String { folder.appending(path: "bin/python3").path }
 
-    /// False too while it was made for an earlier recipe.
     public var isReady: Bool {
         FileManager.default.fileExists(atPath: python) && (try? made.read()) == wanted
     }

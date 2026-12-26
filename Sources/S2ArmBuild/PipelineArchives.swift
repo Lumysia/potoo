@@ -1,7 +1,5 @@
 import Foundation
 
-/// The engine opens a pipeline archive as it is, or unpacks the one named `.lzfse` when a game first
-/// needs it.
 enum PipelineArchives {
     static func pack(in shaders: URL) throws {
         #if canImport(Darwin)

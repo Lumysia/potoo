@@ -9,7 +9,6 @@ struct Reservation: Sendable {
     var digests: Set<Digest> { Set(chunks.map(\.digest)) }
 }
 
-/// What a reservation is for.
 struct Errand: Hashable, Comparable, Sendable {
     enum Kind: Int, Sendable {
         case archive, prepare, restore
@@ -49,8 +48,6 @@ actor ChunkStore {
     var cableFrom: [Digest: Int64] = [:]
     let placements = Turns<BuildRequestID>()
     var placing: Set<BuildRequestID> = []
-    /// Moves whenever files join the store, so a cleanup that read the records before then reads
-    /// them again.
     var epoch = 0
     var owesCleanup = false
     nonisolated let cleanupsDue: AsyncStream<Void>
@@ -79,7 +76,6 @@ actor ChunkStore {
         for transfer in running { _ = await transfer.result }
     }
 
-    /// What a partial download already holds is no longer free, so only the rest of a chunk counts.
     private func admit(_ errand: Errand, missing: [Chunk], from host: PersonRef, layout: Int64) async throws(Reason) {
         let free = try await storage.availableBytes(in: .installs)
         let linked = await linkable(missing, from: host)
@@ -117,9 +113,6 @@ actor ChunkStore {
         await release(errand)
     }
 
-    /// One transfer runs per digest: a second caller waits for the first, and it stops only when
-    /// nobody waits for it any more. A caller who finds one being stopped waits for its end, since
-    /// it still writes the same download, and starts anew.
     func obtain(_ chunk: Chunk, from host: PersonRef, for request: BuildRequestID) async throws(Reason) {
         let digest = chunk.digest
         while let stopping = transfers[digest], stopping.isCancelled {

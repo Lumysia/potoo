@@ -26,8 +26,6 @@ public actor KeptStatus<Value: Storable> {
         keeper?.cancel()
     }
 
-    /// Returns whether that was news to Burrow; the first call always is, since an earlier run may
-    /// have left its status.
     @discardableResult
     public func show(_ value: Value?) async -> Bool {
         guard value != self.value || !isTaken else { return false }

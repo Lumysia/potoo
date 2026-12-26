@@ -1,7 +1,5 @@
 import PotooInterface
 
-/// A file the build host on this Mac holds too is also counted in `shared`, since removing the game
-/// here doesn't free it.
 public struct GameStorage: Hashable, Sendable {
     public var game: Int64
     public var previousVersion: Reclaimable?

@@ -10,8 +10,7 @@ struct Effects: Sendable {
 }
 
 extension GameInstaller {
-    /// Decisions about one game never interleave, so a body must never wait for another turn of the
-    /// same game.
+    /// A body must never wait for another turn of the same game.
     func turn<Value: Sendable>(_ title: TitleID, _ body: () async throws(Reason) -> Value) async throws(Reason) -> Value {
         try await turns.take(title, body)
     }
@@ -158,10 +157,6 @@ extension GameInstaller {
         }
     }
 
-    /// A game that is installed waits for the player to update it, whether the host moved on or
-    /// the player chose something else. A build that runs goes on while its host still offers the
-    /// engine version it is made with and the choice stays; another engine than the player had
-    /// chosen is taken up at once.
     private func mustBegin(_ choice: PlayChoice, cursor: PlayChoice?, record: InstallRecord?, preparation: PreparationRecord?) async throws(Reason) -> Bool {
         guard record?.current == nil || preparation?.isRunning == true else { return false }
         guard let cursor, choice.hasTheSameGameFiles(as: cursor), codeMods(of: choice) == codeMods(of: cursor) else { return true }
@@ -194,8 +189,6 @@ extension GameInstaller {
         build.chunks(for: device).map(\.digest)
     }
 
-    /// The runtime clones the data chunks and unpacks the code chunk, so the folder counts as the
-    /// code chunk once more.
     func layoutBytes(of artifact: ArtifactManifest) -> Int64 {
         artifact.uniqueChunks(for: device).filter { $0.role == .code }.reduce(0) { $0 + $1.size }
     }

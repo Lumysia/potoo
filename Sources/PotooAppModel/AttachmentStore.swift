@@ -55,9 +55,6 @@ public final class AttachmentStore {
         return nil
     }
 
-    /// Copies of the attachments with every file they have, originals too, fetching what isn't
-    /// here. When a sender stays out of reach it fails and the fetch goes on, so a later try
-    /// finds more of them.
     func drafts(of attachments: [Attachment]) async throws(BurrowError) -> [AttachmentDraft] {
         for attachment in attachments {
             load(attachment)

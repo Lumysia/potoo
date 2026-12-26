@@ -18,8 +18,7 @@ struct MacNativeProgress: ScriptProgress {
         var message: String?
     }
 
-    /// What each stage took in a build with nothing cached; only the proportions matter.
-    private static let stages: KeyValuePairs = ["code": 55.0, "data": 104, "shaders": 564, "app": 205]
+    private static let uncachedStageSeconds: KeyValuePairs = ["code": 55.0, "data": 104, "shaders": 564, "app": 205]
 
     private(set) var step = "start"
     private(set) var failure: String?
@@ -49,8 +48,8 @@ struct MacNativeProgress: ScriptProgress {
     }
 
     private static func share(of stage: String) -> ClosedRange<Double>? {
-        guard let index = stages.firstIndex(where: { $0.key == stage }) else { return nil }
-        let seconds = stages.map(\.value), whole = seconds.reduce(0, +), before = seconds[..<index].reduce(0, +)
+        guard let index = uncachedStageSeconds.firstIndex(where: { $0.key == stage }) else { return nil }
+        let seconds = uncachedStageSeconds.map(\.value), whole = seconds.reduce(0, +), before = seconds[..<index].reduce(0, +)
         return before / whole ... (before + seconds[index]) / whole
     }
 

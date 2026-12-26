@@ -1,8 +1,6 @@
 import Crypto
 import Foundation
 
-/// Only what system data needs is read: version 3 archives, sections that are plain or in counter
-/// mode.
 struct ContentArchive {
     enum Failure: Error, Equatable {
         case unreadable

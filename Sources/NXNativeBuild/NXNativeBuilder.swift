@@ -54,8 +54,6 @@ public struct NXNativeBuilder: EngineBuilder {
         }
     }
 
-    /// The engine's own check of a Metal compiler: the one its shaders were tested with is in its
-    /// repository, and it takes others down to an oldest one.
     private static let verdict = """
     import json, sys
     sys.path.insert(0, sys.argv[1])
@@ -173,8 +171,6 @@ public struct NXNativeBuilder: EngineBuilder {
         events(.stepEnded(StepOutcome(name: "pack shaders", ok: true, warning: !step.ok, summary: step.summary, elapsed: ContinuousClock.now - started)))
     }
 
-    /// Only a game's Mac host can capture the pipelines of its prewarm lists; without one the
-    /// device compiles them at its first start.
     private func makePrewarmHost(for job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async {
         let started = ContinuousClock.now
         let game = job.manifest.title.rawValue

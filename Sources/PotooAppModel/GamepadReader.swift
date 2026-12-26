@@ -32,8 +32,6 @@ public struct GamepadState: Equatable, Sendable {
     public static let neutral = GamepadState()
 }
 
-/// The stick starts past `pressThreshold` and stops under `releaseThreshold`, so one resting near
-/// the edge doesn't flicker.
 public struct GamepadReader: Sendable {
     public static let pressThreshold: Float = 0.5
     public static let releaseThreshold: Float = 0.3

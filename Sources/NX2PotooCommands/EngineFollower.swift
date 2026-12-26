@@ -5,8 +5,6 @@ import PotooHostBurrow
 import PotooInterface
 import PotooSystem
 
-/// Follows what the owner chose and which versions there are, and fetches the versions that are
-/// missing. A slow fetch never holds up a choice.
 struct EngineFollower {
     static let pause: Duration = .seconds(300)
 
@@ -58,7 +56,6 @@ struct EngineFollower {
     }
 
     #if os(macOS)
-    /// Where the console keys are or will be. The folder isn't there before a first import.
     private var importedFiles: [URL] {
         guard let folder = places.keys?.deletingLastPathComponent() else { return [] }
         return [FileManager.default.fileExists(atPath: folder.path) ? folder : folder.deletingLastPathComponent()]

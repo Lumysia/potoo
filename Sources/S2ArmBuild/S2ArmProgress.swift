@@ -3,9 +3,6 @@ import Foundation
 import PotooBuildHost
 import PotooInterface
 
-/// S2Arm names four stages, and nearly all of a build is the last. Its counters tell more, but every
-/// report repeats all of them, finished ones too. So the steps here are its stages and then its long
-/// counters, in the order they run.
 struct S2ArmProgress: ScriptProgress {
     private struct Line: Decodable {
         var ev: String
@@ -22,22 +19,20 @@ struct S2ArmProgress: ScriptProgress {
         var name: String
         var stage: String?
         var counter: String?
-        /// What it took in a build with nothing cached; only the proportions matter.
-        var seconds: Double
+        var uncachedSeconds: Double
     }
 
     private static let steps = [
-        Step(name: "checking the inputs", stage: "认游戏", seconds: 1),
-        Step(name: "unpacking", stage: "解包", seconds: 1),
-        Step(name: "prepare", stage: "刷新各阶段", seconds: 30),
-        Step(name: "Mac shaders", counter: "直连库·编批库（MB）", seconds: 245),
-        Step(name: "Mac shaders", counter: "直连库·顶点补齐变体", seconds: 90),
-        Step(name: "Mac shaders", counter: "直连库·拉取库", seconds: 45),
-        Step(name: "pipelines", counter: "直连库·拉取基础管线", seconds: 910),
-        Step(name: "packing", seconds: 10),
+        Step(name: "checking the inputs", stage: "认游戏", uncachedSeconds: 1),
+        Step(name: "unpacking", stage: "解包", uncachedSeconds: 1),
+        Step(name: "prepare", stage: "刷新各阶段", uncachedSeconds: 30),
+        Step(name: "Mac shaders", counter: "直连库·编批库（MB）", uncachedSeconds: 245),
+        Step(name: "Mac shaders", counter: "直连库·顶点补齐变体", uncachedSeconds: 90),
+        Step(name: "Mac shaders", counter: "直连库·拉取库", uncachedSeconds: 45),
+        Step(name: "pipelines", counter: "直连库·拉取基础管线", uncachedSeconds: 910),
+        Step(name: "packing", uncachedSeconds: 10),
     ]
 
-    /// The builder's own step, after the engine is done.
     static let packing = start(of: steps.count - 1)
 
     private(set) var failure: String?
@@ -67,9 +62,9 @@ struct S2ArmProgress: ScriptProgress {
     }
 
     private static func start(of index: Int) -> EngineBuildEvent {
-        let whole = steps.reduce(0) { $0 + $1.seconds }
-        let before = steps[..<index].reduce(0) { $0 + $1.seconds }
-        return .stepStarted(name: steps[index].name, index: index, count: steps.count, share: before / whole ... (before + steps[index].seconds) / whole)
+        let whole = steps.reduce(0) { $0 + $1.uncachedSeconds }
+        let before = steps[..<index].reduce(0) { $0 + $1.uncachedSeconds }
+        return .stepStarted(name: steps[index].name, index: index, count: steps.count, share: before / whole ... (before + steps[index].uncachedSeconds) / whole)
     }
 
     private mutating func move(to index: Int, at time: Int64) -> [EngineBuildEvent] {

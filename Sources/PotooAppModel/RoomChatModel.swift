@@ -17,7 +17,6 @@ public final class RoomChatModel {
         self.services = services
     }
 
-    /// The newest thing someone said; who came and went doesn't count.
     public var latest: RoomLine? { lines.last(where: \.body.isSaid) }
 
     public var canSend: Bool { (try? RoomLine.Body.text(draft).sayable()) != nil }

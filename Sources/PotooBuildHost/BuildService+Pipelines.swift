@@ -95,8 +95,6 @@ extension BuildService {
         await publishStatus(force: true)
     }
 
-    /// Replaces the build's snapshot, so later builds cloned from it reuse the engine's archive
-    /// work.
     private func keepAsSnapshot(_ work: URL, of buildKey: Digest, in folder: URL) throws(Reason) {
         let snapshot = layout.snapshot(named: try ContentStore.fileName(of: buildKey))
         if FileManager.default.fileExists(atPath: snapshot.path) {

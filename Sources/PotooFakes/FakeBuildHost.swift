@@ -46,8 +46,6 @@ public actor FakeBuildHost {
         try await publishStatus()
     }
 
-    /// Adds `commit` as the newest version and builds with it; the earlier ones stay offered
-    /// unless they are withdrawn.
     public func moveEngine(to commit: String, remaking remade: Set<ChunkRole>? = nil, withdrawingOthers: Bool = false) {
         if withdrawingOthers { catalog.engines[0].versions = [] }
         catalog.engines[0].versions.append(EngineVersion(name: commit, commit: commit))

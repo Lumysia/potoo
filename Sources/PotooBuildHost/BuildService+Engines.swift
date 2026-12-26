@@ -2,13 +2,10 @@ import Foundation
 import GRDB
 import PotooInterface
 
-/// An engine set up on this machine: what builds with it, its versions, oldest first, and what the
-/// owner chose for it.
 public struct EngineSetup: Sendable {
     public var builder: any EngineBuilder
     public var versions: [EngineVersion]
     public var setting: EngineSwitch
-    /// What the owner has to give before the engine can do anything.
     public var missing: Reason?
 
     public init(builder: any EngineBuilder, versions: [EngineVersion], setting: EngineSwitch = .newest, missing: Reason? = nil) {
@@ -18,7 +15,6 @@ public struct EngineSetup: Sendable {
         self.missing = missing
     }
 
-    /// Adds `commit` as the engine's newest version, named as upstream's when it is upstream's own.
     public mutating func add(_ commit: String, upstream: String?, isUpstream: Bool) throws(Reason) -> EngineVersion {
         try versions.add(commit, upstream: upstream, isUpstream: isUpstream || builder.isUnmodified)
     }
@@ -38,7 +34,6 @@ struct HostedEngine {
         return setup.versions.last?.commit
     }
 
-    /// The version that reads game files, which an engine that is off does too.
     var reading: String? { current ?? newestReady }
 
     var offer: EngineOffer? {
@@ -55,7 +50,6 @@ struct HostedEngine {
         return found
     }
 
-    /// An engine goes on with the version it had until the one its owner wants is there.
     mutating func settle() {
         guard setup.builder.traits.buildsOn.contains(.current) else {
             problem = .engineNotForHost
@@ -90,8 +84,6 @@ extension BuildService {
         engines.map(\.described)
     }
 
-    /// Takes up changed setups without disturbing any build: what is queued or running goes on with
-    /// the version it was asked for. False when nothing changed.
     public func use(_ setups: [EngineSetup]) -> Bool {
         let before = hostEngines()
         let wanted = engines.map(\.wanted), settings = engines.map(\.setup.setting)
@@ -108,8 +100,6 @@ extension BuildService {
         return true
     }
 
-    /// Fetches the versions that aren't here yet, for each engine the one its owner wants first.
-    /// Throws the first problem after trying them all.
     public func fetchEngines(changed: @Sendable () async -> Void = {}) async throws(Reason) {
         var failure: Reason?
         if await readCompilers() { await changed() }
@@ -131,8 +121,6 @@ extension BuildService {
         if let failure { throw failure }
     }
 
-    /// Asks which compiler each engine version here builds with, now that one may have come or gone.
-    /// Nothing is built for it: a device sees a newer one as an update. False when nothing changed.
     @discardableResult
     public func readCompilers() async -> Bool {
         var changed = false
@@ -166,8 +154,6 @@ extension BuildService {
         activityChanged.yield()
     }
 
-    /// Whether a friend may have this build: the host offers its engine version, or has the build or
-    /// is making it anyway.
     public func checkOffered(_ manifest: BuildManifest) async throws(Reason) {
         guard !offers().contains(where: { $0.id == manifest.engine && $0.offers(manifest.engineCommit) }) else { return }
         let digest = try BuildKeys.manifestDigest(manifest)
@@ -190,7 +176,6 @@ extension BuildService {
         return devices
     }
 
-    /// The engines that read each game file, of those asked about it.
     static func readers(_ db: Database) throws -> [String: Set<EngineID>] {
         Dictionary(grouping: try SourceEngineRow.filter(Column("reads") == true).fetchAll(db), by: \.source).mapValues { Set($0.map { EngineID($0.engine) }) }
     }

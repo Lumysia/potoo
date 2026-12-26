@@ -30,8 +30,6 @@ extension GameInstaller {
         return items.sorted { ($0.bytes, $1.title) > ($1.bytes, $0.title) }
     }
 
-    /// A chunk the host on this Mac holds as the same file is counted in `shared`, since giving it
-    /// up frees nothing.
     private func offer(_ kind: Reclaimable.Kind, of title: TitleID, digests: Set<Digest>, layouts: [InstallRecord.Build], shared: Set<Digest>, builds: Set<BuildRequestID>) -> Reclaimable {
         Reclaimable(
             title: title,
@@ -42,8 +40,6 @@ extension GameInstaller {
         )
     }
 
-    /// Removing the installed build with no update on its way is a deletion, so the next start
-    /// doesn't download it again.
     public func reclaim(_ item: Reclaimable) async throws(Reason) {
         if item.kind == .cache {
             try await clearCache(of: item.title)

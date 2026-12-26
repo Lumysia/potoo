@@ -65,7 +65,6 @@ import Testing
         #expect(port.saves.here[mine] == "day1")
     }
 
-    /// The news that a game died can come long after it did.
     @Test func aDeadGamesSaveIsNotTakenForAFinishedOne() async throws {
         let port = try FakePort()
         defer { port.remove() }
@@ -76,7 +75,7 @@ import Testing
         try Data("day1".utf8).write(to: file)
         let facts = SessionFacts(session: "session-1", title: FakePort.title, gameBuild: "lantern-1", buildRequest: "request-1", commitBase: 0, created: Date())
         let folder = try SessionFolder.create(facts, in: port.root.appendingPathComponent("engine/sessions"))
-        let pace = SessionPace(look: .milliseconds(1), quiet: 60, beat: 60, shown: 0)
+        let pace = SessionPace(look: .milliseconds(1), quiet: 60, beat: 60, assumedShown: 0)
         let session = GameAppSession(facts, engine: .macNative, folder: folder, home: port.home, played: [PlayedSave(part: mine, folder: user, start: "day1", isSent: false)], saves: port.saves, cloud: nil, pace: pace)
 
         let written = Date(timeIntervalSinceNow: -3600), asked = Mutex(0)

@@ -271,8 +271,6 @@ private struct FriendsView: View {
         return rows
     }
 
-    /// On an iPhone the list's selection is the open chat, so a controller moves a highlight of its
-    /// own.
     private func handle(_ command: InputCommand) -> Bool {
         switch command {
         case .move(let direction):

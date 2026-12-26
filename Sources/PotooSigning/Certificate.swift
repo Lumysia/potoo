@@ -2,15 +2,12 @@ import Crypto
 import Foundation
 import SwiftASN1
 
-/// What a signature needs to know of an X.509 certificate.
 public struct Certificate: Hashable, Sendable {
     static let commonName: ASN1ObjectIdentifier = [2, 5, 4, 3]
     static let organizationalUnit: ASN1ObjectIdentifier = [2, 5, 4, 11]
 
     public let bytes: Data
-    /// The name of who it was issued to, as the keychain shows it.
     public let name: String
-    /// The Apple developer team it belongs to.
     public let team: String?
     public let expires: Date
     let serial: Data
@@ -49,7 +46,6 @@ public struct Certificate: Hashable, Sendable {
         return calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute, second: second))
     }
 
-    /// This certificate's issuers among `others`, the nearest first.
     func chain(among others: [Certificate]) -> [Certificate] {
         var chain: [Certificate] = []
         var last = self
@@ -70,7 +66,6 @@ extension ASN1Node {
         if case .primitive(let bytes) = content { bytes } else { nil }
     }
 
-    /// The bytes of an octet string, also one written in pieces.
     var octets: Data {
         primitive.map { Data($0) } ?? children.reduce(into: Data()) { $0.append($1.octets) }
     }

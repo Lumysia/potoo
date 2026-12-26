@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// Everything that passes through is encoded with `Wire`, so flows on fakes exercise the real data
-/// kinds.
 public actor FakeWorld {
     public enum Change: Hashable, Sendable {
         case record(PersonRef, kind: String, key: String)

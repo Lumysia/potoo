@@ -1,10 +1,8 @@
 import PotooAppModel
 import SwiftUI
 
-/// The bar every conversation-like screen writes in: a chat, a room's chat and a post's comments. The send button
-/// lies over the glass container, since the container draws its glass over anything inside it
-/// that isn't a glass view's own content. Only this bar reads the draft, so typing never redraws
-/// what is above it.
+/// The send button lies over the glass container, since the container draws its glass over anything
+/// inside it that isn't a glass view's own content.
 struct ComposerBar<Attach: View>: View {
     let prompt: LocalizedStringKey
     @Binding var text: String

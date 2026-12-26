@@ -2,11 +2,8 @@ import Foundation
 import PotooInterface
 import PotooNxnative
 
-/// One save a session plays: the game writes it in its own folder, and the shared store has the
-/// copy every engine starts from.
 package struct PlayedSave: Codable, Hashable, Sendable {
     package var part: SavePart
-    /// Where the game finds it when it starts, among its home's saves.
     package var folder: String
     var start: Digest?
     var isSent: Bool
@@ -41,7 +38,6 @@ struct SaveStamp: Hashable, Sendable {
     var isEmpty: Bool { files.isEmpty }
 }
 
-/// Puts the shared store's saves where the game reads them.
 struct SavePlacing {
     let plan: SessionPlan
     let kinds: Set<SaveKind>
@@ -75,7 +71,6 @@ struct SavePlacing {
         plan.saves.cloud?.owner(of: part) != nil && plan.saves.starts[part]?.choice != .offline
     }
 
-    /// The rules `EngineRuntime.start` sets for the cloud.
     private func agree(_ part: SavePart) async throws(Reason) {
         guard let cloud = plan.saves.cloud, isSent(part) else { return }
         let report = try await saves.saveReport(of: title, part: part, cloud: cloud)
@@ -130,7 +125,6 @@ struct SavePlacing {
         }
     }
 
-    /// The game offers every user it finds a save folder of.
     private func setAside(besides played: Set<String>) throws(Reason) {
         for name in (try? FileManager.default.contentsOfDirectory(atPath: home.saves.path)) ?? [] where !played.contains(name) {
             try setAside(home.saves.appendingPathComponent(name, isDirectory: true))
@@ -155,8 +149,6 @@ extension SessionFolder {
 
     func size(of part: SavePart) -> URL { url.appendingPathComponent("start-\(part.rawValue).size") }
 
-    /// A copy as the shared store takes it; the game keeps the save's files but not the console's
-    /// size record.
     func copy(_ live: URL, of part: SavePart, into target: URL) throws(Reason) {
         let manager = FileManager.default, save = SaveCopy.save(in: target)
         do {

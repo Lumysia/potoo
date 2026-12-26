@@ -28,7 +28,6 @@ extension RoomsModule {
         }
     }
 
-    /// An invitation past its time needs no edit; its readers see that for themselves.
     func closeLeftInvites() async {
         guard let sentInvites, let parts else { return }
         do throws(Reason) {
@@ -137,8 +136,6 @@ extension RoomsModule {
         }
     }
 
-    /// A friend's status and Burrow's ticket arrive in either order, so a change of a friend's
-    /// presence refreshes the list too.
     private func watchTickets() {
         guard ticketWatcher == nil, let parts else { return }
         let events = parts.events()

@@ -3,8 +3,6 @@ import PotooInterface
 import SwiftUI
 
 extension View {
-    /// All sheets go through this one, so the system closes the page in front before it opens the
-    /// next.
     func presentedSheet(of app: AppModel, hasRoomForPopovers: Bool, profileOrigin: Binding<Namespace.ID?>) -> some View {
         modifier(SheetPresenter(app: app, hasRoomForPopovers: hasRoomForPopovers, profileOrigin: profileOrigin))
     }

@@ -317,8 +317,6 @@ private struct StatusButton: View {
 struct InviteCard: View {
     let invite: RoomInvite
     let isMine: Bool
-    /// A room is gone with its host, so an offline host's card says closed without waiting for a
-    /// message that host can't send.
     var hostIsOnline = true
     @Environment(AppModel.self) private var app
     @State private var problem: Reason?

@@ -1,14 +1,11 @@
 import Foundation
 import PotooInterface
 
-/// Appended only by its own device. A file from a newer format is skipped whole, so its entries
-/// count as unknown history and the saves module asks instead of guessing.
 public enum LineageFile {
     public static let folderName = "lineage"
     public static let fileExtension = "lineage"
     public static let format = "potoo.save-lineage"
     public static let version = 2
-    /// The format from before saves were separate: bare entries of the folder's one person.
     static let jointVersion = 1
 
     private struct Header: Codable, Equatable {
@@ -28,10 +25,8 @@ public enum LineageFile {
         }
     }
 
-    /// The device's save from before it had an owner.
     static let unownedDevice = "device"
 
-    /// A digest, so no file names anyone.
     static func space(of person: PersonRef) -> String {
         let digest = Digest.sha256(of: Data("potoo-saves:\(person.rawValue)".utf8)).rawValue
         return "p_" + digest.drop { $0 != ":" }.dropFirst().prefix(16)

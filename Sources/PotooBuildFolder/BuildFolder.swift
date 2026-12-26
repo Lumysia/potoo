@@ -73,7 +73,6 @@ public struct BuildFolder: Sendable {
         return try Wire.decode(Index.self, from: data)
     }
 
-    /// Builds made with another engine version leave: a folder offers only the one it was last given.
     public func add(_ build: Build, host: String, catalog: HostCatalog, source: (Digest) throws(Reason) -> URL) throws(Reason) {
         var builds = exists ? try read().builds : []
         builds.removeAll { $0.manifest == build.manifest || $0.manifest.builtWith != build.manifest.builtWith }

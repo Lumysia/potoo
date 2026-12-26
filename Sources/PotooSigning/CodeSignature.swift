@@ -34,7 +34,6 @@ enum Slot: UInt32 {
     case message = 0x10000
 }
 
-/// The signature inside a program or library, as it reads now.
 struct CodeSignature {
     static let adHoc: UInt32 = 0x2
 
@@ -67,7 +66,6 @@ struct CodeSignature {
         return text(at: 48)
     }
 
-    /// The certificates its signer sent along; none in an ad hoc signature.
     var certificates: [Certificate] {
         guard let message = self[.message]?.dropFirst(8), !message.isEmpty else { return [] }
         return SignedMessage.certificates(in: Data(message))

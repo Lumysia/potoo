@@ -13,7 +13,6 @@ public struct BuildSource: Identifiable, Hashable, Sendable {
     public var name: String
     public var kind: Kind
     public var games: [LibraryEntry]
-    /// What the host builds with; empty until it has shared its games.
     public var engines: [EngineOffer]
 
     public init(id: PersonRef, name: String, kind: Kind, games: [LibraryEntry], engines: [EngineOffer] = []) {

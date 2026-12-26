@@ -12,12 +12,9 @@ public struct Xcode: Hashable, Sendable {
     }
 }
 
-/// What a version of an engine says about one Xcode.
 public struct XcodeVerdict: Codable, Hashable, Sendable {
     public var fits: Bool
-    /// Whether it is the very compiler the engine's makers tested this version with.
     public var isTested: Bool
-    /// The Xcode version to get when none fits.
     public var needs: String?
 
     public init(fits: Bool, isTested: Bool = false, needs: String? = nil) {
@@ -34,8 +31,6 @@ public struct XcodeVerdict: Codable, Hashable, Sendable {
     }
 }
 
-/// The Xcodes of this Mac, and which of them a version of an engine builds with: the newest it was
-/// tested with, or else the newest it takes.
 public actor Xcodes {
     public typealias Find = @Sendable () async -> [Xcode]
 
@@ -71,7 +66,6 @@ public actor Xcodes {
         throw Reason.noCompiler.with(needs.map { ["version": $0] } ?? [:])
     }
 
-    /// Those that can compile: one whose Metal toolchain isn't downloaded yet can't.
     @Sendable public static func installed() async -> [Xcode] {
         var found: [Xcode] = []
         for app in await applications() {
@@ -83,7 +77,6 @@ public actor Xcodes {
         return found
     }
 
-    /// The folders that change when an Xcode or its Metal toolchain comes or goes.
     public static func folders() async -> [URL] {
         Array(Set([applicationsFolder, metalToolchains] + (await applications()).map { $0.deletingLastPathComponent().standardizedFileURL }))
     }
@@ -97,7 +90,6 @@ public actor Xcodes {
     private static let applicationsFolder = URL(filePath: "/Applications", directoryHint: .isDirectory)
     private static let metalToolchains = URL(filePath: "/System/Library/AssetsV2/com_apple_MobileAsset_MetalToolchain", directoryHint: .isDirectory)
 
-    /// Spotlight knows them wherever they are, but some drives aren't in it.
     private static func applications() async -> [URL] {
         let listed = (try? await Tool.output("/usr/bin/mdfind", ["kMDItemCFBundleIdentifier == com.apple.dt.Xcode"], environment: ToolEnvironment(path: tools))) ?? ""
         let beside = ((try? FileManager.default.contentsOfDirectory(atPath: applicationsFolder.path)) ?? []).filter { $0.hasPrefix("Xcode") && $0.hasSuffix(".app") }

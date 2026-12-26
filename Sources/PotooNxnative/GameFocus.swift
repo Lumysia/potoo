@@ -1,5 +1,3 @@
-/// An overlay that suspends the game takes it to the background the way leaving the app does, the
-/// path the engine already keeps saves and graphics safe on.
 struct GameFocus: Sendable, Equatable {
     enum Level: Int, Comparable, Sendable {
         case background

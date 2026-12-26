@@ -2,8 +2,6 @@
 import UIKit
 #endif
 
-/// Burrow hands a file over from the device that sent it, so an iPhone that leaves the app right
-/// after posting would take the file with it.
 @MainActor enum ServingWindow {
     #if os(iOS)
     private static let length: Duration = .seconds(180)

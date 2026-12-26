@@ -2,7 +2,6 @@ import Crypto
 import Foundation
 import SwiftASN1
 
-/// The CMS message in a code signature: who signed the code directory, with their certificates.
 enum SignedMessage {
     private static let signedData: ASN1ObjectIdentifier = [1, 2, 840, 113549, 1, 7, 2]
     private static let data: ASN1ObjectIdentifier = [1, 2, 840, 113549, 1, 7, 1]
@@ -15,7 +14,6 @@ enum SignedMessage {
     private static let codeHash: ASN1ObjectIdentifier = [1, 2, 840, 113635, 100, 9, 2]
     private static let explicit = ASN1Identifier(tagWithNumber: 0, tagClass: .contextSpecific)
 
-    /// Room for everything beside the certificates.
     static let overhead = 4096
 
     static func sign(_ directory: Data, by identity: SigningIdentity, at time: Date) throws -> Data {
@@ -99,7 +97,6 @@ enum SignedMessage {
         (body(of: message)?.first { $0.identifier == explicit }?.children ?? []).compactMap { Certificate(Data($0.encodedBytes)) }
     }
 
-    /// What a message that carries its content says, as a provisioning profile does.
     static func content(of message: Data) -> Data? {
         guard let fields = body(of: message), fields.count > 2 else { return nil }
         return fields[2].children.last?.children.first?.octets

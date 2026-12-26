@@ -2,7 +2,6 @@ import Foundation
 import PotooGameApps
 import PotooInterface
 
-/// The ports of MacNativeGames, each an app with a folder of its own in Application Support.
 package struct MacNativeEngine: GameAppEngine {
     package let id: EngineID = .macNative
     package let minimumOS = OSVersion(26)

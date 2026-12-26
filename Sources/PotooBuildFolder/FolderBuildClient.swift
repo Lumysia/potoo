@@ -31,7 +31,6 @@ public actor FolderBuildClient: BuildServiceClient {
         }
     }
 
-    /// A request that can't be read is set aside: what it held is only asked again.
     private static func requests(in state: URL) -> [BuildRequestID: Asked] {
         guard let data = FileManager.default.contents(atPath: state.path) else { return [:] }
         do throws(Reason) {
@@ -78,12 +77,10 @@ public actor FolderBuildClient: BuildServiceClient {
         try save()
     }
 
-    /// Whether `host` is a build folder, also one that is gone.
     public static func isFolder(_ host: PersonRef) -> Bool {
         host.rawValue.hasPrefix(hostPrefix)
     }
 
-    /// A request whose record was lost is asked again, so it always gets an answer.
     public nonisolated func updates(of request: BuildRequest, from host: PersonRef) -> AsyncStream<BuildUpdate> {
         AsyncStream { continuation in
             let task = Task {

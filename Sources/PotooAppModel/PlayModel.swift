@@ -34,13 +34,10 @@ public final class PlayModel {
     public private(set) var friendRooms: [FriendRoomEntry] = []
     public private(set) var hostedRoom: RoomState?
     public private(set) var missedRooms: [RoomRef: Reason] = [:]
-    /// The room an open panel goes to; the panel clears it once there.
     public var roomToShow: RoomRef?
-    /// The answer names the room itself, since a dialog clears this as it closes.
     public var roomInTheWay: RoomState?
     public private(set) var overlay: InGameOverlayModel?
     public private(set) var now: NowPlaying?
-    /// The chat of the room this device is in, one for every place that shows it.
     public private(set) var chat: RoomChatModel?
     public var failure: Reason?
     public let prompts: LaunchPrompts
@@ -122,7 +119,6 @@ public final class PlayModel {
         return await join(pass)
     }
 
-    /// Takes a seat in the room and shows it; the game starts from there.
     public func join(_ pass: RoomPass, as title: TitleID? = nil) async -> Reason? {
         if await services.rooms.seated()?.id == pass.room {
             await showRoom(pass.room)

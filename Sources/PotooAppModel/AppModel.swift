@@ -91,8 +91,6 @@ public final class AppModel {
         }
     }
 
-    /// Anyone can write a link and put it on a web page, so one that would start a game or take the
-    /// player into a room asks first.
     public func open(_ url: URL) {
         if CertificateLink.isCertificate(url) {
             guard let gameSigning else { return }

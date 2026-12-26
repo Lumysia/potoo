@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// A room lives only while its host's app runs, so an offline host has no room, whatever the
-/// message says.
 public enum InviteStanding: Hashable, Sendable {
     case open(players: Int, capacity: Int)
     case over(Reason)

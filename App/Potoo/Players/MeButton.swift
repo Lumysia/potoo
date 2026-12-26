@@ -51,7 +51,6 @@ extension View {
         #endif
     }
 
-    /// Only the presentation in front asks, since a question under a sheet waits unseen.
     func playerSwitching(_ players: PlayersModel, isInFront: Bool = true) -> some View {
         modifier(PlayerSwitching(players: players, isInFront: isInFront))
     }

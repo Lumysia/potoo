@@ -13,8 +13,6 @@ struct DownloadProgress: Sendable {
         rate.moved(0, at: now)
     }
 
-    /// A first report holds the bytes the partial file already had, so the rate doesn't count them.
-    /// Fewer bytes than before mean the transfer started over.
     mutating func update(_ digest: Digest, _ progress: TransferProgress, at now: Date) -> Bool {
         guard let known = chunks[digest] else { return false }
         let isFirst = reported.insert(digest).inserted

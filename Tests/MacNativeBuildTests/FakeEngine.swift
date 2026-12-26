@@ -6,7 +6,6 @@ import PotooInterface
 import PotooMacNative
 import PotooTestSupport
 
-/// A repository laid out as the engine's is, whose tools answer from what the test's files hold.
 struct FakeEngine {
     static let title: TitleID = "0100000000010000"
     static let keys = "secret-keys"

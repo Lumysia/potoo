@@ -8,8 +8,6 @@ public protocol HostTransport: Sendable {
 
     func offer(_ file: URL, sha256: Digest) async throws(Reason) -> Digest
 
-    /// A build stored under another transport is built again rather than sent with ids devices
-    /// can't fetch.
     func recognizes(_ file: Digest) -> Bool
 }
 

@@ -21,24 +21,20 @@ public final class ThisMacHostModel {
         public var setting: EngineSwitch
         public var id: EngineID { engine.id }
 
-        /// The version the owner chose, by its place in the list; a version that left it counts as the newest.
         public var chosen: EngineVersion? {
             if case .version(let commit) = setting, let version = engine.versions.first(where: { $0.commit == commit }) { return version }
             return setting == .off ? nil : engine.versions.last
         }
 
         public var current: EngineVersion? { engine.versions.first { $0.commit == engine.current } }
-        /// Its versions to choose from, newest first; the newest is chosen by following it.
         public var options: [EngineOption<EngineSwitch>] {
             engine.versions.options(following: engine.versions.last?.commit, tagged: .newest, as: .newest) { .version(commit: $0) }
         }
 
-        /// The option in force.
         public var selection: EngineSwitch {
             setting == .off || options.contains { $0.choice == setting } ? setting : .newest
         }
 
-        /// The version the host builds with until it has the chosen one.
         public var isBehind: Bool { chosen != nil && current != chosen }
     }
 

@@ -8,8 +8,8 @@ import Darwin
 import Glibc
 #endif
 
-/// Signs one program or library. The signed code is always a new file: the system refuses pages of
-/// a file that was mapped writable, and remembers what it knew of the old one.
+/// The signed code is always a new file: the system refuses pages of a file that was mapped
+/// writable, and remembers what it knew of the old one.
 struct CodeSigner {
     static let blockSize = 1 << 22
 
@@ -70,7 +70,6 @@ struct CodeSigner {
         return Blob.signature.wrap(index.bytes + content)
     }
 
-    /// Copies the code up to its limit under the new header and returns the hash of every page.
     private static func copy(_ code: MachO, header: Data, to target: URL) throws -> Data {
         let source = open(code.file.path, O_RDONLY)
         guard source >= 0 else { throw failed("open") }

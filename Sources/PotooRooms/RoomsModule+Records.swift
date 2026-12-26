@@ -13,8 +13,6 @@ extension RoomsModule {
         }
     }
 
-    /// The host may not have a guest's records: a friend's device can be behind, and the guest may
-    /// share none.
     func offerRecords(as account: String, in id: RoomRef) async {
         guard let entry = rooms[id], entry.state.kind == .friends, !entry.state.services.isEmpty else { return }
         let own = await records.own(of: entry.state.title, account: account)
@@ -27,7 +25,6 @@ extension RoomsModule {
         await server.keep(records.filter { $0.account == account && $0.value != nil })
     }
 
-    /// Scores belong to accounts, and a public room's guests are strangers under made-up ones.
     func isOwnAccount(_ account: String, of guest: PeerDevice, in entry: Entry) async -> Bool {
         guard entry.state.kind == .friends else { return true }
         if await records.isAccount(account, of: guest.person, in: entry.state.title) { return true }

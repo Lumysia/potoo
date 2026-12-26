@@ -9,7 +9,6 @@ import SystemPackage
 #endif
 
 enum CableLines {
-    /// On a thread of its own, so a quiet pipe never holds a task.
     static func lines(from handle: FileHandle) -> AsyncStream<String> {
         let (stream, continuation) = AsyncStream.makeStream(of: String.self)
         let thread = Thread {
@@ -40,7 +39,6 @@ enum CableLines {
         }
     }
 
-    /// A write to a pipe whose reader is gone fails instead of ending the process.
     static func survivePipes() {
         signal(SIGPIPE, SIG_IGN)
     }

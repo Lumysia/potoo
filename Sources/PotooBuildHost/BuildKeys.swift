@@ -1,7 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// A request's own id is never part of a key: it only says who waits for the result.
 public enum BuildKeys {
     public static func manifestDigest(_ manifest: BuildManifest) throws(Reason) -> Digest {
         .sha256(of: try manifest.canonicalBytes())

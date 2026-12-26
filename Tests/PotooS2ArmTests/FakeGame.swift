@@ -6,8 +6,6 @@ import PotooInterface
 import PotooNxnative
 @testable import PotooS2Arm
 
-/// An installed game whose program is a shell script that reads and keeps saves the way the engine
-/// does.
 struct FakeGame {
     static let script = """
     #!/bin/sh
@@ -38,7 +36,7 @@ struct FakeGame {
     done
     """
 
-    static let pace = SessionPace(look: .milliseconds(20), quiet: 0.1, beat: 0.05, shown: 60)
+    static let pace = SessionPace(look: .milliseconds(20), quiet: 0.1, beat: 0.05, assumedShown: 60)
     static let title: TitleID = "0100000000010000"
 
     let root: URL

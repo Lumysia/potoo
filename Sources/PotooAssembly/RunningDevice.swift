@@ -6,7 +6,6 @@ import PotooInterface
 import PotooLibrary
 import PotooSystem
 
-/// What runs for the whole device, opened once and kept through every change of player.
 struct RunningDevice: Sendable {
     let games: HomeMenu
     let downloads: DeviceDownloads

@@ -157,8 +157,6 @@ extension SavesModule {
         try await record(start.decision, chosen: chosen, of: title, part: part, history: history)
     }
 
-    /// A game can let other players join and the engine asks nobody then, so their saves start from
-    /// the newest version.
     private func bringUp(_ title: TitleID, _ part: SavePart, _ runtime: any EngineRuntime, in place: SaveCloudPlace) async -> Bool {
         do throws(Reason) {
             let compared = try await compare(title, part, expected: nil)
@@ -171,8 +169,6 @@ extension SavesModule {
         }
     }
 
-    /// The save another player's commits will go on from is the one in place, also after a
-    /// replacement that ended before it was recorded.
     private func noteWhatIsHere(_ title: TitleID, except decided: Set<SavePart>, _ runtime: any EngineRuntime) async {
         await Self.log.attempt("note-saves title=\(title.rawValue)") {
             let known = try await reading(store) { [rows] db in try rows.parts(in: db).filter { $0.0 == title }.map(\.1) }

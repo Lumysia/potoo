@@ -101,7 +101,6 @@ public actor ConsoleAmiibo: AmiiboLibrary {
         try? FileManager.default.setAttributes([.modificationDate: now()], ofItemAtPath: folder.appendingPathComponent(amiibo).path)
     }
 
-    /// The name is picked and written in one step, so no file is ever replaced.
     private func store(_ image: Data, named stems: [String], figure: AmiiboFigure?, shown: String) async throws(Reason) -> StoredAmiibo {
         let folder = try await folder()
         let name: String

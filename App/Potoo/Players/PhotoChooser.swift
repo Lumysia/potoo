@@ -37,7 +37,6 @@ struct PhotoChooser: View {
 }
 
 #if os(iOS)
-/// UIKit because SwiftUI's `PhotosPicker` has no crop.
 private struct CroppingLibraryPicker: UIViewControllerRepresentable {
     let done: (Data?) -> Void
 

@@ -4,11 +4,9 @@ import PotooInterface
 struct CheatFile {
     struct Entry: Equatable {
         var name: String
-        /// A `{Name}` entry: always on, never a choice.
         var isAlways = false
         var lines: [String] = []
 
-        /// An entry without code is a label, never a cheat.
         var hasCode: Bool {
             lines.contains { CheatFile.words(in: $0) == .code }
         }

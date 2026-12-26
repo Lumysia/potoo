@@ -308,7 +308,6 @@ public actor FakeNotifier: Notifier {
         return decided ?? answer
     }
 
-    /// What the player answers when asked, and from then on.
     public func willAnswer(_ permission: NoticePermission) {
         answer = permission
     }

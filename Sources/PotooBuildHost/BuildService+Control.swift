@@ -54,7 +54,6 @@ extension BuildService {
         }
     }
 
-    /// Nil when it isn't known yet.
     private func banner(of title: String, to file: URL) async -> Bool? {
         var isKnown = true
         for engine in engines {
@@ -67,7 +66,6 @@ extension BuildService {
         return isKnown ? false : nil
     }
 
-    /// What the first engine that reads the file says. Fails only when no engine could look at it.
     func describe(_ source: Digest) async throws(Reason) -> SourceDescription? {
         var description: SourceDescription?
         var failure: Reason? = .engineNotSetUp

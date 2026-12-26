@@ -29,7 +29,6 @@ public struct ContentStore: Sendable {
         return try keep(incoming)
     }
 
-    /// Linked, so nothing is written twice; copied where another volume makes a link impossible.
     public func adopt(_ file: URL) throws(Reason) -> Digest {
         let incoming = incomingName()
         do throws(Reason) {

@@ -74,8 +74,6 @@ extension MacNativeBuilder {
     }
 }
 
-/// The app the engine made, as the parts a device keeps: its big files each one stored once, and
-/// everything else of it in one archive.
 struct MadeApp {
     let folder: URL
     let made: URL
@@ -102,7 +100,6 @@ struct MadeApp {
         }
     }
 
-    /// A port that keeps the device's save apart names its folder in its code.
     private func separatesDeviceSave(_ programs: [URL]) throws -> Bool {
         try programs.contains { try Data(contentsOf: $0, options: .alwaysMapped).range(of: Data("%s/save/device\0".utf8)) != nil }
     }

@@ -3,7 +3,6 @@ import PotooInterface
 
 public protocol OutboxItem: FetchableRecord, Sendable {
     var id: Int64 { get }
-    /// Items of one lane go strictly in order, so one that can't go yet holds back only its own.
     var lane: String { get }
 }
 

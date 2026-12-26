@@ -7,8 +7,6 @@ enum QuestionStyle {
 }
 
 extension View {
-    /// A controller can't answer the system's dialog, so a question moves to the menu panel once
-    /// one is picked up.
     func question(_ list: ChoiceList?, style: QuestionStyle = .dialog, close: @escaping () -> Void) -> some View {
         modifier(Question(list: list, style: style, close: close))
     }

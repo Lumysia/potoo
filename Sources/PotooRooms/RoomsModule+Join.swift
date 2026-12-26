@@ -5,7 +5,6 @@ import PotooInterface
 extension RoomsModule {
     static let log = Log("rooms")
 
-    /// A room that lets this device in after the wait ended is left at once.
     static func join(_ room: String, within limit: Duration, _ join: @escaping @Sendable () async throws(BurrowError) -> any JoinedRoom) async throws(Reason) -> any JoinedRoom {
         let started = ContinuousClock.now
         log.note("join room=\(room) phase=reaching limit-ms=\(limit.milliseconds)")

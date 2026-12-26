@@ -4,11 +4,9 @@ import PotooInterface
 
 @Observable
 public final class GameSigningModel {
-    /// A certificate file that needs its password.
     public struct LockedFile: Hashable, Sendable {
         fileprivate let content: Data
         public let name: String
-        /// The last password didn't open it.
         public fileprivate(set) var refusedPassword = false
     }
 
@@ -28,8 +26,6 @@ public final class GameSigningModel {
         state = await signing.state()
     }
 
-    /// A certificate file, or a link that carries one. A link needs no question first: only the
-    /// certificate this app was installed with is taken, so nobody else can send one.
     public func receive(_ url: URL) async {
         guard url.isFileURL else {
             guard let content = CertificateLink.content(of: url) else { return failure = .signingCertificateUnreadable }
@@ -64,7 +60,6 @@ public final class GameSigningModel {
         await changed()
     }
 
-    /// A file another app shares comes as a copy in this app's own folders, and would stay there.
     private static func isSystemCopy(_ url: URL) -> Bool {
         #if os(iOS)
         let folder = url.resolvingSymlinksInPath().deletingLastPathComponent()

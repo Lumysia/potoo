@@ -18,7 +18,6 @@ public enum AccentTheme: String, CaseIterable, Sendable {
         delivery: .module
     )
 
-    /// A theme this version doesn't know, chosen in a newer app on another device, is the system's.
     public init(_ value: SettingValue?) {
         guard case .string(let name)? = value, let theme = AccentTheme(rawValue: name) else {
             self = .system

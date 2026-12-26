@@ -82,7 +82,6 @@ public actor BurrowBuildClient: BuildServiceClient {
         catalogs[host]
     }
 
-    /// The app starts its modules before Burrow opens, so calls made before `connect` wait for it.
     public func submit(_ request: BuildRequest, to host: PersonRef, attachments: [URL]) async throws(Reason) {
         try BuildRequest.checkAttachments(attachments.map { file in
             UInt64((try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
@@ -94,7 +93,6 @@ public actor BurrowBuildClient: BuildServiceClient {
         try await send(request, to: host, attachments: attachments.map { AttachmentDraft(source: .copy($0), name: $0.lastPathComponent, mediaType: "application/octet-stream") })
     }
 
-    /// Whether this Burrow's person asked for it, so its answers and chunks come to this Burrow.
     public func hasAsked(_ request: BuildRequestID) -> Bool {
         connection != nil && hostOf[request] != nil
     }
@@ -433,8 +431,6 @@ extension BurrowBuildClient {
         var request: BuildRequestID
     }
 
-    /// An answer ahead of the request it belongs to (another of the player's devices asked) stays
-    /// unread until that request turns up.
     func answers(_ request: BuildRequestID, from host: PersonRef, in message: MessageID) -> Bool {
         guard let asked = hostOf[request] else {
             seen.remove(message)

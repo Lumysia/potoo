@@ -19,7 +19,6 @@ extension BurrowBuildClient {
         hub.send(.catalog(host))
     }
 
-    /// The host's last catalog stays until the new one is complete.
     func fetch(_ catalog: LongHostCatalog, in file: FileRef?, from friend: PersonID) {
         let host = PersonRef(friend)
         guard let file, file.size <= LongHostCatalog.largestFile else { return }

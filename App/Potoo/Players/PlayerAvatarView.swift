@@ -67,7 +67,6 @@ struct PlayerAvatarView: View {
     nonisolated static let inks: [String: Color] = Dictionary(uniqueKeysWithValues: PlayerAvatar.colors.map { ($0, Color("Player\($0.capitalized)Ink")) })
 }
 
-/// A photo's digest names its bytes for good, so an entry never goes stale.
 @MainActor
 enum PhotoImages {
     private static let decoded = NSCache<NSString, CGImage>()

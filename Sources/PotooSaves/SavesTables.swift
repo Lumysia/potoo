@@ -50,7 +50,6 @@ enum SavesTables {
         return migrator
     }
 
-    /// Its history tables are from before the device kept them.
     static func playerMigrator() -> DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("saves.v1") { db in
@@ -137,7 +136,6 @@ enum SavesTables {
         try db.execute(sql: "INSERT OR IGNORE INTO \(separated) (title, player, place) VALUES (?, ?, ?)", arguments: [title.rawValue, player.rawValue, place.rawValue])
     }
 
-    /// Whether anyone's saves here were given their own places.
     static func isSeparated(_ title: TitleID, in db: Database) throws -> Bool {
         try Bool.fetchOne(db, sql: "SELECT 1 FROM \(separated) WHERE title = ? AND place = ?", arguments: [title.rawValue, JointPlace.here.rawValue]) ?? false
     }
@@ -156,7 +154,6 @@ enum SavesTables {
         try db.execute(sql: "INSERT OR IGNORE INTO \(playedOffline) (title, slot) VALUES (?, ?)", arguments: [title.rawValue, slot.rawValue])
     }
 
-    /// Whose the device save was in the session of a game started last.
     static func lastPlayed(_ title: TitleID, in db: Database) throws -> String? {
         try String.fetchOne(db, sql: "SELECT holder FROM \(played) WHERE title = ?", arguments: [title.rawValue])
     }

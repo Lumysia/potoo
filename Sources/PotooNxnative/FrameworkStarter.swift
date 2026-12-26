@@ -181,7 +181,6 @@ struct GameFramework: @unchecked Sendable {
 
     var canEnd: Bool { endCall != nil }
 
-    /// Should the end fail, the framework ends the process instead.
     @MainActor func end(_ done: @escaping @MainActor () -> Void) {
         guard let endCall else { return }
         let context = Unmanaged.passRetained(MainThreadCall(done)).toOpaque()
@@ -198,8 +197,6 @@ struct GameFramework: @unchecked Sendable {
         return true
     }
 
-    /// A search of all the game's memory answers only when it is done, so this runs off the main
-    /// thread.
     func command(_ line: String) -> String? {
         guard let commandCall else { return nil }
         var answer = [CChar](repeating: 0, count: Self.longestAnswer)
@@ -216,7 +213,6 @@ struct GameFramework: @unchecked Sendable {
         }
     }
 
-    /// dm_setting_live touches the game's views, so it runs on the main thread.
     @MainActor func live(_ env: String, value: String?) -> Bool {
         guard let liveCall else { return false }
         return env.withCString { name in

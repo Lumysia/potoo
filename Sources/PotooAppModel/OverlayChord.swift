@@ -1,7 +1,5 @@
 import Foundation
 
-/// Home belongs to the system and + and − to the game, so it is both sticks pressed in, which a
-/// game almost never asks for at once, or − and + on a controller whose sticks don't press in.
 public enum OverlayChord: Sendable, Equatable {
     case stickClicks
     case minusAndPlus
@@ -12,7 +10,6 @@ public enum OverlayChord: Sendable, Equatable {
     }
 }
 
-/// Held for `holdTime`, so a quick press of the same buttons reaches the game alone.
 public struct OverlayChordReader: Sendable {
     public static let holdTime: TimeInterval = 0.5
 

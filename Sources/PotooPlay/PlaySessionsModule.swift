@@ -10,7 +10,6 @@ public actor PlaySessionsModule: PlaySessions {
         public var installer: any Installer
         public var saves: any Saves
         public var settings: any SettingsStore
-        /// In order: each source's overlays come after the ones before.
         public var overlays: [any LaunchOverlays]
         public var engines: EngineRegistry
         public var rooms: (any Rooms)?
@@ -165,7 +164,6 @@ public actor PlaySessionsModule: PlaySessions {
         try? await running?.connection.send(.stop)
     }
 
-    /// A game that can't be told to stop stays the running session.
     private func end(_ connection: any EngineSession) async {
         do throws(Reason) {
             try await connection.send(.stop)
@@ -318,8 +316,6 @@ public actor PlaySessionsModule: PlaySessions {
         }
     }
 
-    /// For `title`, a failure stops the launch, so no new session starts ahead of saves the history
-    /// doesn't have yet.
     private func settleEvidence(blocking title: TitleID?) async throws(Reason) {
         var blocked: Reason?
         for engine in parts.engines.all {
@@ -350,7 +346,6 @@ public actor PlaySessionsModule: PlaySessions {
         if let blocked { throw blocked }
     }
 
-    /// Stops at the first that fails, so a later save is never recorded ahead of an earlier one.
     private func recordSaves(_ commits: [SaveCommit], of session: Followed) async -> Reason? {
         for commit in commits {
             do throws(Reason) {

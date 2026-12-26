@@ -16,8 +16,6 @@ public actor BuildHostServer {
     public nonisolated let peopleChanges: AsyncStream<Void>
     private let peopleChanged: AsyncStream<Void>.Continuation
 
-    /// `ownerFile` remembers who the owner turned out to be, so a used invite isn't looked up
-    /// again.
     public init(service: BuildService, burrow: Burrow, incoming: URL, ownerFile: URL) {
         self.service = service
         self.burrow = burrow
@@ -59,8 +57,6 @@ public actor BuildHostServer {
         }
     }
 
-    /// An invite link carries the owner's addresses, so it works where the finding boards can't be
-    /// reached; a friend code needs them.
     func befriend(_ owner: String) async {
         if let known = knownOwner(), known.owner == owner,
            let person = PersonID(known.person) {

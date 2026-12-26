@@ -76,8 +76,6 @@ struct SaveStore: Sendable {
         }
     }
 
-    /// Packed first, so a source that can't be read whole replaces nothing, and content and size
-    /// record change together.
     func restore(of title: TitleID, part: SavePart, from source: URL) throws(Reason) -> SaveVersion {
         guard FileManager.default.fileExists(atPath: SaveCopy.save(in: source).path) else { throw Reason.notFound.with(["save": "backup"]) }
         let work = places.caches.appendingPathComponent("restoring-\(UUID().uuidString)", isDirectory: true)
@@ -156,7 +154,6 @@ struct SaveStore: Sendable {
         return URL(fileURLWithPath: path)
     }
 
-    /// The engine's copy of what a session that never showed a frame started from.
     func startCopy(_ pending: PendingSave, of live: URL) throws(Reason) -> URL? {
         guard let started = pending.version else { return nil }
         guard let start = StartCopies.find(beside: live, hash: started.digest.rawValue) else { throw Reason.damagedFile.with(["save": "start-copy"]) }

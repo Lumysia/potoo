@@ -5,10 +5,8 @@ import PotooInterface
 public actor EngineCheckouts {
     private let repository: String
     private let folder: URL
-    /// Something every version has, so a checkout cut short isn't taken for one.
     private let holds: String
     private let environment: ToolEnvironment
-    /// Nil for a repository someone put here by hand.
     private let source: EngineSource?
     private var making: [String: Task<Result<URL, Reason>, Never>] = [:]
 

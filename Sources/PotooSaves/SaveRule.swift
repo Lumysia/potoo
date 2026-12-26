@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// A fork, a copy the history doesn't know, or one behind the tip or behind what another device
-/// recorded is always a question. What a device recorded is behind a copy the history made from it.
 enum SaveRule {
     static func check(local: SaveVersion?, cloud: SaveVersion?, lineage: SaveLineage, expected: Digest?, alwaysAsk: Bool) -> SaveCheck {
         if let expected, ![local, cloud].contains(where: { $0.map { lineage.descends($0.digest, from: expected) } ?? false }) {

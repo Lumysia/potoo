@@ -4,7 +4,6 @@ import AppKit
 #endif
 
 package enum GameProcess {
-    /// What the system said when a program couldn't be started.
     package static func cause(of error: any Error) -> String {
         let error = error as NSError, cause = error.userInfo[NSUnderlyingErrorKey] as? NSError ?? error
         return "\(cause.domain) \(cause.code)"
@@ -19,8 +18,6 @@ package enum GameProcess {
         #endif
     }
 
-    /// Asks the game to quit as its own menu does, so it can finish saving first. False when no
-    /// game is there to ask.
     package static func quit(_ pid: Int32) async -> Bool {
         #if canImport(AppKit)
         return await MainActor.run { game(startedBy: pid)?.terminate() ?? false }

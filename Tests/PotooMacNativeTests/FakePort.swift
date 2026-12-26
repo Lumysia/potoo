@@ -6,7 +6,6 @@ import PotooInterface
 import PotooNxnative
 @testable import PotooMacNative
 
-/// An installed port whose launcher is a shell script doing what the plan's steps say.
 struct FakePort {
     static let script = """
     #!/bin/sh
@@ -55,9 +54,8 @@ struct FakePort {
         try Placement.lay(entries, of: build, in: folder)
     }
 
-    /// A save still counts as being written for `quiet` seconds after its last change.
     func runtime(quiet: TimeInterval = 0.1) -> GameAppRuntime {
-        GameAppRuntime(MacNativeEngine(screenshots: root.appendingPathComponent("Pictures/Potoo", isDirectory: true)), root: root.appendingPathComponent("engine", isDirectory: true), saves: saves, pace: SessionPace(look: .milliseconds(20), quiet: quiet, beat: 0.05, shown: 60))
+        GameAppRuntime(MacNativeEngine(screenshots: root.appendingPathComponent("Pictures/Potoo", isDirectory: true)), root: root.appendingPathComponent("engine", isDirectory: true), saves: saves, pace: SessionPace(look: .milliseconds(20), quiet: quiet, beat: 0.05, assumedShown: 60))
     }
 
     func plan(_ steps: String, starts: [SavePart: SaveStart]? = nil, slot: UserSlot = .primary) -> SessionPlan {

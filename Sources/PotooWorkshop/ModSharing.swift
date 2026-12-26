@@ -104,8 +104,6 @@ extension WorkshopModule {
         }
     }
 
-    /// Whoever is sent a mod knows its id, so an id stays its author's: the one of the copy on this
-    /// device, or else the one who shared it first.
     @discardableResult
     private func absorb(_ message: Message) -> Bool {
         if let known = shared.first(where: { $0.value.message == message.id }), message.content == .retracted {

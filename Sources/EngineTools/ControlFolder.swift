@@ -3,8 +3,6 @@ import PotooBuildHost
 import PotooInterface
 import PotooNxnative
 
-/// What an engine's extractor took out of a game's title page: its icons, a JPEG for each
-/// language, and its control data.
 public struct ControlFolder {
     let url: URL
 

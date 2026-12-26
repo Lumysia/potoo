@@ -1,7 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// A game's code on this device: a framework on iPhone and iPad, an app on Mac.
 public struct GameBundle: Sendable {
     public let url: URL
     private let root: URL
@@ -18,14 +17,12 @@ public struct GameBundle: Sendable {
         (try? info()).flatMap { CodeSignature(of: root.appendingPathComponent($0.executable)) }
     }
 
-    /// Whether the bundle as it is now carries `identity`'s signature; with none, any ad hoc one.
     public func isSigned(by identity: SigningIdentity?) -> Bool {
         guard let info = try? info(), let signature = CodeSignature(of: root.appendingPathComponent(info.executable)), signature.seals(info.bytes, as: .info) else { return false }
         let certificates = signature.certificates
         return identity.map { certificates.contains($0.certificate) } ?? certificates.isEmpty
     }
 
-    /// The team whose certificate signed the code, nil without one.
     public var team: String? {
         signature.flatMap { $0.certificates.isEmpty ? nil : $0.team }
     }
