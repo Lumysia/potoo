@@ -14,7 +14,7 @@ struct FrameworkStarter: GameStarter {
     let copies: URL
 
     func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, overlayRequested: @escaping @Sendable () -> Void, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl {
-        await FrameworkImages.shared.idle()
+        try await FrameworkImages.shared.idle()
         if await FrameworkImages.shared.hasEnded {
             await MemorySettle().wait(reading: { os_proc_available_memory() })
         }

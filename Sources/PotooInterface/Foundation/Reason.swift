@@ -148,6 +148,8 @@ extension Reason {
     public static let invalidName = declare("invalid-name")
     public static let identityInUse = declare("identity-in-use")
     public static let gameRunning = declare("game-running")
+    /// The game before this one hasn't finished ending in Potoo's process, so no other can start there.
+    public static let previousGameEnding = declare("previous-game-ending")
     /// The device has no passcode or password to confirm its owner with.
     public static let devicePasscodeNeeded = declare("device-passcode-needed")
     public static let keeperHasDevices = declare("keeper-has-devices")
