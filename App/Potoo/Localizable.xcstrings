@@ -44610,42 +44610,42 @@
         }
       }
     },
-    "With Wi-Fi on, friends near you can still chat and play with you. Everyone else comes back when this device is online again.": {
+    "To play with friends near you, turn on Wi-Fi in Settings. You don’t need to join a network. Airplane mode can turn Wi-Fi off. Everyone else comes back when this device is online again.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bei eingeschaltetem WLAN können Freunde in deiner Nähe weiter mit dir chatten und spielen. Alle anderen sind wieder da, sobald dieses Gerät online ist."
+            "value": "Um mit Freunden in deiner Nähe zu spielen, schalte in den Einstellungen WLAN ein. Du musst dich mit keinem Netzwerk verbinden. Der Flugmodus kann WLAN ausschalten. Alle anderen sind wieder da, sobald dieses Gerät online ist."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con el Wi-Fi activado, los amigos que tengas cerca pueden seguir chateando y jugando contigo. Los demás volverán cuando este dispositivo se conecte de nuevo."
+            "value": "Para jugar con amigos que tengas cerca, activa el Wi-Fi en Ajustes. No hace falta conectarse a ninguna red. El modo avión puede desactivar el Wi-Fi. Los demás volverán cuando este dispositivo se conecte de nuevo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avec le Wi-Fi activé, les amis près de vous peuvent toujours discuter et jouer avec vous. Les autres reviennent dès que cet appareil est de nouveau en ligne."
+            "value": "Pour jouer avec des amis près de vous, activez le Wi-Fi dans Réglages. Il n’est pas nécessaire de rejoindre un réseau. Le mode Avion peut désactiver le Wi-Fi. Les autres reviennent dès que cet appareil est de nouveau en ligne."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wi-Fiがオンなら、近くにいるフレンドとはチャットもプレイもできます。ほかのフレンドは、このデバイスがオンラインに戻ると表示されます。"
+            "value": "近くにいるフレンドとプレイするには、「設定」でWi-Fiをオンにしてください。ネットワークに接続する必要はありません。機内モードにするとWi-Fiがオフになることがあります。ほかのフレンドは、このデバイスがオンラインに戻ると表示されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开 Wi-Fi，身边的好友仍能和你聊天、一起玩。其他人要等这台设备联网后才会回来。"
+            "value": "想和身边的好友一起玩，请在“设置”里打开 Wi-Fi，不用连接任何网络。飞行模式可能会把 Wi-Fi 关掉。其他人要等这台设备联网后才会回来。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟 Wi-Fi，身邊的好友仍能和你聊天、一起玩。其他人要等這台裝置重新上線後才會恢復。"
+            "value": "想和身邊的好友一起玩，請在「設定」中開啟 Wi-Fi，不必連接任何網路。飛航模式可能會關閉 Wi-Fi。其他人要等這台裝置重新上線後才會恢復。"
           }
         }
       }
