@@ -54,7 +54,7 @@ private func registeredByEveryone() async throws -> SettingsModule {
         #expect(!rows.isEmpty && rows.allSatisfy { $0.editor == .toggle })
     }
 
-    @Test func theGlobalPageShowsCommonAndChangedSettingsAndPutsTheRestBehindMore() async throws {
+    @Test func theGlobalPageShowsCommonSettingsAndPutsTheRestBehindMoreChangedOrNot() async throws {
         let settings = try SettingsModule(database: try DatabaseQueue(), deviceClass: .mac)
         let toggle = { (id: SettingID, group: String, common: Bool) in
             SettingDefinition(id: id, kind: .toggle, title: LocalizedText(["en": id.rawValue]), group: group, isCommon: common, defaultValue: Varying(.bool(false)), delivery: .engine)
@@ -68,10 +68,11 @@ private func registeredByEveryone() async throws -> SettingsModule {
         try await settings.set("engine.fake.rumble", to: .bool(true), layer: .person, for: nil)
 
         let page = await SettingsPage.build(from: settings, for: nil)
-        #expect(page.sections.map(\.group) == ["Game", "Performance", "Controls"])
-        #expect(page.sections.flatMap(\.rows).map(\.definition.id) == ["engine.fake.docked", "engine.fake.vsync", "engine.fake.rumble"])
-        #expect(page.more.map(\.group) == ["Performance"])
-        #expect(page.more.flatMap(\.rows).map(\.definition.id) == ["engine.fake.shader-log"])
+        #expect(page.sections.map(\.group) == ["Game", "Performance"])
+        #expect(page.sections.flatMap(\.rows).map(\.definition.id) == ["engine.fake.docked", "engine.fake.vsync"])
+        #expect(page.more.map(\.group) == ["Performance", "Controls"])
+        #expect(page.more.flatMap(\.rows).map(\.definition.id) == ["engine.fake.shader-log", "engine.fake.rumble"])
+        #expect((page.sections + page.more).flatMap(\.rows).filter(\.isChanged).map(\.definition.id) == ["engine.fake.rumble"])
     }
 
     @Test func aGamePageDrawsEngineAndModSettingsWithoutCodeForEither() async throws {
@@ -86,9 +87,9 @@ private func registeredByEveryone() async throws -> SettingsModule {
         #expect(!ids.contains("mod.brighter-lanterns.glow"))
 
         let shown = Set(page.sections.flatMap(\.rows).map(\.definition.id))
-        #expect(shown == ["engine.fake.frame-rate", "engine.fake.render-scale", GameRecordSettings.showScores, GameRecordSettings.shareScores])
+        #expect(shown == ["engine.fake.frame-rate", GameRecordSettings.showScores, GameRecordSettings.shareScores])
         let changed = all.first { $0.definition.id == "engine.fake.render-scale" }
-        #expect(changed?.changedForGame == true)
+        #expect(changed?.isChanged == true)
         #expect(changed?.resettable == true)
 
         let palette = all.first { $0.definition.id == "mod.brighter-lanterns.palette" }
@@ -104,7 +105,7 @@ private func registeredByEveryone() async throws -> SettingsModule {
         #expect(rows.contains { $0.definition.id == "mod.brighter-lanterns.palette" && $0.editor == .custom("palette-editor") })
     }
 
-    @Test func rowsStayWhereTheyAreWhileThePageIsOpen() async throws {
+    @Test func aRowKeepsItsPlaceWhateverIsChangedAndOnEveryOpen() async throws {
         let settings = try SettingsModule(database: try DatabaseQueue(), deviceClass: .iPhone)
         let toggle = { (id: SettingID, on: Bool, condition: SettingCondition?) in
             SettingDefinition(id: id, kind: .toggle, title: LocalizedText(["en": id.rawValue]), group: "Performance", condition: condition, defaultValue: Varying(.bool(on)), delivery: .engine)
@@ -115,27 +116,26 @@ private func registeredByEveryone() async throws -> SettingsModule {
             toggle("engine.fake.shader-log", false, nil),
         ], from: "engine.fake", for: nil)
         let more = { (page: SettingsPage) in page.more.flatMap(\.rows).map(\.definition.id) }
-        let shown = { (page: SettingsPage) in page.sections.flatMap(\.rows).map(\.definition.id) }
 
         var page = await SettingsPage.build(from: settings, for: game)
+        #expect(page.sections.isEmpty)
         #expect(more(page) == ["engine.fake.pipelines", "engine.fake.shader-log"])
 
         try await settings.set("engine.fake.pipelines", to: .bool(true), layer: .person, for: game)
-        page = await SettingsPage.build(from: settings, for: game, keepingPlacesOf: page)
-        #expect(shown(page).isEmpty)
+        page = await SettingsPage.build(from: settings, for: game)
+        #expect(page.sections.isEmpty)
         #expect(more(page) == ["engine.fake.pipelines", "engine.fake.prebuild", "engine.fake.shader-log"])
+        #expect(page.more.flatMap(\.rows).map(\.isChanged) == [true, false, false])
 
         try await settings.set("engine.fake.prebuild", to: .bool(false), layer: .person, for: game)
-        page = await SettingsPage.build(from: settings, for: game, keepingPlacesOf: page)
+        page = await SettingsPage.build(from: settings, for: game)
+        #expect(page.sections.isEmpty)
         #expect(more(page) == ["engine.fake.pipelines", "engine.fake.prebuild", "engine.fake.shader-log"])
 
-        page = await SettingsPage.build(from: settings, for: game)
-        #expect(shown(page) == ["engine.fake.pipelines", "engine.fake.prebuild"])
-
         try await settings.set("engine.fake.pipelines", to: nil, layer: .person, for: game)
-        page = await SettingsPage.build(from: settings, for: game, keepingPlacesOf: page)
-        #expect(shown(page) == ["engine.fake.pipelines"])
-        #expect(more(page) == ["engine.fake.shader-log"])
+        page = await SettingsPage.build(from: settings, for: game)
+        #expect(page.sections.isEmpty)
+        #expect(more(page) == ["engine.fake.pipelines", "engine.fake.shader-log"])
     }
 
     @Test(arguments: [
@@ -143,23 +143,26 @@ private func registeredByEveryone() async throws -> SettingsModule {
         (SettingKind.choice([SettingOption(value: .string("low"), title: "Low"), SettingOption(value: .string("high"), title: "High")]), SettingValue.string("low"), SettingValue.string("high")),
         (SettingKind.range(lower: 0.5, upper: 2, step: 0.5), SettingValue.double(1), SettingValue.double(1.5)),
     ])
-    func everyKindOfRowStaysOnTheMorePageWhenChanged(kind: SettingKind, original: SettingValue, changed: SettingValue) async throws {
+    func everyKindOfRowStaysWhereItIsWhenChanged(kind: SettingKind, original: SettingValue, changed: SettingValue) async throws {
         let settings = try SettingsModule(database: try DatabaseQueue(), deviceClass: .iPhone)
         let ids: [SettingID] = ["engine.fake.a", "engine.fake.b", "engine.fake.c"]
-        await settings.register(ids.map {
-            SettingDefinition(id: $0, kind: kind, title: LocalizedText(["en": $0.rawValue]), group: "Performance", defaultValue: Varying(original), delivery: .engine)
+        await settings.register(ids.enumerated().map { index, id in
+            SettingDefinition(id: id, kind: kind, title: LocalizedText(["en": id.rawValue]), group: "Performance", isCommon: index == 0, defaultValue: Varying(original), delivery: .engine)
         }, from: "engine.fake", for: nil)
+        let places = { (page: SettingsPage) in [page.sections.flatMap(\.rows).map(\.definition.id), page.more.flatMap(\.rows).map(\.definition.id)] }
+        let before = places(await SettingsPage.build(from: settings, for: game))
+        #expect(before == [["engine.fake.a"], ["engine.fake.b", "engine.fake.c"]])
 
-        var page = await SettingsPage.build(from: settings, for: game)
-        try await settings.set("engine.fake.b", to: changed, layer: .person, for: game)
-        page = await SettingsPage.build(from: settings, for: game, keepingPlacesOf: page)
-        #expect(page.sections.isEmpty)
-        #expect(page.more.flatMap(\.rows).map(\.definition.id) == ids)
-        #expect(page.more.flatMap(\.rows)[1].resolved.value == changed)
-
-        try await settings.set("engine.fake.b", to: nil, layer: .person, for: game)
-        page = await SettingsPage.build(from: settings, for: game, keepingPlacesOf: page)
-        #expect(page.more.flatMap(\.rows).map(\.definition.id) == ids)
+        for id in ids {
+            try await settings.set(id, to: changed, layer: .person, for: game)
+            let page = await SettingsPage.build(from: settings, for: game)
+            #expect(places(page) == before)
+            #expect((page.sections + page.more).flatMap(\.rows).first { $0.definition.id == id }?.isChanged == true)
+        }
+        for id in ids {
+            try await settings.set(id, to: nil, layer: .person, for: game)
+            #expect(places(await SettingsPage.build(from: settings, for: game)) == before)
+        }
     }
 
     @Test func aDependentSettingSitsUnderTheSettingItDependsOn() async throws {

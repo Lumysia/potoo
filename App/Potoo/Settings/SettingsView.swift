@@ -22,7 +22,7 @@ struct SettingsView: View {
             if let page = model.page {
                 SettingSections(sections: page.sections, model: model)
                 if !page.more.isEmpty {
-                    ExpandingRow(title: "More Settings", isExpanded: $showsMore)
+                    ExpandingRow(title: "More Settings", detail: page.more.contains { $0.rows.contains(where: \.isChanged) } ? Text("Changed") : nil, isExpanded: $showsMore)
                     if showsMore {
                         SettingSections(sections: page.more, model: model)
                     }
@@ -99,33 +99,59 @@ private struct SettingRow: View {
     private var editor: some View {
         switch row.editor {
         case .toggle:
-            Toggle(title, isOn: Binding(get: { row.resolved.value == .bool(true) }, set: { set(.bool($0)) }))
+            Toggle(isOn: Binding(get: { row.resolved.value == .bool(true) }, set: { set(.bool($0)) })) { label }
         case .choice(let options):
             let selection = Binding(get: { row.resolved.value }, set: { set($0) })
-            Picker(title, selection: selection) {
+            Picker(selection: selection) {
                 ForEach(options, id: \.value) { option in
                     Text(option.title.shown).tag(option.value)
                 }
+            } label: {
+                label
             }
             .controllerPicker(selection, options: options.map(\.value), title: Text(title)) { value in
                 Text(options.first { $0.value == value }?.title.shown ?? "")
             }
         case .range(let lower, let upper, let step):
             let value = Binding(get: { row.resolved.value.number ?? lower }, set: { set(row.resolved.value.replacingNumber(with: $0)) })
-            LabeledContent(title) {
+            LabeledContent {
                 Stepper(value: value, in: lower...upper, step: step) {
                     Text(value.wrappedValue.formatted())
                         .monospacedDigit()
                 }
+            } label: {
+                label
             }
             .controllerStepper(value, in: lower...upper, step: step)
         case .text:
-            TextField(title, text: Binding(get: { row.resolved.value.string ?? "" }, set: { set(.string($0)) }))
-                .controllerField()
+            LabeledContent {
+                TextField(title, text: Binding(get: { row.resolved.value.string ?? "" }, set: { set(.string($0)) }))
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .controllerField()
+            } label: {
+                label
+            }
         case .folder, .custom:
-            LabeledContent(title, value: row.resolved.value.string ?? "")
+            LabeledContent {
+                Text(row.resolved.value.string ?? "")
+            } label: {
+                label
+            }
         case .readOnly(let reason):
-            LabeledContent(title) { Text(reason.message) }
+            LabeledContent {
+                Text(reason.message)
+            } label: {
+                label
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var label: some View {
+        Text(title)
+        if row.isChanged {
+            Text("Changed")
         }
     }
 

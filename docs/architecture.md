@@ -403,7 +403,7 @@ The build host is outside the conversation a mod was shared in, so a code mod re
 
 ## 12. Settings
 
-Settings are registered by whoever needs them and drawn generically. Three things are kept apart and only the third is a setting: plumbing and diagnostics (paths, chain numbers, debug switches; the runtime fills them in), per-game compatibility facts (the engine's tested defaults, plus an optional recommended-values file shipped with the artifacts), and real personal choices (few, mostly global). The goal is defaults that are right, not a settings page per game: the settings page is global first, a game's detail shows only what was changed for it and the common items.
+Settings are registered by whoever needs them and drawn generically. Three things are kept apart and only the third is a setting: plumbing and diagnostics (paths, chain numbers, debug switches; the runtime fills them in), per-game compatibility facts (the engine's tested defaults, plus an optional recommended-values file shipped with the artifacts), and real personal choices (few, mostly global). The goal is defaults that are right, not a settings page per game: the settings page is global first, and a game's page shows the common items with the rest under More Settings, each in a place of its own, with what was changed for the game marked.
 
 | Registrant | Examples | When |
 |---|---|---|
