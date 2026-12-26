@@ -179,17 +179,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: command -v xcodegen || brew install xcodegen
       - run: xcodegen generate
-      - uses: actions/cache/restore@v6
-        with:
-          path: App/build/CompilationCache.noindex
-          key: xcode-26.6-${{ github.sha }}
-          restore-keys: xcode-26.6-
-      - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme Potoo -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO COMPILATION_CACHE_ENABLE_CACHING=YES
-      - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme Potoo -destination 'generic/platform=macOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO COMPILATION_CACHE_ENABLE_CACHING=YES
-      - uses: actions/cache/save@v6
-        if: github.ref == 'refs/heads/main'
-        with:
-          path: App/build/CompilationCache.noindex
-          key: xcode-26.6-${{ github.sha }}
+      - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme Potoo -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+      - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme Potoo -destination 'generic/platform=macOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
       - name: every string in the code has a row
         run: python3 ../.github/scripts/strings-check.py build
