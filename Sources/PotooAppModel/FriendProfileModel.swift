@@ -59,8 +59,9 @@ public final class FriendProfileModel: BurrowActing {
     }
 
     private func followRooms() async {
+        let changes = services.rooms.changes()
         await reloadRooms()
-        for await change in services.rooms.changes() {
+        for await change in changes {
             switch change {
             case .friendRooms, .state, .closed: await reloadRooms()
             case .diagnostics, .chat, .publicRooms: break

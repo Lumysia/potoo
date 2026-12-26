@@ -97,8 +97,9 @@ public final class FriendsModel: BurrowActing {
     }
 
     private func followRooms() async {
+        let changes = services.rooms.changes()
         await reloadRooms()
-        for await change in services.rooms.changes() where change == .friendRooms {
+        for await change in changes where change == .friendRooms {
             await reloadRooms()
         }
     }
