@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths-ignore: ['docs/**', '**/*.md', 'LICENSE']
   pull_request:
+    types: [opened, synchronize, reopened, closed]
     paths-ignore: ['docs/**', '**/*.md', 'LICENSE']
   workflow_dispatch:
 
@@ -13,6 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
+  actions: read
   contents: read
   pull-requests: read
 
@@ -22,14 +24,25 @@ env:
 jobs:
   changes:
     name: detect changes
+    if: github.event.action != 'closed'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       package: ${{ steps.filter.outputs.package }}
       app: ${{ steps.filter.outputs.app }}
       swift: ${{ steps.swift.outputs.version }}
+      tested: ${{ steps.tested.outputs.pr == 'true' }}
     steps:
       - uses: actions/checkout@v7
+      - id: tested
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TREE: ${{ github.event.head_commit.tree_id }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&status=success&per_page=50" --jq '.workflow_runs[].head_commit.tree_id' | grep -x "$TREE" > /dev/null; then
+            echo "pr=true" >> "$GITHUB_OUTPUT"
+          fi
       - id: swift
         run: echo "version=$(cat .swift-version)" >> "$GITHUB_OUTPUT"
       - uses: dorny/paths-filter@v4
@@ -71,7 +84,7 @@ jobs:
   strings:
     name: every string in every language
     needs: changes
-    if: needs.changes.outputs.package == 'true' || needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.tested != 'true' && (needs.changes.outputs.package == 'true' || needs.changes.outputs.app == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -81,7 +94,7 @@ jobs:
   linux:
     name: package build and tests (Linux)
     needs: changes
-    if: needs.changes.outputs.package == 'true'
+    if: needs.changes.outputs.tested != 'true' && needs.changes.outputs.package == 'true'
     runs-on: ubuntu-24.04
     container:
       image: swift:${{ needs.changes.outputs.swift }}-noble
@@ -116,7 +129,7 @@ jobs:
           if-no-files-found: ignore
 
   apple:
-    name: package build and tests (macOS, iOS)
+    name: package build and tests (macOS)
     needs: changes
     if: needs.changes.outputs.package == 'true' && github.event_name != 'pull_request'
     runs-on: macos-26
@@ -148,16 +161,13 @@ jobs:
           path: ~/Library/Logs/DiagnosticReports
           retention-days: 14
           if-no-files-found: ignore
-      - name: build every library that ships in the app for iOS
-        run: |
-          for scheme in $(python3 .github/scripts/ios-schemes.py); do
-            xcodebuild build -quiet -scheme "$scheme" -destination 'generic/platform=iOS'
-          done
 
   app:
-    name: app build (iOS simulator, macOS)
+    name: app build (iOS, macOS)
     needs: changes
-    if: needs.changes.outputs.app == 'true' || (needs.changes.outputs.package == 'true' && github.event_name != 'pull_request')
+    if: >-
+      (needs.changes.outputs.app == 'true' && needs.changes.outputs.tested != 'true') ||
+      (needs.changes.outputs.package == 'true' && needs.changes.outputs.app != 'true' && github.event_name != 'pull_request')
     runs-on: macos-26
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
@@ -167,9 +177,19 @@ jobs:
         working-directory: App
     steps:
       - uses: actions/checkout@v7
-      - run: brew install xcodegen
+      - run: command -v xcodegen || brew install xcodegen
       - run: xcodegen generate
-      - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme Potoo -destination 'generic/platform=iOS Simulator' -derivedDataPath build
-      - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme Potoo -destination 'generic/platform=macOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+      - uses: actions/cache/restore@v6
+        with:
+          path: App/build/CompilationCache.noindex
+          key: xcode-26.6-${{ github.sha }}
+          restore-keys: xcode-26.6-
+      - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme Potoo -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO COMPILATION_CACHE_ENABLE_CACHING=YES
+      - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme Potoo -destination 'generic/platform=macOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO COMPILATION_CACHE_ENABLE_CACHING=YES
+      - uses: actions/cache/save@v6
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: App/build/CompilationCache.noindex
+          key: xcode-26.6-${{ github.sha }}
       - name: every string in the code has a row
         run: python3 ../.github/scripts/strings-check.py build
