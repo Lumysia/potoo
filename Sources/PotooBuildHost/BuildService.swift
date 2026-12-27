@@ -41,8 +41,8 @@ public actor BuildService {
 
     public func importSource(_ file: URL) async throws(Reason) -> Digest {
         let digest = try layout.sources.add(file.resolvingSymlinksInPath())
-        let description = try await describe(digest)
-        let row = SourceRow(digest: digest.rawValue, size: try layout.sources.size(of: digest), name: file.lastPathComponent, importedAt: Date(), title: description?.title.rawValue, kind: description?.kind, version: description?.version)
+        let description = try await describe(digest, named: file.lastPathComponent)
+        let row = SourceRow(digest: digest, size: try layout.sources.size(of: digest), name: file.lastPathComponent, description: description)
         try database.writing { db in
             if try SourceRow.fetchOne(db, key: digest.rawValue) == nil { try row.insert(db) }
         }
@@ -70,11 +70,15 @@ public actor BuildService {
         let offers = offers()
         let games = Dictionary(grouping: sources) { $0.title ?? "" }.sorted { $0.key < $1.key }.compactMap { title, rows -> HostGame? in
             guard let base = rows.last(where: { $0.kind == .base }) else { return nil }
-            let updates = rows.filter { $0.kind == .update }.map { HostGame.Version(update: Digest($0.digest), number: $0.version ?? 0, display: shown[$0.digest], engines: engines(building: $0, over: base, offers: offers, readers: readers)) }
-            let versions = [HostGame.Version(update: nil, number: base.version ?? 0, display: shown[base.digest], engines: engines(building: base, over: base, offers: offers, readers: readers))] + updates
+            let updates = rows.filter { $0.kind == .update && $0.version ?? 0 > base.version ?? 0 }.compactMap { update -> HostGame.Version? in
+                let packages = [base, update] + Self.layers(under: update, over: base, among: rows)
+                let engines = engines(building: update.version, from: packages, offers: offers, readers: readers)
+                return engines.isEmpty ? nil : HostGame.Version(update: Digest(update.digest), number: update.version ?? 0, display: shown[update.digest], engines: engines)
+            }
+            let versions = [HostGame.Version(update: nil, number: base.version ?? 0, display: shown[base.digest], engines: engines(building: base.version, from: [base], offers: offers, readers: readers))] + updates
             guard versions.contains(where: { !$0.engines.isEmpty }) else { return nil }
             let name = Self.name(of: base, updates: rows, in: named)
-            let dlc = rows.filter { $0.kind == .dlc }.map { HostGame.Content(digest: Digest($0.digest), name: named[$0.digest] ?? Self.addOnName($0.name, of: Array(name.values.values))) }
+            let dlc = rows.filter { $0.kind == .dlc && !builders(taking: [base, $0], offers: offers, readers: readers).isEmpty }.map { HostGame.Content(digest: Digest($0.digest), name: named[$0.digest] ?? Self.addOnName($0.name, of: Array(name.values.values))) }
             let newest = (rows.filter { $0.kind == .update }.reversed() + [base]).lazy.compactMap { art[$0.digest] }.first { !$0.isEmpty }
             return HostGame(title: TitleID(title), name: name, base: Digest(base.digest), versions: versions, dlc: dlc, covers: newest ?? [:], banner: banners[title], next: next[title])
         }
@@ -250,7 +254,7 @@ public actor BuildService {
     func finishedArtifact(for manifest: BuildManifest, manifestDigest: Digest) async throws(Reason) -> ArtifactManifest? {
         let candidates = try database.reading { db in try BuildRow.filter(Column("manifestDigest") == manifestDigest.rawValue).fetchAll(db) }
         guard !candidates.isEmpty else { return nil }
-        let key = try BuildKeys.buildKey(manifest: manifestDigest, toolchain: try await builder(for: manifest.engine).toolchain(for: manifest))
+        let key = try BuildKeys.buildKey(manifest: manifestDigest, toolchain: try await builder(for: manifest.engine).toolchain(for: manifest), layers: try layers(of: manifest))
         return try usableArtifact(for: key)
     }
 

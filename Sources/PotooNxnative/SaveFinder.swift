@@ -170,7 +170,7 @@ struct SaveFinder {
     }
 
     private static func isTitleID(_ name: String) -> Bool {
-        isHexID(name) && name.hasPrefix("01")
+        isHexID(name) && ["01", "04"].contains { name.hasPrefix($0) }
     }
 
     private static func profileNames(_ file: URL) -> [String: String] {

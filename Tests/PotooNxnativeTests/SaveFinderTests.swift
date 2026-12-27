@@ -47,6 +47,12 @@ struct SaveFinderTests {
         #expect(found[0].digest != found[1].digest)
     }
 
+    @Test func aSwitch2GamesFolderNamesItsSave() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try write("lantern", "Old Build/save/0400AAAA0000B000/main")
+        #expect(try find("Old Build").map(\.title) == ["0400AAAA0000B000"])
+    }
+
     @Test func theConsoleUserOfAnOlderAppGoesWithItsFirstPlayersSaves() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         try write("00112233445566AA\n", "Backup/device-uid")

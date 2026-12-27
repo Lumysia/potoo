@@ -115,6 +115,83 @@ struct NXNativeBuildTests {
         #expect(found[3] == SourceDescription(title: "0100ABCD12340000", kind: .dlc, version: 0))
     }
 
+    @Test func aNupIsReadByTheEngineThatPacksIt() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "nups-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let engine = root.appending(path: "engines/abcdef1")
+        for folder in ["scripts", "dm/games/0400ABCD12340000"] { try FileManager.default.createDirectory(at: engine.appending(path: folder), withIntermediateDirectories: true) }
+        let reader = engine.appending(path: "scripts/pack_nup.py")
+        try Data(Self.fakeReader.utf8).write(to: reader)
+        let build = String(repeating: "ab", count: 16)
+        try Data("name\tLantern Valley\nbuild\tv65536\t1.0.1\tmain=\(build)\n".utf8).write(to: engine.appending(path: "dm/games/0400ABCD12340000/game.tsv"))
+        let files = try [
+            "base 0400abcd12340000 65536 0",
+            "update 0400abcd12340800 131072 1 CHANGED-FILES.txt",
+            "update 0400abcd12340800 196608 1",
+            "base 0400abcd12340000 0 0\nupdate 0400abcd12340800 131072 0",
+            "addon 0400abcd12341001 0 0",
+            "damaged",
+        ].enumerated().map { index, text in
+            let file = root.appending(path: "\(index).nup")
+            try Data(text.utf8).write(to: file)
+            return PackageSource(url: file, format: .nup)
+        }
+        let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/nowhere", python: SystemPython.path, keys: "/keys"), root: root)
+        let found = try await builder.describe(files, at: "abcdef1", control: root.appending(path: "control"))
+        #expect(found.map { $0?.title } == Array(repeating: "0400ABCD12340000", count: 5) + [nil])
+        #expect(found.map { $0?.kind } == [.base, .update, .base, .base, .dlc, nil])
+        #expect(found.map { $0?.version } == [65536, 131072, 196608, 131072, 0, nil])
+        #expect(found.map { $0?.isLayered } == [false, true, false, false, false, nil])
+        #expect(found[0]?.names == ["en-US": "Lantern Valley"])
+        #expect(found[0]?.displayVersion == "1.0.1")
+        #expect(found[0]?.covers == [:])
+
+        #expect(builder.combines([.nup], layered: false, at: "abcdef1"))
+        #expect(builder.combines([.nsp, .nsp], layered: false, at: "abcdef1"))
+        #expect(!builder.combines([.nup, .nup], layered: false, at: "abcdef1"))
+        #expect(!builder.combines([.nup], layered: true, at: "abcdef1"))
+        try Data((Self.fakeReader + "\nclass Game:\n    pass\n").utf8).write(to: reader)
+        #expect(builder.combines([.nup, .nup], layered: true, at: "abcdef1"))
+        #expect(!builder.combines([.nup, .nsp], layered: false, at: "abcdef1"))
+    }
+
+    private static let fakeReader = """
+    from pathlib import Path
+
+    KINDS = ('base', 'update', 'addon')
+    STANDALONE, T_NACP, NO_DIR = 1, 2, None
+
+    class Error(Exception): pass
+
+    class Package:
+        def __init__(self, line):
+            kind, title, version, flags, *self.root = line.split()
+            self.kind, self.title_id, self.version, self.flags = KINDS.index(kind), int(title, 16), int(version), int(flags)
+            self.exefs = self.romfs = [] if kind == 'addon' else ['main', 'main.npdm']
+        def meta(self): return {}
+
+    class Nup:
+        def __init__(self, path):
+            self.path, text = path, Path(path).read_text()
+            if text == 'damaged': raise Error('damaged')
+            self.packages = [Package(line) for line in text.splitlines()]
+        def __enter__(self): return self
+        def __exit__(self, *error): pass
+        def tree_bytes(self, folder): return 1
+        def child(self, folder, name): return name.decode() if name.decode() in folder else None
+        def read(self, file): return file
+        def head(self, file, count): return bytes(0x40) + bytes.fromhex('ab' * 16) + bytes(16)
+
+    def program_id(npdm, where): return 0x0400ABCD12340000
+    def scan(nup):
+        base = next((package for package in nup.packages if package.kind == 0), None)
+        return 0x0400ABCD12340000, base, {package.version: package for package in nup.packages if package.kind == 1}, {}
+    def app_package(nup): return nup.packages[0]
+    def nacp_ids(package): return None, None
+    def icon_of(meta): return None
+    def display_label(package): return ''
+    """
+
     @Test func aFrameworkFolderBecomesChunksWithALayout() throws {
         let root = FileManager.default.temporaryDirectory.appending(path: "framework-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }

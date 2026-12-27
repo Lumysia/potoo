@@ -136,21 +136,29 @@ public struct SourceDescription: Codable, Hashable, Sendable {
     public var covers: [String: URL]?
     public var displayVersion: String?
     public var names: [String: String]
+    /// Its update holds only what changed since the version below it, so a build needs every
+    /// version down to the base game.
+    public var isLayered: Bool
 
-    public init(title: TitleID, kind: Kind, version: Int64, covers: [String: URL]? = nil, displayVersion: String? = nil, names: [String: String] = [:]) {
+    public init(title: TitleID, kind: Kind, version: Int64, covers: [String: URL]? = nil, displayVersion: String? = nil, names: [String: String] = [:], isLayered: Bool = false) {
         self.title = title
         self.kind = kind
         self.version = version
         self.covers = covers
         self.displayVersion = displayVersion
         self.names = names
+        self.isLayered = isLayered
     }
 }
 
 public protocol EngineBuilder: Sendable {
     var traits: EngineTraits { get }
 
-    var packageExtensions: Set<String> { get }
+    var packageFormats: Set<PackageFormat> { get }
+
+    /// Whether one build at this commit takes all of these packages together. Layered: one of them
+    /// has files that go over those of the version below it.
+    func combines(_ packages: [PackageFormat], layered: Bool, at commit: String) -> Bool
 
     var isUnmodified: Bool { get }
 
@@ -168,7 +176,7 @@ public protocol EngineBuilder: Sendable {
 
     func compiler(at commit: String) async throws(Reason) -> Compiler?
 
-    func describe(_ files: [URL], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?]
+    func describe(_ files: [PackageSource], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?]
 
     /// False when there is none to find; throws only when the answer is unknown, so the host asks
     /// again later.
@@ -187,6 +195,8 @@ public protocol EngineBuilder: Sendable {
 
 extension EngineBuilder {
     public var isUnmodified: Bool { false }
+
+    public func combines(_ packages: [PackageFormat], layered: Bool, at commit: String) -> Bool { true }
 
     public func devices(for title: TitleID, version: Int64, at commit: String) -> [DeviceClass] {
         traits.targets.map(\.device)

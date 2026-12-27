@@ -69,7 +69,7 @@ struct Import: AsyncParsableCommand {
 
     @OptionGroup var options: HostOptions
     @Flag(help: "The files are code mods, not game packages.") var codeMods = false
-    @Argument(help: "Game packages (NSP, XCI, NSZ, XCZ), or code mod files with --code-mods.")
+    @Argument(help: "Game packages (NSP, NSZ, XCI, XCZ, NUP), or code mod files with --code-mods.")
     var files: [String]
 
     func run() async throws {

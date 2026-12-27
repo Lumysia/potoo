@@ -10,7 +10,7 @@ extension BuildService {
             let manifest = try Wire.decode(BuildManifest.self, from: row.manifest)
             let engine = try builder(for: manifest.engine)
             let toolchain = try await timed("read the toolchain", job: job) { () async throws(Reason) in try await engine.toolchain(for: manifest) }
-            let key = try BuildKeys.buildKey(manifest: Digest(row.manifestDigest), toolchain: toolchain)
+            let key = try BuildKeys.buildKey(manifest: Digest(row.manifestDigest), toolchain: toolchain, layers: try layers(of: manifest))
             try begin(job) { $0.buildKey = key.rawValue }
             let artifact: ArtifactManifest
             if let built = try usableArtifact(for: key) {
@@ -41,19 +41,17 @@ extension BuildService {
     }
 
     func stagedInputs(for manifest: BuildManifest) throws(Reason) -> (packages: URL, codeMods: [URL]) {
-        let packages = BuildKeys.packages(of: manifest)
-        try checkPackages(of: manifest)
-        try freeze(packages)
-        let (extensions, modNames) = try database.reading { db in
-            let sources = try SourceRow.filter(packages.map(\.rawValue).contains(Column("digest"))).fetchAll(db)
-            let mods = try CodeModRow.filter(manifest.codeMods.map(\.rawValue).contains(Column("digest"))).fetchAll(db)
-            return (Dictionary(uniqueKeysWithValues: sources.map { (Digest($0.digest), URL(filePath: $0.name).pathExtension.lowercased()) }), Dictionary(uniqueKeysWithValues: mods.map { (Digest($0.digest), $0.name) }))
-        }
-        for package in packages where extensions[package] == nil || !layout.sources.contains(package) {
+        let sources = try packages(for: manifest)
+        let packages = sources.map { Digest($0.digest) }
+        try freeze(Set(packages))
+        for package in packages where !layout.sources.contains(package) {
             throw Reason.notFound.with(["source": package.rawValue])
         }
+        let modNames = try database.reading { db in
+            Dictionary(uniqueKeysWithValues: try CodeModRow.filter(manifest.codeMods.map(\.rawValue).contains(Column("digest"))).fetchAll(db).map { (Digest($0.digest), $0.name) })
+        }
         let staging = Staging(layout: layout)
-        let packageFolder = try staging.packages(Array(packages), extensions: extensions)
+        let packageFolder = try staging.packages(packages, extensions: Dictionary(uniqueKeysWithValues: sources.map { (Digest($0.digest), URL(filePath: $0.name).pathExtension.lowercased()) }))
         var codeMods: [URL] = []
         for mod in manifest.codeMods {
             guard let name = modNames[mod], layout.sources.contains(mod) else { throw Reason.notFound.with(["source": mod.rawValue]) }
@@ -62,9 +60,10 @@ extension BuildService {
         return (packageFolder, codeMods)
     }
 
-    private func checkPackages(of manifest: BuildManifest) throws(Reason) {
+    private func packages(for manifest: BuildManifest) throws(Reason) -> [SourceRow] {
         let named = [(manifest.base, SourceDescription.Kind.base)] + (manifest.update.map { [($0, .update)] } ?? []) + manifest.dlc.map { ($0, .dlc) }
-        let rows = try database.reading { db in try SourceRow.fetchAll(db, keys: named.map(\.0.rawValue)) }
+        let all = BuildKeys.packages(of: manifest).union(try layers(of: manifest))
+        let rows = try database.reading { db in try SourceRow.fetchAll(db, keys: all.map(\.rawValue)) }
         let known = Dictionary(uniqueKeysWithValues: rows.map { ($0.digest, $0) })
         for (package, kind) in named {
             guard let row = known[package.rawValue] else { throw Reason.notFound.with(["source": package.rawValue]) }
@@ -72,6 +71,10 @@ extension BuildService {
                 throw Reason.malformed.with(["source": package.rawValue])
             }
         }
+        guard try builder(for: manifest.engine).combines(rows, at: manifest.engineCommit) else {
+            throw Reason.unsupported.with(["packages": rows.map(\.name).sorted().joined(separator: ", ")])
+        }
+        return rows
     }
 
     struct StagedJob {

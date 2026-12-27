@@ -28,7 +28,7 @@ struct MacNativeBuilderTests {
         let engine = try await FakeEngine()
         defer { engine.remove() }
         let files = [try engine.file("a.nsp", "base 0100000000010000 0"), try engine.file("b.nsp", "nothing"), try engine.file("c.nsp", "update 0100000000010800 65536")]
-        let found = try await engine.builder.describe(files, at: engine.commit, control: engine.root.appending(path: "control"))
+        let found = try await engine.builder.describe(files.map { PackageSource(url: $0, format: .nsp) }, at: engine.commit, control: engine.root.appending(path: "control"))
         #expect(found.map { $0?.kind } == [.base, nil, .update])
         #expect(found.map { $0?.title } == [FakeEngine.title, nil, "0100000000010000"])
         #expect(found[2]?.version == 65536)

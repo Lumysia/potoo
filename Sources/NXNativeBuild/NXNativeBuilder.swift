@@ -6,7 +6,7 @@ import PotooNxnative
 
 public struct NXNativeBuilder: EngineBuilder {
     public static let id: EngineID = "nxnative"
-    public let packageExtensions: Set<String> = ["nsp", "nsz", "xci", "xcz"]
+    public let packageFormats = Set(PackageFormat.allCases)
 
     public let traits = EngineTraits(
         engine: id,
@@ -65,16 +65,31 @@ public struct NXNativeBuilder: EngineBuilder {
     print(json.dumps({'fits': not own_compilers.check_metal(), 'isTested': not own_compilers.other_metal(), 'needs': own_compilers.XCODE_VERSION}))
     """
 
-    public func describe(_ files: [URL], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {
-        let extractor = try await checkout(commit).appending(path: "dm/tools/nx_extract_bin/nx_extract")
-        let listing = try await Tool.output(extractor.path, [config.keys, "--contents"] + files.map(\.path) + ["--control", control.path], environment: config.environment(), success: Self.someUnreadable)
-        return Self.descriptions(fromContents: listing, count: files.count).enumerated().map { index, description in
-            description.map {
-                var found = $0
-                ControlFolder(control.appending(path: "\(index)", directoryHint: .isDirectory)).describe(&found)
-                return found
-            }
+    public func combines(_ packages: [PackageFormat], layered: Bool, at commit: String) -> Bool {
+        guard packages.contains(.nup), packages.count > 1 || layered else { return true }
+        return packages.allSatisfy { $0 == .nup } && checkouts.existing(commit).map(NupReader.readsSeveral) == true
+    }
+
+    public func describe(_ files: [PackageSource], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {
+        let checkout = try await checkout(commit)
+        let folders = files.indices.map { control.appending(path: "\($0)", directoryHint: .isDirectory) }
+        var found = [SourceDescription?](repeating: nil, count: files.count)
+        let nups = files.indices.filter { files[$0].format == .nup }
+        if !nups.isEmpty {
+            let read = try await NupReader(python: config.python, environment: config.environment()).describe(nups.map { (files[$0].url, folders[$0]) }, with: checkout)
+            for (index, description) in zip(nups, read) { found[index] = description }
         }
+        let others = files.indices.filter { files[$0].format != .nup }
+        guard !others.isEmpty else { return found }
+        let extracted = control.appending(path: "nx", directoryHint: .isDirectory)
+        let extractor = checkout.appending(path: "dm/tools/nx_extract_bin/nx_extract")
+        let listing = try await Tool.output(extractor.path, [config.keys, "--contents"] + others.map { files[$0].url.path } + ["--control", extracted.path], environment: config.environment(), success: Self.someUnreadable)
+        for (position, (index, description)) in zip(others, Self.descriptions(fromContents: listing, count: others.count)).enumerated() {
+            guard var description else { continue }
+            ControlFolder(extracted.appending(path: "\(position)", directoryHint: .isDirectory)).describe(&description)
+            found[index] = description
+        }
+        return found
     }
 
     public func banner(of title: TitleID, to file: URL) async throws(Reason) -> Bool {

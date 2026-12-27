@@ -6,7 +6,7 @@ import Testing
 
 final class TestEngine: EngineBuilder {
     let traits: EngineTraits
-    let packageExtensions: Set<String> = ["nsp", "xci"]
+    let packageFormats: Set<PackageFormat>
     let isUnmodified: Bool
     private let state = Mutex(State())
 
@@ -34,9 +34,11 @@ final class TestEngine: EngineBuilder {
         var bannerAsks: [TitleID] = []
         var described: [String] = []
         var remade: Set<ChunkRole>? = [.code]
+        var combining: Set<String> = []
     }
 
-    init(_ engine: EngineID = "test-engine", buildsOn: [HostSystem] = [.current], isUnmodified: Bool = false) {
+    init(_ engine: EngineID = "test-engine", buildsOn: [HostSystem] = [.current], isUnmodified: Bool = false, packageFormats: Set<PackageFormat> = Set(PackageFormat.allCases)) {
+        self.packageFormats = packageFormats
         self.isUnmodified = isUnmodified
         traits = EngineTraits(engine: engine, name: "Test Engine", targets: DeviceClass.allCases.map { EngineTarget(device: $0, minimumOS: OSVersion(26)) }, buildsOn: buildsOn)
     }
@@ -46,6 +48,12 @@ final class TestEngine: EngineBuilder {
     func setReady(_ commits: Set<String>) { state.withLock { $0.ready = commits } }
     func setUnreachable(_ commits: Set<String>) { state.withLock { $0.unreachable = commits } }
     func setDevices(_ devices: [DeviceClass]) { state.withLock { $0.devices = devices } }
+
+    func combineNups(at commits: Set<String>) { state.withLock { $0.combining = commits } }
+
+    func combines(_ packages: [PackageFormat], layered: Bool, at commit: String) -> Bool {
+        !packages.contains(.nup) || packages.count == 1 && !layered || state.withLock { $0.combining.contains(commit) }
+    }
 
     func devices(for title: TitleID, version: Int64, at commit: String) -> [DeviceClass] {
         state.withLock { $0.devices } ?? traits.targets.map(\.device)
@@ -153,10 +161,10 @@ final class TestEngine: EngineBuilder {
 
     static let unreadable = "unreadable"
 
-    func describe(_ files: [URL], at commit: String, control art: URL) async throws(Reason) -> [SourceDescription?] {
-        state.withLock { $0.described += files.map(\.lastPathComponent) }
+    func describe(_ files: [PackageSource], at commit: String, control art: URL) async throws(Reason) -> [SourceDescription?] {
+        state.withLock { $0.described += files.map(\.url.lastPathComponent) }
         return try files.enumerated().map { index, file throws(Reason) in
-            let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+            let text = (try? String(contentsOf: file.url, encoding: .utf8)) ?? ""
             if text == Self.unreadable { throw Reason.damagedFile }
             let fields = text.split(separator: " ")
             guard fields.count >= 3, let kind = SourceDescription.Kind(rawValue: String(fields[1])), let version = Int64(fields[2]) else { return nil }
@@ -179,7 +187,7 @@ final class TestEngine: EngineBuilder {
                 try? Data(parts[1].utf8).write(to: image)
                 covers[String(parts[0])] = image
             }
-            return SourceDescription(title: TitleID(String(fields[0])), kind: kind, version: version, covers: covers, displayVersion: shown, names: names)
+            return SourceDescription(title: TitleID(String(fields[0])), kind: kind, version: version, covers: covers, displayVersion: shown, names: names, isLayered: fields.contains("layered"))
         }
     }
 

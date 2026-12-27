@@ -27,6 +27,15 @@ struct SourceRow: Codable, FetchableRecord, PersistableRecord {
     var title: String?
     var kind: SourceDescription.Kind?
     var version: Int64?
+    var isLayered: Bool
+
+    var package: (digest: Digest, format: PackageFormat)? { PackageFormat(fileName: name).map { (Digest(digest), $0) } }
+}
+
+extension SourceRow {
+    init(digest: Digest, size: Int64, name: String, description: SourceDescription?) {
+        self.init(digest: digest.rawValue, size: size, name: name, importedAt: Date(), title: description?.title.rawValue, kind: description?.kind, version: description?.version, isLayered: description?.isLayered ?? false)
+    }
 }
 
 struct SourceEngineRow: Codable, FetchableRecord, PersistableRecord {
@@ -321,6 +330,9 @@ enum HostDatabase {
         migrator.registerMigration("buildhost.handed-out") { db in
             try db.alter(table: "request") { t in t.add(column: "build", .text) }
             try db.execute(sql: "UPDATE request SET build = (SELECT buildKey FROM job WHERE job.id = request.job AND job.state = 'built') WHERE state = 'answered'")
+        }
+        migrator.registerMigration("buildhost.layered") { db in
+            try db.alter(table: "source") { t in t.add(column: "isLayered", .boolean).notNull().defaults(to: false) }
         }
         return migrator
     }

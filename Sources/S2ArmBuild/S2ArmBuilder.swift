@@ -9,7 +9,7 @@ import Synchronization
 public struct S2ArmBuilder: EngineBuilder {
     public static let id: EngineID = .s2arm
     public let isUnmodified = true
-    public let packageExtensions: Set<String> = ["nsp", "nsz", "xci", "xcz"]
+    public let packageFormats = PackageFormat.nintendoSwitch
 
     public let traits = EngineTraits(
         engine: id,
@@ -70,11 +70,11 @@ public struct S2ArmBuilder: EngineBuilder {
         try await xcodes.pick(for: commit) { _ in XcodeVerdict(fits: true) }
     }
 
-    public func describe(_ files: [URL], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {
+    public func describe(_ files: [PackageSource], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {
         let reader = PackageReader(app: try await releases.app(commit), keys: config.keys)
         var found: [SourceDescription?] = []
         for (index, file) in files.enumerated() {
-            let package = try await reader.read(file, icons: control.appending(path: "\(index)", directoryHint: .isDirectory))
+            let package = try await reader.read(file.url, icons: control.appending(path: "\(index)", directoryHint: .isDirectory))
             if let package, !package.runs { try unsupported.add(package.game, version: package.version) }
             found.append(package?.description)
         }

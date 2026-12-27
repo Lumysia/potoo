@@ -8,10 +8,10 @@ extension BuildService {
         let paths = folders.map { GameFolderList.normalized($0.path) }
         try database.writing { db in try SourceFileRow.filter(!paths.contains(Column("folder"))).deleteAll(db) }
         let described = Set(try database.reading { db in try String.fetchAll(db, sql: "SELECT digest FROM source") })
-        let extensions = engines.reduce(into: Set<String>()) { $0.formUnion($1.setup.builder.packageExtensions) }
+        let formats = engines.reduce(into: Set<PackageFormat>()) { $0.formUnion($1.setup.builder.packageFormats) }
         var pending: [(folder: Int, file: PackageFile, digest: String?)] = []
         for (index, folder) in folders.enumerated() where FolderPresence.of(folder) == .connected {
-            guard let found = GameFolders.packages(in: folder, extensions: extensions, excluding: excluding + [layout.root]) else { continue }
+            guard let found = GameFolders.packages(in: folder, formats: formats, excluding: excluding + [layout.root]) else { continue }
             let known = try database.reading { db in try SourceFileRow.filter(found.map(\.url.path).contains(Column("path"))).fetchAll(db) }
             let rows = Dictionary(known.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
             try database.writing { db in
@@ -54,8 +54,8 @@ extension BuildService {
 
     private func keep(_ digest: Digest, named name: String, size: Int64) async throws(Reason) {
         guard try database.reading({ db in try SourceRow.fetchOne(db, key: digest.rawValue) }) == nil else { return }
-        let description = try await describe(digest)
-        let row = SourceRow(digest: digest.rawValue, size: size, name: name, importedAt: Date(), title: description?.title.rawValue, kind: description?.kind, version: description?.version)
+        let description = try await describe(digest, named: name)
+        let row = SourceRow(digest: digest, size: size, name: name, description: description)
         try database.writing { db in
             if try SourceRow.fetchOne(db, key: digest.rawValue) == nil { try row.insert(db) }
         }

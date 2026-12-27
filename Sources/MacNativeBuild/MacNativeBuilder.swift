@@ -8,7 +8,7 @@ import Synchronization
 
 public struct MacNativeBuilder: EngineBuilder {
     public static let id: EngineID = .macNative
-    public let packageExtensions: Set<String> = ["nsp", "nsz", "xci", "xcz"]
+    public let packageFormats = PackageFormat.nintendoSwitch
     public let isUnmodified = true
 
     public let traits = EngineTraits(
@@ -71,8 +71,8 @@ public struct MacNativeBuilder: EngineBuilder {
         }
     }
 
-    public func describe(_ files: [URL], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {
-        let contents = try await facts(at: commit).contents(of: files, control: control)
+    public func describe(_ files: [PackageSource], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {
+        let contents = try await facts(at: commit).contents(of: files.map(\.url), control: control)
         return contents.enumerated().map { index, content in
             content.map {
                 var found = SourceDescription(title: TitleID($0.title), kind: $0.kind, version: $0.version ?? 0)
