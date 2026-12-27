@@ -179,6 +179,11 @@ struct MessageActionsTests {
 
         album.model.failure = nil
         album.sender.isAway = false
+        for photo in photos {
+            try await eventually {
+                if case .ready = album.store.state(of: photo), case .ready? = album.store.originalState(of: photo) { true } else { false }
+            }
+        }
         await album.model.saveToSavedMessages(message)
         #expect(album.model.failure == nil)
         #expect(await album.saved().last?.attachments == photos)
