@@ -10,6 +10,7 @@ extension BuildService {
                 try HeldRow(device: held.device.rawValue, digest: digest.rawValue).insert(db)
             }
         }
+        askToTidy()
     }
 
     public func storedFile(of chunk: Digest) throws(Reason) -> URL? {

@@ -34,14 +34,21 @@ struct HostedEngine {
         return setup.versions.last?.commit
     }
 
+    var isSettled: Bool { wanted.map(ready.contains) ?? false }
+
+    var versions: [EngineVersion] {
+        guard let first = setup.versions.firstIndex(where: { $0.commit == wanted }) else { return setup.versions }
+        return setup.versions[..<first].filter { !isSettled && ready.contains($0.commit) } + setup.versions[first...]
+    }
+
     var reading: String? { current ?? newestReady }
 
     var offer: EngineOffer? {
-        current.map { EngineOffer(traits: setup.builder.traits, versions: setup.versions.filter { ready.contains($0.commit) }, current: $0, compilers: compilers.compactMapValues { try? $0.get() }) }
+        current.map { EngineOffer(traits: setup.builder.traits, versions: versions.filter { ready.contains($0.commit) }, current: $0, compilers: compilers.compactMapValues { try? $0.get() }) }
     }
 
     var described: HostEngine {
-        var found = HostEngine(traits: setup.builder.traits, versions: setup.versions, current: current, problem: problem)
+        var found = HostEngine(traits: setup.builder.traits, versions: versions, current: current, problem: problem)
         switch current.flatMap({ compilers[$0] }) {
         case .success(let compiler): found.compiler = compiler
         case .failure(let reason): found.problem = problem ?? reason
@@ -97,6 +104,7 @@ extension BuildService {
         }
         guard hostEngines() != before || engines.map(\.wanted) != wanted || engines.map(\.setup.setting) != settings else { return false }
         activityChanged.yield()
+        askToTidy()
         return true
     }
 
@@ -104,12 +112,13 @@ extension BuildService {
         var failure: Reason?
         if await readCompilers() { await changed() }
         for engine in engines where engine.setup.setting != .off && engine.setup.missing == nil && engine.setup.builder.traits.buildsOn.contains(.current) {
-            let missing = engine.setup.versions.map(\.commit).filter { !engine.ready.contains($0) }
+            let missing = engine.versions.map(\.commit).filter { !engine.ready.contains($0) }
             for commit in missing.filter({ $0 == engine.wanted }) + missing.reversed().filter({ $0 != engine.wanted }) {
                 do throws(Reason) {
                     try await engine.setup.builder.prepare(commit)
                     settle(engine.id)
                     await readCompilers(of: engine.id)
+                    askToTidy()
                 } catch {
                     failure = failure ?? error
                     settle(engine.id, failing: commit, because: error)

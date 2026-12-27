@@ -46,6 +46,7 @@ extension BuildService {
         try RequestRow.filter(Column("job") == job.rawValue && Column("state") == RequestState.waiting.rawValue).fetchAll(db).map { row in
             var request = row
             request.state = .answered
+            if case .built(let artifact) = result { request.build = artifact.buildKey.rawValue }
             try request.update(db)
             let answered = AnsweredRequest(id: BuildRequestID(request.id), person: PersonRef(request.person), device: try Wire.decode(DeviceInfo.self, from: request.device))
             try queue(BuildFinished(request: answered.id, result: result), to: answered.person, in: db)

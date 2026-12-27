@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A Mac that builds games clears up after itself. It keeps the newest build of each game for each kind of device and engine, and removes older ones once no device is downloading them, along with engine versions it no longer builds with. An older build with another game version or other mods stays while one of your devices has it. Installed games are not touched. The first start with this version clears what has piled up.
 - Friends near you can play together when one or all of you have no network, such as in airplane mode on a plane or in a car: with Wi-Fi on, iPhones, iPads and Macs that are already friends find each other and connect directly, so you can open a room, join and chat as usual. Airplane mode can turn Wi-Fi off, so turn it back on in Settings; no network needs to be joined. The note on the Friends page says so. Before, this needed a Wi-Fi network both devices were on.
 - Opening More Settings on a Mac only adds the other settings under it. The settings above it changed into the hidden ones and a heading such as Controls was left empty, until More Settings was closed again.
 - Every game installed on your device is on Home for every player who uses it: the games you played first, then the ones you haven't played yet, marked Not played yet. After switching to a player who had played something, games only another player had played were missing from Home.

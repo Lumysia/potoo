@@ -61,6 +61,10 @@ final class TestEngine: EngineBuilder {
         guard reached else { throw Reason.engineVersionMissing.with(["commit": commit]) }
     }
 
+    func remove(_ commit: String) async throws(Reason) {
+        state.withLock { _ = $0.ready.remove(commit) }
+    }
+
     func setRemade(_ roles: Set<ChunkRole>?) { state.withLock { $0.remade = roles } }
 
     func nextParts(after artifact: ArtifactManifest, at commit: String) async -> [NextBuild.Part]? {
@@ -216,7 +220,7 @@ final class TestEngine: EngineBuilder {
         }
         let code = job.outputFolder.appending(path: "code")
         try? FileManager.default.createDirectory(at: code, withIntermediateDirectories: true)
-        _ = FileManager.default.createFile(atPath: code.appending(path: "binary").path, contents: Data("code \(job.manifest.codeMods)".utf8))
+        _ = FileManager.default.createFile(atPath: code.appending(path: "binary").path, contents: Data("code \(job.manifest.engineCommit) \(job.manifest.codeMods)".utf8))
         events(.stepEnded(StepOutcome(name: "compile", ok: true, summary: "compiled", elapsed: .seconds(2), reused: false)))
         let archive = job.outputFolder.appending(path: "code.tar")
         do { try FolderArchive.write(code, to: archive) } catch { throw EngineFailure(step: "collect", logTail: [], reason: error) }

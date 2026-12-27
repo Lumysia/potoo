@@ -52,6 +52,10 @@ public struct S2ArmBuilder: EngineBuilder {
         _ = try await releases.app(commit)
     }
 
+    public func remove(_ commit: String) async throws(Reason) {
+        try await releases.remove(commit)
+    }
+
     public func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain {
         var toolchain = try await XcodeFacts.toolchain(of: xcode(at: manifest.engineCommit), sdk: "macosx", path: S2ArmConfig.environment.path)
         toolchain.components["packing"] = MadeGame.packing

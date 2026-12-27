@@ -39,6 +39,10 @@ public struct NXNativeBuilder: EngineBuilder {
         _ = try await checkout(commit)
     }
 
+    public func remove(_ commit: String) async throws(Reason) {
+        try await checkouts.remove(commit)
+    }
+
     public func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain {
         try await XcodeFacts.toolchain(of: xcode(at: manifest.engineCommit), sdk: manifest.target.platform == .iOS ? "iphoneos" : "macosx", path: config.path)
     }

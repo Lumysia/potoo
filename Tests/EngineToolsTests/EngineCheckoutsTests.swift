@@ -46,6 +46,19 @@ struct EngineCheckoutsTests {
         #expect(try String(contentsOf: folders[0].appending(path: "scripts/build.py"), encoding: .utf8) == "second")
     }
 
+    @Test func aRemovedCheckoutCanBeMadeAgain() async throws {
+        let repositories = try await Repositories()
+        defer { try? FileManager.default.removeItem(at: repositories.root) }
+        let commit = try await repositories.commit("second")
+        let checkouts = repositories.checkouts
+        let folder = try await checkouts.checkout(commit)
+        try await checkouts.remove(commit)
+        #expect(!FileManager.default.fileExists(atPath: folder.path))
+        #expect(checkouts.existing(commit) == nil)
+        #expect(try await repositories.git(repositories.clone, ["worktree", "list"]).split(separator: "\n").count == 1)
+        #expect(try await checkouts.checkout(commit) == folder)
+    }
+
     @Test func aCommitNobodyHasIsNamedAndFoundOnceItExists() async throws {
         let repositories = try await Repositories()
         defer { try? FileManager.default.removeItem(at: repositories.root) }

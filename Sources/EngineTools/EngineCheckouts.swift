@@ -39,6 +39,12 @@ public actor EngineCheckouts {
         return FileManager.default.fileExists(atPath: checkout.appending(path: holds).path) ? checkout : nil
     }
 
+    public func remove(_ commit: String) async throws(Reason) {
+        guard let checkout = existing(commit) else { return }
+        try FileCloner.remove(checkout)
+        _ = try await git(["worktree", "prune"])
+    }
+
     private func make(_ commit: String) async throws(Reason) -> URL {
         if let checkout = existing(commit) { return checkout }
         let checkout = folder.appending(path: commit)
