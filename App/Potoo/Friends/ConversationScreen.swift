@@ -317,14 +317,10 @@ private struct BackfillNote: View {
         switch state {
         case .complete:
             EmptyView()
-        case .fetching(_, let received, let total):
+        case .fetching:
             HStack {
                 ProgressView()
-                if let total {
-                    Text("Bringing back earlier messages: \(received) of \(total)")
-                } else {
-                    Text("Bringing back earlier messages")
-                }
+                Text("Bringing back earlier messages")
             }
             .font(.footnote)
             .foregroundStyle(.secondary)
