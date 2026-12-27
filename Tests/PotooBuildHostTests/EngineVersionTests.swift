@@ -29,7 +29,7 @@ struct EngineVersionTests {
         try await fixture.host.fetchEngines()
         #expect(await fixture.host.hostEngines().first?.problem == nil)
         #expect(await fixture.host.offers().map(\.current) == ["new0003"])
-        #expect(await commits(fixture.host) == [["abc1234", "new0003"]])
+        #expect(await commits(fixture.host) == [["new0003"]])
     }
 
     @Test func anEngineThatIsOffFetchesNothingUntilItIsTurnedOnAndHasWhatItNeeds() async throws {

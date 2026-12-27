@@ -49,7 +49,7 @@ extension BuildService {
         case .cancel(let job): try await cancel(job: BuildJobID(job))
         case .buildAgain(let job): try await buildAgain(BuildJobID(job))
         case .build(let title, let platform): try await buildAhead(title, for: platform)
-        case .delete(let build): try delete(build: Digest(build))
+        case .delete(let build): try await delete(build: Digest(build))
         case .answer: break
         }
         activityChanged.yield()
@@ -95,11 +95,12 @@ extension BuildService {
     }
 
     /// When a record can't be read, what it refers to is unknown, so nothing is deleted.
-    func delete(build key: Digest) throws(Reason) {
+    func delete(build key: Digest) async throws(Reason) {
         let removed = try database.writing { db -> (snapshot: String?, files: [String]) in
             guard let row = try BuildRow.fetchOne(db, key: key.rawValue) else { return (nil, []) }
             try row.delete(db)
-            let own = Set(try Self.stored(ArtifactManifest.self, row.artifact).chunks.map(\.digest.rawValue))
+            var own = Set(try Self.stored(ArtifactManifest.self, row.artifact).chunks.map(\.digest.rawValue))
+            own.formUnion(try Self.dropArchives(of: row, db))
             var kept = Set<String>()
             for other in try BuildRow.fetchAll(db) {
                 kept.formUnion(try Self.stored(ArtifactManifest.self, other.artifact).chunks.map(\.digest.rawValue))
@@ -119,10 +120,22 @@ extension BuildService {
             return (shared == 0 ? row.snapshot : nil, Array(gone))
         }
         for file in removed.files { try layout.chunks.remove(Digest(file)) }
-        if let snapshot = removed.snapshot { try FileCloner.remove(layout.snapshot(named: snapshot)) }
+        if let snapshot = removed.snapshot { try await Self.remove(layout.snapshot(named: snapshot)) }
     }
 
-    private static func stored<Value: Decodable>(_ type: Value.Type, _ data: Data) throws(Reason) -> Value {
+    /// Builds that differ only in their mods share an archive, so it goes with the last of them.
+    private static func dropArchives(of build: BuildRow, _ db: Database) throws -> [String] {
+        let others = try BuildRow.filter(Column("engineCommit") == build.engineCommit).fetchAll(db)
+        guard !others.contains(where: { $0.line == build.line }) else { return [] }
+        return try JobRow.filter(Column("kind") == JobKind.pipelines.rawValue).fetchAll(db).compactMap { job in
+            let manifest = try stored(BuildManifest.self, job.manifest)
+            guard manifest.engineCommit == build.engineCommit, BuildLine(manifest) == build.line, let archive = try PipelineRow.fetchOne(db, key: job.manifestDigest) else { return nil }
+            try archive.delete(db)
+            return try stored(Chunk.self, archive.chunk).digest.rawValue
+        }
+    }
+
+    static func stored<Value: Decodable>(_ type: Value.Type, _ data: Data) throws(Reason) -> Value {
         do {
             return try Wire.decode(type, from: data)
         } catch {

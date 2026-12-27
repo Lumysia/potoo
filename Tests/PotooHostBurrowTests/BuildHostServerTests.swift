@@ -167,6 +167,7 @@ private struct FailingEngine: EngineBuilder {
     func isGame(_ application: URL) -> Bool { false }
     func isReady(_ commit: String) -> Bool { true }
     func prepare(_ commit: String) async throws(Reason) {}
+    func remove(_ commit: String) async throws(Reason) {}
     func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain { Toolchain(["compiler": "1"]) }
     func compiler(at commit: String) async throws(Reason) -> Compiler? { nil }
     func describe(_ files: [URL], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {

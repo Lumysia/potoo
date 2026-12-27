@@ -49,6 +49,11 @@ public struct MacNativeBuilder: EngineBuilder {
         try known.keep(try await facts(at: commit).ports(), at: commit)
     }
 
+    public func remove(_ commit: String) async throws(Reason) {
+        try await checkouts.remove(commit)
+        try known.forget(commit)
+    }
+
     public func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain {
         try await XcodeFacts.toolchain(of: xcode(at: manifest.engineCommit), sdk: "macosx", path: config.path)
     }
@@ -122,6 +127,11 @@ final class KnownPorts: Sendable {
     func keep(_ ports: [String: PortFacts.Port], at commit: String) throws(Reason) {
         try file(commit).write(ports)
         read.withLock { $0[commit] = ports }
+    }
+
+    func forget(_ commit: String) throws(Reason) {
+        read.withLock { $0[commit] = nil }
+        try FileCloner.remove(file(commit).url)
     }
 
     private func file(_ commit: String) -> StoredFile<[String: PortFacts.Port]> {

@@ -20,6 +20,7 @@ public actor BuildService {
     var overall = OverallProgress()
     var lastStatus = ContinuousClock.now - .seconds(10)
     var worker: Task<Void, Never>?
+    var isUntidy = false
     public nonisolated let activityChanges: AsyncStream<Void>
     let activityChanged: AsyncStream<Void>.Continuation
 
@@ -137,7 +138,7 @@ public actor BuildService {
             await publishStatus(force: true)
         } else if let artifact = try await finishedArtifact(for: request.manifest, manifestDigest: manifestDigest) {
             try database.writing { db in
-                try RequestRow(id: request.id.rawValue, person: person.rawValue, job: nil, device: try Wire.encode(request.device), receivedAt: Date(), state: .answered).insert(db)
+                try RequestRow(id: request.id.rawValue, person: person.rawValue, job: nil, device: try Wire.encode(request.device), receivedAt: Date(), state: .answered, build: artifact.buildKey.rawValue).insert(db)
                 try Self.queue(BuildFinished(request: request.id, result: .built(artifact)), to: person, in: db)
             }
             await planPipelines(for: request.id, person: person, device: request.device, artifact: artifact, manifest: request.manifest)
@@ -222,6 +223,7 @@ public actor BuildService {
             let archives = try database.reading { db in try JobRow.filter(Column("kind") == JobKind.pipelines.rawValue && Column("state") == JobState.queued.rawValue).fetchAll(db) }
             for archive in archives { try await cancel(job: BuildJobID(archive.id)) }
         }
+        isUntidy = true
         await takeUpWork()
     }
 
@@ -268,8 +270,12 @@ public actor BuildService {
     }
 
     func takeUpWork() async {
-        if paused == nil, worker == nil { worker = Task { await self.drain() } }
+        startWorker()
         await publishStatus(force: true)
+    }
+
+    func startWorker() {
+        if paused == nil, worker == nil { worker = Task { await self.drain() } }
     }
 
     private func interrupt() {
@@ -304,11 +310,18 @@ public actor BuildService {
     }
 
     private func drain() async {
-        while !stopping, paused == nil, let job = nextJob() {
+        while !stopping, paused == nil {
+            if isUntidy {
+                isUntidy = false
+                await tidy()
+                continue
+            }
+            guard let job = nextJob() else { break }
             let task = Task { job.kind == .build ? await self.run(job) : await self.runPipelines(job) }
             running = (BuildJobID(job.id), job.kind, task)
             await task.value
             running = nil
+            isUntidy = true
             await flush()
             activityChanged.yield()
         }

@@ -110,6 +110,7 @@ struct RequestRow: Codable, FetchableRecord, PersistableRecord {
     var device: Data
     var receivedAt: Date
     var state: RequestState
+    var build: String?
 }
 
 struct StepRow: Codable, FetchableRecord, PersistableRecord {
@@ -316,6 +317,10 @@ enum HostDatabase {
                 t.primaryKey(["source", "engine"])
             }
             try db.execute(sql: "INSERT INTO sourceEngine (source, engine, reads) SELECT digest, 'nxnative', title IS NOT NULL FROM source")
+        }
+        migrator.registerMigration("buildhost.handed-out") { db in
+            try db.alter(table: "request") { t in t.add(column: "build", .text) }
+            try db.execute(sql: "UPDATE request SET build = (SELECT buildKey FROM job WHERE job.id = request.job AND job.state = 'built') WHERE state = 'answered'")
         }
         return migrator
     }

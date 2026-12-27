@@ -162,6 +162,8 @@ public protocol EngineBuilder: Sendable {
 
     func prepare(_ commit: String) async throws(Reason)
 
+    func remove(_ commit: String) async throws(Reason)
+
     func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain
 
     func compiler(at commit: String) async throws(Reason) -> Compiler?

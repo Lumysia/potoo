@@ -37,6 +37,10 @@ actor S2ArmReleases {
         return FileManager.default.fileExists(atPath: app.url.path) ? app : nil
     }
 
+    func remove(_ commit: String) throws(Reason) {
+        try FileCloner.remove(place(commit).deletingLastPathComponent())
+    }
+
     private nonisolated func place(_ commit: String) -> URL {
         folder.appending(path: "\(commit)/S2Arm.app", directoryHint: .isDirectory)
     }
