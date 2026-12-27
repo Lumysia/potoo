@@ -11,18 +11,7 @@ extension BuildService {
     }
 
     func tidy() async {
-        await log.attempt("tidy-builds") { () async throws(Reason) in
-            while let build = try spareBuild() {
-                guard !stopping, paused == nil else {
-                    isUntidy = true
-                    return
-                }
-                try await delete(build: Digest(build.buildKey))
-                log.note("title=\(build.title) platform=\(build.platform) engine=\(build.engineCommit) phase=spare-build-removed")
-                activityChanged.yield()
-            }
-            for folder in try spareJobFolders() { try await Self.remove(folder) }
-        }
+        await log.attempt("tidy-builds") { try await removeSpareBuilds() }
         for engine in engines where engine.isSettled {
             for commit in spareVersions(of: engine) {
                 await log.attempt("tidy-engine") {
@@ -31,6 +20,19 @@ extension BuildService {
                 }
             }
         }
+    }
+
+    private func removeSpareBuilds() async throws(Reason) {
+        while let build = try spareBuild() {
+            guard !stopping, paused == nil else {
+                isUntidy = true
+                return
+            }
+            try await delete(build: Digest(build.buildKey))
+            log.note("title=\(build.title) platform=\(build.platform) engine=\(build.engineCommit) phase=spare-build-removed")
+            activityChanged.yield()
+        }
+        for folder in try spareJobFolders() { try await Self.remove(folder) }
     }
 
     @concurrent
