@@ -175,14 +175,21 @@ extension BuildService {
         return found.setup.builder
     }
 
-    func engines(building version: SourceRow, over base: SourceRow, offers: [EngineOffer], readers: [String: Set<EngineID>]) -> [EngineID: [DeviceClass]] {
+    func engines(building version: Int64?, from packages: [SourceRow], offers: [EngineOffer], readers: [String: Set<EngineID>]) -> [EngineID: [DeviceClass]] {
         var devices: [EngineID: [DeviceClass]] = [:]
-        for offer in offers where [version, base].allSatisfy({ readers[$0.digest]?.contains(offer.id) == true }) {
-            guard let builder = try? builder(for: offer.id) else { continue }
-            let built = builder.devices(for: TitleID(base.title ?? ""), version: version.version ?? 0, at: offer.current)
+        for (offer, builder) in builders(taking: packages, offers: offers, readers: readers) {
+            let built = builder.devices(for: TitleID(packages.first?.title ?? ""), version: version ?? 0, at: offer.current)
             if !built.isEmpty { devices[offer.id] = built }
         }
         return devices
+    }
+
+    func builders(taking packages: [SourceRow], offers: [EngineOffer], readers: [String: Set<EngineID>]) -> [(offer: EngineOffer, builder: any EngineBuilder)] {
+        offers.compactMap { offer in
+            guard packages.allSatisfy({ readers[$0.digest]?.contains(offer.id) == true }),
+                  let builder = try? builder(for: offer.id), builder.combines(packages, at: offer.current) else { return nil }
+            return (offer, builder)
+        }
     }
 
     static func readers(_ db: Database) throws -> [String: Set<EngineID>] {

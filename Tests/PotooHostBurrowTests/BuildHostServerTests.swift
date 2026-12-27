@@ -162,7 +162,7 @@ struct BuildHostServerTests {
 
 private struct FailingEngine: EngineBuilder {
     let traits = EngineTraits(engine: "test-engine", name: "Test Engine", targets: [EngineTarget(device: .iPhone, minimumOS: OSVersion(26))], buildsOn: [.current])
-    let packageExtensions: Set<String> = ["nsp"]
+    let packageFormats: Set<PackageFormat> = [.nsp]
 
     func isGame(_ application: URL) -> Bool { false }
     func isReady(_ commit: String) -> Bool { true }
@@ -170,9 +170,9 @@ private struct FailingEngine: EngineBuilder {
     func remove(_ commit: String) async throws(Reason) {}
     func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain { Toolchain(["compiler": "1"]) }
     func compiler(at commit: String) async throws(Reason) -> Compiler? { nil }
-    func describe(_ files: [URL], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {
+    func describe(_ files: [PackageSource], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {
         files.map { file in
-            guard let text = try? String(contentsOf: file, encoding: .utf8), text.hasPrefix("game ") else { return nil }
+            guard let text = try? String(contentsOf: file.url, encoding: .utf8), text.hasPrefix("game ") else { return nil }
             return SourceDescription(title: "0100000000010000", kind: .base, version: 0, covers: [:], names: ["en": String(text.dropFirst(5))])
         }
     }

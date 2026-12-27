@@ -6,8 +6,8 @@ public enum BuildKeys {
         .sha256(of: try manifest.canonicalBytes())
     }
 
-    public static func buildKey(manifest: Digest, toolchain: Toolchain, captures: [Digest] = []) throws(Reason) -> Digest {
-        .sha256(of: try Wire.encode(BuildKeyParts(manifest: manifest, toolchain: toolchain.components, captures: captures.sorted())))
+    public static func buildKey(manifest: Digest, toolchain: Toolchain, captures: [Digest] = [], layers: [Digest] = []) throws(Reason) -> Digest {
+        .sha256(of: try Wire.encode(BuildKeyParts(manifest: manifest, toolchain: toolchain.components, captures: captures.sorted(), layers: layers.isEmpty ? nil : layers.sorted())))
     }
 
     public static func packages(of manifest: BuildManifest) -> Set<Digest> {
@@ -26,4 +26,5 @@ private struct BuildKeyParts: Encodable {
     var manifest: Digest
     var toolchain: [String: String]
     var captures: [Digest]
+    var layers: [Digest]?
 }

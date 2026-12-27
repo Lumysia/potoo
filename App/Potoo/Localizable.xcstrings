@@ -31409,42 +31409,42 @@
         }
       }
     },
-    "Potoo finds NSP and XCI game files in these folders and their subfolders, however they’re arranged, and matches updates and add-on content to their games. Your files are never moved or changed.": {
+    "Potoo finds NSP, XCI and NUP game files in these folders and their subfolders, however they’re arranged, and matches updates and add-on content to their games. Your files are never moved or changed.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo findet NSP- und XCI-Spieldateien in diesen Ordnern und ihren Unterordnern, egal wie sie sortiert sind, und ordnet Updates und Zusatzinhalte den passenden Spielen zu. Deine Dateien werden nie bewegt oder geändert."
+            "value": "Potoo findet NSP-, XCI- und NUP-Spieldateien in diesen Ordnern und ihren Unterordnern, egal wie sie sortiert sind, und ordnet Updates und Zusatzinhalte den passenden Spielen zu. Deine Dateien werden nie bewegt oder geändert."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo encuentra los archivos de juego NSP y XCI en estas carpetas y sus subcarpetas, estén como estén organizados, y asocia las actualizaciones y el contenido adicional a sus juegos. Tus archivos nunca se mueven ni se modifican."
+            "value": "Potoo encuentra los archivos de juego NSP, XCI y NUP en estas carpetas y sus subcarpetas, estén como estén organizados, y asocia las actualizaciones y el contenido adicional a sus juegos. Tus archivos nunca se mueven ni se modifican."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo trouve les fichiers de jeu NSP et XCI dans ces dossiers et leurs sous-dossiers, quelle que soit leur organisation, et associe les mises à jour et les contenus additionnels à leurs jeux. Vos fichiers ne sont jamais déplacés ni modifiés."
+            "value": "Potoo trouve les fichiers de jeu NSP, XCI et NUP dans ces dossiers et leurs sous-dossiers, quelle que soit leur organisation, et associe les mises à jour et les contenus additionnels à leurs jeux. Vos fichiers ne sont jamais déplacés ni modifiés."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potooは、これらのフォルダとその中のフォルダから、NSPとXCIのゲームファイルを探します。整理のしかたは自由で、更新データと追加コンテンツは対応するゲームにまとめられます。ファイルが移動または変更されることはありません。"
+            "value": "Potooは、これらのフォルダとその中のフォルダから、NSP、XCI、NUPのゲームファイルを探します。整理のしかたは自由で、更新データと追加コンテンツは対応するゲームにまとめられます。ファイルが移動または変更されることはありません。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo 会在这些文件夹和它们的子文件夹里查找 NSP 和 XCI 游戏文件，怎么摆放都可以，更新和追加内容会自动归到对应的游戏下。你的文件不会被移动或修改。"
+            "value": "Potoo 会在这些文件夹和它们的子文件夹里查找 NSP、XCI 和 NUP 游戏文件，怎么摆放都可以，更新和追加内容会自动归到对应的游戏下。你的文件不会被移动或修改。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo 會在這些檔案夾及其子檔案夾中尋找 NSP 和 XCI 遊戲檔案，不限排列方式，並將更新和追加內容對應到所屬的遊戲。你的檔案不會被移動或更改。"
+            "value": "Potoo 會在這些檔案夾及其子檔案夾中尋找 NSP、XCI 和 NUP 遊戲檔案，不限排列方式，並將更新和追加內容對應到所屬的遊戲。你的檔案不會被移動或更改。"
           }
         }
       }

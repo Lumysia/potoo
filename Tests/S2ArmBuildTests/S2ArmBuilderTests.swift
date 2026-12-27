@@ -26,7 +26,7 @@ struct S2ArmBuilderTests {
         let engine = try FakeRelease()
         defer { engine.remove() }
         let files = [try engine.file("a.nsp", "base 0100000000010000 0 aarch64"), try engine.file("b.nsp", "nothing"), try engine.file("c.nsp", "update 0100000000010800 65536 aarch64")]
-        let found = try await engine.builder.describe(files, at: FakeRelease.commit, control: engine.root.appending(path: "control"))
+        let found = try await engine.builder.describe(files.map { PackageSource(url: $0, format: .nsp) }, at: FakeRelease.commit, control: engine.root.appending(path: "control"))
         #expect(found.map { $0?.kind } == [.base, nil, .update])
         #expect(found.map { $0?.title } == [FakeRelease.title, nil, FakeRelease.title])
         #expect(found[2]?.version == 65536)
@@ -34,14 +34,14 @@ struct S2ArmBuilderTests {
         let cover = try #require(found[0]?.covers?["en-US"])
         #expect(FileManager.default.fileExists(atPath: cover.path))
         let busy = try engine.file("d.nsp", "busy")
-        await #expect(throws: Reason.self) { try await engine.builder.describe([busy], at: FakeRelease.commit, control: engine.root) }
+        await #expect(throws: Reason.self) { try await engine.builder.describe([PackageSource(url: busy, format: .nsp)], at: FakeRelease.commit, control: engine.root) }
     }
 
     @Test func aGameThatTurns64BitWithAnUpdateIsOfferedFromThere() async throws {
         let engine = try FakeRelease()
         defer { engine.remove() }
         let files = [try engine.file("a.nsp", "base 0100000000010000 0 aarch32"), try engine.file("b.nsp", "update 0100000000010800 65536 aarch64")]
-        let found = try await engine.builder.describe(files, at: FakeRelease.commit, control: engine.root.appending(path: "control"))
+        let found = try await engine.builder.describe(files.map { PackageSource(url: $0, format: .nsp) }, at: FakeRelease.commit, control: engine.root.appending(path: "control"))
         #expect(found.map { $0?.kind } == [.base, .update])
         let again = S2ArmBuilder(config: engine.builder.config, root: engine.root.appending(path: "output"))
         for builder in [engine.builder, again] {

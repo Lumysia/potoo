@@ -7,17 +7,17 @@ extension BuildService {
         let readable = try readableSources()
         for engine in engines where engine.reading != nil {
             let waiting = try database.reading { db in
-                try String.fetchAll(db, sql: """
-                    SELECT digest FROM source LEFT JOIN sourceEngine ON source = digest AND engine = ?
+                try SourceRow.fetchAll(db, sql: """
+                    SELECT source.* FROM source LEFT JOIN sourceEngine ON source = digest AND engine = ?
                     WHERE reads IS NULL OR (reads AND digest NOT IN (SELECT source FROM control))
                     """, arguments: [engine.id.rawValue])
-            }.filter { readable.contains($0) }.map { Digest($0) }
+            }.compactMap { readable.contains($0.digest) ? $0.package : nil }.filter { engine.setup.builder.packageFormats.contains($0.format) }
             guard !waiting.isEmpty else { continue }
             let found = try await describe(waiting, with: engine)
             try database.writing { db in
                 for (source, description) in zip(waiting, found) {
                     guard let description else { continue }
-                    try SourceRow.filter(key: source.rawValue).filter(Column("title") == nil).updateAll(db, Column("title").set(to: description.title.rawValue), Column("kind").set(to: description.kind), Column("version").set(to: description.version))
+                    try SourceRow.filter(key: source.digest.rawValue).filter(Column("title") == nil).updateAll(db, Column("title").set(to: description.title.rawValue), Column("kind").set(to: description.kind), Column("version").set(to: description.version), Column("isLayered").set(to: description.isLayered))
                 }
             }
         }
@@ -66,13 +66,14 @@ extension BuildService {
         return isKnown ? false : nil
     }
 
-    func describe(_ source: Digest) async throws(Reason) -> SourceDescription? {
+    func describe(_ source: Digest, named name: String) async throws(Reason) -> SourceDescription? {
+        guard let format = PackageFormat(fileName: name) else { return nil }
         var description: SourceDescription?
         var failure: Reason? = .engineNotSetUp
         var isRead = false
-        for engine in engines where engine.reading != nil {
+        for engine in engines where engine.reading != nil && engine.setup.builder.packageFormats.contains(format) {
             do throws(Reason) {
-                let found = try await describe([source], with: engine).first ?? nil
+                let found = try await describe([(source, format)], with: engine).first ?? nil
                 description = description ?? found
                 isRead = true
             } catch {
@@ -83,15 +84,15 @@ extension BuildService {
         return description
     }
 
-    private func describe(_ sources: [Digest], with engine: HostedEngine) async throws(Reason) -> [SourceDescription?] {
+    private func describe(_ sources: [(digest: Digest, format: PackageFormat)], with engine: HostedEngine) async throws(Reason) -> [SourceDescription?] {
         guard let commit = engine.reading else { return [] }
         let control = layout.staged.appending(path: "control-\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: control) }
-        let found = try await engine.setup.builder.describe(try sources.map { source throws(Reason) in try location(of: source) }, at: commit, control: control)
+        let found = try await engine.setup.builder.describe(try sources.map { source throws(Reason) in PackageSource(url: try location(of: source.digest), format: source.format) }, at: commit, control: control)
         let known = try database.reading { db in
             try Set(ControlRow.fetchAll(db).map(\.source))
         }
-        for (source, description) in zip(sources, found) {
+        for (source, description) in zip(sources.map(\.digest), found) {
             try database.writing { db in try SourceEngineRow(source: source.rawValue, engine: engine.id.rawValue, reads: description != nil).save(db) }
             guard !known.contains(source.rawValue), let images = description?.covers else { continue }
             var covers: [String: CoverImage] = [:]
