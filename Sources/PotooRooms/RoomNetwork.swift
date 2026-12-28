@@ -15,7 +15,6 @@ actor RoomNetwork {
     private let link: any RoomLink
     private let server: (any RoomServer)?
     private var seat: Int?
-    private var hostSeat = 1
     private var game: (port: any LANPort, plan: LANPlan, responder: any LANResponder, tasks: [Task<Void, Never>])?
     private var streams: [StreamKey: RoomStream] = [:]
     private var nextStream: UInt32 = 1
@@ -27,13 +26,9 @@ actor RoomNetwork {
         self.server = server
     }
 
-    func seated(_ seat: Int, host: Int) {
-        self.seat = seat
-        hostSeat = host
-    }
-
     func attach(_ port: any LANPort, plan: LANPlan, responder: any LANResponder) {
         detach()
+        seat = RoomAddresses.seat(of: plan.address)
         let sent = port.datagrams()
         let opened = port.connections()
         let datagrams = Task { [weak self] in
@@ -106,8 +101,9 @@ actor RoomNetwork {
             await serve(connection.stream, port: to.port, on: server)
             return
         }
-        let target = to.address == RoomAddresses.server ? hostSeat : RoomAddresses.seat(of: to.address)
+        let target = to.address == RoomAddresses.server ? RoomsModule.hostSeat : RoomAddresses.seat(of: to.address)
         guard let target, target != seat, let mine = seat else {
+            RoomsModule.log.problem("stream phase=refused to=\(target ?? 0) port=\(to.port)")
             await connection.stream.close()
             return
         }
@@ -165,6 +161,7 @@ actor RoomNetwork {
             local = nil
         }
         guard let local else {
+            RoomsModule.log.problem("stream phase=unanswered from=\(sender) port=\(to.port)")
             try? await link.send(.close(stream: id, fromOpener: false), to: sender)
             return
         }

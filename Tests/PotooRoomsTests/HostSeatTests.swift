@@ -1,3 +1,4 @@
+import Foundation
 import PotooAppModel
 import PotooInterface
 import PotooTestSupport
@@ -53,6 +54,30 @@ import Testing
         hostGame.end()
         try await eventually { await host.rooms.rooms[room.id]?.sessions.isEmpty == true }
         #expect(try await lobby(of: room.id, on: host.rooms).seated == ["1 Mira", "2 Ines"])
+        await host.rooms.close(room.id)
+    }
+
+    @Test func theHostsGameConnectsToAGuestsGame() async throws {
+        let board = Switchboard()
+        let host = await Device(board, name: "Mira")
+        let guest = await Device(board, name: "Ines")
+        let room = try await host.rooms.open(RoomsModuleTests.spec, as: RoomsModuleTests.mira)
+        let guestOnline = try await guest.rooms.sit(.pass(try #require(room.hosting?.pass)), as: Self.ines)
+        let hostOnline = try await host.rooms.online(in: room.id, with: RoomsModuleTests.build)
+        let hostGame = TestSession(hostOnline)
+        let guestGame = TestSession(guestOnline)
+        try await host.rooms.attach(hostGame, to: room.id)
+        try await guest.rooms.attach(guestGame, to: room.id)
+
+        await guestGame.port.listen(on: 11452)
+        let toGuest = await hostGame.port.open(from: 50002, to: LANEndpoint(guestOnline.lan.address, 11452))
+        try await toGuest.send(Data("connect".utf8))
+        try await eventually { await guestGame.port.accepted.count == 1 }
+        let accepted = try #require(await guestGame.port.accepted.first)
+        #expect(accepted.from == LANEndpoint(hostOnline.lan.address, 50002))
+        #expect(await accepted.stream.receive() == Data("connect".utf8))
+        try await accepted.stream.send(Data("sync".utf8))
+        #expect(await toGuest.receive() == Data("sync".utf8))
         await host.rooms.close(room.id)
     }
 
