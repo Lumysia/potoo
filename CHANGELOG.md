@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Each game in Updates shows its cover, about how much it downloads, what is new in it and its own Update button, on iPhone, iPad and Mac alike. Once started, its progress and the time left show in the same place, and Update All shows the size of all of them.
+- An update shows its size again after the build host has cleaned up the engine version your game was made with. Until now it only said there was an update.
 - A build that is already running is finished when your build host moves to a newer engine. Until now it was stopped and started over.
 - A build says what its numbers are: gigabytes, files, shaders, or a percentage when the engine doesn't name them. It also always shows about how long the whole build still takes, on Home too, and the time no longer jumps when much of the work was already done.
 - A game whose files hold no picture, as some Switch 2 games in NUP files do, shows its cover from Nintendo's store in the Library and on its page, and the game built from it has it as its icon. Until now it was a grey card.

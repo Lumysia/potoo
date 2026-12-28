@@ -126,6 +126,7 @@ extension BuildService {
                 await changed()
             }
         }
+        if await learnFromBuilds() { await changed() }
         failure = failure ?? engines.lazy.compactMap { engine in engine.current.flatMap { engine.compilers[$0] }?.failure }.first
         if let failure { throw failure }
     }

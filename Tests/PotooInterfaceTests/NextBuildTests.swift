@@ -45,7 +45,7 @@ struct NextBuildTests {
         var choice = PlayChoice(title: installed.title, host: "host", base: "base", update: "update", chosen: Date())
         #expect(catalog.update(of: installed, madeFrom: nil, choice: choice, on: phone, with: engines, codeMods: noCode)?.estimate == GameUpdate.Estimate(download: 120, remakesShaders: false))
         choice.update = "newer"
-        #expect(catalog.update(of: installed, madeFrom: nil, choice: choice, on: phone, with: engines, codeMods: noCode) == GameUpdate())
+        #expect(catalog.update(of: installed, madeFrom: nil, choice: choice, on: phone, with: engines, codeMods: noCode) == GameUpdate(changes: [.engine]))
         #expect(catalog.update(of: artifact(commit: "b", library: "library"), madeFrom: nil, choice: choice, on: phone, with: engines, codeMods: noCode) == nil)
         choice.engine = EnginePick(engine: "engine", commit: "a")
         #expect(catalog.update(of: installed, madeFrom: nil, choice: choice, on: phone, with: engines, codeMods: noCode) == nil)
@@ -65,19 +65,19 @@ struct NextBuildTests {
         choice.chosen = Date(timeIntervalSinceNow: 60)
         #expect(update(choice) == nil)
         choice.dlc = ["dlc"]
-        #expect(update(choice)?.estimate == GameUpdate.Estimate(download: 120, remakesShaders: false))
+        #expect(update(choice) == GameUpdate(estimate: GameUpdate.Estimate(download: 120, remakesShaders: false), changes: [.addOns]))
         choice.mods.append(ModSelection(entry: "boats", version: 1, kind: "code", files: ["sha256:02"]))
-        #expect(update(choice) == GameUpdate())
+        #expect(update(choice) == GameUpdate(changes: [.addOns, .codeMods]))
         choice.dlc = []
-        #expect(update(choice) == GameUpdate())
+        #expect(update(choice) == GameUpdate(changes: [.codeMods]))
         choice.mods.removeLast()
         #expect(update(choice) == nil)
         choice.engine = EnginePick(engine: "engine", commit: "a")
-        #expect(update(choice) == GameUpdate())
+        #expect(update(choice) == GameUpdate(changes: [.engine]))
         choice.engine = EnginePick(engine: "other")
         #expect(update(choice) == nil)
         choice.update = "newer"
-        #expect(update(choice) == GameUpdate())
+        #expect(update(choice) == GameUpdate(changes: [.gameVersion]))
     }
 
     @Test func onlyANewerCompilerThanTheKnownOneIsAnUpdate() {

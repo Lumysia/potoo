@@ -192,6 +192,8 @@ public protocol EngineBuilder: Sendable {
 
     func nextParts(after artifact: ArtifactManifest, at commit: String) async -> [NextBuild.Part]?
 
+    func learn(from artifacts: [ArtifactManifest]) async throws(Reason) -> Bool
+
     func makesPipelines(_ artifact: ArtifactManifest) -> Bool
 
     func buildPipelines(_ job: EngineJob, architecture: String, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EnginePart
@@ -203,6 +205,8 @@ extension EngineBuilder {
     public var isUnmodified: Bool { false }
 
     public func combines(_ packages: [PackageFormat], layered: Bool, at commit: String) -> Bool { true }
+
+    public func learn(from artifacts: [ArtifactManifest]) async throws(Reason) -> Bool { false }
 
     public func devices(for title: TitleID, version: Int64, at commit: String) -> [DeviceClass] {
         traits.targets.map(\.device)

@@ -36,7 +36,7 @@ private struct DownloadsButton: View {
         .help("Downloads")
         .accessibilityLabel("Downloads")
         .presentsPopover(isPresented: isShown, arrowEdge: .bottom) {
-            DownloadsView(model: app.downloads, library: app.library, showsDone: false)
+            DownloadsView(app: app, showsDone: false)
                 .popoverSize()
         }
         .controllerFocus(isInBar: true, shape: .circle, action: open)

@@ -3,28 +3,34 @@ import PotooInterface
 import SwiftUI
 
 struct DownloadsView: View {
+    let app: AppModel
     @Bindable var model: DownloadsModel
-    let library: LibraryModel
     let showsDone: Bool
     @State private var path: [TitleID] = []
     @State private var updateFailure: Reason?
     @Environment(\.dismiss) private var dismiss
 
+    init(app: AppModel, showsDone: Bool) {
+        self.app = app
+        model = app.downloads
+        self.showsDone = showsDone
+    }
+
     var body: some View {
+        let list = app.downloadsList
         NavigationStack(path: $path) {
             Group {
-                if model.tasks.isEmpty && library.updates.isEmpty {
+                if list.isEmpty {
                     ContentUnavailableView("Nothing Downloading", systemImage: BarItem.downloads.symbol)
                 } else {
                     List {
-                        ForEach(model.tasks) { task in
-                            NavigationLink(value: task.id) {
-                                DownloadRow(task: task)
+                        ForEach(list.installs) { row in
+                            if case .preparing(let preparation) = row.state {
+                                PreparingRow(row: row, preparation: preparation) { path.append($0) }
                             }
-                            .controllerFocus { path.append(task.id) }
                         }
-                        if !library.updates.isEmpty {
-                            UpdatesSection(library: library, failure: $updateFailure)
+                        if !list.updates.isEmpty {
+                            UpdatesSection(list: list, library: app.library, open: { path.append($0) }, failure: $updateFailure)
                         }
                     }
                     .reportsContentHeight()
@@ -51,17 +57,50 @@ struct DownloadsView: View {
     }
 }
 
-private struct DownloadRow: View {
-    let task: DownloadsModel.Task
+struct PreparingRow: View {
+    let row: DownloadsList.Row
+    let preparation: InstallState.Preparation
+    let open: (TitleID) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(task.name)
-                .font(.headline)
-            PreparationSummary(preparation: task.preparation)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            PreparationProgress(preparation: task.preparation)
+        NavigationLink(value: row.id) {
+            DownloadRowLayout(title: row.id, name: row.name) {
+                PreparationSummary(preparation: preparation)
+                PreparationProgress(preparation: preparation)
+            } accessory: {
+                EmptyView()
+            }
+        }
+        .controllerFocus { open(row.id) }
+    }
+}
+
+struct DownloadRowLayout<Status: View, Accessory: View>: View {
+    let title: TitleID
+    let name: String
+    @ViewBuilder let status: Status
+    @ViewBuilder let accessory: Accessory
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            HStack(spacing: 12) {
+                TitleArtwork(title: title, cornerRadius: 12)
+                    .frame(width: 52)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(name)
+                        .font(.headline)
+                        .lineLimit(2)
+                    status
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            accessory
         }
         .padding(.vertical, 2)
     }
