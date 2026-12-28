@@ -155,10 +155,12 @@ enum LaunchEnvironment {
         if mods.pluginsOff { switches[.codePlugins] = "0" }
         var own = Dictionary(uniqueKeysWithValues: switches.map { ($0.key.rawValue, $0.value) })
         if mods.needs.keepsRunning { own[keepRunningSwitch] = "1" }
+        if !mods.plugins.isEmpty { own[guestLinesSwitch] = "1" }
         return settings.environment(plan.settings).filter { !owned.contains($0.key) }.merging(own) { $1 }
     }
 
     static let keepRunningSwitch = "DM_FOCUS_KEEP"
+    static let guestLinesSwitch = "DM_DBG"
 
     static func storageCard(of title: TitleID, slot: UserSlot, places: NxnativePlaces) -> URL {
         places.title(title).appendingPathComponent(slot == .primary ? "sdmc" : "sdmc\(slot.rawValue)", isDirectory: true)
