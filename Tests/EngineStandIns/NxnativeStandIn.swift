@@ -12,7 +12,7 @@ package struct NxnativeStandIn: StandIn {
     part() { if [ "$1" = 0 ]; then echo "${DM_SAVE}_device"; else echo "$DM_SAVE"; fi; }
     keep() {
       made=$((made+1)); live="$(part "$1")"; mkdir -p "$live" "$DM_SAVE_SNAPSHOTS/$1-$made"; printf '%s' "$2" > "$live/progress.sav"
-      ev commit ",\\"user\\":$1,\\"n\\":$made"; cp -R "$live" "$DM_SAVE_SNAPSHOTS/$1-$made/save"; clone "$1" "$made" "$2"
+      ev commit ",\\"user\\":$1,\\"n\\":$made"; cp -R "$live" "$DM_SAVE_SNAPSHOTS/$1-$made/save"; clone "$1" "$made" "$(sed -n "s/^$2 //p" "$here/digests")"
     }
     on() { cat "$DM_CHEATS"/*.enabled 2>/dev/null; }
     if [ -f "$here/device" ]; then own=0; else own=1; fi
@@ -26,7 +26,7 @@ package struct NxnativeStandIn: StandIn {
         frame) ev frame ;;
         save:*) keep $own "${step#save:}" ;;
         device:*) keep 0 "${step#device:}" ;;
-        unhashed:*) set -- $(echo "${step#unhashed:}" | tr ':' ' '); mkdir -p "$DM_SAVE_SNAPSHOTS/$1-$2/save"; echo "$3" > "$DM_SAVE_SNAPSHOTS/$1-$2/save/data.bin"; ev commit ",\\"user\\":$1,\\"n\\":$2" ;;
+        unhashed:*) set -- $(echo "${step#unhashed:}" | tr ':' ' '); mkdir -p "$DM_SAVE_SNAPSHOTS/$1-$2/save"; printf '%s' "$3" > "$DM_SAVE_SNAPSHOTS/$1-$2/save/progress.sav"; ev commit ",\\"user\\":$1,\\"n\\":$2" ;;
         end:*) end "${step#end:}" ;;
         sleep:*) sleep "${step#sleep:}" ;;
         go:*) while [ ! -f "$here/${step#go:}" ]; do sleep 0.02; done ;;
@@ -60,7 +60,7 @@ package struct NxnativeStandIn: StandIn {
 
     package init(root: URL, kinds: Set<SaveKind>) throws {
         self.root = root
-        runtime = Self.runtime(in: root)
+        runtime = Self.runtime(in: root, keeper: Self.keptHere(in: root))
         let folder = root.appendingPathComponent("installs/nxnative", isDirectory: true), layout = GameLayout(folder: folder)
         try FileManager.default.createDirectory(at: layout.data.appendingPathComponent("romfs"), withIntermediateDirectories: true)
         try Self.install(Data(Self.script.utf8), at: layout.launcher, runs: true)
@@ -75,15 +75,34 @@ package struct NxnativeStandIn: StandIn {
         NxnativePlaces(root: root.appendingPathComponent("engine", isDirectory: true), caches: root.appendingPathComponent("caches", isDirectory: true), screenshots: root.appendingPathComponent("screenshots", isDirectory: true))
     }
 
-    package static func runtime(in root: URL) -> NxnativeRuntime { runtime(at: places(in: root)) }
+    package static func store(at places: NxnativePlaces) -> NxnativeRuntime {
+        NxnativeRuntime(places: places, starter: KeptStarter(keeper: nil), saves: saves(at: places))
+    }
 
-    package static func runtime(at places: NxnativePlaces) -> NxnativeRuntime {
+    package static func runtime(in root: URL, keeper: any SessionKeeper) -> NxnativeRuntime {
+        let places = places(in: root)
+        return NxnativeRuntime(places: places, starter: KeptStarter(keeper: keeper), pace: pace, saves: saves(at: places))
+    }
+
+    static func keptHere(in root: URL) -> KeptHere {
+        KeptHere(NxnativeGames(), saves: store(at: places(in: root)))
+    }
+
+    /// What the store makes of a save with this text.
+    package static func digest(of text: String) throws -> Digest {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-digest-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try install(Data(text.utf8), at: root.appendingPathComponent("save/\(ShelfOfSaves.file)"))
+        guard let digest = try saves(at: places(in: root)).hash(of: root.appendingPathComponent("save", isDirectory: true)) else { throw Reason.notFound }
+        return Digest(digest)
+    }
+
+    private static func saves(at places: NxnativePlaces) -> any SaveCalls {
         #if canImport(Darwin)
-        let saves: (any SaveCalls)? = nil
+        platformSaveCalls(places)
         #else
-        let saves: (any SaveCalls)? = FolderSaves(places: places)
+        FolderSaves(places: places)
         #endif
-        return NxnativeRuntime(places: places, signer: .plain, starter: ChildProcessStarter(), heartbeat: .milliseconds(50), saves: saves)
     }
 
     package func runtime(beside nxnative: NxnativeRuntime) -> any EngineRuntime { nxnative }

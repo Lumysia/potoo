@@ -112,13 +112,29 @@ public struct SavePlan: Hashable, Sendable {
     /// Where the engine syncs; nil keeps every save on this device. It names the playing player
     /// and the other players whose saves need no answer; anyone else's stays here this session.
     public var cloud: SaveCloudPlace?
+    /// Where the history of what this session sends goes on from; nil leaves writing it to the app.
+    public var history: SaveHistoryStart?
 
-    public init(starts: [SavePart: SaveStart], cloud: SaveCloudPlace?) {
+    public init(starts: [SavePart: SaveStart], cloud: SaveCloudPlace?, history: SaveHistoryStart? = nil) {
         self.starts = starts
         self.cloud = cloud
+        self.history = history
     }
 
     public static let localOnly = SavePlan(starts: [:], cloud: nil)
+}
+
+/// What the entries a session adds to the save history have in common, and the entry each save starts from.
+public struct SaveHistoryStart: Codable, Hashable, Sendable {
+    public var device: DeviceRef
+    public var peer: String?
+    public var entries: [SavePart: String]
+
+    public init(device: DeviceRef, peer: String?, entries: [SavePart: String]) {
+        self.device = device
+        self.peer = peer
+        self.entries = entries
+    }
 }
 
 /// One version of a save, local or in the cloud.

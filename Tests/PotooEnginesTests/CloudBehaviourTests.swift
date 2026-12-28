@@ -9,7 +9,7 @@ import Testing
 @Suite(.serialized, .timeLimit(.minutes(2))) struct CloudBehaviourTests {
     private let mine = SavePart.player(.primary)
 
-    @Test(arguments: Engine.sent, Engine.sent) func aSaveOfARunningGameIsPlayedOnOnAnotherDevice(_ first: Engine, _ second: Engine) async throws {
+    @Test(arguments: Engine.allCases, Engine.allCases) func aSaveOfARunningGameIsPlayedOnOnAnotherDevice(_ first: Engine, _ second: Engine) async throws {
         let mac = try Bench(), other = try Bench(), cloud = try Cloud(), app = mac.app(), there = other.app()
         defer { mac.remove(); other.remove(); cloud.remove() }
         _ = try await mac[first].play(cloud.plan("frame save:day2 wait", on: first, of: mac), on: app[first]) { event, session in
@@ -22,7 +22,7 @@ import Testing
         #expect(try await cloud.save() == "day3")
     }
 
-    @Test(arguments: Engine.sent) func aGameGoesOnSendingAfterTheAppIsGone(_ engine: Engine) async throws {
+    @Test(arguments: Engine.allCases) func aGameGoesOnSendingAfterTheAppIsGone(_ engine: Engine) async throws {
         let mac = try Bench(), other = try Bench(), cloud = try Cloud()
         defer { mac.remove(); other.remove(); cloud.remove() }
         var app: Bench.App? = mac.app()
@@ -46,7 +46,7 @@ import Testing
         #expect(try await mac.save(in: again) == "day4")
     }
 
-    @Test(arguments: Engine.sent) func aGameWhoseKeeperDiedStillHasItsSavesKept(_ engine: Engine) async throws {
+    @Test(arguments: Engine.allCases) func aGameWhoseKeeperDiedStillHasItsSavesKept(_ engine: Engine) async throws {
         let bench = try Bench(), cloud = try Cloud(), app = bench.app()
         defer { bench.remove(); cloud.remove() }
         let plan = try await cloud.plan("frame save:day2 go:next save:day3 exit:0", on: engine, of: bench)
@@ -62,7 +62,7 @@ import Testing
         #expect(try await cloud.save() == "day3")
     }
 
-    @Test(arguments: Engine.sent) func aCloudSaveMadeMeanwhileIsNotReplaced(_ engine: Engine) async throws {
+    @Test(arguments: Engine.allCases) func aCloudSaveMadeMeanwhileIsNotReplaced(_ engine: Engine) async throws {
         let bench = try Bench(), cloud = try Cloud(), app = bench.app()
         defer { bench.remove(); cloud.remove() }
         _ = try await bench[engine].play(cloud.plan("frame save:day2 go:next save:day3 exit:0", on: engine, of: bench), on: app[engine]) { event, _ in
@@ -75,7 +75,7 @@ import Testing
         #expect(try await bench.save(in: app) == "day3")
     }
 
-    @Test(arguments: Engine.sent) func playOfflineStaysHere(_ engine: Engine) async throws {
+    @Test(arguments: Engine.allCases) func playOfflineStaysHere(_ engine: Engine) async throws {
         let bench = try Bench(), cloud = try Cloud(), app = bench.app()
         defer { bench.remove(); cloud.remove() }
         try await cloud.put("elsewhere")
@@ -85,7 +85,7 @@ import Testing
         #expect(try await bench.save(in: app) == "day2")
     }
 
-    @Test(arguments: Engine.sent) func theSaveChosenHereReplacesTheCloudsOnceTheGameShows(_ engine: Engine) async throws {
+    @Test(arguments: Engine.allCases) func theSaveChosenHereReplacesTheCloudsOnceTheGameShows(_ engine: Engine) async throws {
         let bench = try Bench(), cloud = try Cloud(), app = bench.app()
         defer { bench.remove(); cloud.remove() }
         try await cloud.put("elsewhere")
@@ -99,7 +99,7 @@ import Testing
         }
     }
 
-    @Test(arguments: Engine.sent) func aSaveBothSidesHaveIsPlayedOn(_ engine: Engine) async throws {
+    @Test(arguments: Engine.allCases) func aSaveBothSidesHaveIsPlayedOn(_ engine: Engine) async throws {
         let bench = try Bench(), cloud = try Cloud(), app = bench.app()
         defer { bench.remove(); cloud.remove() }
         try await cloud.put("day1")
@@ -108,7 +108,7 @@ import Testing
         #expect(try await cloud.save() == "day2")
     }
 
-    @Test(arguments: Engine.sent) func thePlayersAndTheDevicesSavesGoToTheirOwnPlaces(_ engine: Engine) async throws {
+    @Test(arguments: Engine.allCases) func thePlayersAndTheDevicesSavesGoToTheirOwnPlaces(_ engine: Engine) async throws {
         let bench = try Bench(keeping: [.player, .device]), cloud = try Cloud(), app = bench.app()
         defer { bench.remove(); cloud.remove() }
         _ = try await bench[engine].play(cloud.plan("frame save:moved device:grown exit:0", on: engine, of: bench), on: app[engine])
@@ -116,7 +116,16 @@ import Testing
         #expect(try await cloud.save(.device) == "grown")
     }
 
-    @Test(arguments: Engine.sent) func whatCouldNotBeSentGoesOutWhenTheGameEnds(_ engine: Engine) async throws {
+    @Test(arguments: Engine.allCases) func aDeviceSaveNobodyOwnsStaysHere(_ engine: Engine) async throws {
+        let bench = try Bench(keeping: [.device]), cloud = try Cloud(), app = bench.app()
+        defer { bench.remove(); cloud.remove() }
+        let unowned = SaveCloudPlace(folder: cloud.place.folder, people: cloud.place.people, device: nil)
+        _ = try await bench[engine].play(bench[engine].plan("frame save:house exit:0", saves: SavePlan(starts: [:], cloud: unowned)), on: app[engine])
+        #expect(try await bench.save(.device, in: app) == "house")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: cloud.place.folder.path).isEmpty)
+    }
+
+    @Test(arguments: Engine.allCases) func whatCouldNotBeSentGoesOutWhenTheGameEnds(_ engine: Engine) async throws {
         let bench = try Bench(), cloud = try Cloud(), app = bench.app()
         defer { bench.remove(); cloud.remove() }
         _ = try await bench[engine].play(cloud.plan("frame go:first save:day2 go:next exit:0", on: engine, of: bench), on: app[engine]) { event, _ in

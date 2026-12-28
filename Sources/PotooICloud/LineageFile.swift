@@ -50,6 +50,7 @@ public enum LineageFile {
             if !FileManager.default.fileExists(atPath: file.path) { try header.write(to: file, options: .atomic) }
             let handle = try FileHandle(forUpdating: file)
             defer { try? handle.close() }
+            if let written = try handle.readToEnd(), written.range(of: line) != nil { return }
             let end = try handle.seekToEnd()
             if end > 0 {
                 try handle.seek(toOffset: end - 1)

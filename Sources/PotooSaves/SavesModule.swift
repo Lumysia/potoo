@@ -123,7 +123,7 @@ public actor SavesModule: Saves {
         let done = try await writing(store) { db in
             if let kept = try rows.isKept(id, of: part, in: db) { return kept }
             let parent = try rows.currentEntry(of: title, part: part, in: db)
-            try rows.insert(SaveLineageEntry(id: id, title: title, part: part, digest: commit.digest, parents: parent.map { [$0] } ?? [], device: device, peer: peer, gameBuild: gameBuild, at: commit.at, origin: .played), in: db)
+            try rows.insert(.played(commit, as: part, after: parent, of: title, session: session, gameBuild: gameBuild, device: device, peer: peer), in: db)
             return false
         }
         await appendWaiting()

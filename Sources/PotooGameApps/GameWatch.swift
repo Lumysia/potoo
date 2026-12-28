@@ -3,24 +3,8 @@ import Foundation
 import PotooInterface
 import PotooNxnative
 
-package struct SessionPace: Codable, Hashable, Sendable {
-    var look: Duration = .seconds(1)
-    var quiet: TimeInterval = 3
-    var beat: TimeInterval = 60
-    var assumedShown: TimeInterval = 180
-
-    package init() {}
-
-    package init(look: Duration, quiet: TimeInterval, beat: TimeInterval, assumedShown: TimeInterval) {
-        self.look = look
-        self.quiet = quiet
-        self.beat = beat
-        self.assumedShown = assumedShown
-    }
-}
-
-/// Follows a game from its first frame to its last save: what it saves goes to the store and to the cloud, and what happened into its session's folder.
-actor GameWatch {
+/// Follows a game from its first frame to its last save: what it saves goes to the store, and what happened into its session's folder.
+actor GameWatch: GameFollower {
     private struct Watched {
         var save: PlayedSave
         var digest: Digest?
@@ -35,7 +19,6 @@ actor GameWatch {
     private let log: Log
     private let home: any GameAppHome
     private let saves: any SharedSaves
-    private let cloud: SaveCloudPlace?
     private let pace: SessionPace
     private let cheats: URL?
     private var cheatsLaid: FolderStamp?
@@ -44,21 +27,17 @@ actor GameWatch {
     private var frame: LogMark
     private var game: PlayedGame?
     private var watching: Task<Void, Never>?
-    private var beaten: Date?
-    private var unsent: Set<SavePart>
     private var isEnded = false
 
-    init(_ facts: SessionFacts, engine: EngineID, folder: SessionFolder, home: any GameAppHome, record: PlayRecord, saves: any SharedSaves, cloud: SaveCloudPlace?, pace: SessionPace) {
+    init(_ facts: SessionFacts, engine: EngineID, folder: SessionFolder, home: any GameAppHome, record: PlayRecord, saves: any SharedSaves, pace: SessionPace) {
         self.facts = facts
         self.folder = folder
         self.home = home
         log = Log(engine.rawValue)
         frame = LogMark(home.firstFrame)
         self.saves = saves
-        self.cloud = cloud
         self.pace = pace
         cheats = record.cheats
-        unsent = Set(record.saves.filter { $0.isSent && $0.start != nil }.map(\.part))
         let history = SessionHistory(folder.readLines(), base: facts.commitBase)
         self.history = history
         watched = record.saves.map { save in
@@ -79,10 +58,6 @@ actor GameWatch {
     private func look() async -> Bool {
         guard !isEnded else { return false }
         let now = Date()
-        if now.timeIntervalSince(beaten ?? .distantPast) >= pace.beat {
-            folder.beat(now)
-            beaten = now
-        }
         followCheats()
         if history.playable == nil, let refused = home.refusedSave() {
             log.problem("save title=\(title.rawValue) reason=refused file=\(refused)")
@@ -92,7 +67,6 @@ actor GameWatch {
         }
         if history.playable == nil, let started = history.started, frame.isShown(in: home.logs) || now.timeIntervalSince(started) >= pace.assumedShown {
             record(SessionLine(event: .frame, time: now))
-            await send()
         }
         guard history.playable != nil else { return true }
         for index in watched.indices {
@@ -102,7 +76,6 @@ actor GameWatch {
             guard stamp == watched[index].seen, now.timeIntervalSince(stamp.latest ?? now) >= pace.quiet else { continue }
             guard game?.isRunning() == true else { return !isEnded }
             await keep(index, stamp)
-            await send()
         }
         return !isEnded
     }
@@ -119,7 +92,7 @@ actor GameWatch {
         }
     }
 
-    func finish(_ exit: ExitRecord?, seen: Date? = nil) async {
+    func finish(_ exit: ExitRecord?, seen: Date?) async {
         guard !isEnded else { return }
         isEnded = true
         watching?.cancel()
@@ -136,7 +109,6 @@ actor GameWatch {
                 if outcome != .exited, !home.keepsSavesWhole, let ended, let latest = stamp.latest, ended.timeIntervalSince(latest) < pace.quiet { continue }
                 await keep(index, stamp)
             }
-            await send()
         }
         if let exit { folder.write(exit) }
         _ = FileManager.default.createFile(atPath: folder.closed.path, contents: nil)
@@ -172,24 +144,6 @@ actor GameWatch {
         } catch {
             log.problem("save title=\(title.rawValue) part=\(part.rawValue) reason=\(error.logged)")
             return
-        }
-        if entry.save.isSent { unsent.insert(part) }
-    }
-
-    private func send() async {
-        guard let cloud else { return }
-        let saves = saves, title = title
-        for part in unsent.sorted() {
-            do throws(Reason) {
-                guard try await onceFree({ () async throws(Reason) in try await saves.sendSave(of: title, part: part, cloud: cloud) }) else {
-                    log.problem("send title=\(title.rawValue) part=\(part.rawValue) reason=not-taken")
-                    continue
-                }
-                unsent.remove(part)
-                log.note("send title=\(title.rawValue) part=\(part.rawValue)")
-            } catch {
-                log.problem("send title=\(title.rawValue) part=\(part.rawValue) reason=\(error.logged)")
-            }
         }
     }
 

@@ -1,7 +1,6 @@
 #if os(macOS) || os(Linux)
 import Foundation
 import PotooInterface
-import PotooNxnative
 import Synchronization
 
 #if canImport(Darwin)
@@ -10,13 +9,18 @@ import Darwin
 import Glibc
 #endif
 
-struct PlayedGame: Sendable {
+package struct PlayedGame: Sendable {
     static let patience: Duration = .seconds(30)
 
-    let pid: Int32
-    let isRunning: @Sendable () -> Bool
+    package let pid: Int32
+    package let isRunning: @Sendable () -> Bool
 
-    func stop(asking: Bool) async {
+    package init(pid: Int32, isRunning: @escaping @Sendable () -> Bool) {
+        self.pid = pid
+        self.isRunning = isRunning
+    }
+
+    package func stop(asking: Bool) async {
         if asking, await GameProcess.quit(pid) {
             let end = ContinuousClock.now + Self.patience
             while isRunning(), ContinuousClock.now < end { try? await Task.sleep(for: .milliseconds(200)) }

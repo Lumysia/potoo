@@ -42,8 +42,6 @@ package struct S2ArmStandIn: StandIn {
     done
     """
 
-    static let pace = SessionPace(look: .milliseconds(20), quiet: 0.1, beat: 0.05, assumedShown: 60)
-
     package let root: URL
     package let saves = ShelfOfSaves()
     package let build: InstalledBuild
@@ -74,7 +72,7 @@ package struct S2ArmStandIn: StandIn {
     package func runtime(beside nxnative: NxnativeRuntime) -> any EngineRuntime { runtime(saves: nxnative, keeper: KeeperProgram.standIn(in: root)) }
 
     package func runtime(saves: any SharedSaves) -> GameAppRuntime {
-        runtime(saves: saves, keeper: KeptHere(keeper: GameKeeper(S2ArmEngine(), root: places, saves: saves)))
+        runtime(saves: saves, keeper: KeptHere(GameKeeper(S2ArmEngine(), root: places, saves: saves), saves: saves))
     }
 
     private func runtime(saves: any SharedSaves, keeper: any SessionKeeper) -> GameAppRuntime {

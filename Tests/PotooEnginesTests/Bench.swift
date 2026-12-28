@@ -9,9 +9,6 @@ enum Engine: String, CaseIterable, CustomTestStringConvertible {
     case macNative
     case s2arm
 
-    /// Those whose saves Potoo sends. nxnative sends its own.
-    static let sent: [Engine] = [.macNative, .s2arm]
-
     var testDescription: String { rawValue }
 
     var standIn: any StandIn.Type {
@@ -47,7 +44,7 @@ struct Bench {
     subscript(_ engine: Engine) -> any StandIn { games[engine]! }
 
     func app() -> App {
-        let store = NxnativeStandIn.runtime(in: root)
+        let store = NxnativeStandIn.runtime(in: root, keeper: KeeperProgram.standIn(in: root))
         return App(store: store, engines: games.mapValues { $0.runtime(beside: store) })
     }
 
@@ -70,7 +67,8 @@ struct Bench {
 
     /// The keeper of a session, which is what started its game.
     func keeper(of session: SessionID, on engine: Engine) throws -> Int32? {
-        let folder = SessionFolder(url: root.appendingPathComponent("engine/\(engine.rawValue.lowercased())/sessions/\(session.rawValue)", isDirectory: true))
+        let place = engine == .nxnative ? "engine" : "engine/\(engine.rawValue.lowercased())"
+        let folder = SessionFolder(url: root.appendingPathComponent("\(place)/sessions/\(session.rawValue)", isDirectory: true))
         guard let game = folder.readProcessID() else { return nil }
         let process = Process(), output = Pipe()
         process.executableURL = URL(filePath: "/bin/ps")

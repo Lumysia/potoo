@@ -24,6 +24,7 @@ package enum StandInMark: String, CaseIterable {
 
 extension StandIn {
     package static var title: TitleID { "0100000000010000" }
+    package static var pace: SessionPace { SessionPace(look: .milliseconds(20), quiet: 0.1, beat: 0.05, assumedShown: 60) }
 
     package init(kinds: Set<SaveKind> = [.player]) throws {
         try self.init(root: FileManager.default.temporaryDirectory.appendingPathComponent("potoo-engine-\(UUID().uuidString)", isDirectory: true), kinds: kinds)
@@ -37,6 +38,9 @@ extension StandIn {
             try FileManager.default.removeItem(at: tools.appendingPathComponent(name))
         }
         try Data(steps.utf8).write(to: tools.appendingPathComponent("steps"))
+        let texts = Set(steps.split(separator: " ").filter { $0.hasPrefix("save:") || $0.hasPrefix("device:") }.map { String($0.drop { $0 != ":" }.dropFirst()) })
+        let digests = try texts.map { "\($0) \(try NxnativeStandIn.digest(of: $0).rawValue)\n" }
+        try Data(digests.joined().utf8).write(to: tools.appendingPathComponent("digests"))
     }
 
     package func plan(_ steps: String, slot: UserSlot = .primary, users: [UserSlot: SessionUser]? = nil, saves: SavePlan = .localOnly) throws -> SessionPlan {

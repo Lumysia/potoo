@@ -129,10 +129,6 @@ package struct SessionFolder: Sendable {
         try? JSONEncoder().encode(at).write(to: heartbeat, options: .atomic)
     }
 
-    package func holdAlive() throws(Reason) -> FileHandle {
-        try AliveLock(file: alive).hold()
-    }
-
     package var isAlive: Bool { AliveLock(file: alive).isHeld || AliveLock(file: keeper).isHeld }
 
     /// Called with the time the game was gone, once nobody looks after its saves any more.

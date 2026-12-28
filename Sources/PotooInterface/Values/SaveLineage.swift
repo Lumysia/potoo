@@ -57,6 +57,11 @@ public struct SaveLineageEntry: Codable, Hashable, Sendable {
         "\(session.rawValue)/\(part.rawValue)/\(number)"
     }
 
+    /// The entry of a session's commit, the same whoever writes it.
+    public static func played(_ commit: SaveCommit, as part: SavePart, after parent: String?, of title: TitleID, session: SessionID, gameBuild: GameBuildID, device: DeviceRef, peer: String?) -> SaveLineageEntry {
+        SaveLineageEntry(id: commitID(session: session, part: commit.part, number: commit.number), title: title, part: part, digest: commit.digest, parents: parent.map { [$0] } ?? [], device: device, peer: peer, gameBuild: gameBuild, at: commit.at, origin: .played)
+    }
+
     private enum CodingKeys: String, CodingKey {
         case id, title, digest, parents, source, device, peer, gameBuild, at, origin
         case part = "slot"

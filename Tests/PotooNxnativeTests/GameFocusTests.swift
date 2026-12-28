@@ -82,10 +82,16 @@ import Testing
 
     @Test func aGameInItsOwnProcessScansAnAmiiboOverItsCommandLine() async throws {
         let dump = URL(fileURLWithPath: "/tmp/Shared Files/Made Up (0123000000450702).bin")
+        struct Told: GameControl {
+            let processID: Int32? = nil
+            let answer: @Sendable (String) -> String
+            func stop() {}
+            func command(_ line: String, patience: Duration) async -> String? { answer(line) }
+        }
         let asked = Mutex<[String]>([])
         func game(answering answer: String) -> NxnativeSession {
             let session = NxnativeSession(id: SessionID.random(), base: 0)
-            session.attach(AdoptedGame(pid: nil) { line, _ in
+            session.attach(Told { line in
                 asked.withLock { $0.append(line) }
                 return answer
             })

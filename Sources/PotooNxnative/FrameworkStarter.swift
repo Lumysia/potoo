@@ -13,19 +13,28 @@ struct FrameworkStarter: GameStarter {
     let runsInThisProcess = true
     let copies: URL
 
-    func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, overlayRequested: @escaping @Sendable () -> Void, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl {
+    func start(_ start: GameStart, overlayRequested: @escaping @Sendable () -> Void, ended: @escaping @Sendable () -> Void) async throws(Reason) -> any GameControl {
         try await FrameworkImages.shared.idle()
         if await FrameworkImages.shared.hasEnded {
             await MemorySettle().wait(reading: { os_proc_available_memory() })
         }
-        let game = try GameFramework(try FrameworkCopy.fresh(of: layout.framework, in: copies))
-        FrameworkCopy.replaceEnvironment(with: environment)
+        let game = try GameFramework(try FrameworkCopy.fresh(of: start.layout.framework, in: copies))
+        FrameworkCopy.replaceEnvironment(with: start.environment)
         let started: Result<FrameworkFocus, Reason> = await MainActor.run {
             game.onMenu(overlayRequested)
             if let failure = game.start() { return .failure(Reason.launchFailed.with(["framework": failure])) }
             guard let controller = game.viewController() else { return .failure(Reason.launchFailed.with(["framework": "no-view"])) }
             let focus = FrameworkFocus(game: game)
-            GameWindow.shared.show(controller) { event in focus.scene(event) }
+            GameWindow.shared.show(controller) { event in
+                if event == GameFocus.leftTheApp {
+                    let time = BackgroundTime("cloud save")
+                    Task {
+                        await start.leaving()
+                        time.end()
+                    }
+                }
+                focus.scene(event)
+            }
             return .success(focus)
         }
         return FrameworkControl(game: game, focus: try started.get())
@@ -259,7 +268,7 @@ private final class MenuOpened: Sendable {
         let center = NotificationCenter.default
         let lifecycle: [(Notification.Name, GameFocus.Event)] = [
             (UIScene.willDeactivateNotification, 0),
-            (UIScene.didEnterBackgroundNotification, 1),
+            (UIScene.didEnterBackgroundNotification, GameFocus.leftTheApp),
             (UIScene.willEnterForegroundNotification, 2),
             (UIScene.didActivateNotification, 3),
         ]

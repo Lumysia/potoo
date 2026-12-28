@@ -125,7 +125,7 @@ enum LaunchEnvironment {
     static let owned = Set(Switch.allCases.map(\.rawValue))
     static let prefix = "DM_"
 
-    static func make(_ plan: SessionPlan, layout: GameLayout, kinds: Set<SaveKind>, settings: LauncherSettings, places: NxnativePlaces, folder: SessionFolder, deviceUID: String, relay: UInt16? = nil, control: String? = nil, mods: ModStart? = nil) -> [String: String] {
+    static func make(_ plan: SessionPlan, layout: GameLayout, settings: LauncherSettings, places: NxnativePlaces, folder: SessionFolder, deviceUID: String, relay: UInt16? = nil, control: String? = nil, mods: ModStart? = nil) -> [String: String] {
         let mods = mods ?? ModStart(overlays: plan.overlays)
         var switches: [Switch: String] = [
             .deviceUID: deviceUID,
@@ -143,7 +143,7 @@ enum LaunchEnvironment {
         switches[.shaders] = layout.shaders?.path
         switches[.pipelineArchive] = layout.pipelineArchive?.path
         switches[.grownPipelines] = places.pipelineArchive(of: plan.build.title).path
-        switches.merge(saves(plan, kinds: kinds, places: places, folder: folder)) { $1 }
+        switches.merge(saves(plan, places: places, folder: folder)) { $1 }
         switches.merge(overlays(mods.overlays)) { $1 }
         if mods.needs.wantsLAN, !mods.needs.lanTunnels.isEmpty, !plan.offline { switches[.lanTunnels] = mods.needs.lanTunnels.joined(separator: ",") }
         if mods.needs.needsStorageCard { switches[.storageCard] = storageCard(of: plan.build.title, slot: plan.userSlot, places: places).path }
@@ -198,7 +198,7 @@ enum LaunchEnvironment {
         return switches
     }
 
-    private static func saves(_ plan: SessionPlan, kinds: Set<SaveKind>, places: NxnativePlaces, folder: SessionFolder) -> [Switch: String] {
+    private static func saves(_ plan: SessionPlan, places: NxnativePlaces, folder: SessionFolder) -> [Switch: String] {
         let root = places.title(plan.build.title)
         var switches: [Switch: String] = [
             .root: root.path,
@@ -209,30 +209,7 @@ enum LaunchEnvironment {
             .saveSyncUsers: SaveStems.users([:]),
         ]
         switches[.saveSnapshots] = folder.snapshots.path
-        guard let cloud = plan.saves.cloud else { return switches }
-        guard kinds != [.device] else {
-            guard let device = cloud.device else { return switches }
-            switches[.saveSync] = device.folder.path
-            switches[.saveSyncUsers] = SaveStems.users(cloud.people)
-            switches[.saveSyncDeviceChoice] = choice(plan.saves.starts[.device])
-            return switches
-        }
-        switches[.saveSync] = cloud.folder.path
-        switches[.saveSyncUsers] = SaveStems.users(cloud.people)
-        switches[.saveSyncChoice] = choice(plan.saves.starts[.player(plan.userSlot)])
-        switches[.saveSyncDeviceChoice] = offline
         return switches
-    }
-
-    private static let offline = "offline"
-
-    private static func choice(_ start: SaveStart?) -> String {
-        switch (start?.choice, start?.against) {
-        case (.offline, _): offline
-        case (.cloud, let against?): "cloud:\(against.rawValue)"
-        case (.cloud, nil), (nil, _): "ask"
-        case (.local, let against): "local:\(against?.rawValue ?? "none")"
-        }
     }
 
     private static func overlays(_ overlays: [LaunchOverlay]) -> [Switch: String] {

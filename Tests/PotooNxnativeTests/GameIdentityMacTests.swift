@@ -43,7 +43,7 @@ import Testing
 
         let identity = GameIdentity(app: app)
         try identity.apply()
-        try DeviceSigner.plain.prepare(GameBundle(app))
+        try DeviceSigner.none.prepare(GameBundle(app))
 
         #expect(identity.isNamed(try identity.readInfo()))
         let icon = try #require(IconRenderer.largestImage(in: resources.appendingPathComponent("AppIcon.icns")))

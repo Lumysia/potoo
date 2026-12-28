@@ -6,7 +6,6 @@ package struct PlayedSave: Codable, Hashable, Sendable {
     package var part: SavePart
     package var folder: String
     var start: Digest?
-    var isSent: Bool
 }
 
 struct PlayRecord: Codable, Hashable, Sendable {
@@ -54,42 +53,13 @@ struct SavePlacing {
     func place(_ users: [UserSlot: String]) async throws(Reason) -> [PlayedSave] {
         defer { try? FileManager.default.removeItem(at: work) }
         var played: [PlayedSave] = []
-        for part in parts {
+        for part in SavePart.played(in: plan, kinds: kinds) {
             let slot = if case .player(let slot) = part { slot } else { plan.userSlot }
             let name = game.saveFolder(of: part, kinds: kinds, user: users[slot] ?? "")
-            try await agree(part)
-            played.append(PlayedSave(part: part, folder: name, start: try await put(part, into: name), isSent: isSent(part)))
+            played.append(PlayedSave(part: part, folder: name, start: try await put(part, into: name)))
         }
         try setAside(besides: Set(played.compactMap { $0.folder.split(separator: "/").first.map(String.init) }))
         return played
-    }
-
-    private var parts: [SavePart] {
-        let slots = kinds.contains(.player) ? Set(plan.users.keys).union([plan.userSlot]).sorted() : []
-        return slots.map(SavePart.player) + (kinds.contains(.device) ? [.device] : [])
-    }
-
-    private func isSent(_ part: SavePart) -> Bool {
-        plan.saves.cloud?.owner(of: part) != nil && plan.saves.starts[part]?.choice != .offline
-    }
-
-    private func agree(_ part: SavePart) async throws(Reason) {
-        guard let cloud = plan.saves.cloud, isSent(part) else { return }
-        let report = try await saves.saveReport(of: title, part: part, cloud: cloud)
-        if let start = plan.saves.starts[part] {
-            guard report.cloud?.digest == start.against else { throw Reason.cloudChanged }
-            if start.choice == .cloud, let against = start.against, report.local?.digest != against { try await take(part, against, from: cloud) }
-            try await saves.allowSend(of: title, part: part, over: start.against, in: cloud)
-        } else if let version = report.cloud, report.local == nil || report.local?.digest == version.digest {
-            if report.local == nil { try await take(part, version.digest, from: cloud) }
-            try await saves.allowSend(of: title, part: part, over: version.digest, in: cloud)
-        }
-    }
-
-    private func take(_ part: SavePart, _ digest: Digest, from cloud: SaveCloudPlace) async throws(Reason) {
-        let copy = work.appendingPathComponent("cloud-\(part.rawValue)", isDirectory: true)
-        try await saves.exportCloudSave(of: title, part: part, cloud: cloud, expecting: digest, to: copy)
-        _ = try await saves.restoreSave(of: title, part: part, from: copy)
     }
 
     private func put(_ part: SavePart, into name: String) async throws(Reason) -> Digest? {

@@ -131,6 +131,12 @@ public protocol SaveCloud: Sendable {
     func changes() -> AsyncStream<TitleID>
 }
 
+/// Writes this device's part of a game's save history. A session's saves are sent while the app may be closed, so it needs no more than the game's cloud folder.
+public protocol SaveHistoryWriter: Sendable {
+    /// Adds nothing when the same entry is there already.
+    func append(_ entry: SaveLineageEntry, owner: SaveOwner, in folder: URL) async throws(Reason)
+}
+
 /// A device's save in the cloud from before it had an owner: its folder, and its history.
 public struct UnownedCloudSave: Hashable, Sendable {
     public var folder: URL

@@ -11,9 +11,15 @@ public actor NxnativeRuntime: EngineRuntime {
         var session: NxnativeSession
         var folder: SessionFolder
         var tail: EventsTail
-        var heartbeat: Task<Void, Never>
         var title: TitleID
-        var alive: FileHandle?
+        /// What a keeper does for a game that runs in a process of its own.
+        var here: KeptHere?
+    }
+
+    struct KeptHere {
+        var alive: FileHandle
+        var heartbeat: Task<Void, Never>
+        var sender: SessionSender?
     }
 
     static let minimumOS = OSVersion(26)
@@ -24,27 +30,33 @@ public actor NxnativeRuntime: EngineRuntime {
     let places: NxnativePlaces
     let signer: DeviceSigner
     private let starter: any GameStarter
-    private let heartbeatInterval: Duration
+    private let pace: SessionPace
     let saves: any SaveCalls
+    private let history: (any SaveHistoryWriter)?
     var running: [SessionID: Running] = [:]
+    private var ending: Set<SessionID> = []
     private var starting: TitleID?
     nonisolated let saveWork = Turns<TitleID>()
     private var known: [GameCode: [LaunchEnvironment.Switch: Bool]] = [:]
 
-    public init(places: NxnativePlaces, signer: DeviceSigner) {
-        #if os(iOS)
-        self.init(places: places, signer: signer, starter: FrameworkStarter(copies: places.caches.appendingPathComponent("frameworks", isDirectory: true)), heartbeat: .seconds(60))
-        #else
-        self.init(places: places, signer: signer, starter: ChildProcessStarter(), heartbeat: .seconds(60))
-        #endif
+    #if os(iOS)
+    public init(places: NxnativePlaces, signer: DeviceSigner, history: any SaveHistoryWriter) {
+        self.init(places: places, signer: signer, starter: FrameworkStarter(copies: places.caches.appendingPathComponent("frameworks", isDirectory: true)), history: history)
     }
+    #else
+    /// Without a keeper it starts no games and only keeps the saves.
+    package init(places: NxnativePlaces, signer: DeviceSigner = .none, keeper: (any SessionKeeper)? = nil) {
+        self.init(places: places, signer: signer, starter: KeptStarter(keeper: keeper))
+    }
+    #endif
 
-    init(places: NxnativePlaces, signer: DeviceSigner, starter: any GameStarter, heartbeat: Duration, saves: (any SaveCalls)? = nil) {
+    init(places: NxnativePlaces, signer: DeviceSigner = .none, starter: any GameStarter, pace: SessionPace = SessionPace(), saves: (any SaveCalls)? = nil, history: (any SaveHistoryWriter)? = nil) {
         self.places = places
         self.signer = signer
         self.starter = starter
-        self.heartbeatInterval = heartbeat
+        self.pace = pace
         self.saves = saves ?? platformSaveCalls(places)
+        self.history = history
     }
 
     public func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession {
@@ -59,7 +71,6 @@ public actor NxnativeRuntime: EngineRuntime {
         var mods = ModStart.read(plan.overlays, build: plan.build.folder, prepared: !starter.runsInThisProcess)
         if plan.online != nil, let mod = mods.lanMod { throw Reason.modNotInRooms.with(["mod": mod]) }
         let kinds = await saveKinds(of: plan.build)
-        try await checkCloud(plan, kinds: kinds)
         try await offThePool { [signer] () throws(Reason) in try layout.prepareCode(with: signer) }
         let facts = SessionFacts(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, commitBase: try lastCommitNumber(of: plan.build.title), created: Date())
         do {
@@ -72,30 +83,37 @@ public actor NxnativeRuntime: EngineRuntime {
         var tail: EventsTail?
         var alive: FileHandle?
         do throws(Reason) {
+            let sends = try await SaveAgreement(plan, kinds: kinds, folder: folder, saves: StartingSaves(calls: saves)).reach()
             let settings = try LauncherSettings(contentsOf: layout.launcherList)
             let friends = LaunchEnvironment.hasFriendList(plan) ? try SessionFriends(file: folder.friends, friends: plan.friends, online: plan.online) : nil
             try mods.lay(build: plan.build.folder, in: folder.url)
             try SaveHolds(card: LaunchEnvironment.storageCard(of: plan.build.title, slot: plan.userSlot, places: places)).add(mods.needs.holdsSaveWhile)
             relay = try plan.online.map { online throws(Reason) in try VlanRelay.start(online.lan) }
-            let environment = LaunchEnvironment.make(plan, layout: layout, kinds: kinds, settings: settings, places: places, folder: folder, deviceUID: DeviceUID.device(places), relay: relay?.port, control: Self.controlPath(of: plan.id), mods: mods)
+            let environment = LaunchEnvironment.make(plan, layout: layout, settings: settings, places: places, folder: folder, deviceUID: DeviceUID.device(places), relay: relay?.port, control: Self.controlPath(of: plan.id), mods: mods)
             try prepareFolders(environment)
             if let save = environment[LaunchEnvironment.Switch.save.rawValue] {
                 try UsersRegistry.write(plan.users.mapValues(\.name), save: URL(fileURLWithPath: save, isDirectory: true))
             }
             try folder.write(picture: LaunchEnvironment.picture(of: plan))
             pruneLogs(of: plan.build.title)
-            let held = try folder.holdAlive()
-            alive = held
             let session = NxnativeSession(id: plan.id, base: facts.commitBase, relay: relay, friends: friends, mods: mods)
             let following = follow(session, in: folder, endsWithEndLine: starter.runsInThisProcess)
             tail = following
-            let control = try await starter.start(layout, environment: environment, alive: held, overlayRequested: { session.requestOverlay() }) { [weak self] exit in
-                Task { await self?.finish(plan.id, exit: exit) }
+            if starter.runsInThisProcess { alive = try AliveLock(file: folder.alive).hold() }
+            let start = GameStart(layout: layout, environment: environment, folder: folder, sends: sends, pace: pace) { [weak self] in
+                await self?.running[plan.id]?.here?.sender?.hurry()
             }
-            if !starter.runsInThisProcess { try? held.close() }
-            if let pid = control.processID { folder.write(processID: pid) }
+            let control = try await starter.start(start, overlayRequested: { session.requestOverlay() }) { [weak self] in
+                Task { await self?.finish(plan.id) }
+            }
             session.attach(control, settings: settings)
-            running[plan.id] = Running(session: session, folder: folder, tail: following, heartbeat: heartbeat(folder), title: plan.build.title, alive: starter.runsInThisProcess ? held : nil)
+            var here: KeptHere?
+            if let alive {
+                let sender = sends.flatMap { sends in history.map { SessionSender(sends, in: folder, facts, saves: self, history: $0, pace: pace) } }
+                here = KeptHere(alive: alive, heartbeat: folder.beating(every: pace.beat), sender: sender)
+                await sender?.start()
+            }
+            running[plan.id] = Running(session: session, folder: folder, tail: following, title: plan.build.title, here: here)
             return session
         } catch {
             tail?.stop()
@@ -110,7 +128,7 @@ public actor NxnativeRuntime: EngineRuntime {
         let id = session.id
         let tail = EventsTail(folder.events) { [weak self] lines in
             guard session.take(lines), endsWithEndLine else { return }
-            Task { await self?.finish(id, exit: nil) }
+            Task { await self?.finish(id) }
         }
         tail.start()
         return tail
@@ -237,25 +255,24 @@ public actor NxnativeRuntime: EngineRuntime {
         return history
     }
 
-    func finish(_ id: SessionID, exit: ExitRecord?) {
-        guard let entry = running.removeValue(forKey: id) else { return }
-        entry.heartbeat.cancel()
-        if let exit { entry.folder.write(exit) }
+    func finish(_ id: SessionID) async {
+        guard let entry = running[id], ending.insert(id).inserted else { return }
+        defer { ending.remove(id) }
+        #if os(iOS)
+        let time = await BackgroundTime("cloud save")
+        await entry.here?.sender?.finish()
+        await time.end()
+        #else
+        await entry.here?.sender?.finish()
+        #endif
+        entry.here?.heartbeat.cancel()
+        running[id] = nil
         entry.tail.drain()
         entry.tail.stop()
+        let exit = entry.folder.readExit()
         entry.session.finish(exit: exit, at: exit?.at ?? Date(), recovering: entry.folder.snapshots, hash: saveHash)
         entry.session.leaveRoom()
-        try? entry.alive?.close()
-    }
-
-    func heartbeat(_ folder: SessionFolder) -> Task<Void, Never> {
-        let interval = heartbeatInterval
-        return Task {
-            while !Task.isCancelled {
-                folder.beat(Date())
-                try? await Task.sleep(for: interval)
-            }
-        }
+        try? entry.here?.alive.close()
     }
 
     private func prepareFolders(_ environment: [String: String]) throws(Reason) {

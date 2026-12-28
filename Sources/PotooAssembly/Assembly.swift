@@ -72,7 +72,14 @@ public enum Assembly {
         try LibraryMerge.run(device: databases.appendingPathComponent("library.sqlite"), players: PlayerPlace.libraries(in: root))
         let places = NxnativePlaces(root: root.appendingPathComponent("Engine", isDirectory: true), caches: caches(root: root), screenshots: screenshots)
         let signer = signer(root: root)
-        let engine = NxnativeRuntime(places: places, signer: signer)
+        #if os(macOS)
+        let keeper = KeeperProgram(Bundle.main.bundleURL.appending(path: "Contents/MacOS/potoo-session"), places: places)
+        let engine = NxnativeRuntime(places: places, signer: signer, keeper: keeper)
+        let engines = [nxnative(engine)] + apps(beside: engine, places: places, keeper: keeper)
+        #else
+        let engine = NxnativeRuntime(places: places, signer: signer, history: CloudHistory())
+        let engines = [nxnative(engine)]
+        #endif
         let workshopKinds = try Registry(WorkshopKind.standard)
         let shared = ICloudSharedFiles(container: iCloudContainer, local: console(root: root))
         return DeviceParts(
@@ -80,7 +87,7 @@ public enum Assembly {
             deviceClass: deviceClass,
             iCloudContainer: iCloudContainer,
             engine: engine,
-            engines: try EngineRegistry(engines(beside: engine, places: places)),
+            engines: try EngineRegistry(engines),
             device: device,
             storage: storage,
             system: system,
@@ -98,17 +105,17 @@ public enum Assembly {
         )
     }
 
-    /// The first is the one a game with no build yet is asked about.
-    private static func engines(beside nxnative: NxnativeRuntime, places: NxnativePlaces) -> [EngineDescriptor] {
-        let first = EngineDescriptor(id: nxnative.engine, name: "nxnative", runtime: nxnative)
-        #if os(macOS)
-        let apps: [(engine: any GameAppEngine, name: String)] = [(MacNativeEngine(screenshots: places.screenshots), "MacNativeGames"), (S2ArmEngine(), "S2Arm")]
-        let keeper = KeeperProgram(Bundle.main.bundleURL.appending(path: "Contents/MacOS/potoo-session"), places: places)
-        return [first] + apps.map { EngineDescriptor(id: $0.engine.id, name: $0.name, runtime: GameAppRuntime($0.engine, places: places, saves: nxnative, keeper: keeper), mods: $0.engine.capabilities) }
-        #else
-        return [first]
-        #endif
+    /// It comes first, as the one a game with no build yet is asked about.
+    private static func nxnative(_ runtime: NxnativeRuntime) -> EngineDescriptor {
+        EngineDescriptor(id: runtime.engine, name: "nxnative", runtime: runtime)
     }
+
+    #if os(macOS)
+    private static func apps(beside nxnative: NxnativeRuntime, places: NxnativePlaces, keeper: KeeperProgram) -> [EngineDescriptor] {
+        let apps: [(engine: any GameAppEngine, name: String)] = [(MacNativeEngine(screenshots: places.screenshots), "MacNativeGames"), (S2ArmEngine(), "S2Arm")]
+        return apps.map { EngineDescriptor(id: $0.engine.id, name: $0.name, runtime: GameAppRuntime($0.engine, places: places, saves: nxnative, keeper: keeper), mods: $0.engine.capabilities) }
+    }
+    #endif
 
     private static func signer(root: URL) -> DeviceSigner {
         #if os(iOS) && !targetEnvironment(simulator)

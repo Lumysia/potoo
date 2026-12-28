@@ -45,8 +45,14 @@ struct SaveStore: Sendable {
         return Self.naming(cloud.people) { save_sync_send_user(live.path, title.rawValue, folder.path, part.engineNumber) == 1 }
     }
 
-    /// The engine sends a save only over the cloud copy it last saw. Its own starts note that down,
-    /// except for the device's save when the players' are in another folder.
+    /// While the game has the save open, only a copy of one of its commits can be sent.
+    func send(copy: URL, of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool {
+        let live = try folder(of: title, part: part)
+        guard let folder = cloud.folder(of: part) else { return true }
+        return Self.naming(cloud.people) { save_sync_send_copy(live.path, SaveCopy.save(in: copy).path, title.rawValue, folder.path, part.engineNumber) == 1 }
+    }
+
+    /// A save is sent only over the cloud copy it follows, which this notes down.
     func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, in cloud: SaveCloudPlace) throws(Reason) {
         let live = try folder(of: title, part: part), file = try cloudFile(of: title, part: part, in: cloud)
         try create(live.deletingLastPathComponent())

@@ -66,11 +66,19 @@ struct FolderSaves: SaveCalls {
     }
 
     func send(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool {
-        let file = try there(title, part, cloud), here = version(live(title, part))?.digest, taken = version(file)?.digest
+        try send(live(title, part), of: title, part: part, cloud: cloud)
+    }
+
+    func send(copy: URL, of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool {
+        try send(SaveCopy.save(in: copy), of: title, part: part, cloud: cloud)
+    }
+
+    private func send(_ save: URL, of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool {
+        let file = try there(title, part, cloud), here = version(save)?.digest, taken = version(file)?.digest
         let agreed = try? String(contentsOf: seen(title, part), encoding: .utf8)
         guard here != taken else { return true }
         guard here != nil, taken == nil || taken?.rawValue == agreed else { return false }
-        try replace(file, with: live(title, part))
+        try replace(file, with: save)
         try allowSend(of: title, part: part, over: here, in: cloud)
         return true
     }

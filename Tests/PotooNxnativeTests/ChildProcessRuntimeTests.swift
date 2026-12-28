@@ -1,6 +1,9 @@
 @testable import EngineStandIns
 import Foundation
+@testable import PotooICloud
 import PotooInterface
+import PotooTestSupport
+import Synchronization
 import Testing
 @testable import PotooNxnative
 
@@ -35,16 +38,23 @@ import Testing
         #expect(try game.launchEnvironment(sessions[1]).contains("DM_LOG=\(logs.path)/\(sessions[1].rawValue).log"))
     }
 
-    @Test func inProcessGamesEndAtTheirEndLine() async throws {
-        struct InProcess: GameStarter {
-            let runsInThisProcess = true
-            func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, overlayRequested: @escaping @Sendable () -> Void, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl {
-                try await ChildProcessStarter().start(layout, environment: environment, alive: .nullDevice, overlayRequested: overlayRequested) { _ in }
-            }
+    private struct InProcess: GameStarter {
+        let runsInThisProcess = true
+        var hearing: @Sendable (GameStart) -> Void = { _ in }
+
+        func start(_ start: GameStart, overlayRequested: @escaping @Sendable () -> Void, ended: @escaping @Sendable () -> Void) async throws(Reason) -> any GameControl {
+            hearing(start)
+            let lock = start.folder.url.appendingPathComponent("child.lock")
+            _ = FileManager.default.createFile(atPath: lock.path, contents: nil)
+            let game = try PlayedGame.start(GameLaunch(program: start.layout.launcher, environment: LaunchEnvironment.childEnvironment(start.environment, inheriting: ProcessInfo.processInfo.environment)), alive: AliveLock(file: lock)) { _ in }
+            return AdoptedGame(pid: game.pid)
         }
+    }
+
+    @Test func inProcessGamesEndAtTheirEndLine() async throws {
         let game = try NxnativeStandIn()
         defer { game.remove() }
-        let runtime = NxnativeStandIn.runtime(at: game.root, starter: InProcess())
+        let runtime = NxnativeStandIn.runtime(at: game.root, starter: InProcess(), saves: DataFileHash())
         let began = ContinuousClock.now
         let session = try await runtime.start(game.plan("frame end:gpu_lost sleep:3 exit:70"))
         var events: [EngineEvent] = []
@@ -55,46 +65,67 @@ import Testing
         try await session.send(.stop)
     }
 
-    @Test func aCloudThatChangedSinceTheCheckRefusesTheStart() async throws {
-        let calls = DataFileHash(cloudVersion: SaveVersion(digest: "newer", modified: Date()))
+    @Test func inProcessGamesHaveTheirSavesSentByTheRuntime() async throws {
         let game = try NxnativeStandIn()
         defer { game.remove() }
-        let runtime = NxnativeRuntime(places: NxnativePlaces(root: game.root.appendingPathComponent("engine", isDirectory: true), caches: game.root.appendingPathComponent("caches", isDirectory: true)), signer: .plain, starter: ChildProcessStarter(), heartbeat: .milliseconds(50), saves: calls)
-        let cloud = SaveCloudPlace(folder: game.root.appendingPathComponent("cloud", isDirectory: true), people: [.primary: "person-1"], device: nil)
-        let stale = try game.plan("frame exit:0", saves: SavePlan(starts: [.player(.primary): SaveStart(choice: .cloud, against: "older")], cloud: cloud))
-        await #expect(throws: Reason.cloudChanged) { try await runtime.start(stale) }
-        #expect(await runtime.unsettledSessions().isEmpty)
-        let current = try game.plan("frame exit:0", saves: SavePlan(starts: [.player(.primary): SaveStart(choice: .cloud, against: "newer")], cloud: cloud))
-        let session = try await runtime.start(current)
-        for await _ in session.events() {}
-        #expect(await runtime.unsettledSessions().map(\.buildRequest) == ["request-1"])
+        let calls = SentCopies(), folder = game.root.appendingPathComponent("cloud", isDirectory: true)
+        let runtime = NxnativeStandIn.runtime(at: game.root, starter: InProcess(), saves: calls)
+        let saves = SavePlan(starts: [:], cloud: SaveCloudPlace(folder: folder, people: [.primary: "ana"], device: nil), history: SaveHistoryStart(device: "phone", peer: nil, entries: [.player(.primary): "before"]))
+        let plan = try game.plan("frame save:day2 go:next save:day3 end:quit", saves: saves)
+        let events = try await game.play(plan, on: runtime) { event, _ in
+            guard event.commit?.number == 1 else { return }
+            try await eventually { calls.texts == ["day2"] }
+            game.go()
+        }
+        #expect(events.outcome == .exited)
+        #expect(calls.texts == ["day2", "day3"])
+        let written = LineageFile.entries(in: try Data(contentsOf: folder.appendingPathComponent("lineage/phone.lineage")), owner: .person("ana"), as: .player(.primary))
+        #expect(try written.map(\.digest) == ["day2", "day3"].map(NxnativeStandIn.digest))
+        #expect(written.map(\.parents) == [["before"], [written[0].id]])
     }
 
-    @Test(arguments: [Set([SaveKind.player]), [.device], [.player, .device]])
-    func theEngineIsOnlyGivenTheFolderOfTheSavesItSends(_ kinds: Set<SaveKind>) async throws {
-        let calls = DataFileHash(cloudVersion: SaveVersion(digest: "d1", modified: Date()))
+    @Test func inProcessGamesEndOnlyOnceTheirLastSaveIsSent() async throws {
+        let game = try NxnativeStandIn(), calls = SentCopies()
+        defer { game.remove() }
+        var pace = NxnativeStandIn.pace
+        pace.quiet = 3600
+        let runtime = NxnativeStandIn.runtime(at: game.root, starter: InProcess(), pace: pace, saves: calls)
+        let cloud = SaveCloudPlace(folder: game.root.appendingPathComponent("cloud", isDirectory: true), people: [.primary: "ana"], device: nil)
+        _ = try await game.play(game.plan("frame save:day2 end:quit", saves: SavePlan(starts: [:], cloud: cloud)), on: runtime)
+        #expect(calls.texts == ["day2"])
+    }
+
+    @Test func leavingTheAppSendsASaveWithoutTheWait() async throws {
+        let game = try NxnativeStandIn(), calls = SentCopies(), heard = Mutex<GameStart?>(nil)
+        defer { game.remove() }
+        var pace = NxnativeStandIn.pace
+        pace.quiet = 3600
+        let starter = InProcess { start in heard.withLock { $0 = start } }
+        let runtime = NxnativeStandIn.runtime(at: game.root, starter: starter, pace: pace, saves: calls)
+        let cloud = SaveCloudPlace(folder: game.root.appendingPathComponent("cloud", isDirectory: true), people: [.primary: "ana"], device: nil)
+        _ = try await game.play(game.plan("frame save:day2 go:next end:quit", saves: SavePlan(starts: [:], cloud: cloud)), on: runtime) { event, _ in
+            guard event.commit != nil else { return }
+            #expect(calls.texts.isEmpty)
+            await heard.withLock { $0 }?.leaving()
+            #expect(calls.texts == ["day2"])
+            game.go()
+        }
+        #expect(calls.texts == ["day2"], "it is not sent again at the end")
+    }
+
+    @Test func theEngineSendsNoSavesItself() async throws {
         let game = try NxnativeStandIn()
         defer { game.remove() }
-        try game.keep(kinds)
-        let runtime = NxnativeStandIn.runtime(at: game.root, saves: calls)
-        let folder = game.root.appendingPathComponent("cloud", isDirectory: true), owned = folder.appendingPathComponent("owned", isDirectory: true)
-        let cloud = SaveCloudPlace(folder: folder, people: [.primary: "person-1"], device: SaveCloudPlace.Device(owner: "person-1", folder: owned))
-        let starts = Dictionary(uniqueKeysWithValues: kinds.map { (SavePart($0, of: .primary), SaveStart(choice: .cloud, against: "d1")) })
+        try game.keep([.player, .device])
+        let runtime = NxnativeStandIn.runtime(at: game.root, saves: DataFileHash(cloudVersion: SaveVersion(digest: "d1", modified: Date())))
+        let folder = game.root.appendingPathComponent("cloud", isDirectory: true)
+        let cloud = SaveCloudPlace(folder: folder, people: [.primary: "person-1"], device: SaveCloudPlace.Device(owner: "person-1", folder: folder))
+        let starts = Dictionary(uniqueKeysWithValues: SaveKind.allCases.map { (SavePart($0, of: .primary), SaveStart(choice: .local, against: "d1")) })
         let session = try await runtime.start(game.plan("frame exit:0", saves: SavePlan(starts: starts, cloud: cloud)))
         for await _ in session.events() {}
-        let environment = try game.launchEnvironment(session.id).split(separator: "\n").map(String.init)
-        #expect(environment.contains("DM_SAVE_SYNC=\((kinds == [.device] ? owned : folder).path)"))
-        #expect(environment.contains("DM_SAVE_SYNC_DEVICE_CHOICE=\(kinds == [.device] ? "cloud:d1" : "offline")"))
-        #expect(environment.contains("DM_SAVE_SYNC_CHOICE=cloud:d1") == kinds.contains(.player))
-    }
-
-    @Test func aDeviceSaveNobodyOwnsStaysHere() async throws {
-        let game = try NxnativeStandIn()
-        defer { game.remove() }
-        try game.keep([.device])
-        let cloud = SaveCloudPlace(folder: game.root.appendingPathComponent("cloud", isDirectory: true), people: [:], device: nil)
-        let session = try await game.runtime.start(game.plan("frame exit:0", saves: SavePlan(starts: [:], cloud: cloud)))
-        for await _ in session.events() {}
-        #expect(try game.launchEnvironment(session.id).contains("DM_SAVE_SYNC=0"))
+        let environment = try game.launchEnvironment(session.id)
+        #expect(environment.contains("DM_SAVE_SYNC=0\n"))
+        #expect(!environment.contains("_CHOICE="))
+        #expect(!environment.contains(folder.path))
     }
 }
