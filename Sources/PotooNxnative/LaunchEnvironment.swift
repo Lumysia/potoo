@@ -105,6 +105,7 @@ enum LaunchEnvironment {
         case cheats = "DM_CHEATS"
         case lanTunnels = "DM_LAN_TUNNELS"
         case storageCard = "DM_SDCARD"
+        case codePlugins = "DM_CODE_PLUGINS"
         case networkAccount = "DM_NSA_ID"
         case vlanAddress = "DM_VLAN_IP"
         case vlanRelay = "DM_VLAN_RELAY"
@@ -151,14 +152,13 @@ enum LaunchEnvironment {
         if let online = plan.online, let relay { switches.merge(room(online, relay: relay)) { $1 } }
         switches[.control] = control
         switches[.album] = places.screenshots?.path
+        if mods.pluginsOff { switches[.codePlugins] = "0" }
         var own = Dictionary(uniqueKeysWithValues: switches.map { ($0.key.rawValue, $0.value) })
         if mods.needs.keepsRunning { own[keepRunningSwitch] = "1" }
-        if !mods.startupLines.isEmpty { own[guestLinesSwitch] = "1" }
         return settings.environment(plan.settings).filter { !owned.contains($0.key) }.merging(own) { $1 }
     }
 
     static let keepRunningSwitch = "DM_FOCUS_KEEP"
-    static let guestLinesSwitch = "DM_DBG"
 
     static func storageCard(of title: TitleID, slot: UserSlot, places: NxnativePlaces) -> URL {
         places.title(title).appendingPathComponent(slot == .primary ? "sdmc" : "sdmc\(slot.rawValue)", isDirectory: true)

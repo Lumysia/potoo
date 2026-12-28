@@ -32,7 +32,7 @@ import Testing
         #expect(contents.parts.first?.locations.map(\.lastPathComponent) == ["subsdk9", "subsdk10"])
         #expect(contents.parts.first?.replaces == ["exefs/subsdk9", "exefs/subsdk10"])
         #expect(contents.versions == ["1.2.0"])
-        #expect(contents.needs == ModNeeds(wantsLAN: true, lanTunnels: ["100.64.0.0/10"], keepsRunning: true, needsStorageCard: true, holdsSaveWhile: ["visit/open/*"], startupLine: "[visit] ok"))
+        #expect(contents.needs == ModNeeds(wantsLAN: true, lanTunnels: ["100.64.0.0/10"], keepsRunning: true, needsStorageCard: true, holdsSaveWhile: ["visit/open/*"]))
     }
 
     @Test func modulesThatReplaceTheGamesAreTheirOwnKind() throws {

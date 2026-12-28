@@ -26,10 +26,10 @@ import Testing
         _ = try file("mods/visit/romfs/a", "1")
         _ = try file("build/plugins/subsdk9/exefs/subsdk9", "code")
         _ = try file("build/plugins/subsdk9/exefs/nxnative/subsdk9.patched.bin", "made")
-        var start = ModStart.read(overlays(of: "visit", code: code, needs: ModNeeds(wantsLAN: true, startupLine: "ok")), build: build)
+        var start = ModStart.read(overlays(of: "visit", code: code, needs: ModNeeds(wantsLAN: true)), build: build, prepared: true)
         #expect(start.notInBuild.isEmpty)
         #expect(start.lanMod == "visit")
-        #expect(start.startupLines.map(\.line) == ["ok"])
+        #expect(start.plugins.map(\.name) == ["subsdk9"])
         let session = root.appendingPathComponent("session", isDirectory: true)
         try start.lay(build: build, in: session)
         #expect(start.overlays.map(\.role) == [.gameFiles])
@@ -44,13 +44,29 @@ import Testing
         let code = try file("mods/visit/exefs/subsdk9", "newer")
         _ = try file("build/plugins/subsdk9/exefs/subsdk9", "code")
         _ = try file("build/plugins/subsdk9/exefs/nxnative/subsdk9.patched.bin", "made")
-        var start = ModStart.read(overlays(of: "visit", code: code, needs: ModNeeds(wantsLAN: true, startupLine: "ok")), build: build)
+        var start = ModStart.read(overlays(of: "visit", code: code, needs: ModNeeds(wantsLAN: true)), build: build, prepared: true)
         #expect(start.notInBuild == ["visit"])
         #expect(start.lanMod == nil)
-        #expect(start.startupLines.isEmpty)
+        #expect(start.plugins.isEmpty)
         try start.lay(build: build, in: root.appendingPathComponent("session", isDirectory: true))
         let listed = try #require(start.overlays.first?.location)
         #expect(!FileManager.default.fileExists(atPath: listed.deletingLastPathComponent().appendingPathComponent("exefs").path))
+    }
+
+    @Test func builtInPluginsRunOnlyWhenTheModsAskForThemAll() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let code = try file("mods/visit/exefs/subsdk9", "code")
+        _ = try file("build/plugins/subsdk9/exefs/subsdk9", "code")
+        let asked = ModStart.read(overlays(of: "visit", code: code, needs: ModNeeds(wantsLAN: true)), build: build, prepared: false)
+        #expect(!asked.pluginsOff)
+        #expect(asked.lanMod == "visit")
+        #expect(ModStart.read([], build: build, prepared: false).pluginsOff)
+        #expect(!ModStart.read([], build: build, prepared: true).pluginsOff)
+        _ = try file("build/plugins/subsdk8/exefs/subsdk8", "other")
+        let partly = ModStart.read(overlays(of: "visit", code: code, needs: ModNeeds(wantsLAN: true)), build: build, prepared: false)
+        #expect(partly.pluginsOff)
+        #expect(partly.notInBuild == ["visit"])
+        #expect(partly.lanMod == nil)
     }
 
     @Test func aFolderHoldsTheSaveWhileItHasSomething() throws {

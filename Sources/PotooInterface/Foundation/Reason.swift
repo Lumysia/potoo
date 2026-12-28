@@ -209,7 +209,6 @@ extension Reason {
     public static let modForAnotherGame = declare("mod-for-another-game")
     /// The mod brings a kind of content this device can't use yet; details name the kind.
     public static let modPartUnsupported = declare("mod-part-unsupported")
-    public static let codeModNeedsMac = declare("code-mod-needs-mac")
     public static let modNotInRooms = declare("mod-not-in-rooms")
     public static let saveHeldByMod = declare("save-held-by-mod")
     /// A mod a friend shared has the name of another mod already on this device.

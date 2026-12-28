@@ -13,19 +13,29 @@ struct ModStart {
     var plugins: [Plugin] = []
     var needs = ModNeeds()
     var lanMod: String?
-    var startupLines: [(entry: WorkshopEntryID, line: String)] = []
+    var pluginsOff = false
     var notInBuild: [WorkshopEntryID] = []
 
-    static func read(_ overlays: [LaunchOverlay], build: URL) -> ModStart {
+    /// `prepared` is a Mac build, which loads the plugins it is given at launch. Elsewhere they
+    /// are built into the game and start together, so one that no mod asks for turns all off.
+    static func read(_ overlays: [LaunchOverlay], build: URL, prepared: Bool) -> ModStart {
         var start = ModStart(overlays: overlays)
         var seen: [WorkshopEntryID] = []
         for overlay in overlays where !seen.contains(overlay.entry) {
             seen.append(overlay.entry)
         }
+        func isCarried(_ entry: WorkshopEntryID) -> Bool {
+            overlays.allSatisfy { $0.entry != entry || $0.role != .codePlugins || carries($0.location, in: build, prepared: prepared) }
+        }
+        if !prepared {
+            let asked = overlays.filter { $0.role == .codePlugins && isCarried($0.entry) }.map(\.location.lastPathComponent)
+            let built = (try? FileManager.default.contentsOfDirectory(atPath: build.appendingPathComponent(ModCode.folder).path)) ?? []
+            start.pluginsOff = built.contains { ModCode.isPlugin($0) && !asked.contains($0) }
+        }
         for entry in seen {
             let own = overlays.filter { $0.entry == entry }
             let code = own.filter { $0.role == .codePlugins }
-            guard code.allSatisfy({ carries($0.location, in: build) }) else {
+            guard isCarried(entry), code.isEmpty || !start.pluginsOff else {
                 start.notInBuild.append(entry)
                 continue
             }
@@ -39,7 +49,6 @@ struct ModStart {
             start.needs.keepsRunning = start.needs.keepsRunning || needs.keepsRunning
             start.needs.needsStorageCard = start.needs.needsStorageCard || needs.needsStorageCard || !needs.holdsSaveWhile.isEmpty
             start.needs.holdsSaveWhile += needs.holdsSaveWhile.filter { !start.needs.holdsSaveWhile.contains($0) }
-            if !code.isEmpty, let line = needs.startupLine { start.startupLines.append((entry, line)) }
         }
         start.plugins.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         return start
@@ -81,11 +90,11 @@ struct ModStart {
         overlays = files + overlays.filter { $0.role != .gameFiles && $0.role != .codePlugins }
     }
 
-    private static func carries(_ plugin: URL, in build: URL) -> Bool {
+    private static func carries(_ plugin: URL, in build: URL, prepared: Bool) -> Bool {
         let name = plugin.lastPathComponent
         let folder = build.appendingPathComponent("\(ModCode.folder)/\(name)/exefs", isDirectory: true)
         return FileManager.default.contentsEqual(atPath: folder.appendingPathComponent(name).path, andPath: plugin.path)
-            && FileManager.default.fileExists(atPath: folder.appendingPathComponent("nxnative/\(name).patched.bin").path)
+            && (!prepared || FileManager.default.fileExists(atPath: folder.appendingPathComponent("nxnative/\(name).patched.bin").path))
     }
 
     private static func name(of overlay: LaunchOverlay) -> String {
