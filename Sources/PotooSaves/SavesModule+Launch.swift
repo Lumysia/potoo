@@ -131,7 +131,11 @@ extension SavesModule {
             try await writing(store) { [rows] db in try SavesTables.setPlayed(title, by: rows.holder, in: player, in: db) }
         }
         guard let synced else { return .localOnly }
-        return SavePlan(starts: decisions.mapValues { SaveStart(choice: $0.choice, against: $0.against) }, cloud: synced)
+        let sent = Set(decisions.keys).union(synced.people.keys.map(SavePart.player))
+        let entries = try await reading(store) { [rows] db in
+            try Dictionary(uniqueKeysWithValues: sent.compactMap { part in try rows.currentEntry(of: title, part: part, in: db).map { (part, $0) } })
+        }
+        return SavePlan(starts: decisions.mapValues { SaveStart(choice: $0.choice, against: $0.against) }, cloud: synced, history: SaveHistoryStart(device: device, peer: peer, entries: entries))
     }
 
     public func keepBeforeMod(_ mod: WorkshopEntryID, of title: TitleID, part: SavePart, build: InstalledBuild) async throws(Reason) {

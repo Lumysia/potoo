@@ -9,6 +9,8 @@ struct GameFocus: Sendable, Equatable {
 
     typealias Event = Int32
 
+    static let leftTheApp: Event = 1
+
     private(set) var scene = Level.active
     private(set) var suspended = false
     private(set) var ended = false
@@ -37,7 +39,7 @@ struct GameFocus: Sendable, Equatable {
     static func level(after event: Event) -> Level? {
         switch event {
         case 0, 2: .inactive
-        case 1: .background
+        case leftTheApp: .background
         case 3: .active
         default: nil
         }

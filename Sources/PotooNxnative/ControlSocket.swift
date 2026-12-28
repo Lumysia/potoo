@@ -1,4 +1,3 @@
-#if os(macOS) || os(Linux)
 import Crypto
 import Foundation
 import PotooInterface
@@ -80,4 +79,3 @@ struct ControlSocket: Sendable {
         return String(decoding: reply.dropLast(), as: UTF8.self)
     }
 }
-#endif

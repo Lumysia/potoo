@@ -1,7 +1,6 @@
 #if os(macOS) || os(Linux)
 import Foundation
 import PotooInterface
-import PotooNxnative
 
 /// The keeper as a program of its own, so a game's saves reach the store and the cloud while Potoo is closed.
 package struct KeeperProgram: SessionKeeper {

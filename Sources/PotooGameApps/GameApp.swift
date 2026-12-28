@@ -55,17 +55,3 @@ package struct GamePlayer: Hashable, Sendable {
         return halves.withUnsafeBytes { Data($0) }
     }
 }
-
-package struct GameLaunch: Codable, Hashable, Sendable {
-    package var program: URL
-    package var arguments: [String]
-    package var environment: [String: String]
-    package var output: URL?
-
-    package init(program: URL, arguments: [String] = [], environment: [String: String], output: URL? = nil) {
-        self.program = program
-        self.arguments = arguments
-        self.environment = environment
-        self.output = output
-    }
-}

@@ -86,6 +86,7 @@ public actor GameAppRuntime: EngineRuntime {
         do throws(Reason) {
             let users = await saves.consoleUsers(of: plan)
             guard let playing = users[plan.userSlot] else { throw Reason.unexpected.with(["missing": "user"]) }
+            let sends = try await SaveAgreement(plan, kinds: kinds, folder: folder, saves: saves).reach()
             let played = try await SavePlacing(plan: plan, kinds: kinds, game: game, folder: folder, saves: saves).place(users)
             let taken = plan.overlays.filter { $0.role.capability.map(games.capabilities.contains) ?? false }
             let mods = taken.filter { $0.role == .gameFiles }.map(\.location), cheats = taken.last { $0.role == .cheats }?.location
@@ -98,11 +99,7 @@ public actor GameAppRuntime: EngineRuntime {
             let named = Set(plan.users.keys).union([plan.userSlot]).sorted()
             let players = named.compactMap { slot in users[slot].map { GamePlayer(id: $0, name: plan.users[slot]?.name ?? "", isPlaying: $0 == playing) } }
             let launch = try game.launch(players, inheriting: ProcessInfo.processInfo.environment)
-            try folder.write(SessionJob(launch: launch, cloud: plan.saves.cloud, pace: pace))
-            let held = try AliveLock(file: folder.keeper).hold()
-            defer { try? held.close() }
-            try await keeper.start(folder, of: engine, held: held)
-            guard let pid = folder.readProcessID() else { throw Reason.launchFailed.with(["phase": "keeper"]) }
+            let pid = try await keeper.start(SessionJob(launch: launch, sends: sends, pace: pace), in: folder, of: engine)
             return follow(GameAppSession(facts, folder: folder, pid: pid, quitsWhenAsked: home.quitsWhenAsked, modsLeftOut: modsLeftOut(of: plan.overlays)))
         } catch {
             try? FileManager.default.removeItem(at: folder.url)
@@ -163,7 +160,7 @@ public actor GameAppRuntime: EngineRuntime {
     private func settle(_ folder: SessionFolder, gone: Date? = nil) async -> SessionEvidence? {
         guard let facts = folder.readFacts() else { return nil }
         return await settling.take(facts.session) {
-            guard let watch = settler.watch(folder, cloud: nil, pace: pace) else { return nil }
+            guard let watch = settler.watch(folder, pace: pace) else { return nil }
             if !FileManager.default.fileExists(atPath: folder.closed.path) { await watch.finish(folder.readExit(), seen: gone) }
             return await watch.evidence()
         }

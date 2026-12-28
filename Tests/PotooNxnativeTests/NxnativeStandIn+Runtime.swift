@@ -1,11 +1,14 @@
 @testable import EngineStandIns
 import Foundation
+import PotooICloud
 import PotooInterface
 @testable import PotooNxnative
 
 extension NxnativeStandIn {
-    static func runtime(at root: URL, starter: any GameStarter = ChildProcessStarter(), saves: (any SaveCalls)? = nil) -> NxnativeRuntime {
-        NxnativeRuntime(places: places(in: root), signer: .plain, starter: starter, heartbeat: .milliseconds(50), saves: saves)
+    static func runtime(at root: URL, starter: (any GameStarter)? = nil, pace: SessionPace = pace, saves: any SaveCalls) -> NxnativeRuntime {
+        let places = places(in: root)
+        let kept = KeptStarter(keeper: KeptHere(NxnativeGames(), saves: NxnativeRuntime(places: places, starter: KeptStarter(keeper: nil), saves: saves)))
+        return NxnativeRuntime(places: places, starter: starter ?? kept, pace: pace, saves: saves, history: CloudHistory())
     }
 
     func engine(names name: LaunchEnvironment.Switch) throws {

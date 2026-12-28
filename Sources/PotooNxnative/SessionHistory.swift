@@ -26,11 +26,18 @@ package struct SessionHistory: Sendable {
         max(commits.map(\.number).max() ?? base, unsnapshotted.compactMap(\.commitNumber).map { base + $0 }.max() ?? base)
     }
 
+    /// The copies of commits whose hash never came.
+    package var withoutHash: [String] { unsnapshotted.compactMap(copy) }
+
+    private func copy(_ line: SessionLine) -> String? {
+        guard let user = line.user, let number = line.commitNumber else { return nil }
+        return "\(user)-\(number)"
+    }
+
     package mutating func recover(in snapshots: URL, hash: (URL) -> String?) -> [SaveCommit] {
         var recovered: [SaveCommit] = []
         for line in unsnapshotted {
-            guard let user = line.user, let part = SavePart(rawValue: user), let number = line.commitNumber else { continue }
-            let name = "\(user)-\(number)"
+            guard let name = copy(line), let part = line.user.flatMap(SavePart.init(rawValue:)), let number = line.commitNumber else { continue }
             let folder = snapshots.appendingPathComponent(name, isDirectory: true)
             guard FileManager.default.fileExists(atPath: folder.path), let digest = hash(SaveCopy.save(in: folder)), !digest.isEmpty else { continue }
             let commit = SaveCommit(part: part, number: base + number, digest: Digest(digest), at: line.time)

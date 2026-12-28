@@ -37,9 +37,20 @@ enum ControlLine {
     static let searchPatience: Duration = .seconds(120)
 }
 
+struct GameStart: Sendable {
+    var layout: GameLayout
+    var environment: [String: String]
+    var folder: SessionFolder
+    var sends: SessionSends?
+    var pace: SessionPace
+    /// For a game in this process: the player leaves the app, which may be suspended any moment. Returns once the saves are sent.
+    var leaving: @Sendable () async -> Void
+}
+
 protocol GameStarter: Sendable {
+    /// Then the game ends with its `end` line, and nobody but the runtime looks after its saves.
     var runsInThisProcess: Bool { get }
-    func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, overlayRequested: @escaping @Sendable () -> Void, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl
+    func start(_ start: GameStart, overlayRequested: @escaping @Sendable () -> Void, ended: @escaping @Sendable () -> Void) async throws(Reason) -> any GameControl
 }
 
 final class NxnativeSession: EngineSession {

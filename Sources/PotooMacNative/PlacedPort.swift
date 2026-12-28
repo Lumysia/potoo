@@ -1,6 +1,7 @@
 import Foundation
 import PotooGameApps
 import PotooInterface
+import PotooNxnative
 
 struct PlacedPort: GameApp {
     let title: URL

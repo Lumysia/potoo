@@ -62,10 +62,18 @@ package final class ShelfOfSaves: SharedSaves {
     }
 
     package func sendSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) async throws(Reason) -> Bool {
+        send(here[part], as: part)
+    }
+
+    package func sendCopy(_ copy: URL, of title: TitleID, part: SavePart, cloud: SaveCloudPlace) async throws(Reason) -> Bool {
+        send(Self.text(in: SaveCopy.save(in: copy)), as: part)
+    }
+
+    private func send(_ text: String?, as part: SavePart) -> Bool {
         shelf.withLock { shelf in
             guard let allowed = shelf.allowed[part], allowed == shelf.cloud[part] else { return false }
-            shelf.cloud[part] = shelf.here[part]
-            shelf.allowed[part] = shelf.here[part]
+            shelf.cloud[part] = text
+            shelf.allowed[part] = text
             return true
         }
     }

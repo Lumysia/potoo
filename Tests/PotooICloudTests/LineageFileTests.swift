@@ -23,6 +23,14 @@ private func entry(_ id: String, _ digest: String, part: SavePart = .player(.pri
         #expect(LineageFile.jointEntries(in: file).isEmpty)
     }
 
+    @Test func anEntryWrittenTwiceIsThereOnce() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-lineage-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for made in [entry("a", "d1"), entry("b", "d2"), entry("a", "d1")] { try await CloudHistory().append(made, owner: mira, in: folder) }
+        let file = try Data(contentsOf: folder.appendingPathComponent("lineage/phone.lineage"))
+        #expect(LineageFile.entries(in: file, owner: mira, as: .player(.primary)).map(\.id) == ["a", "b"])
+    }
+
     @Test func noFileNamesAnyone() throws {
         for owner in [mira, SaveOwner.device(of: "person-1")] {
             let line = String(decoding: try LineageFile.line(entry("a", "d1"), owner: owner), as: UTF8.self)

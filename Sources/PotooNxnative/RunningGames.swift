@@ -20,12 +20,12 @@ extension NxnativeRuntime {
 
     private func adopt(_ folder: SessionFolder, facts: SessionFacts) -> RunningSession {
         let session = NxnativeSession(id: facts.session, base: facts.commitBase)
-        session.attach(AdoptedGame(pid: folder.readProcessID(), control: Self.controlSocket(of: facts.session)))
+        session.attach(AdoptedGame(pid: folder.readProcessID(), control: ControlSocket(session: facts.session)))
         let tail = follow(session, in: folder, endsWithEndLine: false)
         tail.drain()
-        running[facts.session] = Running(session: session, folder: folder, tail: tail, heartbeat: heartbeat(folder), title: facts.title)
-        AliveLock(file: folder.alive).released { [weak self] in
-            Task { await self?.finish(facts.session, exit: nil) }
+        running[facts.session] = Running(session: session, folder: folder, tail: tail, title: facts.title)
+        folder.ended { [weak self] _ in
+            Task { await self?.finish(facts.session) }
         }
         let evidence = session.history.evidence(facts, heartbeat: folder.readHeartbeat(), exit: nil)
         return RunningSession(evidence: evidence, session: session)
@@ -34,10 +34,10 @@ extension NxnativeRuntime {
 
 struct AdoptedGame: GameControl {
     let pid: Int32?
-    var control: (@Sendable (String, Duration) async -> String?)?
+    var control: ControlSocket?
 
     func command(_ line: String, patience: Duration) async -> String? {
-        await control?(line, patience)
+        await control?.ask(line, patience: patience)
     }
 
     var processID: Int32? { pid }

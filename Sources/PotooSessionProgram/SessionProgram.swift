@@ -1,31 +1,31 @@
 #if os(macOS) || os(Linux)
 import Foundation
 import PotooGameApps
+import PotooICloud
 import PotooInterface
 import PotooMacNative
 import PotooNxnative
 import PotooS2Arm
-import PotooSigning
 import PotooSystem
 
 /// What Potoo starts on a Mac with each game: it starts the game, keeps and sends its saves, and ends after the last one, whether Potoo itself is open or not.
 public enum SessionProgram {
     private static let wrongUse: Int32 = 64
 
-    #if os(macOS)
     public static func run() async -> Never {
-        await run { NxnativeRuntime(places: $0, signer: DeviceSigner(isRequired: false, app: .running, vault: KeychainVault(service: "game-signing"))) }
+        await run { NxnativeRuntime(places: $0) }
     }
-    #endif
 
-    package static func run(saves: (NxnativePlaces) -> any SharedSaves) async -> Never {
-        guard let arguments = KeeperProgram.Arguments(Array(CommandLine.arguments.dropFirst())), let games = engine(arguments.engine) else { exit(wrongUse) }
+    package static func run(store: (NxnativePlaces) -> any SharedSaves) async -> Never {
+        guard let arguments = KeeperProgram.Arguments(Array(CommandLine.arguments.dropFirst())) else { exit(wrongUse) }
+        let saves = store(arguments.places)
+        guard let games = games(of: arguments.engine, places: arguments.places, saves: saves) else { exit(wrongUse) }
         outliveTheApp()
         let logs = arguments.places.caches.appendingPathComponent("logs/session-\(arguments.engine.rawValue)", isDirectory: true)
         Log.send(to: LiveLog(folder: logs, subsystem: Bundle.main.bundleIdentifier ?? "potoo-session"))
         let log = Log("session-program")
         do throws(Reason) {
-            let last = try await GameKeeper(games, places: arguments.places, saves: saves(arguments.places)).start(arguments.folder)
+            let last = try await SessionKeeping(games, saves: saves, history: CloudHistory()).start(arguments.folder)
             log.note("session=\(arguments.folder.url.lastPathComponent) game=\(arguments.folder.readProcessID().map(String.init) ?? "-")")
             answer(nil)
             await last.value
@@ -38,9 +38,10 @@ public enum SessionProgram {
         }
     }
 
-    private static func engine(_ id: EngineID) -> (any GameAppEngine)? {
+    private static func games(of engine: EngineID, places: NxnativePlaces, saves: any SharedSaves) -> (any FollowedGames)? {
+        if engine == .nxnative { return NxnativeGames() }
         let engines: [any GameAppEngine] = [MacNativeEngine(screenshots: nil), S2ArmEngine()]
-        return engines.first { $0.id == id }
+        return engines.first { $0.id == engine }.map { GameKeeper($0, places: places, saves: saves) }
     }
 
     private static func answer(_ refused: Reason?) {

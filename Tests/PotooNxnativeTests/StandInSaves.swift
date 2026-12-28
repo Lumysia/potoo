@@ -1,5 +1,7 @@
+import EngineStandIns
 import Foundation
 import PotooInterface
+import Synchronization
 @testable import PotooNxnative
 
 protocol StandInSaves: SaveCalls {}
@@ -8,6 +10,7 @@ extension StandInSaves {
     func report(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) throws(Reason) -> SaveReport { SaveReport(local: nil, cloud: nil) }
     func exportCloud(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to target: URL) throws(Reason) {}
     func send(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool { true }
+    func send(copy: URL, of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool { true }
     func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, in cloud: SaveCloudPlace) throws(Reason) {}
     func restore(of title: TitleID, part: SavePart, from source: URL) throws(Reason) -> SaveVersion { throw Reason.unsupported }
     func exportLocal(of title: TitleID, part: SavePart, to target: URL) throws(Reason) {}
@@ -19,4 +22,18 @@ extension StandInSaves {
     func separateCopy(_ copy: URL, kinds: Set<SaveKind>, into target: URL) throws(Reason) -> JointSave? { nil }
     func separateCloud(_ title: TitleID, kinds: Set<SaveKind>, from folder: URL, slot: UserSlot, into cloud: SaveCloudPlace) throws(Reason) -> JointSave? { nil }
     func claimDevice(_ title: TitleID, from folder: URL, into cloud: SaveCloudPlace) throws(Reason) {}
+}
+
+final class SentCopies: StandInSaves {
+    private let sent = Mutex<[String]>([])
+
+    var texts: [String] { sent.withLock { $0 } }
+
+    func hash(of save: URL) throws(Reason) -> String? { ShelfOfSaves.text(in: save) }
+
+    func send(copy: URL, of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool {
+        guard let text = ShelfOfSaves.text(in: SaveCopy.save(in: copy)) else { throw Reason.notFound }
+        sent.withLock { $0.append(text) }
+        return true
+    }
 }

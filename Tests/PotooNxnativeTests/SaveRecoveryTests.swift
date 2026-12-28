@@ -8,9 +8,7 @@ struct DataFileHash: StandInSaves {
     var cloudVersion: SaveVersion?
 
     func report(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) throws(Reason) -> SaveReport { SaveReport(local: nil, cloud: cloudVersion) }
-    func hash(of save: URL) throws(Reason) -> String? {
-        (try? String(contentsOf: save.appendingPathComponent("data.bin"), encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
+    func hash(of save: URL) throws(Reason) -> String? { ShelfOfSaves.text(in: save) }
 }
 
 @Suite(.serialized, .timeLimit(.minutes(1))) struct SaveRecoveryTests {
@@ -29,7 +27,16 @@ struct DataFileHash: StandInSaves {
         #expect(evidence.commits.map(\.digest) == ["cafe"])
         let copy = game.root.appendingPathComponent("copy", isDirectory: true)
         try await restarted.snapshotSave(of: game.build.title, part: .player(.primary), commit: 1, to: copy)
-        #expect(try String(contentsOf: copy.appendingPathComponent("save/data.bin"), encoding: .utf8) == "cafe\n")
+        #expect(ShelfOfSaves.text(in: SaveCopy.save(in: copy)) == "cafe")
+    }
+
+    @Test func aCloneWhoseHashNeverCameIsSentAsWell() async throws {
+        let game = try NxnativeStandIn(), calls = SentCopies()
+        defer { game.remove() }
+        let runtime = NxnativeStandIn.runtime(at: game.root, saves: calls)
+        let cloud = SaveCloudPlace(folder: game.root.appendingPathComponent("cloud", isDirectory: true), people: [.primary: "ana"], device: nil)
+        _ = try await game.play(game.plan("frame unhashed:1:1:cafe kill", saves: SavePlan(starts: [:], cloud: cloud)), on: runtime)
+        #expect(calls.texts == ["cafe"])
     }
 
     @Test func aDamagedCounterStopsTheStart() async throws {

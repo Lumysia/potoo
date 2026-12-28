@@ -145,7 +145,7 @@ import Testing
         for await event in try #require(started).events() where event.commit != nil { break }
         weak let gone: AnyObject? = first?[engine] as AnyObject?
         first = nil
-        if engine != .nxnative { try await eventually { gone == nil } }
+        try await eventually { gone == nil }
 
         let app = bench.app()
         #expect(await app[engine].unsettledSessions().isEmpty)
