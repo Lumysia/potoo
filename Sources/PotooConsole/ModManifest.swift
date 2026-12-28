@@ -18,7 +18,6 @@ struct ModManifest: Decodable {
     var keepRunningInBackground: Bool?
     var needsSDCard: Bool?
     var saveHeldWhile: [String]?
-    var startupLine: String?
 
     static func read(in mod: URL) -> ModManifest? {
         guard let data = try? Data(contentsOf: mod.appendingPathComponent(fileName)) else { return nil }
@@ -31,8 +30,7 @@ struct ModManifest: Decodable {
             lanTunnels: (network?.tunnels ?? []).filter(Self.isPrivateRange),
             keepsRunning: keepRunningInBackground == true,
             needsStorageCard: needsSDCard == true,
-            holdsSaveWhile: (saveHeldWhile ?? []).filter(Self.staysOnCard),
-            startupLine: startupLine.flatMap { $0.isEmpty ? nil : $0 }
+            holdsSaveWhile: (saveHeldWhile ?? []).filter(Self.staysOnCard)
         )
         return needs == ModNeeds() ? nil : needs
     }

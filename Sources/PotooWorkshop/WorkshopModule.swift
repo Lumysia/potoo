@@ -127,7 +127,6 @@ public actor WorkshopModule: Workshop {
         let able = await capabilities?(mod.title)
         for part in mod.contents.parts {
             guard let kind = kinds[part.kind] else { return Reason.unknownWorkshopKind.with(["kind": part.kind.rawValue]) }
-            if kind.id == .codePlugin, platform != .macOS { return Reason.codeModNeedsMac.with(["mod": mod.name]) }
             if let able, !kind.needs.isSubset(of: able) {
                 return Reason.modPartUnsupported.with(["kind": part.kind.rawValue, "mod": mod.name])
             }

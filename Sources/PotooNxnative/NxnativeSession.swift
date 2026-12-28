@@ -47,6 +47,7 @@ final class NxnativeSession: EngineSession {
         var history = SessionHistory()
         var control: (any GameControl)?
         var settings = LauncherSettings(rows: [])
+        var leftOut: Set<String> = []
     }
 
     let id: SessionID
@@ -56,11 +57,9 @@ final class NxnativeSession: EngineSession {
     private let relay: VlanRelay?
     private let friends: SessionFriends?
     private let mods: ModStart
-    private let gameLog: URL?
 
-    init(id: SessionID, base: Int, relay: VlanRelay? = nil, friends: SessionFriends? = nil, mods: ModStart = ModStart(overlays: []), log: URL? = nil) {
+    init(id: SessionID, base: Int, relay: VlanRelay? = nil, friends: SessionFriends? = nil, mods: ModStart = ModStart(overlays: [])) {
         self.mods = mods
-        gameLog = log
         self.id = id
         self.relay = relay
         self.friends = friends
@@ -68,11 +67,10 @@ final class NxnativeSession: EngineSession {
     }
 
     func modsNotStarted() async -> [WorkshopEntryID] {
-        guard !mods.startupLines.isEmpty else { return mods.notInBuild }
-        let said = gameLog.flatMap { try? Data(contentsOf: $0, options: .mappedIfSafe) } ?? Data()
+        let leftOut = state.withLock { $0.leftOut }
         var silent = mods.notInBuild
-        for (entry, line) in mods.startupLines where said.range(of: Data(line.utf8)) == nil && !silent.contains(entry) {
-            silent.append(entry)
+        for plugin in mods.plugins where leftOut.contains(plugin.name) && !silent.contains(plugin.entry) {
+            silent.append(plugin.entry)
         }
         return silent
     }
@@ -172,6 +170,9 @@ final class NxnativeSession: EngineSession {
         state.withLock { state in
             let ended = state.history.end != nil
             for line in lines {
+                if line.event == .codePlugin, line.state == "left_out", let name = line.name {
+                    state.leftOut.insert(name)
+                }
                 guard let event = state.history.take(line) else { continue }
                 log.append(event)
             }

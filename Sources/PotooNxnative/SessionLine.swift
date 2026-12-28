@@ -6,6 +6,7 @@ package struct SessionLine: Codable, Equatable, Sendable {
         case commit
         case snapshot
         case end
+        case codePlugin = "code_plugin"
     }
 
     package var event: Event?
@@ -19,9 +20,11 @@ package struct SessionLine: Codable, Equatable, Sendable {
     package var commitNumber: Int?
     package var hash: String?
     package var snapshot: String?
+    package var name: String?
+    package var state: String?
 
     private enum CodingKeys: String, CodingKey {
-        case schema, ev, t, pid, outcome, sig, user, n, hash
+        case schema, ev, t, pid, outcome, sig, user, n, hash, name, state
         case snapshot = "dir"
         case titleID = "title_id"
         case exitCode = "exit_code"
@@ -40,6 +43,8 @@ package struct SessionLine: Codable, Equatable, Sendable {
         commitNumber = try container.decodeIfPresent(Int.self, forKey: .n)
         hash = try container.decodeIfPresent(String.self, forKey: .hash)
         snapshot = try container.decodeIfPresent(String.self, forKey: .snapshot)
+        name = try container.decodeIfPresent(String.self, forKey: .name)
+        state = try container.decodeIfPresent(String.self, forKey: .state)
     }
 
     package func encode(to encoder: any Encoder) throws {
@@ -56,6 +61,8 @@ package struct SessionLine: Codable, Equatable, Sendable {
         try container.encodeIfPresent(commitNumber, forKey: .n)
         try container.encodeIfPresent(hash, forKey: .hash)
         try container.encodeIfPresent(snapshot, forKey: .snapshot)
+        try container.encodeIfPresent(name, forKey: .name)
+        try container.encodeIfPresent(state, forKey: .state)
     }
 
     package init(event: Event?, time: Date, pid: Int32 = 1, outcome: String? = nil, signal: Int32? = nil, exitCode: Int32? = nil, user: Int? = nil, commitNumber: Int? = nil, hash: String? = nil, snapshot: String? = nil) {

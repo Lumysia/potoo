@@ -213,7 +213,9 @@ public struct NXNativeBuilder: EngineBuilder {
                 try FileManager.default.copyItem(at: plugin, to: code.appending(path: plugin.lastPathComponent))
                 folders.append(folder.path)
             }
-            try await Tool.execute(config.python, ["-B", checkout.appending(path: "scripts/prepare_mod.py").path] + folders, environment: config.environment(with: job.toolchain.developer), log: log)
+            if job.manifest.target.platform == .macOS {
+                try await Tool.execute(config.python, ["-B", checkout.appending(path: "scripts/prepare_mod.py").path] + folders, environment: config.environment(with: job.toolchain.developer), log: log)
+            }
         } catch {
             let said = (try? String(contentsOf: log, encoding: .utf8))?.split(separator: "\n").suffix(20).map(String.init) ?? []
             events(.stepEnded(StepOutcome(name: "prepare mods", ok: false, warning: false, summary: said.last ?? "", elapsed: ContinuousClock.now - started)))
@@ -233,8 +235,8 @@ public struct NXNativeBuilder: EngineBuilder {
                 patches.append(folder)
             }
         }
-        guard plugins.isEmpty || job.manifest.target.platform == .macOS,
-              Set(plugins.map(\.lastPathComponent)).count == plugins.count else {
+        plugins.sort { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+        guard Set(plugins.map(\.lastPathComponent)).count == plugins.count else {
             throw Reason.unsupported.with(["mods": "code-plugins"])
         }
         return (patches, plugins)
@@ -280,7 +282,10 @@ public struct NXNativeBuilder: EngineBuilder {
             "--progress", "json",
         ] + target.arguments
         if let cover = job.cover { arguments += ["--fallback-icon", cover.path] }
-        let patches = try codeFiles(of: job).patches
+        let (patches, plugins) = try codeFiles(of: job)
+        if job.manifest.target.platform == .iOS {
+            for plugin in plugins { arguments += ["--code-plugin", plugin.path] }
+        }
         if !patches.isEmpty {
             arguments += ["--exefs-patches", patches.map(\.path).joined(separator: ":")]
         }

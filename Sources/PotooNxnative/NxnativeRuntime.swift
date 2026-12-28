@@ -56,7 +56,7 @@ public actor NxnativeRuntime: EngineRuntime {
         if plan.online != nil {
             guard await knows(.vlanPorts, layout.code) else { throw Reason.engineTooOldForRooms }
         }
-        var mods = ModStart.read(plan.overlays, build: plan.build.folder)
+        var mods = ModStart.read(plan.overlays, build: plan.build.folder, prepared: !starter.runsInThisProcess)
         if plan.online != nil, let mod = mods.lanMod { throw Reason.modNotInRooms.with(["mod": mod]) }
         let kinds = await saveKinds(of: plan.build)
         try await checkCloud(plan, kinds: kinds)
@@ -86,8 +86,7 @@ public actor NxnativeRuntime: EngineRuntime {
             pruneLogs(of: plan.build.title)
             let held = try folder.holdAlive()
             alive = held
-            let log = environment[LaunchEnvironment.Switch.log.rawValue].map { URL(fileURLWithPath: $0) }
-            let session = NxnativeSession(id: plan.id, base: facts.commitBase, relay: relay, friends: friends, mods: mods, log: log)
+            let session = NxnativeSession(id: plan.id, base: facts.commitBase, relay: relay, friends: friends, mods: mods)
             let following = follow(session, in: folder, endsWithEndLine: starter.runsInThisProcess)
             tail = following
             let control = try await starter.start(layout, environment: environment, alive: held, overlayRequested: { session.requestOverlay() }) { [weak self] exit in
@@ -169,8 +168,8 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     public func capabilities(of build: InstalledBuild, on device: DeviceInfo) async -> Set<Capability> {
-        var capabilities: Set<Capability> = [.localWireless, .onlineRooms, .cloudSaves, .multipleUserSlots, .cheats, .resourceMods, .codeMods, .inGameOverlay]
-        capabilities.insert(device.deviceClass == .mac ? .codePlugins : .screenshots)
+        var capabilities: Set<Capability> = [.localWireless, .onlineRooms, .cloudSaves, .multipleUserSlots, .cheats, .resourceMods, .codeMods, .codePlugins, .inGameOverlay]
+        if device.deviceClass != .mac { capabilities.insert(.screenshots) }
         let switches = (try? LauncherSettings(contentsOf: GameLayout(folder: build.folder).launcherList))?.rows.map(\.env) ?? []
         if switches.contains("DM_HDR") { capabilities.insert(.hdr) }
         if switches.contains(Self.amiiboSwitch) { capabilities.insert(.amiibo) }

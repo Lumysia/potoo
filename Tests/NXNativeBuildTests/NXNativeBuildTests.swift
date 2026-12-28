@@ -116,6 +116,12 @@ struct NXNativeBuildTests {
         #expect(files.plugins.map(\.lastPathComponent) == ["subsdk9"])
         #expect(files.patches.map(\.lastPathComponent) == ["b"])
         #expect(try builder.arguments(for: job, gpu: "none").contains(root.appending(path: "b").path))
+        #expect(!(try builder.arguments(for: job, gpu: "none").contains("--code-plugin")))
+        var phone = manifest
+        phone.target = BuildTarget(platform: .iOS, minimumOS: OSVersion(26))
+        let arguments = try builder.arguments(for: EngineJob(manifest: phone, buildKey: "sha256:11", workFolder: root, outputFolder: root, packageFolder: root, codeMods: [root.appending(path: "a")]), gpu: "none")
+        let flag = try #require(arguments.firstIndex(of: "--code-plugin"))
+        #expect(arguments[flag + 1] == root.appending(path: "a/subsdk9").path)
     }
 
     @Test func contentMetasSayWhatEachPackageIs() {

@@ -6112,46 +6112,6 @@
         }
       }
     },
-    "This mod brings code of its own, which works only on a Mac for now.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieser Mod bringt eigenen Code mit, der vorerst nur auf einem Mac funktioniert."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este mod incluye su propio código, que por ahora solo funciona en un Mac."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce mod contient son propre code, qui ne fonctionne pour l’instant que sur un Mac."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このMODには独自のコードが含まれていて、今のところMacでしか動きません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这个模组带有自己的代码，目前只能在 Mac 上使用。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這個模組帶有自己的程式碼，目前只能在 Mac 上使用。"
-          }
-        }
-      }
-    },
     "This mod changes the game’s code, so that code goes to your build host when you update the game. Only use mods from people you trust.": {
       "localizations": {
         "de": {

@@ -107,21 +107,22 @@ struct WorkshopModuleTests {
         #expect(try await rig.workshop.modSet([short.id], for: Self.title, build: Self.build).count == 1)
     }
 
-    @Test("a mod with code of its own is for a Mac, whose engine loads it")
+    @Test("a mod with code of its own needs an engine that loads it, on a phone as on a Mac")
     func codeOfItsOwn() async throws {
-        let phone = try await Rig()
-        defer { phone.finish() }
         let files = ["romfs/a.bin": "1", "exefs/subsdk9": "code"]
-        let entry = try #require(try await phone.workshop.add(from: try phone.picked("Plugin", files), to: Self.title).first)
-        let needsMac = Reason.codeModNeedsMac.with(["mod": "Plugin"])
-        #expect(await phone.workshop.items(for: Self.title).first?.problem == needsMac)
-        await #expect(throws: needsMac) {
-            _ = try await phone.workshop.modSet([entry.id], for: Self.title, build: Self.build)
+        let without = try await Rig()
+        defer { without.finish() }
+        let entry = try #require(try await without.workshop.add(from: try without.picked("Plugin", files), to: Self.title).first)
+        let unsupported = Reason.modPartUnsupported.with(["kind": "code-plugin", "mod": "Plugin"])
+        await #expect(throws: unsupported) {
+            _ = try await without.workshop.modSet([entry.id], for: Self.title, build: Self.build)
         }
-        let mac = try await Rig(capabilities: [.resourceMods, .codeMods, .codePlugins], platform: .macOS)
-        defer { mac.finish() }
-        let here = try #require(try await mac.workshop.add(from: try mac.picked("Plugin", files), to: Self.title).first)
-        #expect(try await mac.workshop.modSet([here.id], for: Self.title, build: Self.build).map(\.kind) == [.resourceMod, .codePlugin])
+        for platform in [Platform.iOS, .macOS] {
+            let rig = try await Rig(capabilities: [.resourceMods, .codeMods, .codePlugins], platform: platform)
+            defer { rig.finish() }
+            let here = try #require(try await rig.workshop.add(from: try rig.picked("Plugin", files), to: Self.title).first)
+            #expect(try await rig.workshop.modSet([here.id], for: Self.title, build: Self.build).map(\.kind) == [.resourceMod, .codePlugin])
+        }
     }
 
     @Test("a mod that names game versions fits only those")
