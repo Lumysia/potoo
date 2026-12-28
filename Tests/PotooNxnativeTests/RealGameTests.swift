@@ -1,5 +1,6 @@
 #if os(macOS)
 import Darwin
+import EngineStandIns
 import Foundation
 import PotooInterface
 import Testing

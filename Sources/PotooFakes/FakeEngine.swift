@@ -210,6 +210,10 @@ public actor FakeEngineRuntime: EngineRuntime {
         caches[title] = bytes
     }
 
+    public func setCapabilities(_ capabilities: Set<Capability>) {
+        capabilitySet = capabilities
+    }
+
     public func setLiveSettings(_ settings: Set<SettingID>) {
         live = settings
     }

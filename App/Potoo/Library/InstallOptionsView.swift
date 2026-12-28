@@ -74,6 +74,9 @@ struct InstallOptionsView: View {
                             }
                         }
                     }
+                    if !model.unavailable.isEmpty {
+                        LabeledContent("Not Available", value: model.unavailable.compactMap(name).formatted(.list(type: .and)))
+                    }
                 }
             }
             GameStorageSections(model: model)
@@ -123,6 +126,14 @@ struct InstallOptionsView: View {
             } footer: {
                 Text("A mod that replaces game files takes effect the next time the game starts. One that changes the game’s code is sent to your build host when you update the game. Two mods that replace the same file can’t be on together.")
             }
+        }
+    }
+
+    private func name(_ capability: Capability) -> String? {
+        switch capability {
+        case .cheats: String(localized: "Cheats")
+        case .amiibo: String(localized: "amiibo")
+        default: nil
         }
     }
 

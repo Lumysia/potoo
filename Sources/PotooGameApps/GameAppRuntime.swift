@@ -66,6 +66,7 @@ public actor GameAppRuntime: EngineRuntime {
 
     public func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession {
         guard running.isEmpty, starting == nil else { throw Reason.busy }
+        guard plan.online == nil else { throw Reason.unsupported.with(["online": "room"]) }
         let title = plan.build.title
         starting = title
         defer { starting = nil }
@@ -86,7 +87,7 @@ public actor GameAppRuntime: EngineRuntime {
             let named = Set(plan.users.keys).union([plan.userSlot]).sorted()
             let players = named.compactMap { slot in users[slot].map { GamePlayer(id: $0, name: plan.users[slot]?.name ?? "", isPlaying: $0 == playing) } }
             let launch = try game.launch(players, inheriting: ProcessInfo.processInfo.environment)
-            let session = GameAppSession(facts, engine: engine, folder: folder, home: home, played: played, saves: saves, cloud: plan.saves.cloud, pace: pace)
+            let session = GameAppSession(facts, engine: engine, folder: folder, home: home, played: played, saves: saves, cloud: plan.saves.cloud, pace: pace, modsLeftOut: Self.mods(in: plan.overlays))
             running[plan.id] = session
             let process = try PlayedGame.start(launch, alive: AliveLock(file: folder.alive)) { [weak self] exit in
                 Task { await self?.finish(plan.id, exit) }
@@ -99,6 +100,12 @@ public actor GameAppRuntime: EngineRuntime {
             try? FileManager.default.removeItem(at: folder.url)
             throw error
         }
+    }
+
+    private static func mods(in overlays: [LaunchOverlay]) -> [WorkshopEntryID] {
+        var entries: [WorkshopEntryID] = []
+        for overlay in overlays where [.gameFiles, .codePlugins].contains(overlay.role) && !entries.contains(overlay.entry) { entries.append(overlay.entry) }
+        return entries
     }
 
     private func finish(_ id: SessionID, _ exit: ExitRecord?, seen: Date? = nil) async {

@@ -1,3 +1,4 @@
+@testable import EngineStandIns
 import Foundation
 import PotooInterface
 import Testing
@@ -5,12 +6,12 @@ import Testing
 
 @Suite(.serialized, .timeLimit(.minutes(1))) struct RoomSessionTests {
     @Test func aRoomSessionPlaysOnTheRelayWithItsSeatsAccountAndFriends() async throws {
-        let game = try FakeGame()
+        let game = try NxnativeStandIn()
         defer { game.remove() }
         let host = Seat(number: 1, person: "host", device: "d1", userSlot: .primary, account: "00000000000000a1", name: "Host")
         let mine = Seat(number: 2, person: "me", device: "d2", userSlot: .primary, account: "00000000000000b2", name: "Wren")
         let online = OnlineParameters(seat: 2, seats: SeatTable(room: "room", version: 2, seats: [host, mine]), services: [.nex], lan: VlanRelayTests.plan)
-        var plan = game.plan("start frame go end:quit exit:0")
+        var plan = try game.plan("frame go:next exit:0")
         plan.online = online
         plan.offline = false
         await #expect(throws: Reason.engineTooOldForRooms, "an engine that doesn't name its ports would open the whole device to the room") { try await game.runtime.start(plan) }
@@ -38,9 +39,9 @@ import Testing
     }
 
     @Test func anOnlinePlayerOutsideARoomHasTheirPictureAndFriendsWhichFollowChanges() async throws {
-        let game = try FakeGame()
+        let game = try NxnativeStandIn()
         defer { game.remove() }
-        var plan = game.plan("start frame go end:quit exit:0")
+        var plan = try game.plan("frame go:next exit:0")
         plan.onlineIdentity = "me"
         plan.users = [.primary: SessionUser(name: "Wren", picture: Data("jpeg bytes".utf8))]
         plan.friends = [SessionFriend(person: "ash", name: "Ash", online: false)]
@@ -67,9 +68,9 @@ import Testing
     }
 
     @Test func aSessionOutsideARoomHasNoLAN() async throws {
-        let game = try FakeGame()
+        let game = try NxnativeStandIn()
         defer { game.remove() }
-        let session = try await game.runtime.start(game.plan("start go end:quit exit:0"))
+        let session = try await game.runtime.start(game.plan("go:next exit:0"))
         #expect(await session.lan() == nil)
         await #expect(throws: Reason.self) { try await session.send(.seats(SeatTable(room: "room", version: 1, seats: []))) }
         let stream = session.events()

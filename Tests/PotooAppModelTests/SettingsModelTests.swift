@@ -3,6 +3,7 @@ import PotooAppModel
 import PotooTestWorld
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -74,5 +75,21 @@ struct SettingsModelTests {
         #expect(await model.add(url, to: .relays))
         #expect(model.servers[.relays]?.count == 3)
         #expect(model.result(of: url, for: .relays) == nil)
+    }
+
+    @Test(arguments: [[], [.cheats], [.amiibo], [.cheats, .amiibo]] as [Set<Capability>])
+    func aGameOffersOnlyWhatItsEngineCanDoAndItsDetailsNameTheRest(_ capabilities: Set<Capability>) async throws {
+        let device = try await FakeScenario.standard().device, title = FakeSamples.lanternValley.title
+        await device.engine.setCapabilities(capabilities)
+        let services = TestWorld.services(on: device)
+        let model = SettingsModel(title: title, services: services)
+        #expect(model.cheats == nil && model.amiibo == nil)
+        let following = Task { await model.followSession() }
+        defer { following.cancel() }
+        try await eventually { (model.cheats != nil) == capabilities.contains(.cheats) && (model.amiibo != nil) == capabilities.contains(.amiibo) }
+
+        let details = InstallOptionsModel(title: title, services: services)
+        await details.load()
+        #expect(details.unavailable == [.cheats, .amiibo].filter { !capabilities.contains($0) })
     }
 }

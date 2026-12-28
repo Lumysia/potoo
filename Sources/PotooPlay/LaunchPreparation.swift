@@ -24,7 +24,7 @@ struct LaunchPreparation: Sendable {
 
         let saves = try await Self.savePlan(for: request, slot: users.slot, history: history, saves: parts.saves, decisions: decisions)
         let settings = await parts.settings.resolve(for: request.title, delivery: .engine, session: [:])
-        let overlays = try await Self.overlays(for: request.title, build: build.artifact.gameBuild, from: parts.overlays, decisions: decisions)
+        let overlays = try await Self.overlays(for: request.title, build: build.artifact.gameBuild, from: parts.overlays, for: await runtime.capabilities(of: build, on: device), decisions: decisions)
 
         var online: OnlineParameters?
         if let room = request.room {
@@ -47,9 +47,9 @@ struct LaunchPreparation: Sendable {
         return LaunchPreparation(plan: plan, followed: followed)
     }
 
-    private static func overlays(for title: TitleID, build: GameBuildID, from sources: [any LaunchOverlays], decisions: any LaunchDecisions) async throws(Reason) -> [LaunchOverlay] {
+    private static func overlays(for title: TitleID, build: GameBuildID, from sources: [any LaunchOverlays], for engine: Set<Capability>, decisions: any LaunchDecisions) async throws(Reason) -> [LaunchOverlay] {
         var overlays: [LaunchOverlay] = []
-        for source in sources {
+        for source in sources where source.capability.map(engine.contains) ?? true {
             do throws(Reason) {
                 overlays += try await source.overlays(for: title, build: build)
             } catch where error.code == Reason.cheatsUnreadable.code || error.code == Reason.amiiboUnreadable.code {

@@ -12,16 +12,18 @@ public final class SettingsModel {
     public var failure: Reason?
 
     private let services: AppServices
+    private let figures: AmiiboModel?
+    private var capabilities: Set<Capability> = []
 
     public init(title: TitleID?, live: Set<SettingID>? = nil, services: AppServices) {
         self.title = title
         self.live = live
         self.services = services
-        amiibo = live == nil ? title.flatMap { title in services.amiibo.map { AmiiboModel(title: title, library: $0, games: services.library) } } : nil
+        figures = live == nil ? title.flatMap { title in services.amiibo.map { AmiiboModel(title: title, library: $0, games: services.library) } } : nil
     }
 
     public var cheats: CheatsModel? {
-        guard live == nil, let title, let library = services.cheats else { return nil }
+        guard live == nil, capabilities.contains(.cheats), let title, let library = services.cheats else { return nil }
         return CheatsModel(title: title, library: library, services: services)
     }
 
@@ -35,7 +37,7 @@ public final class SettingsModel {
         return ModsModel(title: title, services: services)
     }
 
-    public let amiibo: AmiiboModel?
+    public var amiibo: AmiiboModel? { capabilities.contains(.amiibo) ? figures : nil }
 
     public private(set) var valueSearch: ValueSearchModel?
 
@@ -52,12 +54,13 @@ public final class SettingsModel {
     }
 
     private func findRunningGame(of title: TitleID) async {
+        capabilities = await services.capabilities(of: title) ?? []
         let session = await services.sessions.current().flatMap { $0.title == title ? $0 : nil }
         if session?.capabilities.contains(.amiibo) == true {
             let sessions = services.sessions
-            amiibo?.reader = { file async throws(Reason) in try await sessions.scanAmiibo(file) }
+            figures?.reader = { file async throws(Reason) in try await sessions.scanAmiibo(file) }
         } else {
-            amiibo?.reader = nil
+            figures?.reader = nil
         }
         guard session != nil, let search = await services.sessions.valueSearch() else {
             valueSearch = nil

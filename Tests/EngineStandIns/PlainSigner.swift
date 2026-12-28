@@ -9,7 +9,7 @@ private struct EmptyVault: IdentityVault {
 }
 
 extension DeviceSigner {
-    static var plain: DeviceSigner {
+    package static var plain: DeviceSigner {
         DeviceSigner(isRequired: false, app: AppSignature(executable: URL(fileURLWithPath: "/dev/null"), profile: nil), vault: EmptyVault())
     }
 }

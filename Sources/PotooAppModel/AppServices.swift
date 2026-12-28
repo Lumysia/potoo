@@ -86,6 +86,11 @@ extension AppServices {
         catalog.engineChoices(on: system.device.device, with: engines)
     }
 
+    func capabilities(of title: TitleID) async -> Set<Capability>? {
+        guard let build = await installer.state(of: title).current, let runtime = try? engines.runtime(for: build) else { return nil }
+        return await runtime.capabilities(of: build, on: system.device.device)
+    }
+
     func offers(of wanted: (TitleID) -> Bool) async -> [GameOffer] {
         var found: [TitleID: [GameSource]] = [:]
         for host in await buildClient.hosts() {

@@ -234,6 +234,19 @@ private func record(_ session: String, on device: DeviceRef, from start: Date, m
         #expect(await device.engine.session(id)?.plan.overlays.map(\.role) == [.amiibo])
     }
 
+    @Test func anEngineIsHandedOnlyTheOverlaysItCanLay() async throws {
+        let device = try await FakeScenario.standard().device
+        await device.engine.setCapabilities([.amiibo])
+        let cheats = FakeCheatLibrary()
+        await cheats.setUnreadable(Reason.cheatsUnreadable.with(["cause": "offline"]))
+        let sessions = try PlaySessionsModule(database: try DatabaseQueue(), device: device.info, parts: PlaySessionsModule.Parts(
+            library: device.library, installer: device.installer, saves: device.saves, settings: device.settings,
+            overlays: [cheats, FakeAmiiboLibrary()], engines: device.engines, rooms: device.rooms
+        ))
+        let id = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions(proceeds: false))
+        #expect(await device.engine.session(id)?.plan.overlays.map(\.role) == [.amiibo])
+    }
+
     @Test func aSessionWhoseRecordCantBeKeptStillEndsAndIsRecordedLater() async throws {
         let scenario = try await FakeScenario.standard()
         let database = try DatabaseQueue()
