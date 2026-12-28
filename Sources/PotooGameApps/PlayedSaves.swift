@@ -13,13 +13,15 @@ struct PlayRecord: Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case home = "dataFolder"
         case saves
+        case cheats
     }
 
     var home: String
     var saves: [PlayedSave]
+    var cheats: URL?
 }
 
-struct SaveStamp: Hashable, Sendable {
+struct FolderStamp: Hashable, Sendable {
     private var files: [String] = []
     private(set) var latest: Date?
 
@@ -93,14 +95,14 @@ struct SavePlacing {
     private func put(_ part: SavePart, into name: String) async throws(Reason) -> Digest? {
         let live = home.saves.appendingPathComponent(name, isDirectory: true)
         guard let start = try await saves.saveReport(of: title, part: part, cloud: nil).local?.digest else {
-            if !SaveStamp(live).isEmpty { try setAside(live) }
+            if !FolderStamp(live).isEmpty { try setAside(live) }
             return nil
         }
         let copy = work.appendingPathComponent("local-\(part.rawValue)", isDirectory: true)
         try await saves.exportLocalSave(of: title, part: part, to: copy)
         try keepSize(of: part, from: copy)
         let played = work.appendingPathComponent("played-\(part.rawValue)", isDirectory: true)
-        if !SaveStamp(live).isEmpty {
+        if !FolderStamp(live).isEmpty {
             try folder.copy(live, of: part, into: played)
             guard try await saves.digest(ofSave: SaveCopy.save(in: played)) != start else { return start }
             try setAside(live)

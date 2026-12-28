@@ -5,6 +5,7 @@ import PotooInterface
 package struct S2ArmEngine: GameAppEngine {
     package let id: EngineID = .s2arm
     package let minimumOS = OSVersion(15)
+    package let capabilities: Set<Capability> = [.cheats, .resourceMods]
 
     package init() {}
 

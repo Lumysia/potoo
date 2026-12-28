@@ -5,6 +5,8 @@ import PotooNxnative
 package protocol GameAppEngine: Sendable {
     var id: EngineID { get }
     var minimumOS: OSVersion { get }
+    /// What it can do besides what every game app can.
+    var capabilities: Set<Capability> { get }
 
     func game(in install: URL, title: URL) throws(Reason) -> any GameApp
     func home(_ name: String, title: URL) -> any GameAppHome
@@ -33,6 +35,14 @@ package protocol GameAppHome: Sendable {
     func live(_ save: PlayedSave) -> URL?
     func refusedSave() -> String?
     func exit(of pid: Int32) -> ExitRecord?
+    /// `folders` hold game files, the first winning.
+    func lay(mods folders: [URL]) throws(Reason)
+    func lay(cheats folder: URL?, of build: GameBuildID) throws(Reason)
+}
+
+extension GameAppHome {
+    package func lay(mods folders: [URL]) throws(Reason) {}
+    package func lay(cheats folder: URL?, of build: GameBuildID) throws(Reason) {}
 }
 
 package struct GamePlayer: Hashable, Sendable {

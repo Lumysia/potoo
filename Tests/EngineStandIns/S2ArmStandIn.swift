@@ -17,6 +17,7 @@ package struct S2ArmStandIn: StandIn {
       { bytes 0100000000010000; bytes "${3%????????????????}"; bytes "${3#????????????????}"; printf '\\000\\000\\000\\000\\000\\000\\000\\000'; printf "$2"; } > "$made/ExtraData0"
       [ -d "$1" ] && cp -R "$1/." "$made/0/"; cat "$made/0/progress.sav" >> "$here/loaded" 2>/dev/null
     }
+    on() { sed 's|^[^/]*/||' "$S2A_CHEATS_DIR/enabled.txt" 2>/dev/null; }
     none=00000000000000000000000000000000
     if [ -f "$here/device" ]; then take "$S2A_SAVE_FOLDER/save" '\\003' $none
     else
@@ -30,8 +31,12 @@ package struct S2ArmStandIn: StandIn {
         device:*) [ -d "$store/0000000000000002" ] || take "" '\\003' $none; printf '%s' "${step#device:}" > "$store/0000000000000002/0/progress.sav" ;;
         go:*) while [ ! -f "$here/${step#go:}" ]; do sleep 0.02; done ;;
         wait) i=0; while [ $i -lt 400 ]; do sleep 0.02; i=$((i+1)); done ;;
+        mod) for from in "$S2A_MODS_DIR"/*/romfs; do if [ -f "$from/shared.txt" ] && [ ! -L "$from" ]; then cat "$from/shared.txt" > "$here/mod"; fi; done ;;
+        cheats) on > "$here/cheats" ;;
+        cheat:*) i=0; while [ $i -lt 400 ]; do if on | grep -qx "${step#cheat:}"; then echo "${step#cheat:}" > "$here/turned"; break; fi; sleep 0.02; i=$((i+1)); done ;;
         kill) kill -9 $$ ;;
         crash) exit 134 ;;
+        exit:0) echo "[s2a] 优雅退出完成（0.012 秒）" >&2; exit 0 ;;
         exit:*) exit "${step#exit:}" ;;
       esac
     done

@@ -14,6 +14,7 @@ package struct NxnativeStandIn: StandIn {
       made=$((made+1)); live="$(part "$1")"; mkdir -p "$live" "$DM_SAVE_SNAPSHOTS/$1-$made"; printf '%s' "$2" > "$live/progress.sav"
       ev commit ",\\"user\\":$1,\\"n\\":$made"; cp -R "$live" "$DM_SAVE_SNAPSHOTS/$1-$made/save"; clone "$1" "$made" "$2"
     }
+    on() { cat "$DM_CHEATS"/*.enabled 2>/dev/null; }
     if [ -f "$here/device" ]; then own=0; else own=1; fi
     for user in 1 0; do cat "$(part $user)/progress.sav" >> "$here/loaded" 2>/dev/null; done
     env | grep '^DM_' | sort > "$(dirname "$DM_EVENTS")/launch.env"
@@ -30,6 +31,9 @@ package struct NxnativeStandIn: StandIn {
         sleep:*) sleep "${step#sleep:}" ;;
         go:*) while [ ! -f "$here/${step#go:}" ]; do sleep 0.02; done ;;
         wait) i=0; while [ $i -lt 400 ]; do sleep 0.02; i=$((i+1)); done ;;
+        mod) (IFS=:; for from in $DM_ROMFS_OVERLAY; do if [ -f "$from/shared.txt" ]; then cat "$from/shared.txt"; break; fi; done) > "$here/mod" ;;
+        cheats) on > "$here/cheats" ;;
+        cheat:*) i=0; while [ $i -lt 400 ]; do if on | grep -qx "${step#cheat:}"; then echo "${step#cheat:}" > "$here/turned"; break; fi; sleep 0.02; i=$((i+1)); done ;;
         kill) kill -9 $$ ;;
         crash) end crash; exit 134 ;;
         exit:*) if [ -z "$ended" ]; then end quit; fi; exit "${step#exit:}" ;;

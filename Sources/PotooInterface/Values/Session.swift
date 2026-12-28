@@ -193,6 +193,19 @@ extension Identifier where Tag == OverlayRoleTag {
     public static let amiiboMenu: OverlayRole = "amiibo-menu"
 }
 
+extension Identifier where Tag == OverlayRoleTag {
+    /// What an engine has to be able to do to take it.
+    public var capability: Capability? {
+        switch self {
+        case .gameFiles: .resourceMods
+        case .codePlugins: .codePlugins
+        case .cheats: .cheats
+        case .amiibo, .amiiboMenu: .amiibo
+        default: nil
+        }
+    }
+}
+
 /// Content laid over a game or handed to it at launch, without a rebuild.
 public struct LaunchOverlay: Codable, Hashable, Sendable {
     public var entry: WorkshopEntryID

@@ -6,6 +6,9 @@ import PotooNxnative
 struct S2ArmHome: GameAppHome {
     private static let refused = "savedata-problem"
     private static let imported = "savedata-"
+    private static let ended = "优雅退出完成"
+    private static let stuck = "服务层关停：GPU 卡住"
+    private static let stuckStatus: Int32 = 86
 
     let title: URL
     let name = ""
@@ -67,7 +70,12 @@ struct S2ArmHome: GameAppHome {
         return names.lazy.map { all.appendingPathComponent($0, isDirectory: true) }.first { ConsoleSave(in: $0) == owner }?.appendingPathComponent("0", isDirectory: true)
     }
 
-    func exit(of pid: Int32) -> ExitRecord? { nil }
+    /// The engine keeps no record of its games' ends, but the last line of an orderly one is always the same.
+    func exit(of pid: Int32) -> ExitRecord? {
+        guard let text = try? Data(contentsOf: log), text.range(of: Data(Self.ended.utf8)) != nil else { return nil }
+        let at = (try? FileManager.default.attributesOfItem(atPath: log.path)[.modificationDate] as? Date) ?? Date()
+        return ExitRecord(kind: .exited, status: text.range(of: Data(Self.stuck.utf8)) == nil ? 0 : Self.stuckStatus, at: at)
+    }
 }
 
 struct ConsoleSave: Hashable {

@@ -248,7 +248,7 @@ public actor ConsoleCheats: CheatLibrary {
         folder.appendingPathComponent(ownFolder, isDirectory: true)
     }
 
-    private static func engineFile(_ name: String, _ kind: String, in folder: URL) -> URL {
+    static func engineFile(_ name: String, _ kind: String, in folder: URL) -> URL {
         folder.appendingPathComponent("\(name).\(kind)")
     }
 
@@ -310,7 +310,7 @@ public actor ConsoleCheats: CheatLibrary {
         return Set(files.filter { $0.pathExtension == "txt" }.map { $0.deletingPathExtension().lastPathComponent }.filter { BuildName.parse($0) == $0 })
     }
 
-    private static func choices(in file: URL) -> Set<String> {
+    static func choices(in file: URL) -> Set<String> {
         guard let text = try? String(contentsOf: file, encoding: .utf8) else { return [] }
         return Set(text.split(whereSeparator: \.isNewline).map(String.init))
     }

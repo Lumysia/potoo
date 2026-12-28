@@ -23,8 +23,8 @@ actor GameAppSession: EngineSession {
     private struct Watched {
         var save: PlayedSave
         var digest: Digest?
-        var kept: SaveStamp?
-        var seen: SaveStamp?
+        var kept: FolderStamp?
+        var seen: FolderStamp?
     }
 
     nonisolated let id: SessionID
@@ -38,6 +38,8 @@ actor GameAppSession: EngineSession {
     private let cloud: SaveCloudPlace?
     private let pace: SessionPace
     private let modsLeftOut: [WorkshopEntryID]
+    private let cheats: URL?
+    private var cheatsLaid: FolderStamp?
     private var history: SessionHistory
     private var watched: [Watched]
     private var frame: LogMark
@@ -47,7 +49,7 @@ actor GameAppSession: EngineSession {
     private var isStopping = false
     private var isEnded = false
 
-    init(_ facts: SessionFacts, engine: EngineID, folder: SessionFolder, home: any GameAppHome, played: [PlayedSave], saves: any SharedSaves, cloud: SaveCloudPlace?, pace: SessionPace, modsLeftOut: [WorkshopEntryID] = []) {
+    init(_ facts: SessionFacts, engine: EngineID, folder: SessionFolder, home: any GameAppHome, record: PlayRecord, saves: any SharedSaves, cloud: SaveCloudPlace?, pace: SessionPace, modsLeftOut: [WorkshopEntryID] = []) {
         self.id = facts.session
         self.title = facts.title
         self.facts = facts
@@ -59,13 +61,14 @@ actor GameAppSession: EngineSession {
         self.cloud = cloud
         self.pace = pace
         self.modsLeftOut = modsLeftOut
+        cheats = record.cheats
         var history = SessionHistory(base: facts.commitBase)
         for line in folder.readLines() {
             if let event = history.take(line) { told.append(event) }
         }
         self.history = history
-        watched = played.map { save in
-            Watched(save: save, digest: history.commits.last { $0.part == save.part }?.digest ?? save.start, kept: history.started == nil ? SaveStamp(home.live(save)) : nil)
+        watched = record.saves.map { save in
+            Watched(save: save, digest: history.commits.last { $0.part == save.part }?.digest ?? save.start, kept: history.started == nil ? FolderStamp(home.live(save)) : nil)
         }
     }
 
@@ -86,6 +89,7 @@ actor GameAppSession: EngineSession {
             folder.beat(now)
             beaten = now
         }
+        followCheats()
         if history.playable == nil, let refused = home.refusedSave() {
             log.problem("save title=\(title.rawValue) reason=refused file=\(refused)")
             record(SessionLine(event: .end, time: now, outcome: "save_refused"))
@@ -97,7 +101,7 @@ actor GameAppSession: EngineSession {
         }
         guard history.playable != nil else { return true }
         for index in watched.indices {
-            let stamp = SaveStamp(home.live(watched[index].save))
+            let stamp = FolderStamp(home.live(watched[index].save))
             guard stamp != watched[index].kept else { continue }
             defer { watched[index].seen = stamp }
             guard stamp == watched[index].seen, now.timeIntervalSince(stamp.latest ?? now) >= pace.quiet else { continue }
@@ -105,6 +109,18 @@ actor GameAppSession: EngineSession {
             await keep(index, stamp)
         }
         return !isEnded
+    }
+
+    private func followCheats() {
+        guard let cheats else { return }
+        let stamp = FolderStamp(cheats)
+        guard stamp != cheatsLaid else { return }
+        cheatsLaid = stamp
+        do throws(Reason) {
+            try home.lay(cheats: cheats, of: facts.gameBuild)
+        } catch {
+            log.problem("cheats title=\(title.rawValue) reason=\(error.logged)")
+        }
     }
 
     func finish(_ exit: ExitRecord?, seen: Date? = nil) async {
@@ -118,7 +134,7 @@ actor GameAppSession: EngineSession {
         let outcome = history.outcome(exit: exit) ?? .killed, ended = exit?.at ?? seen
         if history.playable != nil {
             for index in watched.indices {
-                let live = home.live(watched[index].save), stamp = SaveStamp(live)
+                let live = home.live(watched[index].save), stamp = FolderStamp(live)
                 if live == nil { log.problem("save title=\(title.rawValue) part=\(watched[index].save.part.rawValue) reason=no-folder") }
                 guard stamp != watched[index].kept else { continue }
                 if outcome != .exited, !home.keepsSavesWhole, let ended, let latest = stamp.latest, ended.timeIntervalSince(latest) < pace.quiet { continue }
@@ -131,7 +147,7 @@ actor GameAppSession: EngineSession {
         told.finish()
     }
 
-    private func keep(_ index: Int, _ stamp: SaveStamp) async {
+    private func keep(_ index: Int, _ stamp: FolderStamp) async {
         guard !stamp.isEmpty else { return }
         let entry = watched[index], part = entry.save.part
         let number = history.lastCommitNumber - history.base + 1
@@ -143,9 +159,9 @@ actor GameAppSession: EngineSession {
                 try? FileManager.default.removeItem(at: copy)
                 try folder.copy(live, of: part, into: copy)
             }
-            guard SaveStamp(live) == stamp, var digest = try await saves.digest(ofSave: SaveCopy.save(in: copy)), digest != entry.digest else {
+            guard FolderStamp(live) == stamp, var digest = try await saves.digest(ofSave: SaveCopy.save(in: copy)), digest != entry.digest else {
                 try? FileManager.default.removeItem(at: copy)
-                if SaveStamp(live) == stamp { watched[index].kept = stamp }
+                if FolderStamp(live) == stamp { watched[index].kept = stamp }
                 return
             }
             let stored = try await saves.saveReport(of: title, part: part, cloud: nil).local?.digest
