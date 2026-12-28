@@ -31,6 +31,7 @@ struct StoredMod {
     var contents: ModContents
 
     var name: String { folder.lastPathComponent }
+    var replaces: Set<String> { contents.parts.reduce(into: []) { $0.formUnion($1.replaces) } }
 
     var entry: WorkshopEntry {
         WorkshopEntry(

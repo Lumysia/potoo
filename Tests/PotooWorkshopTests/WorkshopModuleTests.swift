@@ -92,6 +92,8 @@ struct WorkshopModuleTests {
             _ = try await rig.workshop.modSet([night.id, dusk.id], for: Self.title, build: Self.build)
         }
         #expect(try await rig.workshop.modSet([night.id, music.id], for: Self.title, build: Self.build).map(\.entry) == [night.id, music.id])
+        let conflicts = await rig.workshop.items(for: Self.title).reduce(into: [:]) { $0[$1.id] = $1.conflicts }
+        #expect(conflicts == [night.id: [dusk.id], dusk.id: [night.id], music.id: []])
     }
 
     @Test("a code patch made for another version of the game is refused, and one whose name is shorter than the build still fits")

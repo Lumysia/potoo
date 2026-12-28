@@ -27,7 +27,7 @@ public actor FakeWorkshop: Workshop {
 
     public func items(for title: TitleID?) async -> [WorkshopItem] {
         let shared = await sharedEntries().filter { onDevice[$0.id] != $0 }
-        let all = onDevice.values.map { WorkshopItem(entry: $0, onDevice: true) } + shared.map { WorkshopItem(entry: $0, onDevice: false) }
+        let all = onDevice.values.map { WorkshopItem(entry: $0, onDevice: true, conflicts: conflicts(of: $0)) } + shared.map { WorkshopItem(entry: $0, onDevice: false) }
         return all.filter { title == nil || $0.entry.games.contains(title!) }.sorted { $0.entry.id < $1.entry.id }
     }
 
@@ -79,6 +79,9 @@ public actor FakeWorkshop: Workshop {
         for id in ids {
             guard let entry = onDevice[id] else { throw Reason.unknownMod.with(["entry": id.rawValue]) }
             guard entry.fits(title, build: build) else { throw Reason.modDoesNotFit.with(["entry": id.rawValue]) }
+            if let other = ids.prefix(while: { $0 != id }).first(where: conflicts(of: entry).contains) {
+                throw Reason.modConflict.with(["entry": id.rawValue, "with": other.rawValue])
+            }
             selections += entry.selections
         }
         return selections
@@ -100,6 +103,13 @@ public actor FakeWorkshop: Workshop {
 
     public nonisolated func changes() -> AsyncStream<WorkshopChange> {
         hub.subscribe()
+    }
+
+    private func conflicts(of entry: WorkshopEntry) -> Set<WorkshopEntryID> {
+        Set(onDevice.values.filter { other in
+            other.id != entry.id && other.name == entry.name && !Set(other.games).isDisjoint(with: entry.games)
+                && other.parts.contains { $0.kind == .resourceMod } && entry.parts.contains { $0.kind == .resourceMod }
+        }.map(\.id))
     }
 
     private func sharedEntries() async -> [WorkshopEntry] {

@@ -1345,6 +1345,46 @@
         }
       }
     },
+    "Get This Mod?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Mod laden?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Obtener este mod?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtenir ce mod ?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMODを入手しますか?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "获取这个模组？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要取得這個模組嗎？"
+          }
+        }
+      }
+    },
     "Getting the game ready stopped. Open it to see why and try again.": {
       "localizations": {
         "de": {
@@ -4311,6 +4351,46 @@
         }
       }
     },
+    "Off because “%@” replaces the same files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus, weil „%@“ dieselben Dateien ersetzt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado porque “%@” sustituye los mismos archivos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé, car « %@ » remplace les mêmes fichiers"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”が同じファイルを置き換えるためオフ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已关闭，因为“%@”替换了相同的文件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已關閉，因為「%@」取代了相同的檔案"
+          }
+        }
+      }
+    },
     "Older than the version you have": {
       "localizations": {
         "de": {
@@ -4387,6 +4467,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "在安裝 Potoo 的那部 Mac 上，打開 Xcode › Settings › Accounts，選你的團隊，再選 Manage Certificates。按住 Control 點按你的憑證，選 Export Certificate，然後設一個密碼。"
+          }
+        }
+      }
+    },
+    "On this device and turned on.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Gerät und eingeschaltet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En este dispositivo y activado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur cet appareil et activé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスにあり、オンになっています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在这台设备上并已打开。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在這部裝置上並已開啟。"
           }
         }
       }

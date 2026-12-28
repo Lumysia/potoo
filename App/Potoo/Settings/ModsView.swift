@@ -9,6 +9,7 @@ struct ModsView: View {
     @State private var model: ModsModel
     @State private var isChoosing = false
     @State private var confirming: WorkshopItem?
+    @State private var getting: WorkshopItem?
     @State private var sharing: WorkshopItem?
     @Environment(AppModel.self) private var app
 
@@ -75,6 +76,9 @@ struct ModsView: View {
             }
         }
         .confirmsModRebuild($confirming, model: model)
+        .question($getting) { item in
+            .getMod(item.entry) { Task { await model.subscribe(item) } }
+        }
         .presentsSheet(item: $sharing) { item in
             ModShareSheet(model: model, item: item)
         }
@@ -125,7 +129,13 @@ struct ModsView: View {
             if model.isFetching(item) {
                 ProgressView()
             } else {
-                AsyncButton("Get") { await model.subscribe(item) }
+                AsyncButton("Get") {
+                    if model.asksBeforeGetting(item) {
+                        getting = item
+                    } else {
+                        await model.subscribe(item)
+                    }
+                }
                     .secondaryButton()
             }
         }
@@ -164,6 +174,8 @@ struct ModToggle: View {
                 Text(problem.message)
             } else if !model.fits(item) {
                 Text("Made for another version of this game")
+            } else if let other = model.displacer(of: item) {
+                Text("Off because “\(other.entry.name.resolved(for: Locale.preferredLanguages))” replaces the same files")
             } else {
                 Text(verbatim: model.kinds(of: item).map { $0.name.shown }.formatted(.list(type: .and, width: .narrow)))
             }
@@ -175,9 +187,19 @@ struct ModToggle: View {
 extension View {
     func confirmsModRebuild(_ item: Binding<WorkshopItem?>, model: ModsModel) -> some View {
         question(item) { item in
-            ChoiceList(id: "rebuild-\(item.entry.id)", title: Text("Turn On This Mod?"), message: Text("This mod changes the game’s code, so that code goes to your build host when you update the game. Only use mods from people you trust."), choices: [
+            ChoiceList(id: "rebuild-\(item.entry.id)", title: Text("Turn On This Mod?"), message: ChoiceList.codeModWarning, choices: [
                 Choice(id: "turn-on", title: Text("Turn On")) { Task { await model.setEnabled(true, item) } },
             ])
         }
+    }
+}
+
+extension ChoiceList {
+    fileprivate static var codeModWarning: Text {
+        Text("This mod changes the game’s code, so that code goes to your build host when you update the game. Only use mods from people you trust.")
+    }
+
+    static func getMod(_ entry: WorkshopEntry, _ get: @escaping () -> Void) -> ChoiceList {
+        ChoiceList(id: "get-\(entry.id)", title: Text("Get This Mod?"), message: codeModWarning, choices: [Choice(id: "get", title: Text("Get"), action: get)])
     }
 }
