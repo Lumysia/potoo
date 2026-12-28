@@ -10,6 +10,21 @@ nonisolated public struct DownloadsList: Hashable, Sendable {
         public var id: TitleID
         public var name: String
         public var state: State
+
+        /// What is worked on now comes first, then what waits in the order its host takes it up.
+        private var place: (Int, Int) {
+            switch state {
+            case .preparing(.downloadable), .preparing(.downloading), .preparing(.placing): (0, 0)
+            case .preparing(.building(.running, _)): (1, 0)
+            case .preparing(.building(.queued(let ahead, _), _)): (2, ahead)
+            case .preparing(.building(nil, _)): (3, 0)
+            case .preparing(.failed), .waiting: (4, 0)
+            }
+        }
+
+        static func comesFirst(_ a: Row, _ b: Row) -> Bool {
+            a.place == b.place ? a.name.localizedStandardCompare(b.name) == .orderedAscending : a.place < b.place
+        }
     }
 
     public var installs: [Row]
@@ -24,12 +39,12 @@ nonisolated public struct DownloadsList: Hashable, Sendable {
     public init(preparing: [Row], games: [Game]) {
         let installed = games.filter(\.isInstalled)
         let owned = Set(installed.map(\.id)), underWay = Set(preparing.map(\.id))
-        installs = preparing.filter { !owned.contains($0.id) }
+        installs = preparing.filter { !owned.contains($0.id) }.sorted(by: Row.comesFirst)
         updates = (preparing.filter { owned.contains($0.id) } + installed.compactMap { game in
             guard !underWay.contains(game.id) else { return nil }
             if let preparation = game.install.preparation { return Row(id: game.id, name: game.name, state: .preparing(preparation)) }
             return game.install.update.map { Row(id: game.id, name: game.name, state: .waiting($0)) }
-        }).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        }).sorted(by: Row.comesFirst)
     }
 }
 

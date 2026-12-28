@@ -15,13 +15,15 @@ extension BuildService {
             let game = sources.filter { packages.contains($0.rawValue) }
             guard seen.insert("\(build.title) \(build.engine) \(platform.rawValue) \(game)").inserted else { continue }
             let artifact = try Wire.decode(ArtifactManifest.self, from: build.artifact)
-            let parts = offer.current == artifact.engineCommit && offer.hasNewerCompiler(than: artifact)
-                ? NextBuild.parts(after: artifact, remade: [.code, .shaderLibrary])
-                : try await builder(for: artifact.engine).nextParts(after: artifact, at: offer.current)
-            guard let parts else { continue }
+            guard let parts = try await nextParts(after: artifact, at: offer.current, of: offer) else { continue }
             result[build.title, default: []].append(NextBuild(engine: artifact.engine, platform: platform, sources: Set(game), parts: parts))
         }
         return result
+    }
+
+    func nextParts(after artifact: ArtifactManifest, at commit: String, of offer: EngineOffer?) async throws(Reason) -> [NextBuild.Part]? {
+        if commit == artifact.engineCommit, offer?.hasNewerCompiler(than: artifact) == true { return NextBuild.parts(after: artifact, remade: [.code, .shaderLibrary]) }
+        return try await builder(for: artifact.engine).nextParts(after: artifact, at: commit)
     }
 
     func learnFromBuilds() async -> Bool {
@@ -35,7 +37,7 @@ extension BuildService {
         return isNew
     }
 
-    private func presentBuilds(of engines: [String]) throws(Reason) -> [BuildRow] {
+    func presentBuilds(of engines: [String]) throws(Reason) -> [BuildRow] {
         try database.reading { db in
             try BuildRow.filter(engines.contains(Column("engine"))).order(Column("finishedAt").desc).fetchAll(db)
         }.filter { FileManager.default.fileExists(atPath: layout.snapshot(named: $0.snapshot).path) }

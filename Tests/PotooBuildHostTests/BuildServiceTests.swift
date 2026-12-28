@@ -450,6 +450,27 @@ struct BuildServiceTests {
         #expect(try await fixture.host.activity().paused == nil)
     }
 
+    @Test func aQueuedBuildIsToldHowLongItTakes() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let base = try await fixture.source("game.nsp", "0100000000010000 base 0")
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: base)), from: "alice")
+        await fixture.host.waitUntilIdle()
+        fixture.engine.hold()
+        let other = fixture.request(fixture.manifest(base: try await fixture.source("other.nsp", "0100000000010000 base 0 other")))
+        try await fixture.host.receive(other, from: "alice")
+        try await eventually { fixture.engine.isHeld }
+        fixture.engine.setToolchain("2")
+        let again = fixture.request(fixture.manifest(base: base))
+        try await fixture.host.receive(again, from: "alice")
+        try await eventually {
+            guard case .queued(ahead: 1, remaining: .some) = fixture.transport.statuses.last?.standing(of: again.id, after: nil) else { return false }
+            return true
+        }
+        fixture.engine.release()
+        await fixture.host.waitUntilIdle()
+    }
+
     @Test func everyRequestIsToldItsPlaceBehindTheRunningBuild() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }

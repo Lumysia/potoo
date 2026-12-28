@@ -4,6 +4,8 @@ import PotooInterface
 /// How long a whole build still takes: the running step at its own pace, and the steps to come as
 /// long as they took on this host before. A game's first build is told from other games' first
 /// builds and a later one from later ones, since a later one finds most of its work in the cache.
+/// Whether the engine makes the shaders again decides most of a build's time, so once that is
+/// known their steps count as nothing, or as long as they took in builds that made them.
 struct BuildForecast: Sendable {
     struct Past: Sendable {
         var title: TitleID
@@ -13,25 +15,39 @@ struct BuildForecast: Sendable {
     struct Step: Sendable {
         var name: String
         var seconds: Double
+        var makesShaders: Bool
 
-        init(_ name: String, _ seconds: Double) {
+        init(_ name: String, _ seconds: Double, makesShaders: Bool = false) {
             self.name = BuildForecast.plain(name)
             self.seconds = seconds
+            self.makesShaders = makesShaders
         }
     }
 
+    enum Shaders: Sendable {
+        case kept, remade, unknown
+    }
+
     static let builds = 5
+    private static let fromCache = 5.0
 
     private let order: [[Past]]
+    private let shaders: Shaders
 
     /// `past` holds the finished builds of one engine and platform, the newest first.
-    init(title: TitleID, past: [Past] = []) {
+    init(title: TitleID, past: [Past] = [], shaders: Shaders = .unknown) {
+        self.shaders = shaders
         var later: [Past] = [], first: [Past] = []
         for (place, build) in past.enumerated() {
             if past[(place + 1)...].contains(where: { $0.title == build.title }) { later.append(build) } else { first.append(build) }
         }
         let isNew = !past.contains { $0.title == title }
         order = isNew ? [first, later] : [later.filter { $0.title == title }, later, first]
+    }
+
+    /// The time a build that hasn't begun takes; nil when no build like it is known.
+    var whole: Duration? {
+        order.joined().first { !$0.steps.isEmpty }.map { .seconds(expected($0.steps[...])) }
     }
 
     /// `pace` is what the step's count says is left, and `fraction` how much of it is done. A count
@@ -43,15 +59,27 @@ struct BuildForecast: Sendable {
         guard let now = pace.map({ $0.seconds + max(0, (before ?? 0) - $0.seconds) * (1 - fraction) }) ?? before.map({ max($0, elapsed.seconds / 5) }) else { return nil }
         guard let steps = order.joined().first(where: { $0.steps.contains { $0.name == name } })?.steps,
               let place = steps.lastIndex(where: { $0.name == name }) else { return .seconds(now) }
-        return .seconds(steps[(place + 1)...].reduce(now) { $0 + (expected($1.name) ?? $1.seconds) })
+        return .seconds(now + expected(steps[(place + 1)...]))
+    }
+
+    private func expected(_ steps: ArraySlice<Step>) -> Double {
+        steps.reduce(0) { $0 + (expected($1.name) ?? $1.seconds) }
     }
 
     private func expected(_ name: String) -> Double? {
         for builds in order {
-            let times = builds.lazy.compactMap { $0.steps.last { $0.name == name }?.seconds }.prefix(Self.builds)
+            let times = builds.lazy.compactMap { $0.steps.last { $0.name == name } }.compactMap(time(of:)).prefix(Self.builds)
             if !times.isEmpty { return times.reduce(0, +) / Double(times.count) }
         }
         return nil
+    }
+
+    private func time(of step: Step) -> Double? {
+        switch shaders {
+        case .kept where step.makesShaders: 0
+        case .remade where step.makesShaders: step.seconds > Self.fromCache ? step.seconds : nil
+        default: step.seconds
+        }
     }
 
     private static func plain(_ name: String) -> String {

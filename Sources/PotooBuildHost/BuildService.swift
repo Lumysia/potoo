@@ -20,6 +20,8 @@ public actor BuildService {
     var overall = OverallProgress()
     var forecast: BuildForecast?
     var timeLeft = SteadyTimeLeft()
+    var foretold: [BuildJobID: Duration?] = [:]
+    var foretelling: Task<Void, Never>?
     var lastStatus = ContinuousClock.now - .seconds(10)
     var worker: Task<Void, Never>?
     var isUntidy = false
@@ -277,6 +279,7 @@ public actor BuildService {
 
     func takeUpWork() async {
         startWorker()
+        foretell()
         await publishStatus(force: true)
     }
 
@@ -328,6 +331,8 @@ public actor BuildService {
             await task.value
             running = nil
             isUntidy = true
+            foretold = foretold.filter { $0.value != nil }
+            foretell()
             await flush()
             activityChanged.yield()
         }

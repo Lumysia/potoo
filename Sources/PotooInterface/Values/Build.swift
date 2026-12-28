@@ -315,6 +315,9 @@ public struct InstallState: Hashable, Sendable {
     /// The previous build, kept until `current` first reaches its first frame.
     public var fallback: InstalledBuild?
     public var preparation: Preparation?
+    /// Roughly how many bytes `preparation` downloads once its build is made; nil when the host
+    /// couldn't tell.
+    public var expectedDownload: Int64?
     /// Why `current` can't launch even though it is installed: the engine or the app's interface
     /// moved on (needs an update) or the device isn't new enough (incompatible).
     public var blocked: Reason?
@@ -323,13 +326,14 @@ public struct InstallState: Hashable, Sendable {
     /// playable until the new one is in.
     public var update: GameUpdate?
 
-    public init(title: TitleID, current: InstalledBuild? = nil, awaitingFirstLaunch: Bool = false, fallback: InstalledBuild? = nil, preparation: Preparation? = nil, blocked: Reason? = nil, update: GameUpdate? = nil) {
+    public init(title: TitleID, current: InstalledBuild? = nil, awaitingFirstLaunch: Bool = false, fallback: InstalledBuild? = nil, preparation: Preparation? = nil, expectedDownload: Int64? = nil, blocked: Reason? = nil, update: GameUpdate? = nil) {
         self.update = update
         self.title = title
         self.current = current
         self.awaitingFirstLaunch = awaitingFirstLaunch
         self.fallback = fallback
         self.preparation = preparation
+        self.expectedDownload = expectedDownload
         self.blocked = blocked
     }
 

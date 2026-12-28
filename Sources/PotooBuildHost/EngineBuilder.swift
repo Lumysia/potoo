@@ -194,6 +194,9 @@ public protocol EngineBuilder: Sendable {
 
     func learn(from artifacts: [ArtifactManifest]) async throws(Reason) -> Bool
 
+    /// Whether this step of a build has next to nothing to do while the shader libraries stay.
+    func makesShaders(in step: String) -> Bool
+
     func makesPipelines(_ artifact: ArtifactManifest) -> Bool
 
     func buildPipelines(_ job: EngineJob, architecture: String, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EnginePart
@@ -205,6 +208,8 @@ extension EngineBuilder {
     public var isUnmodified: Bool { false }
 
     public func combines(_ packages: [PackageFormat], layered: Bool, at commit: String) -> Bool { true }
+
+    public func makesShaders(in step: String) -> Bool { false }
 
     public func learn(from artifacts: [ArtifactManifest]) async throws(Reason) -> Bool { false }
 

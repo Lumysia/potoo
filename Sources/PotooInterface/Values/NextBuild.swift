@@ -77,16 +77,20 @@ extension NextBuild {
     public func parts(for device: DeviceInfo) -> [Part] {
         parts.filter { $0.chunk.variant == nil || $0.chunk.variant == device.gpuArchitecture }
     }
+
+    /// Roughly how many bytes `device` downloads when it already has the chunks in `held`.
+    public func download(on device: DeviceInfo, holding held: Set<Digest>) -> Int64 {
+        parts(for: device).filter { $0.isRemade || !held.contains($0.chunk.digest) }.reduce(0) { $0 + $1.chunk.size }
+    }
 }
 
 extension GameUpdate.Estimate {
     /// What going from `installed` to `next` costs `device`.
     public init(from installed: ArtifactManifest, to next: NextBuild, on device: DeviceInfo) {
         let held = Set(installed.chunks.map(\.digest))
-        let parts = next.parts(for: device)
         self.init(
-            download: parts.filter { $0.isRemade || !held.contains($0.chunk.digest) }.reduce(0) { $0 + $1.chunk.size },
-            remakesShaders: parts.contains { $0.isRemade && $0.chunk.role == .shaderLibrary }
+            download: next.download(on: device, holding: held),
+            remakesShaders: next.parts(for: device).contains { $0.isRemade && $0.chunk.role == .shaderLibrary }
         )
     }
 }
@@ -102,11 +106,11 @@ extension HostGame {
 }
 
 extension HostCatalog {
-    /// Roughly how many bytes `device` downloads to install `choice` when it has none of the
-    /// game yet; nil when the host can't tell.
-    public func download(of choice: PlayChoice, on device: DeviceInfo, with runtimes: EngineRegistry) -> Int64? {
+    /// Roughly how many bytes `device` downloads to install `choice` when it has only the
+    /// chunks in `held`; nil when the host can't tell.
+    public func download(of choice: PlayChoice, on device: DeviceInfo, with runtimes: EngineRegistry, holding held: Set<Digest> = []) -> Int64? {
         guard let build = try? engine(for: choice, on: device, with: runtimes) else { return nil }
-        return next(of: choice, with: build, for: device).map { $0.parts(for: device).reduce(0) { $0 + $1.chunk.size } }
+        return next(of: choice, with: build, for: device).map { $0.download(on: device, holding: held) }
     }
 
     /// The update a device that has `installed`, made from `made`, gets to play `choice`: a build

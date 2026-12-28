@@ -62,7 +62,7 @@ private struct PreparationDetail: View {
                 Self.joined([Text(buildStep: progress.step.name), progress.timeLeft])
                 progress.timeLeft
             }
-        case .building(.queued(let ahead), _) where ahead > 0:
+        case .building(.queued(let ahead, _), _) where ahead > 0:
             Text(verbatim: BuildStanding.aheadLine(ahead) ?? "")
         case .building(.queued, paused: nil):
             Text("Starting…")

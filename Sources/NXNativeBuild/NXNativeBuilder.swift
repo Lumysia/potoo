@@ -149,6 +149,10 @@ public struct NXNativeBuilder: EngineBuilder {
             + ShaderPacks.nextLibrary(after: artifact, entries: libraries, wasPacked: made.isPacked, isRemade: isRemade)
     }
 
+    public func makesShaders(in step: String) -> Bool {
+        step.hasSuffix(" shaders") || step == "shader split"
+    }
+
     public func learn(from artifacts: [ArtifactManifest]) async throws(Reason) -> Bool {
         let games = Dictionary(grouping: artifacts.filter { Self.shaderLibraries(of: $0)?.isEmpty == false }, by: \.engineCommit)
         var isNew = false, failure: Reason?
