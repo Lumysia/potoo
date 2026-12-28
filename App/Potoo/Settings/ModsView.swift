@@ -200,6 +200,6 @@ extension ChoiceList {
     }
 
     static func getMod(_ entry: WorkshopEntry, _ get: @escaping () -> Void) -> ChoiceList {
-        ChoiceList(id: "get-\(entry.id)", title: Text("Get This Mod?"), message: codeModWarning, choices: [Choice(id: "get", title: Text("Get"), action: get)])
+        ChoiceList(id: "get-\(entry.id)", title: Text("Get This Mod?"), message: codeModWarning, choices: [Choice(id: "get", title: Text("Get"), perform: get)])
     }
 }
