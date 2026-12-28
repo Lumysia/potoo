@@ -321,7 +321,6 @@ public actor RoomsModule: Rooms {
         case .success(let seat):
             Self.log.note("seat room=\(id.rawValue) phase=seated seat=\(seat) ms=\((ContinuousClock.now - asked).milliseconds)")
             rooms[id]?.state.seat = seat
-            await rooms[id]?.network.seated(seat, host: Self.hostSeat)
             hub.send(.state(id))
             await offerRecords(as: request.account, in: id)
             if let services = rooms[id]?.state.services, !services.isEmpty {
