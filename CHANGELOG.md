@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A friend can join your online room in Super Mario 3D World. Until now the game of whoever opened the room ignored the join, and the friend got error 2618-0502 after a few seconds.
 - Games built with S2Arm take cheats and mods that replace game files, the same ones as with nxnative. Cheats that change the game's code have no effect there.
 - Cheats and amiibo only show for games that can use them, in a game's settings and in the in-game menu. If a game can't, Version and Storage says so next to the engine it was built with.
 - If Potoo closed right after you linked, recovered or created an online identity, your player could stay marked as local, and your saves didn't sync through iCloud. Potoo now notices this the next time it opens your player, and your saves sync from then on.
