@@ -11,7 +11,7 @@ extension View {
     func launchFeedback(_ play: PlayModel, inFront: Bool) -> some View {
         modifier(LaunchPromptsAsker(prompts: play.prompts, inFront: inFront))
             .failureAlert(Binding(get: { inFront ? play.failure : nil }, set: { play.failure = $0 }))
-            .question(inFront ? play.modsLeftOut.map(Self.leftOut) : nil, style: .alert) { play.modsLeftOut = nil }
+            .question(inFront ? play.modsLeftOut.map { Self.leftOut($0) } : nil, style: .alert) { play.modsLeftOut = nil }
     }
 }
 
