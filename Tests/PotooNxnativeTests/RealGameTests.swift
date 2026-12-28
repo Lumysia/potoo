@@ -6,14 +6,81 @@ import PotooInterface
 import Testing
 @testable import PotooNxnative
 
-enum RealGame {
-    static let folder = ProcessInfo.processInfo.environment["POTOO_REAL_GAME"].map { URL(fileURLWithPath: $0, isDirectory: true) }
-    static let root = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-real-game", isDirectory: true)
-    static let places = NxnativePlaces(root: root.appendingPathComponent("engine", isDirectory: true), caches: root.appendingPathComponent("caches", isDirectory: true))
+/// A placed game, a script of `DM_KEYS` steps and a mod folder with an unchanged copy of files the
+/// game opens. It runs without a window or sound, away from the player's own games and saves.
+struct RealGame {
+    static let given = RealGame(ProcessInfo.processInfo.environment)
 
-    static func plan() -> SessionPlan {
-        let artifact = ArtifactManifest(engine: .nxnative, engineCommit: "real", title: "0100000000000000", gameBuild: "real", buildKey: "real", chunks: [])
-        return SessionPlan(build: InstalledBuild(request: "real", artifact: artifact, files: [:], folder: folder!), saves: .localOnly)
+    var folder: URL
+    var keys: String
+    var mod: URL
+    var played: Duration
+
+    init?(_ environment: [String: String]) {
+        guard let folder = environment["POTOO_REAL_GAME"], let keys = environment["POTOO_REAL_GAME_KEYS"], let mod = environment["POTOO_REAL_GAME_MOD"] else { return nil }
+        self.folder = URL(fileURLWithPath: folder, isDirectory: true)
+        self.keys = keys
+        self.mod = URL(fileURLWithPath: mod, isDirectory: true)
+        played = .seconds(environment["POTOO_REAL_GAME_SECONDS"].flatMap(Int.init) ?? 45)
+    }
+
+    var build: InstalledBuild {
+        InstalledBuild(request: "real", artifact: ArtifactManifest(engine: .nxnative, engineCommit: "real", title: "0100000000000000", gameBuild: "real", buildKey: "real", chunks: []), files: [:], folder: folder)
+    }
+}
+
+private struct QuietStarter: GameStarter {
+    let runsInThisProcess = false
+    var keys: String?
+
+    func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, overlayRequested: @escaping @Sendable () -> Void, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl {
+        var quiet = environment.merging(["DM_WINDOW": "0", "DM_AUDIO": "0", "DM_FS": "1"]) { $1 }
+        quiet["DM_KEYS"] = keys
+        return try await ChildProcessStarter().start(layout, environment: quiet, alive: alive, overlayRequested: overlayRequested, exited: exited)
+    }
+}
+
+private struct Device {
+    struct Play {
+        var events: [EngineEvent]
+        var log: String
+
+        func opened(_ kind: String) -> Set<Substring> {
+            Set(log.split(separator: "\n").compactMap { line in
+                guard line.contains("fs open ["), line.contains(kind), let start = line.range(of: "s] "), let end = line.range(of: " mode=") else { return nil }
+                return line[start.upperBound..<end.lowerBound]
+            })
+        }
+    }
+
+    let game: RealGame
+    let places: NxnativePlaces
+
+    init(_ name: String, in root: URL, game: RealGame) {
+        self.game = game
+        places = NxnativeStandIn.places(in: root.appendingPathComponent(name, isDirectory: true))
+    }
+
+    func runtime(keys: String? = nil) -> NxnativeRuntime {
+        NxnativeRuntime(places: places, signer: .plain, starter: QuietStarter(keys: keys), heartbeat: .seconds(60))
+    }
+
+    func play(_ saves: SavePlan, keys: String? = nil, for time: Duration, overlays: [LaunchOverlay] = [], end: (Int32) throws -> Void) async throws -> Play {
+        let plan = SessionPlan(build: game.build, saves: saves, overlays: overlays, offline: true)
+        let session = try await runtime(keys: keys).start(plan)
+        var events: [EngineEvent] = []
+        for await event in session.events() {
+            events.append(event)
+            guard event.isPlayable else { continue }
+            try await Task.sleep(for: time)
+            try end(try #require(SessionFolder(url: places.sessions.appendingPathComponent(plan.id.rawValue, isDirectory: true)).readProcessID()))
+        }
+        let restarted = runtime()
+        #expect(await restarted.unsettledSessions().map(\.session) == [plan.id])
+        await restarted.forget(plan.id)
+        #expect(await restarted.unsettledSessions().isEmpty)
+        let log = places.logs(of: plan.build.title).appendingPathComponent("\(plan.id.rawValue).log")
+        return Play(events: events, log: String(decoding: try Data(contentsOf: log), as: UTF8.self))
     }
 
     static func host(of launcher: Int32) throws -> Int32 {
@@ -29,52 +96,44 @@ enum RealGame {
     }
 }
 
-@Suite(.serialized, .enabled(if: RealGame.folder != nil), .timeLimit(.minutes(20))) struct RealGameTests {
-    private func run(_ end: (Int32) throws -> Void) async throws -> (SessionOutcome?, Bool) {
-        let runtime = NxnativeRuntime(places: RealGame.places, signer: .plain)
-        let plan = RealGame.plan()
-        let session = try await runtime.start(plan)
-        var outcome: SessionOutcome?
-        var playable = false
-        for await event in session.events() {
-            switch event {
-            case .playable:
-                playable = true
-                let folder = SessionFolder(url: RealGame.places.sessions.appendingPathComponent(plan.id.rawValue, isDirectory: true))
-                try end(try #require(folder.readProcessID()))
-            case .ended(let ended, _):
-                outcome = ended
-            default:
-                break
-            }
-        }
-        let restarted = NxnativeRuntime(places: RealGame.places, signer: .plain)
-        let unsettled = await restarted.unsettledSessions()
-        #expect(unsettled.map(\.session) == [plan.id])
-        await restarted.forget(plan.id)
-        #expect(await restarted.unsettledSessions().isEmpty)
-        return (outcome, playable)
+@Suite(.serialized, .enabled(if: RealGame.given != nil), .timeLimit(.minutes(10))) struct RealGameTests {
+    let game: RealGame
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-real-game-\(UUID().uuidString)", isDirectory: true)
+
+    init() throws {
+        game = try #require(RealGame.given)
     }
 
-    @Test func aQuitSettlesOnceAsAnExit() async throws {
-        let (outcome, playable) = try await run { launcher in kill(launcher, SIGTERM) }
-        #expect(playable)
-        #expect(outcome == .exited)
+    @Test func buttonsAModAndASaveReachTheGameAndItGoesOnElsewhere() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let cloud = SaveCloudPlace(folder: root.appendingPathComponent("cloud", isDirectory: true), people: [.primary: "ana"], device: nil), mine = SavePart.player(.primary)
+        try FileManager.default.createDirectory(at: cloud.folder, withIntermediateDirectories: true)
+        let first = Device("first", in: root, game: game), second = Device("second", in: root, game: game)
+
+        let mod = LaunchOverlay(entry: "mod", role: .gameFiles, location: game.mod)
+        let played = try await first.play(SavePlan(starts: [mine: SaveStart(choice: .local)], cloud: cloud), keys: game.keys, for: game.played, overlays: [mod]) { kill($0, SIGTERM) }
+        #expect(played.events.outcome == .exited)
+        #expect(!played.opened("→ fd").filter { $0.hasPrefix("rom:") }.isEmpty, "the game reads the mod's file in place of its own")
+        let kept = try #require(played.events.commits.last { $0.part == mine }).digest
+        let report = try await first.runtime().saveReport(of: game.build.title, part: mine, cloud: cloud)
+        #expect(report.local?.digest == kept)
+        #expect(report.cloud?.digest == kept)
+
+        let idle = try await second.play(SavePlan(starts: [mine: SaveStart(choice: .cloud, against: kept)], cloud: cloud), for: game.played) { kill(try Device.host(of: $0), SIGKILL) }
+        #expect(idle.events.outcome == .killed)
+        let save = second.places.title(game.build.title).appendingPathComponent("save", isDirectory: true)
+        #expect(StartCopies.find(beside: save, hash: kept.rawValue) != nil, "the second device starts from the first one's save")
+        #expect(idle.opened("→ fd").filter { $0.hasPrefix("rom:") }.isEmpty)
+        #expect(!played.opened("→ image entry").subtracting(idle.opened("→ image entry")).isEmpty, "the buttons take the game past where it stays without them")
     }
 
-    @Test func aCrashSettlesOnceAndTheAppStays() async throws {
-        let (outcome, playable) = try await run { launcher in kill(try RealGame.host(of: launcher), SIGSEGV) }
-        #expect(playable)
-        guard case .crashed = outcome else {
-            Issue.record("a crash after the first frame should be a crash: \(String(describing: outcome))")
+    @Test func aCrashAfterTheFirstFrameIsACrash() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let play = try await Device("first", in: root, game: game).play(.localOnly, for: .zero) { kill(try Device.host(of: $0), SIGSEGV) }
+        guard case .crashed = play.events.outcome else {
+            Issue.record("\(String(describing: play.events.outcome))")
             return
         }
-    }
-
-    @Test func aKillSettlesOnceAsKilled() async throws {
-        let (outcome, playable) = try await run { launcher in kill(try RealGame.host(of: launcher), SIGKILL) }
-        #expect(playable)
-        #expect(outcome == .killed)
     }
 }
 #endif
