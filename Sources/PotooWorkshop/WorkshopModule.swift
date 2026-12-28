@@ -36,8 +36,9 @@ public actor WorkshopModule: Workshop {
     public func items(for title: TitleID?) async -> [WorkshopItem] {
         var items: [WorkshopItem] = []
         let stored = mods(of: title)
+        let conflicts = Self.conflicts(among: stored)
         for mod in stored {
-            items.append(WorkshopItem(entry: mod.entry, onDevice: true, problem: await problem(of: mod)))
+            items.append(WorkshopItem(entry: mod.entry, onDevice: true, problem: await problem(of: mod), conflicts: conflicts[mod.identity.id] ?? []))
         }
         let here = Dictionary(stored.map { ($0.identity.id, $0.entry.parts) }) { first, _ in first }
         let offered = shared.values.map(\.entry).filter { entry in
@@ -171,9 +172,21 @@ public actor WorkshopModule: Workshop {
     }
 
     private static func sharedFile(_ one: StoredMod, _ other: StoredMod) -> String? {
-        let mine = one.contents.parts.reduce(into: Set<String>()) { $0.formUnion($1.replaces) }
-        let theirs = other.contents.parts.reduce(into: Set<String>()) { $0.formUnion($1.replaces) }
-        return mine.intersection(theirs).min()
+        one.replaces.intersection(other.replaces).min()
+    }
+
+    private static func conflicts(among mods: [StoredMod]) -> [WorkshopEntryID: Set<WorkshopEntryID>] {
+        var found: [WorkshopEntryID: Set<WorkshopEntryID>] = [:]
+        for sameGame in Dictionary(grouping: mods, by: \.title).values {
+            var owners: [String: [WorkshopEntryID]] = [:]
+            for mod in sameGame {
+                for path in mod.replaces { owners[path, default: []].append(mod.identity.id) }
+            }
+            for sharing in Set(owners.values) where sharing.count > 1 {
+                for id in sharing { found[id, default: []].formUnion(sharing.filter { $0 != id }) }
+            }
+        }
+        return found
     }
 
     private static func folders(in folder: URL) -> [URL] {

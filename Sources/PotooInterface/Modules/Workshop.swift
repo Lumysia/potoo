@@ -80,11 +80,15 @@ public struct WorkshopItem: Hashable, Identifiable, Sendable {
     /// The mod's files are on this device; false for one a friend shared that wasn't fetched yet.
     public var onDevice: Bool
     public var problem: Reason?
+    /// The mods of the same game on this device that replace a file this one replaces, so they
+    /// can't be on together with it.
+    public var conflicts: Set<WorkshopEntryID>
 
-    public init(entry: WorkshopEntry, onDevice: Bool, problem: Reason? = nil) {
+    public init(entry: WorkshopEntry, onDevice: Bool, problem: Reason? = nil, conflicts: Set<WorkshopEntryID> = []) {
         self.entry = entry
         self.onDevice = onDevice
         self.problem = problem
+        self.conflicts = conflicts
     }
 
     public var id: WorkshopEntryID { entry.id }

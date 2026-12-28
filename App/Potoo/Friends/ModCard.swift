@@ -8,6 +8,8 @@ struct ModCard: View {
     @Environment(AppModel.self) private var app
     @State private var offer: ModOffer?
     @State private var problem: Reason?
+    @State private var asking: WorkshopEntry?
+    @State private var isGetting = false
 
     private static let symbolSide: CGFloat = 44
 
@@ -44,7 +46,17 @@ struct ModCard: View {
         .padding(12)
         .background(.fill.tertiary, in: .rect(cornerRadius: 18))
         .task { offer = await app.offer(of: entry) }
+        .question($asking) { entry in
+            .getMod(entry) { Task { await get() } }
+        }
         .failureAlert($problem)
+    }
+
+    private func get() async {
+        isGetting = true
+        problem = await app.get(entry)
+        offer = await app.offer(of: entry)
+        isGetting = false
     }
 
     private var game: String? {
@@ -55,13 +67,24 @@ struct ModCard: View {
     private var action: some View {
         switch offer {
         case .offered:
-            AsyncButton("Get") {
-                problem = await app.get(entry)
-                offer = await app.offer(of: entry)
+            if isGetting {
+                ProgressView()
+            } else {
+                AsyncButton("Get") {
+                    if app.asksBeforeGetting(entry) {
+                        asking = entry
+                    } else {
+                        await get()
+                    }
+                }
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.capsule)
             }
-            .buttonStyle(.glassProminent)
-            .buttonBorderShape(.capsule)
-        case .onDevice:
+        case .onDevice(isOn: true):
+            Text("On this device and turned on.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        case .onDevice(isOn: false):
             Text("On this device. Turn it on in the game’s settings, under Mods.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
