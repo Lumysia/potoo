@@ -125,20 +125,36 @@ import Testing
         #expect(try FileManager.default.contentsOfDirectory(atPath: cloud.place.folder.path).isEmpty)
     }
 
-    @Test(arguments: Engine.allCases) func whatCouldNotBeSentGoesOutWhenTheGameEnds(_ engine: Engine) async throws {
+    @Test(arguments: Engine.allCases) func whatCouldNotBeSentIsTriedAgainWhileTheGameRuns(_ engine: Engine) async throws {
         let bench = try Bench(), cloud = try Cloud(), app = bench.app()
         defer { bench.remove(); cloud.remove() }
+        try await playThroughAnOutage(of: cloud, on: engine, of: bench, in: app) {
+            try await eventually { try await cloud.save() == "day2" }
+        }
+    }
+
+    @Test(arguments: Engine.allCases) func whatCouldNotBeSentGoesOutWhenTheGameEnds(_ engine: Engine) async throws {
+        var pace = NxnativeStandIn.pace
+        pace.beat = 3600
+        let bench = try Bench(), cloud = try Cloud(), app = bench.app(pace: pace)
+        defer { bench.remove(); cloud.remove() }
+        try await playThroughAnOutage(of: cloud, on: engine, of: bench, in: app) { () async throws in
+            #expect(try await cloud.save() == nil)
+        }
+        #expect(try await cloud.save() == "day2")
+    }
+
+    private func playThroughAnOutage(of cloud: Cloud, on engine: Engine, of bench: Bench, in app: Bench.App, afterwards: () async throws -> Void) async throws {
         _ = try await bench[engine].play(cloud.plan("frame go:first save:day2 go:next exit:0", on: engine, of: bench), on: app[engine]) { event, _ in
             if event.isPlayable {
-                try cloud.lock(true)
+                try cloud.goAway()
                 bench[engine].go("first")
             } else if event.commit != nil {
-                try await Task.sleep(for: .milliseconds(300))
-                try cloud.lock(false)
-                #expect(try await cloud.save() == nil)
+                try await eventually { bench.hasFailedToSend(engine) }
+                try cloud.comeBack()
+                try await afterwards()
                 bench[engine].go()
             }
         }
-        #expect(try await cloud.save() == "day2")
     }
 }

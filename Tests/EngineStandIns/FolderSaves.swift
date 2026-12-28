@@ -2,7 +2,7 @@ import Foundation
 import PotooInterface
 @testable import PotooNxnative
 
-/// The engine's own save sync builds on Apple's systems only. Elsewhere this keeps the same folders by the same rule: only the cloud save last seen is replaced.
+/// The engine's own save sync builds on Apple's systems only. Elsewhere this keeps the same folders by the same rule: only the cloud save last seen is replaced, and a save in the cloud is one file, replaced in one step.
 struct FolderSaves: SaveCalls {
     let places: NxnativePlaces
 
@@ -23,9 +23,11 @@ struct FolderSaves: SaveCalls {
         return folder.appendingPathComponent(title.rawValue, isDirectory: true).appendingPathComponent(name, isDirectory: true)
     }
 
-    private func version(_ save: URL) -> SaveVersion? {
-        ShelfOfSaves.text(in: save).map { SaveVersion(digest: Digest($0), modified: .distantPast) }
+    private func version(_ text: String?) -> SaveVersion? {
+        text.map { SaveVersion(digest: Digest($0), modified: .distantPast) }
     }
+
+    private func sent(_ file: URL) -> String? { try? String(contentsOf: file, encoding: .utf8) }
 
     private func replace(_ target: URL, with source: URL) throws(Reason) {
         do {
@@ -41,8 +43,8 @@ struct FolderSaves: SaveCalls {
 
     func report(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) throws(Reason) -> SaveReport {
         var taken: SaveVersion?
-        if let cloud { taken = version(try there(title, part, cloud)) }
-        return SaveReport(local: version(live(title, part)), cloud: taken)
+        if let cloud { taken = version(sent(try there(title, part, cloud))) }
+        return SaveReport(local: version(ShelfOfSaves.text(in: live(title, part))), cloud: taken)
     }
 
     func exportLocal(of title: TitleID, part: SavePart, to target: URL) throws(Reason) {
@@ -60,9 +62,8 @@ struct FolderSaves: SaveCalls {
     }
 
     func exportCloud(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to target: URL) throws(Reason) {
-        let file = try there(title, part, cloud)
-        guard version(file)?.digest == digest else { throw Reason.cloudChanged }
-        try replace(SaveCopy.save(in: target), with: file)
+        guard let text = sent(try there(title, part, cloud)), Digest(text) == digest else { throw Reason.cloudChanged }
+        try ShelfOfSaves.write(text, to: target)
     }
 
     func send(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool {
@@ -74,12 +75,17 @@ struct FolderSaves: SaveCalls {
     }
 
     private func send(_ save: URL, of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool {
-        let file = try there(title, part, cloud), here = version(save)?.digest, taken = version(file)?.digest
+        let file = try there(title, part, cloud), here = ShelfOfSaves.text(in: save), taken = sent(file)
         let agreed = try? String(contentsOf: seen(title, part), encoding: .utf8)
         guard here != taken else { return true }
-        guard here != nil, taken == nil || taken?.rawValue == agreed else { return false }
-        try replace(file, with: save)
-        try allowSend(of: title, part: part, over: here, in: cloud)
+        guard let here, taken == nil || taken == agreed else { return false }
+        do {
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(here.utf8).write(to: file, options: .atomic)
+        } catch {
+            throw Reason(error)
+        }
+        try allowSend(of: title, part: part, over: Digest(here), in: cloud)
         return true
     }
 

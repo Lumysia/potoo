@@ -14,7 +14,7 @@ package protocol StandIn: Sendable {
     var build: InstalledBuild { get }
     var program: URL { get }
 
-    func runtime(beside nxnative: NxnativeRuntime) -> any EngineRuntime
+    func runtime(beside nxnative: NxnativeRuntime, pace: SessionPace) -> any EngineRuntime
 }
 
 package enum StandInMark: String, CaseIterable {

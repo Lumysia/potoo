@@ -53,17 +53,17 @@ package struct MacNativeStandIn: StandIn {
         try Placement.lay(entries, of: build, in: build.folder)
     }
 
-    package func runtime(beside nxnative: NxnativeRuntime) -> any EngineRuntime { runtime(saves: nxnative, keeper: KeeperProgram.standIn(in: root), quiet: Self.pace.quiet) }
+    package func runtime(beside nxnative: NxnativeRuntime, pace: SessionPace) -> any EngineRuntime { runtime(saves: nxnative, keeper: KeeperProgram.standIn(in: root), pace: pace) }
 
     package func runtime(saves: any SharedSaves, quiet: TimeInterval = pace.quiet) -> GameAppRuntime {
-        runtime(saves: saves, keeper: KeptHere(GameKeeper(engine, root: places, saves: saves), saves: saves), quiet: quiet)
+        var pace = Self.pace
+        pace.quiet = quiet
+        return runtime(saves: saves, keeper: KeptHere(GameKeeper(engine, root: places, saves: saves), saves: saves), pace: pace)
     }
 
     private var engine: MacNativeEngine { MacNativeEngine(screenshots: root.appendingPathComponent("Pictures/Potoo", isDirectory: true)) }
 
-    private func runtime(saves: any SharedSaves, keeper: any SessionKeeper, quiet: TimeInterval) -> GameAppRuntime {
-        var pace = Self.pace
-        pace.quiet = quiet
-        return GameAppRuntime(engine, root: places, saves: saves, keeper: keeper, pace: pace)
+    private func runtime(saves: any SharedSaves, keeper: any SessionKeeper, pace: SessionPace) -> GameAppRuntime {
+        GameAppRuntime(engine, root: places, saves: saves, keeper: keeper, pace: pace)
     }
 }
