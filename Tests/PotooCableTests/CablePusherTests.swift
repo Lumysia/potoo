@@ -74,14 +74,14 @@ struct CablePusherTests {
 }
 
 private struct Rig {
-    let folder = FileManager.default.temporaryDirectory.appending(path: "cable-store-\(UUID())")
+    let temporary = TemporaryFolder("cable-store")
+    var folder: URL { temporary.url }
     let pusher: CablePusher
     let store: ContentStore
     let offered = Offered()
 
     init() throws {
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let store = ContentStore(folder: folder.appending(path: "chunks"))
+        let store = ContentStore(folder: temporary.url.appending(path: "chunks"))
         self.store = store
         pusher = CablePusher(piece: 50, recheck: 100) { [offered] fileID in
             guard let stored = offered.ids.withLock({ $0[fileID] }) else { return nil }

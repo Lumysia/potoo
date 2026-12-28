@@ -11,13 +11,15 @@ import Testing
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct BuildHostServerTests {
-    let root = FileManager.default.temporaryDirectory.appending(path: "host-server-\(UUID().uuidString)")
+    let temporary = TemporaryFolder("host-server")
+    var root: URL { temporary.url }
     let fake = FakeBurrow(.fresh("Studio Mac"))
     let friend: PersonID
     let service: BuildService
     let server: BuildHostServer
 
     init() async throws {
+        let root = temporary.url
         let layout = HostLayout(root: root)
         let incoming = root.appending(path: BuildHostServer.incomingRoot)
         fake.fileRoots = [BurrowHostTransport.chunkRoot: layout.chunks.folder, BuildHostServer.incomingRoot: incoming]

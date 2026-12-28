@@ -1,13 +1,12 @@
 import Foundation
 import PotooInterface
+import PotooTestSupport
 
 public struct FakePlayerPhotos: PlayerPhotos {
-    public let folder: URL
+    private let temporary = TemporaryFolder("fake-photos")
+    public var folder: URL { temporary.url }
 
-    public init(folder: URL = FileManager.default.temporaryDirectory.appendingPathComponent("fake-photos-\(UUID().uuidString)", isDirectory: true)) {
-        self.folder = folder
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
+    public init() {}
 
     public func prepare(_ image: Data) async -> Data? {
         image.isEmpty ? nil : image

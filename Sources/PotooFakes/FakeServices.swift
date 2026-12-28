@@ -1,5 +1,6 @@
 import Foundation
 import PotooInterface
+import PotooTestSupport
 import Synchronization
 
 public actor FakeSaveCloud: SaveCloud {
@@ -243,14 +244,15 @@ public final class FakeStorage: AppStorage {
         var waiting: [CheckedContinuation<Void, Never>] = []
     }
 
-    public let root: URL
+    private let temporary = TemporaryFolder("potoo-fake")
     private let free: Mutex<Int64>
     private let hold = Mutex(Hold())
 
     public init(availableBytes: Int64 = 100_000_000_000) {
-        root = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-fake-\(UUID().uuidString)")
         free = Mutex(availableBytes)
     }
+
+    public var root: URL { temporary.url }
 
     public func folder(_ folder: AppFolder) -> URL {
         root.appendingPathComponent(folder.rawValue)
@@ -282,10 +284,6 @@ public final class FakeStorage: AppStorage {
 
     public func setAvailableBytes(_ bytes: Int64) {
         free.withLock { $0 = bytes }
-    }
-
-    deinit {
-        try? FileManager.default.removeItem(at: root)
     }
 }
 

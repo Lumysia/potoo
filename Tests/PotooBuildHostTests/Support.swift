@@ -1,6 +1,7 @@
 import Foundation
 import PotooBuildHost
 import PotooInterface
+import PotooTestSupport
 import Synchronization
 import Testing
 
@@ -289,14 +290,14 @@ final class RecordingTransport: HostTransport {
 }
 
 struct HostFixture {
-    let root: URL
+    private let temporary = TemporaryFolder("build-host")
+    var root: URL { temporary.url }
     let engine = TestEngine()
     let transport = RecordingTransport()
     let host: BuildService
 
     init(pipelineArchives: Bool = true) throws {
-        root = FileManager.default.temporaryDirectory.appending(path: "build-host-\(UUID().uuidString)")
-        host = try BuildService(layout: HostLayout(root: root), engines: [Self.setup(engine)], transport: transport, pipelineArchives: pipelineArchives)
+        host = try BuildService(layout: HostLayout(root: temporary.url), engines: [Self.setup(engine)], transport: transport, pipelineArchives: pipelineArchives)
     }
 
     var setup: EngineSetup { Self.setup(engine) }
