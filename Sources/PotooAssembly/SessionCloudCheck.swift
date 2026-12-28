@@ -6,7 +6,7 @@ import PotooSessionProgram
 
 /// Asks once whether the program that will look after a game's saves can write to iCloud after Potoo quit.
 enum SessionCloudCheck {
-    nonisolated static func start(root: URL, container: String?) async {
+    static func start(root: URL, container: String?) async {
         let report = Assembly.caches(root: root).appendingPathComponent("logs/session-cloud-check.json")
         guard !FileManager.default.fileExists(atPath: report.path), let folder = await ICloudSaveCloud.documents(in: container) else { return }
         let process = Process()
