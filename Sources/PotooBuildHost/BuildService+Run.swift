@@ -225,7 +225,8 @@ extension BuildService {
         guard var running = progress else { return }
         let now = ContinuousClock.now
         running.elapsed = now - cursor.started
-        running.remaining = timeLeft.follow(forecast?.remaining(in: running.step.name, after: running.elapsed, pace: cursor.pace.remaining(at: now), fraction: cursor.pace.fraction), at: now)
+        let pace = cursor.pace.remaining(at: now)
+        running.remaining = timeLeft.follow(forecast?.remaining(in: running.step.name, after: running.elapsed, pace: pace, fraction: cursor.pace.fraction), isPaced: pace != nil, at: now)
         progress = running
     }
 
@@ -233,6 +234,7 @@ extension BuildService {
         switch event {
         case let .stepStarted(name, index, count, share):
             cursor.begin(share: share)
+            timeLeft.isPaced = false
             progress = BuildProgress(job: job, requests: [], step: BuildStep(name: name, reused: false), stepIndex: index, stepCount: count, elapsed: .zero, overall: overall.reach(job: job, index: index, count: count, share: share, part: nil, fraction: nil))
             tellTime()
             await publishStatus(force: true)
@@ -246,7 +248,7 @@ extension BuildService {
             running.totalIsEstimate = step.totalIsEstimate
             running.overall = overall.reach(job: job, index: running.stepIndex, count: running.stepCount, share: cursor.share, part: step.detail, fraction: step.work?.fraction)
             progress = running
-            cursor.pace.count(step.work, in: step.detail, at: .now)
+            cursor.pace.count(step.work, reused: step.reused, in: step.detail, at: .now)
             tellTime()
             await publishStatus(force: stepChanged)
         case let .stepEnded(outcome):

@@ -61,22 +61,24 @@ struct BuildForecast: Sendable {
 
 /// The time a count needs to fill up, at its average over the last minutes. What a build takes from
 /// its cache is counted at once and is no pace: neither what is there when the count begins nor a
-/// stretch many times faster than the usual one is part of the average.
+/// stretch many times faster than the usual one is part of the average, and an engine that says how
+/// much it reuses has that much counted before the pace begins.
 struct StepPace: Sendable {
-    static let settling: Duration = .seconds(2), stretch: Duration = .seconds(5)
+    static let settling: Duration = .seconds(2), stretch: Duration = .seconds(5), reusing: Duration = .seconds(90)
     private static let stretches = 120, burst = 5.0
 
     private typealias Mark = (done: Int64, at: ContinuousClock.Instant)
 
     private var part: String?
     private var began: ContinuousClock.Instant?
+    private var isReusing = false
     private var base: Mark?
     private var last: (work: WorkProgress, at: ContinuousClock.Instant)?
     private var closed: [(seconds: Double, count: Double)] = []
 
     var fraction: Double { last?.work.fraction ?? 0 }
 
-    mutating func count(_ work: WorkProgress?, in part: String?, at now: ContinuousClock.Instant) {
+    mutating func count(_ work: WorkProgress?, reused: Int64 = 0, in part: String?, at now: ContinuousClock.Instant) {
         guard let work else {
             if part != self.part { self = StepPace(); self.part = part }
             return
@@ -85,7 +87,9 @@ struct StepPace: Sendable {
         last = (work, now)
         let began = self.began ?? now
         self.began = began
-        guard let base, now - began > Self.settling else {
+        let wasReusing = isReusing
+        isReusing = work.done < reused && reused < work.total ?? 0 && now - began < Self.reusing
+        guard let base, now - began > Self.settling, !wasReusing, !isReusing else {
             self.base = (work.done, now)
             return
         }
@@ -98,7 +102,7 @@ struct StepPace: Sendable {
         guard let last, let base, let total = last.work.total, total > 0 else { return nil }
         var stretches = closed
         let open = (seconds: (now - base.at).seconds, count: Double(last.work.done - base.done))
-        if closed.isEmpty || open.seconds >= Self.stretch.seconds { stretches.append(open) }
+        if open.seconds >= Self.stretch.seconds { stretches.append(open) }
         let rates = stretches.filter { $0.count > 0 }.map { $0.count / $0.seconds }.sorted()
         guard !rates.isEmpty else { return nil }
         let usual = rates[(rates.count - 1) / 2]
@@ -109,18 +113,22 @@ struct StepPace: Sendable {
 }
 
 /// A time left that stays on the screen: it is there from the first estimate on, follows a changed
-/// one within a minute instead of at once, and counts down by itself while there is none.
+/// one within a minute instead of at once, and counts down by itself while there is none. Only a
+/// step's first measured pace is taken at once, since what stood there before was a guess.
 struct SteadyTimeLeft: Sendable {
     static let ease = 20.0
 
+    var isPaced = false
     private var end: ContinuousClock.Instant?
     private var followed: ContinuousClock.Instant?
 
-    mutating func follow(_ remaining: Duration?, at now: ContinuousClock.Instant) -> Duration? {
+    mutating func follow(_ remaining: Duration?, isPaced: Bool = false, at now: ContinuousClock.Instant) -> Duration? {
         if let remaining {
             let next = now + remaining
             let share = 1 - exp(-(followed.map { (now - $0).seconds } ?? .infinity) / Self.ease)
-            end = end.map { $0 + .seconds((next - $0).seconds * share) } ?? next
+            let isFirstPace = isPaced && !self.isPaced
+            self.isPaced = self.isPaced || isPaced
+            end = isFirstPace ? next : end.map { $0 + .seconds((next - $0).seconds * share) } ?? next
             followed = now
         }
         return end.map { max($0 - now, .seconds(1)) }

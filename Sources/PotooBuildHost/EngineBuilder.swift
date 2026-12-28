@@ -66,13 +66,16 @@ public struct EnginePart: Hashable, Sendable {
 
 public struct EngineStepProgress: Hashable, Sendable {
     public var work: WorkProgress?
+    /// How much of the work came from the engine's cache, which is no pace.
+    public var reused: Int64
     public var detail: String?
     public var countsBytes: Bool
     public var unit: String?
     public var totalIsEstimate: Bool
 
-    public init(work: WorkProgress? = nil, detail: String? = nil, countsBytes: Bool = false, unit: String? = nil, totalIsEstimate: Bool = false) {
+    public init(work: WorkProgress? = nil, reused: Int64 = 0, detail: String? = nil, countsBytes: Bool = false, unit: String? = nil, totalIsEstimate: Bool = false) {
         self.work = work
+        self.reused = reused
         self.detail = detail
         self.countsBytes = countsBytes
         self.unit = unit

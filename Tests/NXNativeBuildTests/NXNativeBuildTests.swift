@@ -12,7 +12,7 @@ struct NXNativeBuildTests {
         var progress = NXNativeProgress()
         let lines = [
             #"{"ev": "stage", "k": 1, "n": 6, "name": "extract v65536", "step": "", "t": 1.0}"#,
-            #"{"ev": "progress", "k": 1, "name": "extract v65536", "step": "", "done": 512, "total": 1024, "unit": "B", "est": false, "note": "", "frac": 0.5, "eta": 3, "elapsed": 1.5}"#,
+            #"{"ev": "progress", "k": 1, "name": "extract v65536", "step": "", "done": 512, "total": 1024, "reused": 256, "unit": "B", "est": false, "note": "", "frac": 0.5, "eta": 3, "elapsed": 1.5}"#,
             #"{"ev": "stage_end", "k": 1, "name": "extract v65536", "ok": true, "summary": "2.1 GB, reused (inputs unchanged)", "elapsed": 0.25}"#,
             #"{"ev": "say", "msg": "[RED] something failed"}"#,
             #"{"ev": "say", "msg": "six packages"}"#,
@@ -25,7 +25,7 @@ struct NXNativeBuildTests {
         guard case let .stepStarted(name, index, count, _) = events[0] else { Issue.record("no start"); return }
         #expect((name, index, count) == ("extract v65536", 0, 6))
         guard case let .stepProgress(work) = events[1] else { Issue.record("no progress"); return }
-        #expect(work == EngineStepProgress(work: WorkProgress(done: 512, total: 1024), countsBytes: true))
+        #expect(work == EngineStepProgress(work: WorkProgress(done: 512, total: 1024), reused: 256, countsBytes: true))
         guard case let .stepEnded(outcome) = events[2] else { Issue.record("no end"); return }
         #expect(outcome.ok && outcome.elapsed == .milliseconds(250) && outcome.reused == nil)
         guard case let .stepProgress(doing) = events[5] else { Issue.record("no detail"); return }
