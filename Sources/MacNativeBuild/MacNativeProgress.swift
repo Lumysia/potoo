@@ -13,7 +13,6 @@ struct MacNativeProgress: ScriptProgress {
         var text: String?
         var step_done: Int64?
         var step_total: Int64?
-        var step_left: Double?
         var ok: Bool?
         var message: String?
     }
@@ -38,7 +37,7 @@ struct MacNativeProgress: ScriptProgress {
             return (ended + [.stepStarted(name: step, index: max(0, (line.index ?? 1) - 1), count: line.total ?? 0, share: Self.share(of: step))] + doing, detail)
         case "progress":
             guard let done = line.step_done, let total = line.step_total else { return ([], nil) }
-            return ([.stepProgress(EngineStepProgress(work: WorkProgress(done: done, total: total), detail: detail, remaining: line.step_left.map { .milliseconds(Int64($0 * 1000)) }))], nil)
+            return ([.stepProgress(EngineStepProgress(work: WorkProgress(done: done, total: total), detail: detail))], nil)
         case "done":
             failure = line.ok == true ? nil : line.message ?? "failed"
             return (end(at: line.t, ok: line.ok ?? false), failure)

@@ -19,6 +19,8 @@ struct S2ArmProgress: ScriptProgress {
         var name: String
         var stage: String?
         var counter: String?
+        var bytesPerCount: Int64?
+        var unit: String?
         var uncachedSeconds: Double
     }
 
@@ -26,8 +28,8 @@ struct S2ArmProgress: ScriptProgress {
         Step(name: "checking the inputs", stage: "认游戏", uncachedSeconds: 1),
         Step(name: "unpacking", stage: "解包", uncachedSeconds: 1),
         Step(name: "prepare", stage: "刷新各阶段", uncachedSeconds: 30),
-        Step(name: "Mac shaders", counter: "直连库·编批库（MB）", uncachedSeconds: 245),
-        Step(name: "Mac shaders", counter: "直连库·顶点补齐变体", uncachedSeconds: 90),
+        Step(name: "Mac shaders", counter: "直连库·编批库（MB）", bytesPerCount: 1_000_000, uncachedSeconds: 245),
+        Step(name: "Mac shaders", counter: "直连库·顶点补齐变体", unit: "shaders", uncachedSeconds: 90),
         Step(name: "Mac shaders", counter: "直连库·拉取库", uncachedSeconds: 45),
         Step(name: "pipelines", counter: "直连库·拉取基础管线", uncachedSeconds: 910),
         Step(name: "packing", uncachedSeconds: 10),
@@ -38,7 +40,6 @@ struct S2ArmProgress: ScriptProgress {
     private(set) var failure: String?
     private var current: Int?
     private var began: Int64 = 0
-    private var counted: (done: Int64, at: Int64)?
 
     var step: String { current.map { Self.steps[$0].name } ?? "start" }
 
@@ -51,7 +52,8 @@ struct S2ArmProgress: ScriptProgress {
         case "progress":
             guard let done = line.done, let total = line.total, done < total, let index = Self.steps.firstIndex(where: { $0.counter == line.name }), index >= current ?? 0 else { return ([], nil) }
             let moved = move(to: index, at: time)
-            let work = EngineStepProgress(work: WorkProgress(done: done, total: total), remaining: remaining(after: done, of: total, at: time))
+            let step = Self.steps[index], scale = step.bytesPerCount ?? 1
+            let work = EngineStepProgress(work: WorkProgress(done: done * scale, total: total * scale), countsBytes: step.bytesPerCount != nil, unit: step.unit)
             return (moved + [.stepProgress(work)], nil)
         case "result":
             failure = line.ok == true ? nil : line.msg ?? "failed"
@@ -72,20 +74,10 @@ struct S2ArmProgress: ScriptProgress {
         let ended = end(at: time, ok: true)
         current = index
         began = time
-        counted = nil
         return ended + [Self.start(of: index)]
     }
 
     private func end(at time: Int64, ok: Bool) -> [EngineBuildEvent] {
         current == nil ? [] : [.stepEnded(StepOutcome(name: step, ok: ok, summary: "", elapsed: .seconds(time - began)))]
-    }
-
-    private mutating func remaining(after done: Int64, of total: Int64, at time: Int64) -> Duration? {
-        guard let counted else {
-            counted = (done, time)
-            return nil
-        }
-        guard done > counted.done, time > counted.at else { return nil }
-        return .seconds(Double(total - done) * Double(time - counted.at) / Double(done - counted.done))
     }
 }

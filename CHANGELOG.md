@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A build says what its numbers are: gigabytes, files, shaders, or a percentage when the engine doesn't name them. It also always shows about how long the whole build still takes, on Home too, and the time no longer jumps when much of the work was already done.
 - A game whose files hold no picture, as some Switch 2 games in NUP files do, shows its cover from Nintendo's store in the Library and on its page, and the game built from it has it as its icon. Until now it was a grey card.
 - Mods that bring code of their own work on a Mac. Add the mod and turn it on, and the game shows Update like after any other change of code; your build host prepares it, and the game you have stays playable meanwhile. Such a mod can ask for the local network, including private tunnels, keep the game running in the background and have its own storage card, and it keeps your save from being replaced by the one in iCloud while it is in the middle of something. Your save is backed up before the mod's code first runs, and you are told if a mod didn't start. On iPhone and iPad these mods are listed as Mac only for now.
 - A chat no longer says that earlier messages are coming back when nothing is left to bring back. It could spin at “0 of 7” for good after you removed one of your devices, over records that weren't messages; the line no longer shows a count.

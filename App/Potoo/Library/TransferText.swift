@@ -13,13 +13,18 @@ extension TransferProgress {
     }
 
     var timeLeftLine: String? {
-        guard let timeLeft else { return nil }
-        guard timeLeft >= .seconds(60) else { return String(localized: "Less than a minute left") }
-        return String(localized: "About \(timeLeft.formatted(.units(allowed: [.days, .hours, .minutes], width: .abbreviated, maximumUnitCount: 2))) left")
+        timeLeft.map(\.leftLine)
     }
 
     var timeLeftValue: String? {
         timeLeft?.formatted(.units(allowed: [.days, .hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 2))
+    }
+}
+
+extension Duration {
+    var leftLine: String {
+        guard self >= .seconds(60) else { return String(localized: "Less than a minute left") }
+        return String(localized: "About \(formatted(.units(allowed: [.days, .hours, .minutes], width: .abbreviated, maximumUnitCount: 2))) left")
     }
 }
 

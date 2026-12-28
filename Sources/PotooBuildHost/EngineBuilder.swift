@@ -68,15 +68,15 @@ public struct EngineStepProgress: Hashable, Sendable {
     public var work: WorkProgress?
     public var detail: String?
     public var countsBytes: Bool
+    public var unit: String?
     public var totalIsEstimate: Bool
-    public var remaining: Duration?
 
-    public init(work: WorkProgress? = nil, detail: String? = nil, countsBytes: Bool = false, totalIsEstimate: Bool = false, remaining: Duration? = nil) {
+    public init(work: WorkProgress? = nil, detail: String? = nil, countsBytes: Bool = false, unit: String? = nil, totalIsEstimate: Bool = false) {
         self.work = work
         self.detail = detail
         self.countsBytes = countsBytes
+        self.unit = unit
         self.totalIsEstimate = totalIsEstimate
-        self.remaining = remaining
     }
 }
 

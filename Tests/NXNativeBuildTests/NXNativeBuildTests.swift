@@ -25,7 +25,7 @@ struct NXNativeBuildTests {
         guard case let .stepStarted(name, index, count, _) = events[0] else { Issue.record("no start"); return }
         #expect((name, index, count) == ("extract v65536", 0, 6))
         guard case let .stepProgress(work) = events[1] else { Issue.record("no progress"); return }
-        #expect(work == EngineStepProgress(work: WorkProgress(done: 512, total: 1024), countsBytes: true, remaining: .seconds(3)))
+        #expect(work == EngineStepProgress(work: WorkProgress(done: 512, total: 1024), countsBytes: true))
         guard case let .stepEnded(outcome) = events[2] else { Issue.record("no end"); return }
         #expect(outcome.ok && outcome.elapsed == .milliseconds(250) && outcome.reused == nil)
         guard case let .stepProgress(doing) = events[5] else { Issue.record("no detail"); return }

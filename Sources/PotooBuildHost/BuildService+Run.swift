@@ -174,9 +174,15 @@ extension BuildService {
         let (events, continuation) = AsyncStream.makeStream(of: EngineBuildEvent.self)
         cursor = StepCursor()
         cursor.index = log.attempt("count-steps") { try database.reading { db in try StepRow.filter(Column("job") == job.rawValue).fetchCount(db) } } ?? 0
+        forecast = log.attempt("read-past-builds") { try pastBuilds(like: engineJob.manifest) }
+        timeLeft = SteadyTimeLeft()
         let consumer = Task {
             for await event in events { await self.handle(event, job: job) }
         }
+        let clock = Task {
+            while (try? await Task.sleep(for: .seconds(2))) != nil { await self.tick() }
+        }
+        defer { clock.cancel() }
         let output: Output
         do {
             output = try await body { continuation.yield($0) }
@@ -190,11 +196,45 @@ extension BuildService {
         return output
     }
 
+    private static let pastBuildsRead = 100
+
+    private func pastBuilds(like manifest: BuildManifest) throws(Reason) -> BuildForecast {
+        let jobs = try database.reading { db in
+            try JobRow.filter(Column("kind") == JobKind.build.rawValue && Column("state") == JobState.built.rawValue).order(Column("finishedAt").desc).fetchAll(db)
+        }.filter { job in
+            guard let built = try? Wire.decode(BuildManifest.self, from: job.manifest) else { return false }
+            return built.engine == manifest.engine && built.target.platform == manifest.target.platform
+        }.prefix(Self.pastBuildsRead)
+        let steps = try database.reading { db in
+            try StepRow.filter(jobs.map(\.id).contains(Column("job"))).order(Column("idx")).fetchAll(db)
+        }
+        let taken = Dictionary(grouping: steps, by: \.job)
+        return BuildForecast(title: manifest.title, past: jobs.compactMap { job in
+            guard let built = try? Wire.decode(BuildManifest.self, from: job.manifest), let steps = taken[job.id] else { return nil }
+            return BuildForecast.Past(title: built.title, steps: steps.map { BuildForecast.Step($0.name, $0.elapsedSeconds) })
+        })
+    }
+
+    private func tick() async {
+        guard progress != nil else { return }
+        tellTime()
+        await publishStatus(force: false)
+    }
+
+    private func tellTime() {
+        guard var running = progress else { return }
+        let now = ContinuousClock.now
+        running.elapsed = now - cursor.started
+        running.remaining = timeLeft.follow(forecast?.remaining(in: running.step.name, after: running.elapsed, pace: cursor.pace.remaining(at: now), fraction: cursor.pace.fraction), at: now)
+        progress = running
+    }
+
     private func handle(_ event: EngineBuildEvent, job: BuildJobID) async {
         switch event {
         case let .stepStarted(name, index, count, share):
             cursor.begin(share: share)
             progress = BuildProgress(job: job, requests: [], step: BuildStep(name: name, reused: false), stepIndex: index, stepCount: count, elapsed: .zero, overall: overall.reach(job: job, index: index, count: count, share: share, part: nil, fraction: nil))
+            tellTime()
             await publishStatus(force: true)
         case let .stepProgress(step):
             guard var running = progress else { return }
@@ -202,11 +242,12 @@ extension BuildService {
             running.progress = step.work
             running.detail = step.detail
             running.countsBytes = step.countsBytes
+            running.unit = step.unit
             running.totalIsEstimate = step.totalIsEstimate
-            running.stepRemaining = step.remaining
-            running.elapsed = ContinuousClock.now - cursor.started
             running.overall = overall.reach(job: job, index: running.stepIndex, count: running.stepCount, share: cursor.share, part: step.detail, fraction: step.work?.fraction)
             progress = running
+            cursor.pace.count(step.work, in: step.detail, at: .now)
+            tellTime()
             await publishStatus(force: stepChanged)
         case let .stepEnded(outcome):
             let row = StepRow(job: job.rawValue, idx: cursor.index, name: outcome.name, startedAt: cursor.startedAt, elapsedSeconds: outcome.elapsed.seconds, ok: outcome.ok, warning: outcome.warning, reused: outcome.reused, summary: cursor.summary(outcome.summary))
@@ -373,6 +414,7 @@ struct StepCursor {
     var share: ClosedRange<Double>?
     var startedAt = Date()
     var started = ContinuousClock.now
+    var pace = StepPace()
     var notes: [String] = []
 
     mutating func keep(_ text: String) {
@@ -389,6 +431,7 @@ struct StepCursor {
         notes = []
         startedAt = Date()
         started = ContinuousClock.now
+        pace = StepPace()
     }
 
     mutating func end() {

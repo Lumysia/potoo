@@ -25,18 +25,20 @@ extension BuildProgress {
 
     var counted: Text? {
         guard let progress else { return nil }
-        let done = amount(progress.done)
-        guard let total = progress.total, total > 0 else { return Text(verbatim: done) }
-        return totalIsEstimate ? Text("\(done) of about \(amount(total))") : Text("\(done) of \(amount(total))")
+        guard let total = progress.total, total > 0 else { return measured(progress.done).map { Text(verbatim: $0) } }
+        guard let whole = measured(total) else {
+            return progress.fraction.map { Text(verbatim: $0.formatted(.percent.precision(.fractionLength(0)))) }
+        }
+        let done = countsBytes ? progress.done.formatted(.byteCount(style: .file)) : progress.done.formatted()
+        return totalIsEstimate ? Text("\(done) of about \(whole)") : Text("\(done) of \(whole)")
     }
 
-    var timeLeftLine: String? {
-        guard let stepRemaining, stepRemaining > .seconds(5) else { return nil }
-        return String(localized: "About \(stepRemaining.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 1))) left in this step")
+    var timeLeftLine: String {
+        remaining?.leftLine ?? String(localized: "Estimating time left…")
     }
 
-    var timeLeft: Text? {
-        timeLeftLine.map { Text(verbatim: $0) }
+    var timeLeft: Text {
+        Text(verbatim: timeLeftLine)
     }
 
     var bar: Double? {
@@ -45,7 +47,9 @@ extension BuildProgress {
         return (Double(stepIndex) + (progress?.fraction ?? 0)) / Double(stepCount)
     }
 
-    private func amount(_ value: Int64) -> String {
-        countsBytes ? value.formatted(.byteCount(style: .file)) : value.formatted()
+    /// An amount with what it counts; nil when the engine doesn't say what that is.
+    private func measured(_ amount: Int64) -> String? {
+        if countsBytes { return amount.formatted(.byteCount(style: .file)) }
+        return unit.map { SuppliedText.buildStep("\(amount.formatted()) \($0)") }
     }
 }

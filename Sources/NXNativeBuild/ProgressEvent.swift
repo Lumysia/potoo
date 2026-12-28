@@ -11,7 +11,6 @@ struct ProgressEvent: Decodable, Equatable {
     var step: String?
     var unit: String?
     var est: Bool?
-    var eta: Double?
     var done: Double?
     var total: Double?
     var ok: Bool?
@@ -23,7 +22,7 @@ struct ProgressEvent: Decodable, Equatable {
     var reason: String?
 
     private enum CodingKeys: String, CodingKey {
-        case ev, k, n, name, step, unit, est, eta, done, total, ok, warn, summary, elapsed, msg, version, reason
+        case ev, k, n, name, step, unit, est, done, total, ok, warn, summary, elapsed, msg, version, reason
     }
 
     static func parse(_ line: String) -> ProgressEvent? {
@@ -51,7 +50,7 @@ struct NXNativeProgress: ScriptProgress {
             let detail = event.step.flatMap { $0.isEmpty ? nil : $0 }
             let work = event.done.map { WorkProgress(done: Int64($0), total: event.total.map { Int64($0) }) }
             guard detail != nil || work != nil else { return ([], nil) }
-            return ([.stepProgress(EngineStepProgress(work: work, detail: detail, countsBytes: event.unit == "B", totalIsEstimate: event.est ?? false, remaining: event.eta.map { .milliseconds(Int64($0 * 1000)) }))], nil)
+            return ([.stepProgress(EngineStepProgress(work: work, detail: detail, countsBytes: event.unit == "B", unit: event.unit.flatMap { $0.isEmpty || $0 == "B" ? nil : $0 }, totalIsEstimate: event.est ?? false))], nil)
         case "stage_end":
             let name = event.name ?? step, summary = event.summary ?? ""
             return ([.stepEnded(StepOutcome(name: name, ok: event.ok ?? false, warning: event.warn ?? false, summary: summary, elapsed: .milliseconds(Int64((event.elapsed ?? 0) * 1000))))], "\(name): \(summary)")
