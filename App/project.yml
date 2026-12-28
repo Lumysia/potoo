@@ -47,6 +47,12 @@ targets:
         codeSign: true
         copy:
           destination: executables
+      - target: potoo-session
+        destinationFilters: [macOS]
+        embed: true
+        codeSign: true
+        copy:
+          destination: executables
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.lumysia.potoo
@@ -101,6 +107,23 @@ targets:
       base:
         PRODUCT_NAME: nx2potoo
         PRODUCT_BUNDLE_IDENTIFIER: io.github.lumysia.potoo.build-host
+        GENERATE_INFOPLIST_FILE: YES
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"
+        SKIP_INSTALL: YES
+  potoo-session:
+    type: tool
+    platform: macOS
+    sources:
+      - path: SessionTool
+    dependencies:
+      - package: Potoo
+        product: PotooSessionProgram
+    settings:
+      base:
+        PRODUCT_NAME: potoo-session
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.lumysia.potoo.session
         GENERATE_INFOPLIST_FILE: YES
         CREATE_INFOPLIST_SECTION_IN_BINARY: YES
         CODE_SIGN_STYLE: Automatic

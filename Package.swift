@@ -30,6 +30,7 @@ let package = Package(
         .library(name: "PotooBuildClient", targets: ["PotooBuildClient"]),
         .library(name: "PotooAppModel", targets: ["PotooAppModel"]),
         .library(name: "PotooAssembly", targets: ["PotooAssembly"]),
+        .library(name: "PotooSessionProgram", targets: ["PotooSessionProgram"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-asn1.git", from: "1.7.6"),
@@ -72,6 +73,8 @@ let package = Package(
         .target(name: "PotooLoopback", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .target(name: "PotooNxnative", dependencies: ["PotooInterface", "PotooLoopback", "PotooSigning", "NxnativeSaveSync", .product(name: "Crypto", package: "swift-crypto"), .product(name: "ZIPFoundation", package: "ZIPFoundation")], swiftSettings: concurrency),
         .target(name: "PotooGameApps", dependencies: ["PotooInterface", "PotooNxnative"], swiftSettings: concurrency),
+        .target(name: "PotooSessionProgram", swiftSettings: concurrency),
+        .testTarget(name: "PotooSessionProgramTests", dependencies: ["PotooSessionProgram"], swiftSettings: concurrency),
         .target(name: "PotooMacNative", dependencies: ["PotooGameApps", "PotooInterface", "PotooNxnative"], swiftSettings: concurrency),
         .target(name: "PotooS2Arm", dependencies: ["PotooConsole", "PotooGameApps", "PotooInterface", "PotooNxnative"], swiftSettings: concurrency),
         .target(
@@ -109,7 +112,7 @@ let package = Package(
         .target(name: "PotooTestWorld", dependencies: ["PotooAppModel", "PotooFakes", .product(name: "BurrowFake", package: "burrow"), .product(name: "BurrowCore", package: "burrow")], swiftSettings: appLayer),
         .target(
             name: "PotooAssembly",
-            dependencies: ["PotooBuildClient", "PotooAppModel", "PotooSystem", "PotooLibrary", "PotooInstall", "PotooPlay", "PotooSaves", "PotooSettings", "PotooICloud", "PotooConsole", "PotooWorkshop", "PotooNxnative", .target(name: "PotooGameApps", condition: .when(platforms: [.macOS])), .target(name: "PotooMacNative", condition: .when(platforms: [.macOS])), .target(name: "PotooS2Arm", condition: .when(platforms: [.macOS])), "PotooPlayers", "PotooRooms", "PotooSigning", "PotooRoomServer", "PotooBurrow", "PotooBuildFolder", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowAssembly", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")],
+            dependencies: ["PotooBuildClient", "PotooAppModel", "PotooSystem", "PotooLibrary", "PotooInstall", "PotooPlay", "PotooSaves", "PotooSettings", "PotooICloud", "PotooConsole", "PotooWorkshop", "PotooNxnative", .target(name: "PotooGameApps", condition: .when(platforms: [.macOS])), .target(name: "PotooMacNative", condition: .when(platforms: [.macOS])), .target(name: "PotooS2Arm", condition: .when(platforms: [.macOS])), .target(name: "PotooSessionProgram", condition: .when(platforms: [.macOS])), "PotooPlayers", "PotooRooms", "PotooSigning", "PotooRoomServer", "PotooBurrow", "PotooBuildFolder", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowAssembly", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")],
             swiftSettings: appLayer
         ),
         .testTarget(name: "PotooInterfaceTests", dependencies: ["PotooFakes", "PotooInterface"], swiftSettings: concurrency),

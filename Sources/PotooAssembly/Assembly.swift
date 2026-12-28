@@ -54,6 +54,7 @@ public enum Assembly {
         BurrowLog.send(to: BurrowLines(log: log))
         #if os(macOS)
         Task { await LocalBuildHost.registerUpdatedProgram() }
+        Task { await SessionCloudCheck.start(root: root, container: iCloudContainer) }
         #endif
         return LiveStacks(device: try device(root: root, deviceClass: deviceClass, iCloudContainer: iCloudContainer, firstPlayerName: firstPlayerName, pictures: pictures))
     }
