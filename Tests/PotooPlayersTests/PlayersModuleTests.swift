@@ -104,4 +104,14 @@ import Testing
         await #expect(throws: Reason.invalidName) { try await players.edit(added.id, name: String(repeating: "鸟", count: 11), avatar: added.avatar) }
         try await players.edit(added.id, name: String(repeating: "鸟", count: 10), avatar: added.avatar)
     }
+
+    @Test func aPlayerAddedWithAnIdentityHasItFromTheStartAndNobodyElseCan() async throws {
+        let players = try module()
+        let avatar = PlayerAvatar(animal: "bird", color: "red")
+        let mira = try await players.add("mira", name: "Mira", avatar: avatar, person: "mira-online")
+        #expect(mira.id == "mira")
+        #expect(try await players.all().last?.person == "mira-online")
+        await #expect(throws: Reason.identityInUse) { _ = try await players.add("again", name: "Again", avatar: avatar, person: "mira-online") }
+        #expect(try await players.all().count == 2)
+    }
 }

@@ -1,3 +1,4 @@
+import BurrowCore
 import PotooInterface
 
 nonisolated public protocol PlayerStacks: Sendable {
@@ -6,6 +7,10 @@ nonisolated public protocol PlayerStacks: Sendable {
     var games: any GamesStorage { get }
     var owner: any OwnerCheck { get }
     func open(_ player: Player) async throws(Reason) -> OpenedPlayer
+    /// Starts an online identity for a player who isn't added yet, beside the open one. Nothing of
+    /// it stays unless the player is added: `forget` and `erase` undo it, and so does the next
+    /// launch if the app ended before either.
+    func setUp(_ player: PlayerID) async throws(Reason) -> any Setup
     func rest() async
     func forget(_ player: PlayerID) async throws(Reason) -> Bool
     func eraseSaves(of player: Player) async throws(Reason)
