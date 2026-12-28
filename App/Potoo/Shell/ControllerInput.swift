@@ -21,16 +21,18 @@ import UIKit.UIGestureRecognizerSubclass
         self.source = source
     }
 
+    #if os(iOS)
     @ObservationIgnored var openingGameMenu: (@MainActor () -> Void)? {
         didSet { follow() }
     }
 
     private(set) var overlayChord: ChordButtons?
+    @ObservationIgnored private var chord = OverlayChordReader()
+    #endif
 
     @ObservationIgnored private var targets = CommandTargets<UUID>()
     @ObservationIgnored private var handlers: [UUID: (InputCommand) -> Bool] = [:]
     @ObservationIgnored private var reader = GamepadReader()
-    @ObservationIgnored private var chord = OverlayChordReader()
     @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private var isAppActive = true
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
@@ -77,7 +79,11 @@ import UIKit.UIGestureRecognizerSubclass
         follow()
     }
 
+    #if os(iOS)
     private var isGameInFront: Bool { openingGameMenu != nil }
+    #else
+    private let isGameInFront = false
+    #endif
 
     private var minimumLayer: Int {
         isGameInFront ? InputLayer.overlay : InputLayer.window
@@ -94,14 +100,18 @@ import UIKit.UIGestureRecognizerSubclass
     private func follow() {
         let pads = GCController.controllers().compactMap(\.extendedGamepad)
         if pads.isEmpty, source == .controller { used(.pointer) }
+        #if os(iOS)
         let shown = pads.compactMap(Self.chordButtons).first
         if shown != overlayChord { overlayChord = shown }
+        #endif
         let targets = answering.count
         let reads = !pads.isEmpty && isAppActive && (targets > 0 || isGameInFront)
         if reads, reading == nil {
             log.note("reading pads=\(pads.count) targets=\(targets) \(layerNote)")
             reader = GamepadReader()
+            #if os(iOS)
             chord = OverlayChordReader()
+            #endif
             reading = Task { [weak self] in await self?.read() }
         } else if !reads, let reading {
             log.note("stopped pads=\(pads.count) active=\(isAppActive) targets=\(targets)")
@@ -118,11 +128,13 @@ import UIKit.UIGestureRecognizerSubclass
             if !answering.isEmpty {
                 for command in commands { send(command) }
             }
+            #if os(iOS)
             let held = controllers.compactMap(\.extendedGamepad).contains(where: Self.holdsChord)
             if chord.read(isHeld: held, at: time), let openingGameMenu {
                 log.note("chord opens the game menu")
                 openingGameMenu()
             }
+            #endif
             try? await Task.sleep(for: Self.interval)
         }
     }
@@ -157,6 +169,7 @@ import UIKit.UIGestureRecognizerSubclass
         return state
     }
 
+    #if os(iOS)
     private static func chordInputs(of pad: GCExtendedGamepad) -> [GCControllerButtonInput]? {
         let sticks = [pad.leftThumbstickButton, pad.rightThumbstickButton].compactMap(\.self)
         switch OverlayChord.of(hasStickClicks: sticks.count == 2, hasMinus: pad.buttonOptions != nil) {
@@ -174,6 +187,7 @@ import UIKit.UIGestureRecognizerSubclass
     private static func holdsChord(_ pad: GCExtendedGamepad) -> Bool {
         chordInputs(of: pad)?.allSatisfy(\.isPressed) ?? false
     }
+    #endif
 
     #if os(macOS)
     private static let didBecomeActive = NSApplication.didBecomeActiveNotification
@@ -184,6 +198,7 @@ import UIKit.UIGestureRecognizerSubclass
     #endif
 }
 
+#if os(iOS)
 struct ChordButtons: Equatable {
     let first: ChordButton
     let second: ChordButton
@@ -199,6 +214,7 @@ struct ChordButton: Equatable {
         self.name = name
     }
 }
+#endif
 
 enum InputSource {
     case pointer
