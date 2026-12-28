@@ -16,7 +16,7 @@ package struct KeptHere: SessionKeeper {
         let last = try await keeping.start(folder)
         Task {
             await last.value
-            try? mine.close()
+            AliveLock.letGo(mine)
         }
     }
 }

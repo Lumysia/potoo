@@ -118,7 +118,7 @@ public actor NxnativeRuntime: EngineRuntime {
         } catch {
             tail?.stop()
             relay?.stop()
-            try? alive?.close()
+            alive.map(AliveLock.letGo)
             try? FileManager.default.removeItem(at: folder.url)
             throw error
         }
@@ -272,7 +272,7 @@ public actor NxnativeRuntime: EngineRuntime {
         let exit = entry.folder.readExit()
         entry.session.finish(exit: exit, at: exit?.at ?? Date(), recovering: entry.folder.snapshots, hash: saveHash)
         entry.session.leaveRoom()
-        try? entry.here?.alive.close()
+        (entry.here?.alive).map(AliveLock.letGo)
     }
 
     private func prepareFolders(_ environment: [String: String]) throws(Reason) {
