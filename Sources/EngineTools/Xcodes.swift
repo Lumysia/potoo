@@ -71,7 +71,7 @@ public actor Xcodes {
         for app in await applications() {
             let developer = app.appending(path: "Contents/Developer").path
             guard let version = try? PropertyListDecoder().decode(Version.self, from: Data(contentsOf: app.appending(path: "Contents/version.plist"))),
-                  let metal = try? await XcodeFacts.metal(environment: ToolEnvironment(path: tools, variables: ["DEVELOPER_DIR": developer])) else { continue }
+                  let metal = await Log("xcodes").attempt("read-metal app=\(app.lastPathComponent)", { try await XcodeFacts.metal(environment: ToolEnvironment(path: tools, variables: ["DEVELOPER_DIR": developer])) }) else { continue }
             found.append(Xcode(developer: developer, compiler: Compiler(version: version.CFBundleShortVersionString, build: version.ProductBuildVersion, metal: metal)))
         }
         return found
