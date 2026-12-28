@@ -26,6 +26,12 @@ package struct AliveLock: Sendable {
         return handle
     }
 
+    /// Ends a hold for everyone who has it. Closing alone leaves the lock with any process being started at that moment, until its program runs.
+    package static func letGo(_ held: FileHandle) {
+        flock(held.fileDescriptor, LOCK_UN)
+        try? held.close()
+    }
+
     package var isHeld: Bool {
         let descriptor = open(file.path, O_RDONLY | O_CLOEXEC)
         guard descriptor >= 0 else { return false }
