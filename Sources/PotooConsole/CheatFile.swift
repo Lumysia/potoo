@@ -15,6 +15,12 @@ struct CheatFile {
             lines.joined(separator: "\n")
         }
 
+        var marker: Marker? {
+            guard name.hasSuffix("--") else { return nil }
+            if name.hasPrefix(Marker.startsWith) { return .start(String(name.dropFirst(Marker.startsWith.count).dropLast(2))) }
+            return name.hasPrefix(Marker.endsWith) ? .end : nil
+        }
+
         var text: String {
             ([isAlways ? "{\(name)}" : "[\(name)]"] + lines).joined(separator: "\n") + "\n"
         }
@@ -26,9 +32,17 @@ struct CheatFile {
         }
     }
 
+    enum Marker: Equatable {
+        case start(String), end
+
+        static let startsWith = "--SectionStart:"
+        static let endsWith = "--SectionEnd:"
+    }
+
     struct Choice: Equatable {
         var key: String
         var entry: Entry
+        var section: String?
     }
 
     enum Words { case none, code, other }
@@ -56,11 +70,17 @@ struct CheatFile {
     var choices: [Choice] {
         var seen: [String: Int] = [:]
         var choices: [Choice] = []
+        var section: String?
         for entry in entries {
+            switch entry.marker {
+            case .start(let name): section = name
+            case .end: section = nil
+            case nil: break
+            }
             let earlier = seen[entry.name, default: 0]
             seen[entry.name] = earlier + 1
             guard !entry.isAlways, entry.hasCode else { continue }
-            choices.append(Choice(key: earlier == 0 ? entry.name : "\(entry.name) #\(earlier + 1)", entry: entry))
+            choices.append(Choice(key: earlier == 0 ? entry.name : "\(entry.name) #\(earlier + 1)", entry: entry, section: section))
         }
         return choices
     }

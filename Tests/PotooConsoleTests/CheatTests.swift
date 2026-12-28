@@ -94,6 +94,25 @@ struct CheatTests {
     }
 
     @Test
+    func aLongListIsFoldedByTheFilesSectionsForTheGamesMenuToo() async throws {
+        let files = FakeSharedFiles()
+        defer { try? FileManager.default.removeItem(at: files.root) }
+        let sections = ["Health", "Money"].enumerated().map { place, section in
+            (["[--SectionStart:\(section)--]"] + (0..<13).map { "[\(section) \($0)]\\n04000000 0000\(place)\(String(format: "%03x", $0)) 00000001" } + ["[--SectionEnd:\(section)--]"])
+        }.flatMap { $0 }.map { "\"\($0.components(separatedBy: "\\n")[0])\": \"\($0)\\n\"" }
+        let web = Server()
+        web.put("{\"0A1B2C3D4E5F6071\": {\(sections.joined(separator: ", "))}}", mark: "a", .cheats)
+        let cheats = ConsoleCheats(files: files, web: web.source)
+        try await cheats.fetch(Self.title, anew: false)
+        let list = try await cheats.cheats(of: Self.title, build: Self.build).cheats
+        #expect(list.count == 26 && Set(list.map(\.section)) == ["Health", "Money"])
+        #expect(list.folded.map(\.items.count) == [13, 13])
+        let menu = files.root.appendingPathComponent("Cheats/0100000000001234/0A1B2C3D4E5F6071.menu.json")
+        let rows = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: menu)) as? [[String: Any]])
+        #expect(rows.map { $0["menu"] as? String } == ["Health", "Money"])
+    }
+
+    @Test
     func aTypedCheatIsCheckedTheWayTheEngineCutsWords() throws {
         let entry = try CheatFile.entry(name: "  Big Wallet ", code: "\n04000000 00123456 0000270f\n  0400000000123460 00000001  \n")
         #expect(entry.text == "[Big Wallet]\n04000000 00123456 0000270F\n0400000000123460 00000001\n")

@@ -32,6 +32,11 @@ public final class CheatsModel {
         self.services = services
     }
 
+    public var turnedOn: [Cheat] {
+        guard let cheats = list?.cheats, cheats.count > Folding.limit else { return [] }
+        return cheats.filter(\.isOn)
+    }
+
     public func load() async {
         await reload()
         await fetch(anew: false)

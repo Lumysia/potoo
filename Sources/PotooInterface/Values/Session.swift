@@ -189,6 +189,8 @@ extension Identifier where Tag == OverlayRoleTag {
     public static let codePlugins: OverlayRole = "code-plugins"
     /// The player's amiibo collection, which the game's own amiibo menu offers to scan.
     public static let amiibo: OverlayRole = "amiibo"
+    /// How that menu folds the collection. The file is absent while the collection is short.
+    public static let amiiboMenu: OverlayRole = "amiibo-menu"
 }
 
 /// Content laid over a game or handed to it at launch, without a rebuild.

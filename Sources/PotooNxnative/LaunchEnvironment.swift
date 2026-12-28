@@ -119,6 +119,7 @@ enum LaunchEnvironment {
         case control = "DM_CONTROL"
         case album = "DM_ALBUM_DIR"
         case amiiboFolder = "DM_AMIIBO_DIR"
+        case amiiboMenu = "DM_AMIIBO_INDEX"
     }
 
     static let owned = Set(Switch.allCases.map(\.rawValue))
@@ -240,6 +241,7 @@ enum LaunchEnvironment {
         if !files.isEmpty { switches[.romfsOverlay] = files.joined(separator: ":") }
         switches[.cheats] = overlays.last { $0.role == .cheats }?.location.path
         switches[.amiiboFolder] = overlays.last { $0.role == .amiibo }?.location.path
+        switches[.amiiboMenu] = overlays.last { $0.role == .amiiboMenu }?.location.path
         return switches
     }
 }

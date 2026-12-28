@@ -39,6 +39,7 @@ struct RunningDevice: Sendable {
         drives = Task {
             for await _ in DriveChanges.stream() { await installer.drivesChanged() }
         }
+        await parts.amiibo.use { title in await games.name(of: title)?.resolved(for: ["en"]) }
         let installed = parts.installed, engines = parts.engines, device = parts.device
         await parts.workshop.use(games, version: { title in
             (try? await installed.current(of: title))?.contents?.version?.display
