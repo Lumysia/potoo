@@ -56,6 +56,9 @@ import Glibc
         #expect(dm_vlan_bind(listener, 0) == 0)
         #expect(listen(listener, 4) == 0)
         dm_vlan_open(listener)
+        // macOS delivers on the loopback after the send returned, in order: a peer hears from the game after the relay does.
+        #expect(dm_vlan_sendto(udp, "join", 4, 0, Self.other.value.bigEndian, UInt16(9100).bigEndian) == 4)
+        #expect(await sent.next()?.payload == Data("join".utf8))
         let port = Loopback.localPort(of: listener)
         let arrival = Task.detached { Game.take(listener) }
         let inbound = try await relay.connect(from: LANEndpoint(Self.other, 5555), to: LANEndpoint(Self.me, port))
@@ -81,6 +84,8 @@ import Glibc
         #expect(recv(socket, &one, 1, Int32(MSG_DONTWAIT)) < 0, "only the game's own ports hear the room")
 
         dm_vlan_close(listener)
+        #expect(dm_vlan_sendto(udp, "over", 4, 0, Self.other.value.bigEndian, UInt16(9100).bigEndian) == 4)
+        #expect(await sent.next()?.payload == Data("over".utf8))
         await #expect(throws: Reason.notFound, "nor one the game has closed") { try await relay.connect(from: LANEndpoint(Self.other, 5555), to: LANEndpoint(Self.me, port)) }
     }
 
