@@ -484,7 +484,7 @@ struct FlowTests {
         choice.mods = try await phone.workshop.modSet([textures.id, patch.id], for: game.title, build: build)
         choice.chosen = Date()
         try await phone.library.choose(choice)
-        try await eventually { await phone.installer.state(of: game.title).update == GameUpdate() }
+        try await eventually { await phone.installer.state(of: game.title).update == GameUpdate(changes: [.codeMods]) }
         #expect(await scenario.host.buildsRun == 1, "a code mod waits for the player to update")
         try await phone.installer.prepare(game.title, on: nil)
         try await eventually { await scenario.host.buildsRun == 2 }
