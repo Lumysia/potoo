@@ -75,13 +75,15 @@ package struct NxnativeStandIn: StandIn {
         NxnativePlaces(root: root.appendingPathComponent("engine", isDirectory: true), caches: root.appendingPathComponent("caches", isDirectory: true), screenshots: root.appendingPathComponent("screenshots", isDirectory: true))
     }
 
-    package static func runtime(in root: URL) -> NxnativeRuntime {
+    package static func runtime(in root: URL) -> NxnativeRuntime { runtime(at: places(in: root)) }
+
+    package static func runtime(at places: NxnativePlaces) -> NxnativeRuntime {
         #if canImport(Darwin)
         let saves: (any SaveCalls)? = nil
         #else
-        let saves: (any SaveCalls)? = FolderSaves(places: places(in: root))
+        let saves: (any SaveCalls)? = FolderSaves(places: places)
         #endif
-        return NxnativeRuntime(places: places(in: root), signer: .plain, starter: ChildProcessStarter(), heartbeat: .milliseconds(50), saves: saves)
+        return NxnativeRuntime(places: places, signer: .plain, starter: ChildProcessStarter(), heartbeat: .milliseconds(50), saves: saves)
     }
 
     package func runtime(beside nxnative: NxnativeRuntime) -> any EngineRuntime { nxnative }

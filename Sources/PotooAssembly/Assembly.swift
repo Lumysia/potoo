@@ -54,7 +54,6 @@ public enum Assembly {
         BurrowLog.send(to: BurrowLines(log: log))
         #if os(macOS)
         Task { await LocalBuildHost.registerUpdatedProgram() }
-        Task { await SessionCloudCheck.start(root: root, container: iCloudContainer) }
         #endif
         return LiveStacks(device: try device(root: root, deviceClass: deviceClass, iCloudContainer: iCloudContainer, firstPlayerName: firstPlayerName, pictures: pictures))
     }
@@ -104,7 +103,8 @@ public enum Assembly {
         let first = EngineDescriptor(id: nxnative.engine, name: "nxnative", runtime: nxnative)
         #if os(macOS)
         let apps: [(engine: any GameAppEngine, name: String)] = [(MacNativeEngine(screenshots: places.screenshots), "MacNativeGames"), (S2ArmEngine(), "S2Arm")]
-        return [first] + apps.map { EngineDescriptor(id: $0.engine.id, name: $0.name, runtime: GameAppRuntime($0.engine, places: places, saves: nxnative), mods: $0.engine.capabilities) }
+        let keeper = KeeperProgram(Bundle.main.bundleURL.appending(path: "Contents/MacOS/potoo-session"), places: places)
+        return [first] + apps.map { EngineDescriptor(id: $0.engine.id, name: $0.name, runtime: GameAppRuntime($0.engine, places: places, saves: nxnative, keeper: keeper), mods: $0.engine.capabilities) }
         #else
         return [first]
         #endif

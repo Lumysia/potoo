@@ -48,6 +48,8 @@ package struct SessionFolder: Sendable {
     package var heartbeat: URL { url.appendingPathComponent("heartbeat.json") }
     package var exit: URL { url.appendingPathComponent("exit.json") }
     package var alive: URL { url.appendingPathComponent("alive.lock") }
+    /// Held by the program that looks after the game's saves, until the last of them is kept.
+    package var keeper: URL { url.appendingPathComponent("keeper.lock") }
     package var snapshots: URL { url.appendingPathComponent("snapshots", isDirectory: true) }
     package var processID: URL { url.appendingPathComponent("process.json") }
     package var friends: URL { url.appendingPathComponent("friends.tsv") }
@@ -61,6 +63,7 @@ package struct SessionFolder: Sendable {
             try JSONEncoder().encode(facts).write(to: staging.facts, options: .atomic)
             try Data().write(to: staging.events)
             try Data().write(to: staging.alive)
+            try Data().write(to: staging.keeper)
             try FileManager.default.moveItem(at: staging.url, to: folder.url)
         } catch {
             try? FileManager.default.removeItem(at: staging.url)
@@ -130,5 +133,14 @@ package struct SessionFolder: Sendable {
         try AliveLock(file: alive).hold()
     }
 
-    package var isAlive: Bool { AliveLock(file: alive).isHeld }
+    package var isAlive: Bool { AliveLock(file: alive).isHeld || AliveLock(file: keeper).isHeld }
+
+    /// Called with the time the game was gone, once nobody looks after its saves any more.
+    package func ended(_ then: @escaping @Sendable (Date) -> Void) {
+        let keeper = AliveLock(file: keeper)
+        AliveLock(file: alive).released {
+            let gone = Date()
+            keeper.released { then(gone) }
+        }
+    }
 }

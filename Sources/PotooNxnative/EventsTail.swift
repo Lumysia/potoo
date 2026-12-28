@@ -3,29 +3,29 @@ import Foundation
 import PotooInterface
 import Synchronization
 
-final class EventsTail: Sendable {
+package final class EventsTail: Sendable {
     private let url: URL
     private let queue = DispatchQueue(label: "potoo.nxnative.events")
     private let deliver: @Sendable ([SessionLine]) -> Void
     private let offset = Mutex<UInt64>(0)
     private let watch = Mutex<PathWatch?>(nil)
 
-    init(_ url: URL, deliver: @escaping @Sendable ([SessionLine]) -> Void) {
+    package init(_ url: URL, deliver: @escaping @Sendable ([SessionLine]) -> Void) {
         self.url = url
         self.deliver = deliver
     }
 
-    func start() {
+    package func start() {
         let watch = PathWatch(url, on: queue) { [weak self] _ in self?.drainNow() }
         self.watch.withLock { $0 = watch }
         queue.async { self.drainNow() }
     }
 
-    func drain() {
+    package func drain() {
         queue.sync { drainNow() }
     }
 
-    func stop() {
+    package func stop() {
         watch.withLock { $0?.cancel() }
         queue.sync {}
     }

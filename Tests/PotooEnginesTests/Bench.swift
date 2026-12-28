@@ -9,6 +9,9 @@ enum Engine: String, CaseIterable, CustomTestStringConvertible {
     case macNative
     case s2arm
 
+    /// Those whose saves Potoo sends. nxnative sends its own.
+    static let sent: [Engine] = [.macNative, .s2arm]
+
     var testDescription: String { rawValue }
 
     var standIn: any StandIn.Type {
@@ -63,6 +66,19 @@ struct Bench {
         let copy = root.appendingPathComponent("take-\(UUID().uuidString)", isDirectory: true)
         try await app.store.exportLocalSave(of: Self.title, part: part, to: copy)
         return ShelfOfSaves.text(in: SaveCopy.save(in: copy))
+    }
+
+    /// The keeper of a session, which is what started its game.
+    func keeper(of session: SessionID, on engine: Engine) throws -> Int32? {
+        let folder = SessionFolder(url: root.appendingPathComponent("engine/\(engine.rawValue.lowercased())/sessions/\(session.rawValue)", isDirectory: true))
+        guard let game = folder.readProcessID() else { return nil }
+        let process = Process(), output = Pipe()
+        process.executableURL = URL(filePath: "/bin/ps")
+        process.arguments = ["-o", "ppid=", "-p", String(game)]
+        process.standardOutput = output
+        try process.run()
+        process.waitUntilExit()
+        return Int32(String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     func remove() { try? FileManager.default.removeItem(at: root) }

@@ -74,8 +74,8 @@ extension SavePart: Codable {
 /// this device. A person's save is kept under who they are, so it finds them in any slot of any
 /// device; the device's own is in a folder of the person it belongs to. A slot without a person
 /// stays on this device, and so does the device's save when nobody owns it.
-public struct SaveCloudPlace: Hashable, Sendable {
-    public struct Device: Hashable, Sendable {
+public struct SaveCloudPlace: Codable, Hashable, Sendable {
+    public struct Device: Codable, Hashable, Sendable {
         public var owner: PersonRef
         public var folder: URL
 

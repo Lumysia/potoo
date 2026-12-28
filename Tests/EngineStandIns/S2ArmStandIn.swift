@@ -71,9 +71,13 @@ package struct S2ArmStandIn: StandIn {
         if kinds == [.device] { mark(.device) }
     }
 
-    package func runtime(beside nxnative: NxnativeRuntime) -> any EngineRuntime { runtime(saves: nxnative) }
+    package func runtime(beside nxnative: NxnativeRuntime) -> any EngineRuntime { runtime(saves: nxnative, keeper: KeeperProgram.standIn(in: root)) }
 
     package func runtime(saves: any SharedSaves) -> GameAppRuntime {
-        GameAppRuntime(S2ArmEngine(), root: places, saves: saves, pace: Self.pace)
+        runtime(saves: saves, keeper: KeptHere(keeper: GameKeeper(S2ArmEngine(), root: places, saves: saves)))
+    }
+
+    private func runtime(saves: any SharedSaves, keeper: any SessionKeeper) -> GameAppRuntime {
+        GameAppRuntime(S2ArmEngine(), root: places, saves: saves, keeper: keeper, pace: Self.pace)
     }
 }

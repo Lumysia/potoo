@@ -19,8 +19,6 @@ public actor ICloudSaveCloud: SaveCloud {
         self.person = person
     }
 
-    public static func documents(in container: String?) async -> URL? { await CloudFiles.documents(in: container) }
-
     public func status() async -> SaveCloudStatus {
         guard FileManager.default.ubiquityIdentityToken != nil else { return .signedOut }
         do {
