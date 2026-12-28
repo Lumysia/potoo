@@ -163,15 +163,16 @@ extension GameInstaller {
     }
 
     private func mustBegin(_ choice: PlayChoice, cursor: PlayChoice?, record: InstallRecord?, preparation: PreparationRecord?) async throws(Reason) -> Bool {
-        guard record?.current == nil || preparation?.isRunning == true else { return false }
+        let wasRefused = preparation?.failure?.code == Reason.engineVersionNotOffered.code
+        guard record?.current == nil || preparation?.isRunning == true || wasRefused else { return false }
         guard let cursor, choice.hasTheSameGameFiles(as: cursor), codeMods(of: choice) == codeMods(of: cursor) else { return true }
         guard let catalog = await client.catalog(of: choice.host), let wanted = try? catalog.engine(for: choice, on: device, with: engines) else { return false }
         let running = preparation.flatMap { $0.isRunning ? $0.request.manifest.builtWith : nil }
         let isRepicked = choice.engine != cursor.engine
         if let made = running ?? record?.current?.artifact.builtWith ?? preparation?.request.manifest.builtWith, made != wanted {
             if isRepicked { return true }
-            if running != nil { return !catalog.offers(made) }
-            return record?.current == nil
+            if running != nil { return preparation?.submitted == false && !catalog.offers(made) }
+            return record?.current == nil || wasRefused
         }
         if isRepicked { try await write { db in try InstallTables.setCursor(choice, for: choice.title, db) } }
         return false
