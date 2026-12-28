@@ -170,19 +170,7 @@ actor LocalBuildHost: ThisMacHost {
 
     private static func signals(in folder: URL) -> AsyncStream<Void> {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let signals = FolderSignals(directories: [folder])
-        return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
-            let following = Task {
-                while !Task.isCancelled {
-                    await signals.next()
-                    continuation.yield()
-                }
-            }
-            continuation.onTermination = { _ in
-                following.cancel()
-                signals.cancel()
-            }
-        }
+        return FolderSignals.stream(directories: [folder])
     }
 
     func makesPipelineArchives() async -> Bool {

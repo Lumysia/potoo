@@ -13,6 +13,7 @@ struct RunningDevice: Sendable {
     let thisMac: LocalBuildHost
     #endif
     private let drives: Task<Void, Never>
+    private let mods: Task<Void, Never>
 
     #if os(iOS)
     private static let cableWants: (@Sendable () -> Void)? = {
@@ -47,9 +48,12 @@ struct RunningDevice: Sendable {
             guard let build = try? await installed.current(of: title), let runtime = try? engines.runtime(for: build) else { return nil }
             return await runtime.capabilities(of: build, on: device)
         }
+        let workshop = parts.workshop
+        mods = Task { await workshop.follow(FolderChanges.stream(in: workshop.folder)) }
     }
 
     func stop() async {
+        mods.cancel()
         drives.cancel()
         await downloads.stop()
     }

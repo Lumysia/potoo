@@ -224,7 +224,8 @@ public final class AppModel {
         async let appearance: Void = appearance.follow()
         async let earlierPosts: Void = EarlierPosts(identity: identity, hosts: hostPeople).follow()
         async let alerts: Void = notices.follow()
-        _ = await (library, overlay, now, imports, appearance, earlierPosts, alerts)
+        async let mods: Void = services.followMods()
+        _ = await (library, overlay, now, imports, appearance, earlierPosts, alerts, mods)
     }
 
     public func detail(of title: TitleID) -> GameDetailModel {

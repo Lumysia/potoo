@@ -45,9 +45,9 @@ struct StoredMod {
         )
     }
 
-    static func read(_ folder: URL, of title: TitleID, layout: any ModLayout) throws(Reason) -> StoredMod {
+    static func read(_ folder: URL, of title: TitleID, layout: any ModLayout, replacing earlier: ModIdentity? = nil) throws(Reason) -> StoredMod {
         let contents = layout.contents(of: folder)
-        var identity = ModIdentity.read(in: folder) ?? ModIdentity(id: .random(), added: Date())
+        var identity = ModIdentity.read(in: folder) ?? earlier ?? ModIdentity(id: .random(), added: Date())
         let listing = Self.listing(of: contents)
         if identity.listing != listing || identity.files.count != contents.parts.count {
             identity.files = try contents.parts.map { part throws(Reason) in try digests(of: part) }

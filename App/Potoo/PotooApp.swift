@@ -25,6 +25,7 @@ struct PotooApp: App {
                         .onChange(of: scenePhase) { _, phase in
                             if phase == .active, let burrow = players.app?.identity.burrow { Task { await burrow.catchUp() } }
                             if phase == .active, let app = players.app { Task { await app.saveImport.pickUp() } }
+                            if phase == .active, let app = players.app { Task { await app.services.workshop.look() } }
                         }
                 case .failed(let reason):
                     StartFailure(reason: reason) {

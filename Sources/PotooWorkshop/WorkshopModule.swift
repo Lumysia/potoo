@@ -3,7 +3,7 @@ import Foundation
 import PotooInterface
 
 public actor WorkshopModule: Workshop {
-    private let folder: URL
+    public let folder: URL
     let scratch: URL
     let layout: any ModLayout
     private let kinds: Registry<WorkshopKind>
@@ -14,13 +14,29 @@ public actor WorkshopModule: Workshop {
     private var capabilities: (@Sendable (TitleID) async -> Set<Capability>?)?
     private var version: (@Sendable (TitleID) async -> String?)?
     let hub = EventHub<WorkshopChange>()
+    let settling: Duration
+    let trash: @Sendable (URL) throws -> Void
+    var looking: Task<Void, Never>?
+    var settled: Set<String>?
+    var refused: [String: Refused] = [:]
+    /// The mods that lay in the folder when it was last looked at, by game and name, so one whose
+    /// folder is replaced by hand stays the mod it was.
+    var names: [String: ModIdentity]
 
-    public init(folder: URL, scratch: URL, layout: any ModLayout, kinds: Registry<WorkshopKind>, platform: Platform) {
+    /// `settling` is how long files put into the folder by hand must lie still to count as copied
+    /// whole; `trash` takes what they came in once they are added.
+    public init(
+        folder: URL, scratch: URL, layout: any ModLayout, kinds: Registry<WorkshopKind>, platform: Platform,
+        settling: Duration = .seconds(2), trash: @escaping @Sendable (URL) throws -> Void = WorkshopModule.moveToTrash
+    ) {
         self.folder = folder
         self.scratch = scratch
         self.layout = layout
         self.kinds = kinds
         self.platform = platform
+        self.settling = settling
+        self.trash = trash
+        names = (try? JSONDecoder().decode([String: ModIdentity].self, from: Data(contentsOf: folder.appendingPathComponent(Self.namesFile)))) ?? [:]
     }
 
     public func use(_ library: any DeviceGames, version: @escaping @Sendable (TitleID) async -> String? = { _ in nil }, capabilities: @escaping @Sendable (TitleID) async -> Set<Capability>?) {
@@ -44,6 +60,7 @@ public actor WorkshopModule: Workshop {
         let offered = shared.values.map(\.entry).filter { entry in
             here[entry.id] != entry.parts && (title == nil || entry.games.contains(title!))
         }
+        items += refused.values.filter { $0.isShown && !$0.isFolder && (title == nil || $0.title == title) }.sorted { $0.file.path < $1.file.path }.map(\.item)
         return items + offered.sorted { $0.published > $1.published }.map { WorkshopItem(entry: $0, onDevice: false) }
     }
 
@@ -51,10 +68,7 @@ public actor WorkshopModule: Workshop {
         let opened = try ModSource(source, scratch: scratch)
         defer { opened.discard() }
         let found = layout.mods(in: opened.folder)
-        guard !found.isEmpty else { throw Reason.noModFound }
-        if let other = found.first(where: { $0.title != nil && $0.title != title }) {
-            throw Reason.modForAnotherGame.with(["mod": other.name])
-        }
+        try Self.check(found, for: title)
         var entries: [WorkshopEntry] = []
         for mod in found {
             entries.append(try place(mod, of: title).entry)
@@ -64,12 +78,14 @@ public actor WorkshopModule: Workshop {
     }
 
     public func remove(_ entry: WorkshopEntryID) async throws(Reason) {
-        guard let mod = mods(of: nil).first(where: { $0.identity.id == entry }) else { throw Reason.unknownMod.with(["entry": entry.rawValue]) }
+        let file = refused.values.first { $0.id == entry }?.file
+        guard let place = file ?? mods(of: nil).first(where: { $0.identity.id == entry })?.folder else { throw Reason.unknownMod.with(["entry": entry.rawValue]) }
         do {
-            try FileManager.default.removeItem(at: mod.folder)
+            try FileManager.default.removeItem(at: place)
         } catch {
             throw Reason(error)
         }
+        refused[place.path] = nil
         hub.send(.items)
     }
 
@@ -117,14 +133,27 @@ public actor WorkshopModule: Workshop {
     }
 
     func mods(of title: TitleID?) -> [StoredMod] {
-        let titles = title.map { [$0] } ?? Self.folders(in: folder).map { TitleID($0.lastPathComponent) }
-        return titles.flatMap { title in
-            Self.folders(in: folder(of: title)).compactMap { try? StoredMod.read($0, of: title, layout: layout) }
+        (title.map { [$0] } ?? titles).flatMap { title in
+            let folders = Self.folders(in: folder(of: title))
+            let named = Set(folders.compactMap { ModIdentity.read(in: $0)?.id })
+            return folders.compactMap { folder in
+                let earlier = names[Self.key(folder)].flatMap { named.contains($0.id) ? nil : $0 }
+                return try? StoredMod.read(folder, of: title, layout: layout, replacing: earlier)
+            }
+        }
+    }
+
+    var titles: [TitleID] { Self.folders(in: folder).map { TitleID($0.lastPathComponent) } }
+
+    static func check(_ found: [FoundMod], for title: TitleID) throws(Reason) {
+        guard !found.isEmpty else { throw Reason.noModFound }
+        if let other = found.first(where: { $0.title != nil && $0.title != title }) {
+            throw Reason.modForAnotherGame.with(["mod": other.name])
         }
     }
 
     private func problem(of mod: StoredMod) async -> Reason? {
-        guard !mod.contents.parts.isEmpty else { return Reason.noModFound }
+        guard !mod.contents.parts.isEmpty else { return refused[mod.folder.path]?.problem ?? Reason.noModFound }
         let able = await capabilities?(mod.title)
         for part in mod.contents.parts {
             guard let kind = kinds[part.kind] else { return Reason.unknownWorkshopKind.with(["kind": part.kind.rawValue]) }
