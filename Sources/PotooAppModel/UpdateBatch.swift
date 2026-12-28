@@ -1,6 +1,6 @@
 import PotooInterface
 
-public struct UpdateBatch: Hashable, Sendable {
+nonisolated public struct UpdateBatch: Hashable, Sendable {
     public var games: Int
     public var large: Int
     public var download: Int64

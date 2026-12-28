@@ -54,11 +54,21 @@ public struct GameUpdate: Hashable, Sendable {
         }
     }
 
+    /// What the newer build has that the installed one doesn't, in the order to name them.
+    public enum Change: Hashable, Sendable, CaseIterable {
+        case gameVersion
+        case addOns
+        case codeMods
+        case engine
+    }
+
     /// Nil when the host can't tell.
     public var estimate: Estimate?
+    public var changes: Set<Change>
 
-    public init(estimate: Estimate? = nil) {
+    public init(estimate: Estimate? = nil, changes: Set<Change> = []) {
         self.estimate = estimate
+        self.changes = changes
     }
 }
 
@@ -108,9 +118,13 @@ extension HostCatalog {
         let build = try? engine(for: choice, on: device, with: runtimes)
         let keepsCode = made.map { codeMods($0, installed.engine) == codeMods(choice, build?.engine ?? installed.engine) } ?? true
         let isRechosen = made.map { !choice.hasTheSameGameFiles(as: $0) } == true || !keepsCode
-        guard let build else { return isRechosen ? GameUpdate() : nil }
-        guard isRechosen || build != installed.builtWith || engines.contains(where: { $0.hasNewerCompiler(than: installed) }) else { return nil }
-        return GameUpdate(estimate: keepsCode ? next(of: choice, with: build, for: device).map { GameUpdate.Estimate(from: installed, to: $0, on: device) } : nil)
+        var changes = made.map(choice.changes(from:)) ?? []
+        if !keepsCode { changes.insert(.codeMods) }
+        guard let build else { return isRechosen ? GameUpdate(changes: changes) : nil }
+        let isNewEngine = build != installed.builtWith || engines.contains { $0.hasNewerCompiler(than: installed) }
+        guard isRechosen || isNewEngine else { return nil }
+        if isNewEngine { changes.insert(.engine) }
+        return GameUpdate(estimate: keepsCode ? next(of: choice, with: build, for: device).map { GameUpdate.Estimate(from: installed, to: $0, on: device) } : nil, changes: changes)
     }
 
     /// A host looks ahead only for the version of each engine it builds with by itself.
@@ -124,5 +138,12 @@ extension PlayChoice {
     /// Whether a build made from `other` comes from the same host and game files.
     public func hasTheSameGameFiles(as other: PlayChoice) -> Bool {
         title == other.title && host == other.host && base == other.base && update == other.update && dlc == other.dlc
+    }
+
+    func changes(from other: PlayChoice) -> Set<GameUpdate.Change> {
+        var changes: Set<GameUpdate.Change> = []
+        if base != other.base || update != other.update { changes.insert(.gameVersion) }
+        if dlc != other.dlc { changes.insert(.addOns) }
+        return changes
     }
 }

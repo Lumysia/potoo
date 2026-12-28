@@ -1,3 +1,4 @@
+import EngineTools
 import Foundation
 @testable import NXNativeBuild
 import PotooBuildHost
@@ -49,6 +50,33 @@ struct RemadePartsTests {
         #expect(try await remade(builder, artifact(puzzle, commit: "aaaaaa1", library: "shaders/vk"), at: "aaaaaa3") == nil)
         #expect(await remade(builder, made, at: "bbbbbb1") == nil)
         #expect(try await remade(builder, artifact("0100000000030000", commit: "aaaaaa1", library: "shaders/b-111.img"), at: "aaaaaa2") == nil)
+    }
+
+    @Test func aForecastOutlivesTheEngineVersionTheBuildWasMadeWith() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let game: TitleID = "0100000000010000", other: TitleID = "0100000000020000"
+        try engine("aaaaaa1", chain: "111", inputs: [game.rawValue: "p1", other.rawValue: "r1"], packs: true)
+        try engine("aaaaaa2", chain: "111", inputs: [game.rawValue: "p1", other.rawValue: "r1"], packs: true)
+        let repository = root.appending(path: "repository")
+        let environment = ToolEnvironment(path: "/usr/bin:/bin")
+        let git = { (arguments: [String]) in try await Tool.output("/usr/bin/git", ["-C", repository.path] + arguments, environment: environment) }
+        try FileManager.default.copyItem(at: root.appending(path: "engines/aaaaaa1"), to: repository)
+        try Data().write(to: repository.appending(path: "scripts/build"))
+        _ = try await git(["init", "--quiet"])
+        _ = try await git(["add", "."])
+        _ = try await git(["-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "engine"])
+        let removed = try await git(["rev-parse", "HEAD"])
+        let config = NXNativeConfig(repository: repository.path, python: "/bin/sh", keys: "/keys")
+        let made = try artifact(game, commit: removed, library: "shaders/b-111.img"), gone = try artifact(other, commit: "bbbbbb1", library: "shaders/b-111.img")
+
+        let builder = NXNativeBuilder(config: config, root: root)
+        #expect(await remade(builder, made, at: "aaaaaa2") == nil)
+        #expect(try await builder.learn(from: [made, gone]))
+        #expect(await remade(builder, made, at: "aaaaaa2") == [.code])
+        #expect(!builder.isReady(removed))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: root.appending(path: "engines-removed").path) == [])
+        #expect(try await !builder.learn(from: [made]))
+        #expect(await remade(NXNativeBuilder(config: config, root: root), made, at: "aaaaaa2") == [.code])
     }
 
     @Test func aLibrarysNextPackIsForecastFromTheOneDevicesHave() async throws {

@@ -161,6 +161,34 @@ struct LibraryModelTests {
         }
         #expect(model.updates.isEmpty)
     }
+
+    @Test func anUpdateKeepsItsPlaceInTheListWhileItIsPrepared() async throws {
+        let scenario = try await FakeScenario.preview(deviceClass: .iPhone)
+        let app = AppModel(services: TestWorld.services(on: scenario.device))
+        await scenario.host.moveEngine(to: "engine-2")
+        try await scenario.host.publish(to: [FakeScenario.player])
+        await app.library.reload()
+        await app.downloads.reload()
+        let before = app.downloadsList
+        let first = try #require(before.updates.first { if case .waiting = $0.state { true } else { false } })
+        let installs = before.installs.map(\.id)
+        await scenario.host.hold(true)
+        #expect(await app.library.install(first.id) == nil)
+        try await eventually {
+            await app.library.reload()
+            await app.downloads.reload()
+            return app.downloads.tasks.contains { $0.id == first.id }
+        }
+        let after = app.downloadsList
+        #expect(after.updates.map(\.id) == before.updates.map(\.id))
+        #expect(after.installs.map(\.id) == installs)
+        #expect(after.batch.games == before.batch.games - 1)
+        guard case .preparing = after.updates.first(where: { $0.id == first.id })?.state else {
+            Issue.record("the row doesn't show the preparation")
+            return
+        }
+    }
+
     @Test func anUpdateThatCouldNotBePreparedWaitsInDownloadsNotAmongTheUpdates() async throws {
         let scenario = try await FakeScenario.preview(deviceClass: .iPhone)
         let model = LibraryModel(services: TestWorld.services(on: scenario.device))

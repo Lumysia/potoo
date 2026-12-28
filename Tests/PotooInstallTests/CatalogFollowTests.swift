@@ -220,7 +220,7 @@ import Testing
 
         await rig.host.moveEngine(to: "engine-3")
         try await rig.host.publish(to: [Rig.person])
-        try await eventually { await rig.state().update == GameUpdate() }
+        try await eventually { await rig.state().update == GameUpdate(changes: [.engine]) }
         await rig.finish()
     }
 

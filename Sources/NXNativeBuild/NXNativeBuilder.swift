@@ -23,8 +23,9 @@ public struct NXNativeBuilder: EngineBuilder {
     public init(config: NXNativeConfig, root: URL, xcodes: Xcodes = Xcodes()) {
         self.config = config
         self.xcodes = xcodes
-        checkouts = EngineCheckouts(repository: config.repository, folder: root.appending(path: "engines"), holds: "scripts", environment: config.environment(), source: config.source)
-        shaderChain = ShaderChain(checkouts: checkouts, python: config.python, environment: config.environment())
+        let checkouts = { (folder: String) in EngineCheckouts(repository: config.repository, folder: root.appending(path: folder), holds: "scripts", environment: config.environment(), source: config.source) }
+        self.checkouts = checkouts("engines")
+        shaderChain = ShaderChain(checkouts: self.checkouts, removed: checkouts("engines-removed"), python: config.python, environment: config.environment(), file: root.appending(path: "nxnative-shaders.json"))
     }
 
     public func isGame(_ application: URL) -> Bool {
@@ -138,15 +139,34 @@ public struct NXNativeBuilder: EngineBuilder {
 
     public func nextParts(after artifact: ArtifactManifest, at commit: String) async -> [NextBuild.Part]? {
         if artifact.engineCommit == commit { return NextBuild.parts(after: artifact) }
-        guard let libraries = try? NxnativeArtifact(engineData: artifact.engineData).entries.filter({ $0.path.hasPrefix("shaders/") }) else { return nil }
+        guard let libraries = Self.shaderLibraries(of: artifact) else { return nil }
         if libraries.isEmpty { return NextBuild.parts(after: artifact, remade: [.code]) }
-        guard libraries.allSatisfy({ $0.path.hasPrefix(BuildOutput.nvnShaderLibraries) }),
-              let made = await shaderChain.version(for: artifact.title, at: artifact.engineCommit),
+        guard let made = await shaderChain.version(for: artifact.title, at: artifact.engineCommit),
               let offered = await shaderChain.version(for: artifact.title, at: commit) else { return nil }
-        let wasPacked = packs(artifact.engineCommit), isPacked = packs(commit), isRemade = made != offered
-        guard isPacked, isRemade || !wasPacked else { return NextBuild.parts(after: artifact, remade: isRemade ? [.code, .shaderLibrary] : [.code]) }
+        let isRemade = made.shaders != offered.shaders
+        guard offered.isPacked, isRemade || !made.isPacked else { return NextBuild.parts(after: artifact, remade: isRemade ? [.code, .shaderLibrary] : [.code]) }
         return NextBuild.parts(after: artifact, remade: [.code]).filter { $0.chunk.role != .shaderLibrary }
-            + ShaderPacks.nextLibrary(after: artifact, entries: libraries, wasPacked: wasPacked, isRemade: isRemade)
+            + ShaderPacks.nextLibrary(after: artifact, entries: libraries, wasPacked: made.isPacked, isRemade: isRemade)
+    }
+
+    public func learn(from artifacts: [ArtifactManifest]) async throws(Reason) -> Bool {
+        let games = Dictionary(grouping: artifacts.filter { Self.shaderLibraries(of: $0)?.isEmpty == false }, by: \.engineCommit)
+        var isNew = false, failure: Reason?
+        for (commit, artifacts) in games.sorted(by: { $0.key < $1.key }) {
+            do throws(Reason) {
+                if try await shaderChain.learn(Set(artifacts.map(\.title)), at: commit) { isNew = true }
+            } catch {
+                failure = failure ?? error
+            }
+        }
+        if let failure, !isNew { throw failure }
+        return isNew
+    }
+
+    private static func shaderLibraries(of artifact: ArtifactManifest) -> [NxnativeArtifact.Entry]? {
+        guard let libraries = try? NxnativeArtifact(engineData: artifact.engineData).entries.filter({ $0.path.hasPrefix("shaders/") }),
+              libraries.allSatisfy({ $0.path.hasPrefix(BuildOutput.nvnShaderLibraries) }) else { return nil }
+        return libraries
     }
 
     public func makesPipelines(_ artifact: ArtifactManifest) -> Bool {
@@ -171,10 +191,6 @@ public struct NXNativeBuilder: EngineBuilder {
         try NxnativeArtifact(entries: parts.map {
             NxnativeArtifact.Entry(path: $0.part.path, chunk: $0.chunk.digest, form: $0.part.isArchive ? .archive : .file, variant: $0.part.variant)
         }).engineData()
-    }
-
-    private func packs(_ commit: String) -> Bool {
-        checkouts.existing(commit).map(ShaderPacks.packs) ?? false
     }
 
     private func packShaders(for job: EngineJob, in folder: URL, events: @escaping @Sendable (EngineBuildEvent) -> Void) async {

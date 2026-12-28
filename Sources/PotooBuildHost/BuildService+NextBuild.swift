@@ -5,9 +5,7 @@ import PotooInterface
 extension BuildService {
     func nextBuilds() async throws(Reason) -> [String: [NextBuild]] {
         let offers = Dictionary(offers().map { ($0.id.rawValue, $0) }, uniquingKeysWith: { first, _ in first })
-        let builds = try database.reading { db in
-            try BuildRow.filter(offers.keys.contains(Column("engine"))).order(Column("finishedAt").desc).fetchAll(db)
-        }.filter { FileManager.default.fileExists(atPath: layout.snapshot(named: $0.snapshot).path) }
+        let builds = try presentBuilds(of: Array(offers.keys))
         let packages = Set(try database.reading { db in try String.fetchAll(db, sql: "SELECT digest FROM source WHERE title IS NOT NULL") })
         var seen: Set<String> = []
         var result: [String: [NextBuild]] = [:]
@@ -24,5 +22,22 @@ extension BuildService {
             result[build.title, default: []].append(NextBuild(engine: artifact.engine, platform: platform, sources: Set(game), parts: parts))
         }
         return result
+    }
+
+    func learnFromBuilds() async -> Bool {
+        var isNew = false
+        for offer in offers() {
+            await log.attempt("learn-from-builds") {
+                let artifacts = try presentBuilds(of: [offer.id.rawValue]).map { build throws(Reason) in try Wire.decode(ArtifactManifest.self, from: build.artifact) }
+                if try await builder(for: offer.id).learn(from: artifacts) { isNew = true }
+            }
+        }
+        return isNew
+    }
+
+    private func presentBuilds(of engines: [String]) throws(Reason) -> [BuildRow] {
+        try database.reading { db in
+            try BuildRow.filter(engines.contains(Column("engine"))).order(Column("finishedAt").desc).fetchAll(db)
+        }.filter { FileManager.default.fileExists(atPath: layout.snapshot(named: $0.snapshot).path) }
     }
 }
