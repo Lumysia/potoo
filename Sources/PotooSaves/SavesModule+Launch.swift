@@ -115,6 +115,8 @@ extension SavesModule {
             let syncing = place != nil && decision.choice != .offline
             let report = try await game.runtime.saveReport(of: title, part: part, cloud: syncing ? place : nil)
             if syncing, report.cloud?.digest != decision.against { throw .cloudChanged }
+            if syncing, decision.choice == .cloud, let here = report.local?.digest, let taken = report.cloud?.digest, taken != here,
+               await game.runtime.holdsSave(of: title, slot: slot) { throw .saveHeldByMod }
             let history = syncing ? try await lineage(of: title, part: part) : try await knownLineage(of: title, part: part)
             starts.append(Start(part: part, decision: decision, report: report, history: history))
         }
@@ -130,6 +132,34 @@ extension SavesModule {
         }
         guard let synced else { return .localOnly }
         return SavePlan(starts: decisions.mapValues { SaveStart(choice: $0.choice, against: $0.against) }, cloud: synced)
+    }
+
+    public func keepBeforeMod(_ mod: WorkshopEntryID, of title: TitleID, part: SavePart, build: InstalledBuild) async throws(Reason) {
+        let game = try await ready(title, for: part)
+        let kind = "mod:\(mod.rawValue):\(build.request.rawValue)"
+        let holder = rows.holder(of: part)
+        let kept = try await reading(store) { db in
+            try Bool.fetchOne(db, sql: "SELECT 1 FROM \(SavesTables.snapshot) WHERE title = ? AND slot = ? AND holder = ? AND kind = ?", arguments: [title.rawValue, part.rawValue, holder, kind]) ?? false
+        }
+        guard !kept, let digest = try await game.runtime.saveReport(of: title, part: part, cloud: nil).local?.digest else { return }
+        let relative = Self.backupFolder(of: title, part: part, kind: "mod")
+        let target = storage.folder(.snapshots).appendingPathComponent(relative, isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+        } catch {
+            throw Reason(error)
+        }
+        do throws(Reason) {
+            try await game.runtime.exportLocalSave(of: title, part: part, to: target)
+            try await writing(store) { [rows] db in
+                try rows.addSnapshot(of: title, part: part, kind: kind, number: 0, gameBuild: build.artifact.gameBuild.rawValue, digest: digest, taken: Date(), entry: nil, folder: relative, in: db)
+            }
+        } catch {
+            try? FileManager.default.removeItem(at: target)
+            throw error
+        }
+        await trim(title, part)
+        hub.send(.changed(title))
     }
 
     private func begin(_ start: Start, of title: TitleID, _ runtime: any EngineRuntime, in place: SaveCloudPlace?) async throws(Reason) {

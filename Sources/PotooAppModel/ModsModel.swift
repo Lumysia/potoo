@@ -73,7 +73,7 @@ public final class ModsModel {
 
     public func needsRebuild(_ item: WorkshopItem) -> Bool {
         let platform = services.system.device.device.deviceClass.platform
-        return kinds(of: item).contains { $0.effect[platform] == .build }
+        return kinds(of: item).contains { $0.effect[platform].goesIntoBuild }
     }
 
     public func add(from source: URL) async {

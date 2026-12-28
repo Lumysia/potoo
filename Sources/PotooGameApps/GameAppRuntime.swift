@@ -62,6 +62,8 @@ public actor GameAppRuntime: EngineRuntime {
 
     public func onlineAccount(for identity: PersonRef) async -> String { "" }
 
+    public func holdsSave(of title: TitleID, slot: UserSlot) -> Bool { false }
+
     public func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession {
         guard running.isEmpty, starting == nil else { throw Reason.busy }
         let title = plan.build.title

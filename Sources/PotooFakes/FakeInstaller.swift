@@ -244,7 +244,7 @@ public actor FakeInstaller: Installer {
     private func codeMods(of choice: PlayChoice, for engine: EngineID) -> [ModSelection] {
         choice.mods.filter { mod in
             guard let kind = kinds[mod.kind], let engine = engines[engine] else { return false }
-            return kind.effect[device.deviceClass.platform] == .build && engine.uses(kind)
+            return kind.effect[device.deviceClass.platform].goesIntoBuild && engine.uses(kind)
         }
     }
 

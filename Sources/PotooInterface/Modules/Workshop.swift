@@ -18,8 +18,24 @@ public enum WorkshopEffect: Codable, Hashable, Sendable {
     case overlay(OverlayRole)
     /// Goes into the build manifest; changing it means a new build.
     case build
+    /// Goes into the build, which prepares it; what comes out is laid over at launch.
+    case prepared(OverlayRole)
     /// Used by the named module.
     case module(String)
+
+    public var goesIntoBuild: Bool {
+        switch self {
+        case .build, .prepared: true
+        case .overlay, .module: false
+        }
+    }
+
+    public var launchRole: OverlayRole? {
+        switch self {
+        case .overlay(let role), .prepared(let role): role
+        case .build, .module: nil
+        }
+    }
 }
 
 /// A kind of workshop content. New kinds are registered; nothing else changes.
@@ -44,6 +60,7 @@ extension Identifier where Tag == WorkshopKindTag {
     public static let resourceMod: WorkshopKindID = "resource-mod"
     public static let codePatch: WorkshopKindID = "code-patch"
     public static let codePlugin: WorkshopKindID = "code-plugin"
+    public static let codeReplacement: WorkshopKindID = "code-replacement"
     public static let cheats: WorkshopKindID = "cheats"
 }
 
@@ -52,7 +69,8 @@ extension WorkshopKind {
     public static let standard: [WorkshopKind] = [
         WorkshopKind(id: .resourceMod, name: "Game Files", effect: Varying(.overlay(.gameFiles)), needs: [.resourceMods]),
         WorkshopKind(id: .codePatch, name: "Code Patch", effect: Varying(.build), needs: [.codeMods]),
-        WorkshopKind(id: .codePlugin, name: "Code Plugin", effect: Varying(.build, exceptions: [.macOS: .overlay("plugins")]), needs: [.codePlugins]),
+        WorkshopKind(id: .codePlugin, name: "Code Plugin", effect: Varying(.prepared(.codePlugins)), needs: [.codePlugins]),
+        WorkshopKind(id: .codeReplacement, name: "Code Replacement", effect: Varying(.build), needs: [.codeReplacement]),
         WorkshopKind(id: .cheats, name: "Cheats", effect: Varying(.overlay(.cheats)), needs: [.cheats]),
     ]
 }
@@ -111,10 +129,15 @@ public struct ModContents: Hashable, Sendable {
     public var parts: [Part]
     /// The game builds its files name; empty when they name none.
     public var builds: [GameBuildID]
+    /// The game versions the mod says it is made for, as people see them; empty when it names none.
+    public var versions: [String]
+    public var needs: ModNeeds?
 
-    public init(parts: [Part], builds: [GameBuildID] = []) {
+    public init(parts: [Part], builds: [GameBuildID] = [], versions: [String] = [], needs: ModNeeds? = nil) {
         self.parts = parts
         self.builds = builds
+        self.versions = versions
+        self.needs = needs
     }
 }
 

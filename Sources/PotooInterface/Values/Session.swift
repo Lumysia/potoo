@@ -185,6 +185,8 @@ extension Identifier where Tag == OverlayRoleTag {
     /// Files laid over the game's data, in order.
     public static let gameFiles: OverlayRole = "game-files"
     public static let cheats: OverlayRole = "cheats"
+    /// A module of code loaded beside the game; its location is the module file in its mod.
+    public static let codePlugins: OverlayRole = "code-plugins"
     /// The player's amiibo collection, which the game's own amiibo menu offers to scan.
     public static let amiibo: OverlayRole = "amiibo"
 }
@@ -194,11 +196,13 @@ public struct LaunchOverlay: Codable, Hashable, Sendable {
     public var entry: WorkshopEntryID
     public var role: OverlayRole
     public var location: URL
+    public var needs: ModNeeds?
 
-    public init(entry: WorkshopEntryID, role: OverlayRole, location: URL) {
+    public init(entry: WorkshopEntryID, role: OverlayRole, location: URL, needs: ModNeeds? = nil) {
         self.entry = entry
         self.role = role
         self.location = location
+        self.needs = needs
     }
 }
 

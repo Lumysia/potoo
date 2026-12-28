@@ -46,7 +46,7 @@ public final class SettingsModel {
         for await change in changes {
             switch change {
             case .playable, .ended: await findRunningGame(of: title)
-            case .started, .overlayRequested: break
+            case .started, .overlayRequested, .modsNotStarted: break
             }
         }
     }

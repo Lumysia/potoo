@@ -56,6 +56,8 @@ public actor NxnativeRuntime: EngineRuntime {
         if plan.online != nil {
             guard await knows(.vlanPorts, layout.code) else { throw Reason.engineTooOldForRooms }
         }
+        var mods = ModStart.read(plan.overlays, build: plan.build.folder)
+        if plan.online != nil, let mod = mods.lanMod { throw Reason.modNotInRooms.with(["mod": mod]) }
         let kinds = await saveKinds(of: plan.build)
         try await checkCloud(plan, kinds: kinds)
         try await offThePool { [signer] () throws(Reason) in try layout.prepareCode(with: signer) }
@@ -72,8 +74,10 @@ public actor NxnativeRuntime: EngineRuntime {
         do throws(Reason) {
             let settings = try LauncherSettings(contentsOf: layout.launcherList)
             let friends = LaunchEnvironment.hasFriendList(plan) ? try SessionFriends(file: folder.friends, friends: plan.friends, online: plan.online) : nil
+            try mods.lay(build: plan.build.folder, in: folder.url)
+            try SaveHolds(card: LaunchEnvironment.storageCard(of: plan.build.title, slot: plan.userSlot, places: places)).add(mods.needs.holdsSaveWhile)
             relay = try plan.online.map { online throws(Reason) in try VlanRelay.start(online.lan) }
-            let environment = LaunchEnvironment.make(plan, layout: layout, kinds: kinds, settings: settings, places: places, folder: folder, deviceUID: DeviceUID.device(places), relay: relay?.port, control: Self.controlPath(of: plan.id))
+            let environment = LaunchEnvironment.make(plan, layout: layout, kinds: kinds, settings: settings, places: places, folder: folder, deviceUID: DeviceUID.device(places), relay: relay?.port, control: Self.controlPath(of: plan.id), mods: mods)
             try prepareFolders(environment)
             if let save = environment[LaunchEnvironment.Switch.save.rawValue] {
                 try UsersRegistry.write(plan.users.mapValues(\.name), save: URL(fileURLWithPath: save, isDirectory: true))
@@ -82,7 +86,8 @@ public actor NxnativeRuntime: EngineRuntime {
             pruneLogs(of: plan.build.title)
             let held = try folder.holdAlive()
             alive = held
-            let session = NxnativeSession(id: plan.id, base: facts.commitBase, relay: relay, friends: friends)
+            let log = environment[LaunchEnvironment.Switch.log.rawValue].map { URL(fileURLWithPath: $0) }
+            let session = NxnativeSession(id: plan.id, base: facts.commitBase, relay: relay, friends: friends, mods: mods, log: log)
             let following = follow(session, in: folder, endsWithEndLine: starter.runsInThisProcess)
             tail = following
             let control = try await starter.start(layout, environment: environment, alive: held, overlayRequested: { session.requestOverlay() }) { [weak self] exit in
@@ -110,6 +115,11 @@ public actor NxnativeRuntime: EngineRuntime {
         }
         tail.start()
         return tail
+    }
+
+    public func holdsSave(of title: TitleID, slot: UserSlot) async -> Bool {
+        let holds = SaveHolds(card: LaunchEnvironment.storageCard(of: title, slot: slot, places: places))
+        return (try? await offThePool { () throws(Reason) in holds.isHolding }) ?? false
     }
 
     public func unsettledSessions() async -> [SessionEvidence] {
@@ -160,7 +170,7 @@ public actor NxnativeRuntime: EngineRuntime {
 
     public func capabilities(of build: InstalledBuild, on device: DeviceInfo) async -> Set<Capability> {
         var capabilities: Set<Capability> = [.localWireless, .onlineRooms, .cloudSaves, .multipleUserSlots, .cheats, .resourceMods, .codeMods, .inGameOverlay]
-        if device.deviceClass != .mac { capabilities.insert(.screenshots) }
+        capabilities.insert(device.deviceClass == .mac ? .codePlugins : .screenshots)
         let switches = (try? LauncherSettings(contentsOf: GameLayout(folder: build.folder).launcherList))?.rows.map(\.env) ?? []
         if switches.contains("DM_HDR") { capabilities.insert(.hdr) }
         if switches.contains(Self.amiiboSwitch) { capabilities.insert(.amiibo) }
@@ -250,7 +260,7 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     private func prepareFolders(_ environment: [String: String]) throws(Reason) {
-        var folders = [LaunchEnvironment.Switch.root, .systemFolder, .grownPipelines].compactMap { environment[$0.rawValue] }
+        var folders = [LaunchEnvironment.Switch.root, .systemFolder, .grownPipelines, .storageCard].compactMap { environment[$0.rawValue] }
         if let log = environment[LaunchEnvironment.Switch.log.rawValue] { folders.append(URL(fileURLWithPath: log).deletingLastPathComponent().path) }
         do {
             for path in folders {

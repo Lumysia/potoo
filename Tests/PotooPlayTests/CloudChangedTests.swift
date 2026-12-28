@@ -32,6 +32,10 @@ private actor ChangingCloudSaves: Saves {
         return try await inner.plan(title, playing: slot, decisions: decisions)
     }
 
+    func keepBeforeMod(_ mod: WorkshopEntryID, of title: TitleID, part: SavePart, build: InstalledBuild) async throws(Reason) {
+        try await inner.keepBeforeMod(mod, of: title, part: part, build: build)
+    }
+
     func committed(_ title: TitleID, _ commit: SaveCommit, session: SessionID, gameBuild: GameBuildID) async throws(Reason) {
         try await inner.committed(title, commit, session: session, gameBuild: gameBuild)
     }

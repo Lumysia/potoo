@@ -175,7 +175,7 @@ struct ModToggle: View {
 extension View {
     func confirmsModRebuild(_ item: Binding<WorkshopItem?>, model: ModsModel) -> some View {
         question(item) { item in
-            ChoiceList(id: "rebuild-\(item.entry.id)", title: Text("Turn On This Mod?"), message: Text("This mod changes the game’s code, so its patch files go to your build host when you update the game. Only use mods from people you trust."), choices: [
+            ChoiceList(id: "rebuild-\(item.entry.id)", title: Text("Turn On This Mod?"), message: Text("This mod changes the game’s code, so that code goes to your build host when you update the game. Only use mods from people you trust."), choices: [
                 Choice(id: "turn-on", title: Text("Turn On")) { Task { await model.setEnabled(true, item) } },
             ])
         }

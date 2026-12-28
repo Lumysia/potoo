@@ -103,6 +103,8 @@ enum LaunchEnvironment {
         case saveSyncDeviceChoice = "DM_SAVE_SYNC_DEVICE_CHOICE"
         case romfsOverlay = "DM_ROMFS_OVERLAY"
         case cheats = "DM_CHEATS"
+        case lanTunnels = "DM_LAN_TUNNELS"
+        case storageCard = "DM_SDCARD"
         case networkAccount = "DM_NSA_ID"
         case vlanAddress = "DM_VLAN_IP"
         case vlanRelay = "DM_VLAN_RELAY"
@@ -121,7 +123,8 @@ enum LaunchEnvironment {
     static let owned = Set(Switch.allCases.map(\.rawValue))
     static let prefix = "DM_"
 
-    static func make(_ plan: SessionPlan, layout: GameLayout, kinds: Set<SaveKind>, settings: LauncherSettings, places: NxnativePlaces, folder: SessionFolder, deviceUID: String, relay: UInt16? = nil, control: String? = nil) -> [String: String] {
+    static func make(_ plan: SessionPlan, layout: GameLayout, kinds: Set<SaveKind>, settings: LauncherSettings, places: NxnativePlaces, folder: SessionFolder, deviceUID: String, relay: UInt16? = nil, control: String? = nil, mods: ModStart? = nil) -> [String: String] {
+        let mods = mods ?? ModStart(overlays: plan.overlays)
         var switches: [Switch: String] = [
             .deviceUID: deviceUID,
             .launcher: "0",
@@ -139,15 +142,26 @@ enum LaunchEnvironment {
         switches[.pipelineArchive] = layout.pipelineArchive?.path
         switches[.grownPipelines] = places.pipelineArchive(of: plan.build.title).path
         switches.merge(saves(plan, kinds: kinds, places: places, folder: folder)) { $1 }
-        switches.merge(overlays(plan.overlays)) { $1 }
+        switches.merge(overlays(mods.overlays)) { $1 }
+        if mods.needs.wantsLAN, !mods.needs.lanTunnels.isEmpty, !plan.offline { switches[.lanTunnels] = mods.needs.lanTunnels.joined(separator: ",") }
+        if mods.needs.needsStorageCard { switches[.storageCard] = storageCard(of: plan.build.title, slot: plan.userSlot, places: places).path }
         switches[.networkAccount] = plan.onlineIdentity.map(networkAccount)
         if picture(of: plan) != nil { switches[.picture] = folder.picture.path }
         if hasFriendList(plan) { switches[.onlineFriends] = folder.friends.path }
         if let online = plan.online, let relay { switches.merge(room(online, relay: relay)) { $1 } }
         switches[.control] = control
         switches[.album] = places.screenshots?.path
-        let own = Dictionary(uniqueKeysWithValues: switches.map { ($0.key.rawValue, $0.value) })
+        var own = Dictionary(uniqueKeysWithValues: switches.map { ($0.key.rawValue, $0.value) })
+        if mods.needs.keepsRunning { own[keepRunningSwitch] = "1" }
+        if !mods.startupLines.isEmpty { own[guestLinesSwitch] = "1" }
         return settings.environment(plan.settings).filter { !owned.contains($0.key) }.merging(own) { $1 }
+    }
+
+    static let keepRunningSwitch = "DM_FOCUS_KEEP"
+    static let guestLinesSwitch = "DM_DBG"
+
+    static func storageCard(of title: TitleID, slot: UserSlot, places: NxnativePlaces) -> URL {
+        places.title(title).appendingPathComponent(slot == .primary ? "sdmc" : "sdmc\(slot.rawValue)", isDirectory: true)
     }
 
     static func childEnvironment(_ launch: [String: String], inheriting parent: [String: String]) -> [String: String] {

@@ -402,6 +402,8 @@ final class TestSession: EngineSession {
     func lan() async -> (any LANPort)? { port }
     func send(_ command: EngineCommand) async throws(Reason) {}
     func liveSettings() async -> Set<SettingID> { [] }
+    func modsNotStarted() async -> [WorkshopEntryID] { [] }
+
     func valueSearch() async -> (any ValueSearch)? { nil }
 
     func end() {

@@ -40,6 +40,8 @@ public final class PlayModel {
     public private(set) var now: NowPlaying?
     public private(set) var chat: RoomChatModel?
     public var failure: Reason?
+    /// The names of the mods the running game is playing without.
+    public var modsLeftOut: [String]?
     public let prompts: LaunchPrompts
     private var launchTask: Task<Reason?, Never>?
     private var openingOverlay = false
@@ -331,6 +333,9 @@ public final class PlayModel {
             switch change {
             case .overlayRequested(let session):
                 await openOverlay(over: session)
+            case .modsNotStarted(_, let title, let mods):
+                let names = await services.workshop.items(for: title).filter { mods.contains($0.id) }.map { $0.entry.name.resolved() }
+                if !names.isEmpty { modsLeftOut = names }
             case .ended(let record) where record.session == overlay?.id:
                 overlay = nil
             default:

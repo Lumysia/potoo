@@ -31,6 +31,11 @@ struct LaunchPreparation: Sendable {
             online = try await parts.online(in: room, with: compatibility)
             log.note("room phase=ready room=\(room.rawValue) seat=\(online?.seat ?? 0) seats=\(online?.seats.seats.count ?? 0)")
         }
+        for mod in Set(overlays.filter { $0.role == .codePlugins }.map(\.entry)) {
+            for part in await parts.saves.parts(of: request.title, for: users.slot) {
+                try await parts.saves.keepBeforeMod(mod, of: request.title, part: part, build: build)
+            }
+        }
         let policy = await parts.saves.policy(of: request.title)
         let plan = SessionPlan(build: build, userSlot: users.slot, users: users.users, settings: settings, saves: saves, overlays: overlays, online: online, onlineIdentity: onlineIdentity, friends: friends, offline: request.offline && request.room == nil, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser)
         let followed = Followed(
@@ -70,6 +75,10 @@ struct LaunchPreparation: Sendable {
                 return try await saves.plan(request.title, playing: slot, decisions: decided)
             } catch where error == .cloudChanged && attempts < 2 {
                 continue
+            } catch where error.code == Reason.saveHeldByMod.code {
+                log.note("ask warning=\(error.code)")
+                guard await decisions.proceed(despite: error) else { throw .cancelled }
+                return try await saves.plan(request.title, playing: slot, decisions: decided.mapValues { $0.choice == .cloud ? SaveDecision(choice: .offline) : $0 })
             }
         }
     }

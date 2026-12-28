@@ -3,9 +3,15 @@ import PotooInterface
 import SwiftUI
 
 extension View {
+    private static func leftOut(_ names: [String]) -> ChoiceList {
+        let names = names.map { "“\($0)”" }.formatted(.list(type: .and))
+        return ChoiceList(id: "mods-left-out", title: Text("Playing Without a Mod"), message: Text("\(names) didn’t start, so the game is running without it. If an update is waiting for this game, update it and play again."), choices: [], startsOnCancel: true, cancelTitle: Text("OK"))
+    }
+
     func launchFeedback(_ play: PlayModel, inFront: Bool) -> some View {
         modifier(LaunchPromptsAsker(prompts: play.prompts, inFront: inFront))
             .failureAlert(Binding(get: { inFront ? play.failure : nil }, set: { play.failure = $0 }))
+            .question(inFront ? play.modsLeftOut.map { Self.leftOut($0) } : nil, style: .alert) { play.modsLeftOut = nil }
     }
 }
 
@@ -49,6 +55,7 @@ private extension LaunchPrompts.Prompt {
             switch reason.code {
             case Reason.cheatsUnreadable.code: "Play Without Cheats?"
             case Reason.amiiboUnreadable.code: "Play Without amiibo?"
+            case Reason.saveHeldByMod.code: "Keep This Device’s Save?"
             default: "Play Here Anyway?"
             }
         }
