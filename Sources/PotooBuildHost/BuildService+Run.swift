@@ -101,7 +101,7 @@ extension BuildService {
             try update(job) { $0.clonedFrom = source?.name }
             startedFrom = source?.why ?? "an empty folder: no earlier build of this game on this host"
         }
-        return StagedJob(job: EngineJob(manifest: manifest, buildKey: buildKey, workFolder: work, outputFolder: output, packageFolder: packageFolder, codeMods: codeMods, earlier: try earlierBuilds(for: manifest), toolchain: toolchain), startedFrom: startedFrom)
+        return StagedJob(job: EngineJob(manifest: manifest, buildKey: buildKey, workFolder: work, outputFolder: output, packageFolder: packageFolder, codeMods: codeMods, cover: try shopCover(of: manifest.title), earlier: try earlierBuilds(for: manifest), toolchain: toolchain), startedFrom: startedFrom)
     }
 
     private func earlierBuilds(for manifest: BuildManifest) throws(Reason) -> [EarlierBuild] {

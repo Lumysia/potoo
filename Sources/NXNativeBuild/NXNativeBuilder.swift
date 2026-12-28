@@ -92,8 +92,8 @@ public struct NXNativeBuilder: EngineBuilder {
         return found
     }
 
-    public func banner(of title: TitleID, to file: URL) async throws(Reason) -> Bool {
-        try await ShopArt.fetch(title, to: file)
+    public func art(_ kind: ShopArt.Kind, of title: TitleID, to file: URL) async throws(Reason) -> Bool {
+        try await ShopArt.fetch(kind, of: title, to: file)
     }
 
     static func descriptions(fromContents listing: String, count: Int) -> [SourceDescription?] {
@@ -279,6 +279,7 @@ public struct NXNativeBuilder: EngineBuilder {
             "--no-show-fps",
             "--progress", "json",
         ] + target.arguments
+        if let cover = job.cover { arguments += ["--fallback-icon", cover.path] }
         let patches = try codeFiles(of: job).patches
         if !patches.isEmpty {
             arguments += ["--exefs-patches", patches.map(\.path).joined(separator: ":")]

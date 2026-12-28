@@ -46,7 +46,7 @@ public actor BuildService {
         try database.writing { db in
             if try SourceRow.fetchOne(db, key: digest.rawValue) == nil { try row.insert(db) }
         }
-        try await findBanners()
+        try await findShopArt()
         return digest
     }
 
@@ -63,7 +63,7 @@ public actor BuildService {
         let readable = try readableSources()
         let sources = try database.reading { db in try SourceRow.filter(Column("title") != nil).order(Column("title"), Column("version")).fetchAll(db) }.filter { readable.contains($0.digest) }
         let art = try covers()
-        let banners = try banners()
+        let shopArt = try shopArt()
         let shown = try displayVersions()
         let named = try database.reading { db in try Self.storedNames(db) }
         let readers = try database.reading { db in try Self.readers(db) }
@@ -80,7 +80,7 @@ public actor BuildService {
             let name = Self.name(of: base, updates: rows, in: named)
             let dlc = rows.filter { $0.kind == .dlc && !builders(taking: [base, $0], offers: offers, readers: readers).isEmpty }.map { HostGame.Content(digest: Digest($0.digest), name: named[$0.digest] ?? Self.addOnName($0.name, of: Array(name.values.values))) }
             let newest = (rows.filter { $0.kind == .update }.reversed() + [base]).lazy.compactMap { art[$0.digest] }.first { !$0.isEmpty }
-            return HostGame(title: TitleID(title), name: name, base: Digest(base.digest), versions: versions, dlc: dlc, covers: newest ?? [:], banner: banners[title], next: next[title])
+            return HostGame(title: TitleID(title), name: name, base: Digest(base.digest), versions: versions, dlc: dlc, covers: newest ?? shopArt[title]?[.cover].map { [Self.shopLanguage: $0] } ?? [:], banner: shopArt[title]?[.banner], next: next[title])
         }
         return HostCatalog(games: games, engines: offers, settings: settings, published: Date())
     }

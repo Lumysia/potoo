@@ -90,21 +90,40 @@ struct BuildServiceTests {
     @Test func aGameGetsItsWideArtOnceAndAnUnknownAnswerIsAskedAgain() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
-        fixture.engine.setBanner(Data("wide".utf8), for: "0100000000010000")
-        _ = try await fixture.source("Puzzle Game.nsp", "0100000000010000 base 0")
-        fixture.engine.setBannersOffline(true)
-        _ = try await fixture.source("Racer.nsp", "0100000000020000 base 0")
-        _ = try await fixture.source("Quiz.nsp", "0100000000030000 base 0")
-        #expect(fixture.engine.bannerAsks == ["0100000000010000", "0100000000020000", "0100000000020000"])
+        fixture.engine.setShopArt(.banner, Data("wide".utf8), for: "0100000000010000")
+        _ = try await fixture.source("Puzzle Game.nsp", "0100000000010000 base 0 en-US=own")
+        fixture.engine.setShopOffline(true)
+        _ = try await fixture.source("Racer.nsp", "0100000000020000 base 0 en-US=own")
+        _ = try await fixture.source("Quiz.nsp", "0100000000030000 base 0 en-US=own")
+        #expect(fixture.engine.shopAsks(.banner) == ["0100000000010000", "0100000000020000", "0100000000020000"])
 
-        fixture.engine.setBannersOffline(false)
+        fixture.engine.setShopOffline(false)
         _ = try await fixture.source("Puzzle Game Update.nsp", "0100000000010000 update 131072")
         let catalog = try await fixture.host.catalog()
         #expect(catalog.games[0].banner == CoverImage(digest: Digest("file:" + Digest.sha256(of: Data("wide".utf8)).rawValue), size: 4))
         #expect(catalog.games[1].banner == nil)
 
         try await fixture.host.describeControl()
-        #expect(fixture.engine.bannerAsks == ["0100000000010000", "0100000000020000", "0100000000020000", "0100000000020000", "0100000000030000"])
+        #expect(fixture.engine.shopAsks(.banner) == ["0100000000010000", "0100000000020000", "0100000000020000", "0100000000020000", "0100000000030000"])
+    }
+
+    @Test func aGameWithoutArtInItsFilesGetsItsShopCover() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        fixture.engine.setShopArt(.cover, Data("square".utf8), for: "0100000000010000")
+        fixture.engine.setShopArt(.cover, Data("unused".utf8), for: "0100000000020000")
+        let bare = try await fixture.source("Puzzle Game.nup", "0100000000010000 base 0")
+        let own = try await fixture.source("Racer.nsp", "0100000000020000 base 0 en-US=own")
+        let catalog = try await fixture.host.catalog()
+        #expect(catalog.games[0].covers == ["en-US": CoverImage(digest: Digest("file:" + Digest.sha256(of: Data("square".utf8)).rawValue), size: 6)])
+        #expect(catalog.games[1].covers["en-US"]?.size == 3)
+        #expect(fixture.engine.shopAsks(.cover) == ["0100000000010000"])
+
+        for (count, game) in [("0100000000010000", bare), ("0100000000020000", own)].enumerated() {
+            try await fixture.host.receive(fixture.request(fixture.manifest(title: TitleID(game.0), base: game.1)), from: "alice")
+            try await eventually { fixture.engine.builds.count == count + 1 }
+        }
+        #expect(try fixture.engine.builds.map { try $0.cover.map { try Data(contentsOf: $0) } } == [Data("square".utf8), nil])
     }
 
     @Test func equalManifestsShareOneJob() async throws {

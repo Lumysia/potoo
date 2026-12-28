@@ -21,30 +21,29 @@ extension BuildService {
                 }
             }
         }
-        try await findBanners()
+        try await findShopArt()
         let offered = try offeredImages()
-        let stored = try storedCovers().values.flatMap(\.values).map(\.digest) + storedBanners().values
+        let stored = try storedCovers().values.flatMap(\.values).map(\.digest) + storedShopArt().compactMap(\.stored).map { Digest($0) }
         for image in Set(stored) where offered[image] == nil {
             try await offer(stored: image)
         }
     }
 
-    public func findBanners() async throws(Reason) {
-        let titles = try database.reading { db in
-            try String.fetchAll(db, sql: "SELECT DISTINCT title FROM source WHERE kind = 'base' AND title NOT IN (SELECT title FROM banner) ORDER BY title")
-        }
-        guard !titles.isEmpty else { return }
-        let folder = layout.staged.appending(path: "banners-\(UUID().uuidString)", directoryHint: .isDirectory)
+    /// Every game's banner, and the cover of a game whose own files carry none.
+    public func findShopArt() async throws(Reason) {
+        let wanted = try wantedShopArt()
+        guard !wanted.isEmpty else { return }
+        let folder = layout.staged.appending(path: "shop-art-\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: folder) }
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         } catch {
             throw Reason(error)
         }
-        for title in titles {
-            let file = folder.appending(path: title)
-            guard let found = await banner(of: title, to: file) else { break }
-            var row = BannerRow(title: title, stored: nil)
+        for (title, kind) in wanted {
+            let file = folder.appending(path: "\(title)-\(kind.rawValue)")
+            guard let found = await art(kind, of: title, to: file) else { break }
+            var row = ShopArtRow(title: title, kind: kind, stored: nil)
             if found {
                 let stored = try layout.chunks.adopt(file)
                 try await offer(stored: stored)
@@ -54,10 +53,22 @@ extension BuildService {
         }
     }
 
-    private func banner(of title: String, to file: URL) async -> Bool? {
+    private func wantedShopArt() throws(Reason) -> [(title: String, kind: ShopArt.Kind)] {
+        let covered = Set(try storedCovers().filter { !$0.value.isEmpty }.keys)
+        let (sources, asked) = try database.reading { db in
+            (try SourceRow.filter(Column("title") != nil).order(Column("title")).fetchAll(db), try ShopArtRow.fetchAll(db))
+        }
+        let games = Dictionary(grouping: sources) { $0.title ?? "" }.filter { $0.value.contains { $0.kind == .base } }.sorted { $0.key < $1.key }
+        let bare = games.filter { game in !game.value.contains { $0.kind != .dlc && covered.contains($0.digest) } }
+        return (bare.map { ($0.key, .cover) } + games.map { ($0.key, .banner) }).filter { title, kind in
+            !asked.contains { $0.title == title && $0.kind == kind }
+        }
+    }
+
+    private func art(_ kind: ShopArt.Kind, of title: String, to file: URL) async -> Bool? {
         var isKnown = true
         for engine in engines {
-            guard let found = try? await engine.setup.builder.banner(of: TitleID(title), to: file) else {
+            guard let found = try? await engine.setup.builder.art(kind, of: TitleID(title), to: file) else {
                 isKnown = false
                 continue
             }
@@ -114,14 +125,21 @@ extension BuildService {
         }
     }
 
-    func banners() throws(Reason) -> [String: CoverImage] {
+    static let shopLanguage = "en-US"
+
+    func shopArt() throws(Reason) -> [String: [ShopArt.Kind: CoverImage]] {
         let offered = try offeredImages()
-        var banners: [String: CoverImage] = [:]
-        for (title, stored) in try storedBanners() {
-            guard let fileID = offered[stored] else { continue }
-            banners[title] = CoverImage(digest: fileID, size: try layout.chunks.size(of: stored))
+        var art: [String: [ShopArt.Kind: CoverImage]] = [:]
+        for row in try storedShopArt() {
+            guard let stored = row.stored.map({ Digest($0) }), let fileID = offered[stored] else { continue }
+            art[row.title, default: [:]][row.kind] = CoverImage(digest: fileID, size: try layout.chunks.size(of: stored))
         }
-        return banners
+        return art
+    }
+
+    func shopCover(of title: TitleID) throws(Reason) -> URL? {
+        guard let stored = try storedShopArt().first(where: { $0.title == title.rawValue && $0.kind == .cover })?.stored else { return nil }
+        return try layout.chunks.url(of: Digest(stored))
     }
 
     func displayVersions() throws(Reason) -> [String: String] {
@@ -141,9 +159,8 @@ extension BuildService {
         return Dictionary(rows.compactMap { row in (try? Wire.decode([String: CoverImage].self, from: row.covers)).map { (row.source, $0) } }, uniquingKeysWith: { first, _ in first })
     }
 
-    private func storedBanners() throws(Reason) -> [String: Digest] {
-        let rows = try database.reading { db in try BannerRow.filter(Column("stored") != nil).fetchAll(db) }
-        return Dictionary(rows.compactMap { row in row.stored.map { (row.title, Digest($0)) } }, uniquingKeysWith: { first, _ in first })
+    private func storedShopArt() throws(Reason) -> [ShopArtRow] {
+        try database.reading { db in try ShopArtRow.filter(Column("stored") != nil).fetchAll(db) }
     }
 
     private func offeredImages() throws(Reason) -> [Digest: Digest] {

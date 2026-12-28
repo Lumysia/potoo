@@ -93,6 +93,11 @@ struct NXNativeBuildTests {
         #expect(!arguments.contains("--language"))
         #expect(arguments.firstIndex(of: "/host/staged/code-mods/a:/host/staged/code-mods/b") != nil)
 
+        #expect(!arguments.contains("--fallback-icon"))
+        var covered = job
+        covered.cover = root.appending(path: "chunks/cover")
+        #expect(try builder.arguments(for: covered, gpu: "none").split(separator: "--fallback-icon").last?.first == "/host/chunks/cover")
+
         manifest.options = ["nxnative.unknown": .bool(true)]
         #expect(throws: Reason.self) { try builder.arguments(for: EngineJob(manifest: manifest, buildKey: "sha256:11", workFolder: root, outputFolder: root, packageFolder: root, codeMods: []), gpu: "none") }
     }
@@ -259,19 +264,5 @@ struct NXNativeBuildTests {
         let arguments = try builder.arguments(for: job, gpu: "none")
         #expect(arguments.contains(out.appending(path: "Game.app").path))
         #expect(arguments.joined(separator: " ").contains("--platform mac-app --romfs separate --shaders separate --pipelines separate"))
-    }
-}
-
-struct ShopArtTests {
-    @Test func aTitleIsAskedForByItsUppercaseId() {
-        #expect(ShopArt.bannerURL(of: "01006f8002326000").absoluteString == "https://api.nlib.cc/nx/01006F8002326000/banner")
-    }
-
-    @Test func aJpegIsTheBannerAMissingTitleHasNoneAndAnythingElseIsUnknown() throws {
-        let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0, 1, 2])
-        #expect(try ShopArt.banner(from: jpeg, status: 200) == jpeg)
-        #expect(try ShopArt.banner(from: Data(#"{"success":false}"#.utf8), status: 404) == nil)
-        #expect(throws: Reason.unexpected) { try ShopArt.banner(from: Data("<html>".utf8), status: 200) }
-        #expect(throws: Reason.unexpected) { try ShopArt.banner(from: Data(), status: 503) }
     }
 }

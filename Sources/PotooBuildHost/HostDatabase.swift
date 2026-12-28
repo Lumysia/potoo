@@ -11,10 +11,11 @@ struct ControlRow: Codable, FetchableRecord, PersistableRecord {
     var names: Data
 }
 
-struct BannerRow: Codable, FetchableRecord, PersistableRecord {
-    static let databaseTableName = "banner"
+struct ShopArtRow: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "shopArt"
 
     var title: String
+    var kind: ShopArt.Kind
     var stored: String?
 }
 
@@ -46,6 +47,8 @@ struct SourceEngineRow: Codable, FetchableRecord, PersistableRecord {
 }
 
 extension SourceDescription.Kind: DatabaseValueConvertible {}
+
+extension ShopArt.Kind: DatabaseValueConvertible {}
 
 struct CodeModRow: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "codeMod"
@@ -333,6 +336,16 @@ enum HostDatabase {
         }
         migrator.registerMigration("buildhost.layered") { db in
             try db.alter(table: "source") { t in t.add(column: "isLayered", .boolean).notNull().defaults(to: false) }
+        }
+        migrator.registerMigration("buildhost.shop-art") { db in
+            try db.create(table: "shopArt") { t in
+                t.column("title", .text).notNull()
+                t.column("kind", .text).notNull()
+                t.column("stored", .text)
+                t.primaryKey(["title", "kind"])
+            }
+            try db.execute(sql: "INSERT INTO shopArt (title, kind, stored) SELECT title, 'banner', stored FROM banner WHERE stored IS NOT NULL")
+            try db.drop(table: "banner")
         }
         return migrator
     }
