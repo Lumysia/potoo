@@ -39,6 +39,30 @@ import Testing
         }
     }
 
+    @Test("a cache that takes a while to count out is no pace either") func reusedWorkIsLeftOut() throws {
+        var pace = StepPace()
+        let start = ContinuousClock.now
+        var done: Int64 = 0
+        for second in 0 ... 60 {
+            done += done < 10_663 ? 711 : 20
+            pace.count(WorkProgress(done: done, total: 56_381), reused: 10_663, in: "compiling", at: start + .seconds(second))
+            guard let left = pace.remaining(at: start + .seconds(second)) else {
+                #expect(second < 25)
+                continue
+            }
+            #expect(abs(left.seconds - Double(56_381 - done) / 20) < 120, "at \(second)")
+        }
+        #expect(pace.remaining(at: start + .seconds(60)) != nil)
+    }
+
+    @Test func aStepsFirstPaceIsShownAtOnce() {
+        var shown = SteadyTimeLeft()
+        let start = ContinuousClock.now
+        #expect(shown.follow(.seconds(600), at: start) == .seconds(600))
+        #expect(shown.follow(.seconds(2400), isPaced: true, at: start + .seconds(2)) == .seconds(2400))
+        #expect(shown.follow(.seconds(600), isPaced: true, at: start + .seconds(4)).map { $0 > .seconds(2000) } == true)
+    }
+
     @Test func aCountThatStandsStillTakesLongerAndANewPartStartsAnew() throws {
         var pace = StepPace()
         let start = ContinuousClock.now
