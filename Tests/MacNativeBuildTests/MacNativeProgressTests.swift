@@ -21,7 +21,7 @@ struct MacNativeProgressTests {
             .stepStarted(name: "code", index: 0, count: 4, share: code),
             .stepProgress(EngineStepProgress(detail: "rewriting sdk")),
             .stepProgress(EngineStepProgress(detail: "rewriting main")),
-            .stepProgress(EngineStepProgress(work: WorkProgress(done: 5, total: 10), detail: "rewriting main", remaining: .seconds(2))),
+            .stepProgress(EngineStepProgress(work: WorkProgress(done: 5, total: 10), detail: "rewriting main")),
             .stepEnded(StepOutcome(name: "code", ok: true, summary: "", elapsed: .seconds(5))),
             .stepStarted(name: "data", index: 1, count: 4, share: data),
             .stepEnded(StepOutcome(name: "data", ok: false, summary: "", elapsed: .seconds(1))),

@@ -73,14 +73,11 @@ struct S2ArmProgressTests {
 
     @Test func onlyTheCounterStillRunningIsReported() {
         var progress = S2ArmProgress()
-        var names: [String] = [], left: [Duration] = []
+        var names: [String] = []
         for event in (Self.opening + Self.reports().flatMap(\.lines)).flatMap({ progress.take($0).events }) {
             if case let .stepStarted(name, _, _, _) = event { names.append(name) }
-            if case let .stepProgress(step) = event, let remaining = step.remaining, names.last == "pipelines" { left.append(remaining) }
         }
         #expect(names == ["checking the inputs", "unpacking", "prepare", "Mac shaders", "Mac shaders", "Mac shaders", "pipelines"])
-        #expect(left.first.map { $0 > .seconds(500) && $0 < .seconds(900) } == true)
-        #expect(left.last.map { $0 < .seconds(20) } == true)
     }
 
     @Test func aBuildThatFindsEverythingCachedGoesStraightToPacking() {

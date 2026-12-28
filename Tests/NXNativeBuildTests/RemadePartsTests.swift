@@ -101,7 +101,7 @@ struct RemadePartsTests {
         let said = try await ShaderPacks(python: "/bin/sh", environment: ToolEnvironment(path: "/usr/bin:/bin")).pack(folder, with: checkout, earlier: []) { continuation.yield($0) }
         continuation.finish()
         #expect(said == ["b-222.img: 20 bytes as 5"])
-        #expect(await events.reduce(into: []) { $0.append($1) } == [.stepProgress(EngineStepProgress(work: WorkProgress(done: 5, total: 20), detail: "compressing", countsBytes: true, remaining: .seconds(3)))])
+        #expect(await events.reduce(into: []) { $0.append($1) } == [.stepProgress(EngineStepProgress(work: WorkProgress(done: 5, total: 20), detail: "compressing", countsBytes: true))])
     }
 
     @Test func aPackThatFailsSaysWhy() async throws {

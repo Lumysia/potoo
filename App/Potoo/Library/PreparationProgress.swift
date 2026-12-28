@@ -58,9 +58,9 @@ private struct PreparationDetail: View {
         case .building(.running(let progress), paused: nil):
             ViewThatFits(in: .horizontal) {
                 Self.joined([progress.line, progress.timeLeft])
-                progress.line
-                Self.joined([Text(buildStep: progress.step.name), progress.counted])
-                Text(buildStep: progress.step.name)
+                Self.joined([Text(buildStep: progress.step.name), progress.counted, progress.timeLeft])
+                Self.joined([Text(buildStep: progress.step.name), progress.timeLeft])
+                progress.timeLeft
             }
         case .building(.queued(let ahead), _) where ahead > 0:
             Text(verbatim: BuildStanding.aheadLine(ahead) ?? "")
@@ -69,8 +69,8 @@ private struct PreparationDetail: View {
         case .downloading(let transfer) where transfer.toDownload > 0:
             ViewThatFits(in: .horizontal) {
                 Self.joined([transfer.bytesLine, transfer.speedLine, transfer.timeLeftLine])
-                Self.joined([transfer.bytesLine, transfer.speedLine])
-                Text(verbatim: transfer.bytesLine)
+                Self.joined([transfer.bytesLine, transfer.timeLeftLine])
+                Text(verbatim: transfer.timeLeftLine ?? transfer.bytesLine)
             }
         default:
             Text(verbatim: " ")

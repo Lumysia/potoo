@@ -18,6 +18,8 @@ public actor BuildService {
     var progress: BuildProgress?
     var cursor = StepCursor()
     var overall = OverallProgress()
+    var forecast: BuildForecast?
+    var timeLeft = SteadyTimeLeft()
     var lastStatus = ContinuousClock.now - .seconds(10)
     var worker: Task<Void, Never>?
     var isUntidy = false

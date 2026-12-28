@@ -165,7 +165,6 @@ Known leftovers, each with what would close it.
 - The engine's notices after a screenshot ("Screenshot saved to Photos") are in English; a front end can't word or translate them.
 - A build host's chat is hidden, not emptied: its build messages stay in Burrow's store on every device of the person. Burrow has no way to send stored, ordered data with files outside a conversation; if it gains one, the build kinds should move to it.
 - People pickers outside the app model (rooms' invite lists, friends playing) read Burrow's friend list directly and would still list a build host; they show nothing for it today because a host has no room or play status.
-- A build shows the time left in its current step only. A time for the whole build needs what each step took the last time this game was built for this platform (`step` rows by job), and a way to tell a cached step from a cold one.
 - The owner's order to build a game ahead of any device (`HostOrder.build`) has no button yet: it is a file dropped into the host's `orders` folder. The Build Host window could offer it per game and platform.
 - Updates are only ever taken by hand. An "Update Games Automatically" setting (off by default) could bring back the old behaviour for people whose host is always on.
 - An update is offered only for a newer engine commit. A host whose builder or toolchain changed without a new engine commit, or whose game got a newer version or add-on, offers nothing by itself: the game page's version choice covers the second, nothing covers the first.

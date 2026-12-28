@@ -279,22 +279,24 @@ public struct BuildProgress: Codable, Hashable, Sendable {
     public var detail: String?
     /// True when `progress` counts bytes, not things.
     public var countsBytes: Bool
+    /// The things `progress` counts, in the engine's words ("files"), when it says and they aren't bytes.
+    public var unit: String?
     /// True when the total of `progress` is the engine's estimate.
     public var totalIsEstimate: Bool
     /// How far the whole job is, 0 to 1, each planned step weighing the same. It never goes
     /// down while a job runs; nil until the engine says how many steps there are.
     public var overall: Double?
-    /// The time left in this step at the rate of its last minute, when the engine can tell.
-    public var stepRemaining: Duration? {
-        get { stepRemainingMilliseconds.map { .milliseconds($0) } }
-        set { stepRemainingMilliseconds = newValue?.milliseconds }
+    /// About how long the whole job still takes; nil until the host has anything to tell it from.
+    public var remaining: Duration? {
+        get { remainingMilliseconds.map { .milliseconds($0) } }
+        set { remainingMilliseconds = newValue?.milliseconds }
     }
 
     /// Burrow refuses integers past 64 signed bits, which `Duration` encodes itself with.
     private var elapsedMilliseconds: Int64
-    private var stepRemainingMilliseconds: Int64?
+    private var remainingMilliseconds: Int64?
 
-    public init(job: BuildJobID, requests: [BuildRequestID], step: BuildStep, stepIndex: Int, stepCount: Int, progress: WorkProgress? = nil, elapsed: Duration, detail: String? = nil, countsBytes: Bool = false, totalIsEstimate: Bool = false, overall: Double? = nil, stepRemaining: Duration? = nil) {
+    public init(job: BuildJobID, requests: [BuildRequestID], step: BuildStep, stepIndex: Int, stepCount: Int, progress: WorkProgress? = nil, elapsed: Duration, detail: String? = nil, countsBytes: Bool = false, unit: String? = nil, totalIsEstimate: Bool = false, overall: Double? = nil, remaining: Duration? = nil) {
         self.job = job
         self.requests = requests
         self.step = step
@@ -304,9 +306,10 @@ public struct BuildProgress: Codable, Hashable, Sendable {
         elapsedMilliseconds = elapsed.milliseconds
         self.detail = detail
         self.countsBytes = countsBytes
+        self.unit = unit
         self.totalIsEstimate = totalIsEstimate
         self.overall = overall
-        stepRemainingMilliseconds = stepRemaining?.milliseconds
+        remainingMilliseconds = remaining?.milliseconds
     }
 
     public init(from decoder: any Decoder) throws {
@@ -320,9 +323,10 @@ public struct BuildProgress: Codable, Hashable, Sendable {
         elapsedMilliseconds = try values.decode(Int64.self, forKey: .elapsedMilliseconds)
         detail = try values.decodeIfPresent(String.self, forKey: .detail)
         countsBytes = try values.decodeIfPresent(Bool.self, forKey: .countsBytes) ?? false
+        unit = try values.decodeIfPresent(String.self, forKey: .unit)
         totalIsEstimate = try values.decodeIfPresent(Bool.self, forKey: .totalIsEstimate) ?? false
         overall = try values.decodeIfPresent(Double.self, forKey: .overall)
-        stepRemainingMilliseconds = try values.decodeIfPresent(Int64.self, forKey: .stepRemainingMilliseconds)
+        remainingMilliseconds = try values.decodeIfPresent(Int64.self, forKey: .remainingMilliseconds)
     }
 }
 
