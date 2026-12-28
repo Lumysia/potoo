@@ -19,10 +19,11 @@ public actor FakePlayers: Players {
         players.first { $0.id == activeID } ?? players[0]
     }
 
-    public func add(name: String, avatar: PlayerAvatar) throws(Reason) -> Player {
+    public func add(_ id: PlayerID, name: String, avatar: PlayerAvatar, person: PersonRef?) throws(Reason) -> Player {
         guard let name = Player.name(name) else { throw .invalidName }
+        if let person, players.contains(where: { $0.person == person }) { throw .identityInUse }
         guard let slot = Player.freeSlot(among: players) else { throw .tooManyPlayers }
-        let player = Player(name: name, avatar: avatar, slot: slot)
+        let player = Player(id: id, name: name, avatar: avatar, person: person, slot: slot)
         players.append(player)
         hub.send(.players)
         return player

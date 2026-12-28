@@ -5,7 +5,7 @@ import PotooBurrow
 import PotooInterface
 
 @Observable
-public final class IdentityModel {
+public final class IdentityModel: Identifiable {
     public enum Step: Hashable, Sendable {
         case choose
         case saveRecoveryPhrase([String])
@@ -38,19 +38,30 @@ public final class IdentityModel {
 
     public var canCancel: Bool {
         if case .saveRecoveryPhrase = step { return false }
+        if step == .catchingUp, linking != nil { return false }
         return working == nil || working == .link
     }
 
     private let setup: (any Setup)?
     private let players: any Players
     public let player: PlayerID
+    private let newcomer: Newcomer?
     private var linking: LinkAttempt?
     private var resume: AppRoute?
     private var finish: (AppRoute?) -> Void = { _ in }
+    private var giveUp: () -> Void = {}
+    private var stopping: Task<Void, Never>?
+
+    /// Who a player added with their identity is until the identity says it.
+    struct Newcomer {
+        let name: String
+        let avatar: PlayerAvatar
+    }
 
     public init(opened: Opened, players: any Players, player: PlayerID) {
         self.players = players
         self.player = player
+        newcomer = nil
         switch opened {
         case .ready(let burrow):
             self.burrow = burrow
@@ -61,10 +72,30 @@ public final class IdentityModel {
         }
     }
 
+    init(adding newcomer: Newcomer, as player: PlayerID, setup: any Setup, players: any Players) {
+        self.players = players
+        self.player = player
+        self.newcomer = newcomer
+        self.setup = setup
+        burrow = nil
+    }
+
     public var isOnline: Bool { burrow != nil }
+
+    /// Whether this adds a player instead of giving the open one an identity.
+    public var addsPlayer: Bool { newcomer != nil }
 
     public func onFinish(_ finish: @escaping (AppRoute?) -> Void) {
         self.finish = finish
+    }
+
+    func onGiveUp(_ giveUp: @escaping () -> Void) {
+        self.giveUp = giveUp
+    }
+
+    /// Returns once nothing of a cancelled setup runs any more.
+    func stopped() async {
+        await stopping?.value
     }
 
     public func begin(resuming route: AppRoute? = nil) {
@@ -77,8 +108,7 @@ public final class IdentityModel {
         guard let setup else { return }
         let avatar: PlayerAvatar
         do throws(Reason) {
-            guard let current = try await players.all().first(where: { $0.id == player }) else { throw Reason.unexpected }
-            avatar = current.avatar
+            avatar = try await startingAvatar()
         } catch {
             failure = .device(error)
             return
@@ -114,10 +144,17 @@ public final class IdentityModel {
         let attempt = LinkAttempt(setup.link(deviceName: deviceName))
         linking = attempt
         working = .link
-        defer { if linking === attempt { (linking, working) = (nil, nil) } }
+        defer {
+            if linking === attempt { (linking, working) = (nil, nil) }
+            attempt.end()
+        }
         do {
             for try await step in attempt.linking.steps {
                 if case .ready(let burrow) = step {
+                    guard linking === attempt else {
+                        await discard(burrow)
+                        continue
+                    }
                     if await claim(burrow) { complete() } else { self.step = .choose }
                     continue
                 }
@@ -153,32 +190,69 @@ public final class IdentityModel {
             return
         }
         await work(.recover) { () async throws(BurrowError) in
+            guard await isFree(PersonRef(phrase.person)) else { return }
             if await claim(try await setup.recover(phrase, deviceName: deviceName)) { complete() }
         }
         if failure == .burrow(.notFound) || failure == .burrow(.invalid) { failure = .wrongPhrase }
     }
 
     public func cancel() {
-        let attempt = linking
-        Task { await attempt?.linking.cancel() }
+        if let attempt = linking {
+            stopping = Task {
+                await attempt.linking.cancel()
+                await attempt.ended()
+            }
+        }
         (linking, working) = (nil, nil)
         step = nil
         resume = nil
+        giveUp()
+    }
+
+    private func startingAvatar() async throws(Reason) -> PlayerAvatar {
+        if let newcomer { return newcomer.avatar }
+        guard let current = try await players.all().first(where: { $0.id == player }) else { throw .unexpected }
+        return current.avatar
+    }
+
+    /// Asked before a recovery goes online: it starts a new device list, so an identity another
+    /// player here uses would lose all its devices, this one included.
+    private func isFree(_ person: PersonRef) async -> Bool {
+        do throws(Reason) {
+            conflict = try await holder(of: person)
+            return conflict == nil
+        } catch {
+            failure = .device(error)
+            return false
+        }
+    }
+
+    private func holder(of person: PersonRef) async throws(Reason) -> Player? {
+        try await players.all().first { $0.person == person && $0.id != player }
     }
 
     private func claim(_ burrow: Burrow) async -> Bool {
         let person = PersonRef(burrow.identity.me)
-        do {
-            try await players.setIdentity(person, of: player)
+        do throws(Reason) {
+            if let newcomer {
+                let profile = await burrow.identity.myProfile()
+                _ = try await players.add(player, name: Player.name(profile.name) ?? newcomer.name, avatar: PlayerAvatar(of: profile) ?? newcomer.avatar, person: person)
+            } else {
+                try await players.setIdentity(person, of: player)
+            }
             self.burrow = burrow
             return true
         } catch {
-            conflict = (try? await players.all())?.first { $0.person == person && $0.id != player }
-            _ = try? await burrow.identity.forgetThisDevice()
-            await burrow.close()
-            if conflict == nil { failure = .device(Reason(error)) }
+            conflict = try? await holder(of: person)
+            await discard(burrow)
+            if conflict == nil { failure = .device(error) }
             return false
         }
+    }
+
+    private func discard(_ burrow: Burrow) async {
+        _ = try? await burrow.identity.forgetThisDevice()
+        await burrow.close()
     }
 
     private func complete() {
@@ -197,8 +271,19 @@ public final class IdentityModel {
 
 private final class LinkAttempt {
     let linking: any Linking
+    private let running: AsyncStream<Never>
+    private let finish: AsyncStream<Never>.Continuation
 
     init(_ linking: any Linking) {
         self.linking = linking
+        (running, finish) = AsyncStream.makeStream()
+    }
+
+    func end() {
+        finish.finish()
+    }
+
+    func ended() async {
+        for await _ in running {}
     }
 }

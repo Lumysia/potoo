@@ -21,6 +21,8 @@ public final class PlayersModel {
     public private(set) var asksAtLaunch = false
     public var failure: Reason?
     public var awaitingRoomExit: Player?
+    /// The online identity being set up for a player to add, beside the open one.
+    public private(set) var joining: IdentityModel?
 
     public let pictures: Pictures
     public let gamesLocation: GamesLocationModel
@@ -31,6 +33,8 @@ public final class PlayersModel {
     private var unopened: (player: Player, route: AppRoute?)?
     @ObservationIgnored private var waitingLinks: [URL] = []
     private var mirroring: Task<Void, Never>?
+    private var isStartingToJoin = false
+    private var settling: Task<Void, Never>?
 
     public init(stacks: any PlayerStacks) {
         self.stacks = stacks
@@ -127,12 +131,52 @@ public final class PlayersModel {
             return
         }
         guard let target = players.first(where: { $0.id == player }) else { return }
-        guard active?.id != player else { return }
+        guard active?.id != player, joining?.player != player else { return }
         await open(target, resuming: nil, keepingDownloads: true)
     }
 
     public func add(name: String, avatar: PlayerAvatar) async -> Player? {
         await attempt { () async throws(Reason) in try await stacks.players.add(name: name, avatar: avatar) }
+    }
+
+    /// Sets up an online identity for a new player while the open one stays open. The player is
+    /// added once the identity exists; `fallbackName` names them if it has no name yet.
+    public func addOnline(fallbackName: String) async {
+        guard joining == nil, !isStartingToJoin, players.count < Player.limit else { return }
+        isStartingToJoin = true
+        defer { isStartingToJoin = false }
+        await settling?.value
+        let player = PlayerID.random()
+        guard let setup = await attempt({ () async throws(Reason) in try await stacks.setUp(player) }) else { return }
+        let model = IdentityModel(adding: IdentityModel.Newcomer(name: fallbackName, avatar: nextAvatar), as: player, setup: setup, players: stacks.players)
+        model.onFinish { [weak self] _ in self?.endJoining() }
+        model.onGiveUp { [weak self] in self?.endJoining() }
+        joining = model
+        model.begin()
+    }
+
+    private func endJoining() {
+        guard let model = joining else { return }
+        joining = nil
+        settling = Task {
+            await model.stopped()
+            if let burrow = model.burrow {
+                await burrow.close()
+            } else {
+                await undo(model.player)
+            }
+            await refresh()
+        }
+    }
+
+    private func undo(_ player: PlayerID) async {
+        do throws(Reason) {
+            let removed = try await stacks.forget(player)
+            try await stacks.erase(player)
+            if !removed { failure = .stillListed }
+        } catch {
+            failure = error
+        }
     }
 
     public var nextAvatar: PlayerAvatar {
@@ -195,6 +239,8 @@ public final class PlayersModel {
     }
 
     public func remove(_ player: PlayerID, for purpose: String) async {
+        guard joining?.player != player else { return }
+        await settling?.value
         guard players.count > 1, let target = players.first(where: { $0.id == player }) else {
             failure = .lastPlayer
             return
@@ -306,6 +352,7 @@ public final class PlayersModel {
     }
 
     private func openPart(_ player: Player, resuming route: AppRoute?, section: AppSection?) async {
+        await settling?.value
         do throws(Reason) {
             let current = (try? await stacks.players.all())?.first { $0.id == player.id } ?? player
             let opened = try await stacks.open(current)

@@ -186,9 +186,12 @@ actor LiveStacks: PlayerStacks {
     nonisolated let photos: any PlayerPhotos
     nonisolated let owner: any OwnerCheck
     nonisolated let games: any GamesStorage
+    private let unfinished: UnfinishedPlayer
     private var running: RunningDevice?
+    private var isSettled = false
 
     init(device: DeviceParts) {
+        unfinished = UnfinishedPlayer(root: device.root)
         self.device = device
         players = device.players
         photos = device.system.photos
@@ -197,6 +200,14 @@ actor LiveStacks: PlayerStacks {
     }
 
     func open(_ player: Player) async throws(Reason) -> OpenedPlayer {
+        if !isSettled {
+            isSettled = true
+            do throws(Reason) {
+                try await settleUnfinished()
+            } catch {
+                Log("startup").problem("unfinished player kept: \(error.logged)")
+            }
+        }
         let running: RunningDevice
         if let current = self.running {
             running = current
@@ -205,6 +216,32 @@ actor LiveStacks: PlayerStacks {
             self.running = running
         }
         return try await opening(player, on: running)
+    }
+
+    func setUp(_ player: PlayerID) async throws(Reason) -> any Setup {
+        try await settleUnfinished()
+        try unfinished.note(player)
+        let configuration = await BurrowPlace.configuration(PlayerPlace(root: device.root, player: player), storage: device.storage)
+        let opened: Opened
+        do {
+            opened = try await Burrow.open(configuration)
+        } catch {
+            throw Reason(error)
+        }
+        switch opened {
+        case .needsSetup(let setup):
+            return setup
+        case .ready(let burrow):
+            await burrow.close()
+            throw .unexpected
+        }
+    }
+
+    private func settleUnfinished() async throws(Reason) {
+        try await unfinished.settle(players: players) { player throws(Reason) in
+            _ = try await forget(player)
+            try await erase(player)
+        }
     }
 
     func rest() async {

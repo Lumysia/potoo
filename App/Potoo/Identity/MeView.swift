@@ -58,6 +58,10 @@ struct MeView: View {
         .presentsSheet(isPresented: $isAdding) {
             if let players { PlayerEditor(players: players, editing: nil) }
         }
+        .presentsSheet(item: Binding(get: { players?.joining }, set: { if $0 == nil, let joining = players?.joining, joining.canCancel { joining.cancel() } })) { joining in
+            IdentitySheet(model: joining)
+                .sheetSize()
+        }
         .question($signingOut) { player in
             ChoiceList(id: "sign-out", title: Text("Sign Out on This Device?"), message: Text("\(player.name) stays here as a local player, and saves on this device stop syncing."), choices: [
                 Choice(id: "sign-out", title: Text("Sign Out"), role: .destructive) { Task { await players?.signOut(for: OwnerPurpose.signOut) } },
@@ -164,13 +168,27 @@ private struct PlayersSection: View {
                 ])
                 .accessibilityAction(named: Text("Edit Player")) { editing = player }
             }
-            Button("Add Player…", systemImage: "person.badge.plus") { isAdding = true }
-                .controllerFocus { isAdding = true }
-                .disabled(players.players.count >= Player.limit)
+            ChoicesMenu(list: additions) {
+                Label("Add Player…", systemImage: "person.badge.plus")
+            }
+            .disabled(players.players.count >= Player.limit)
             Toggle("Ask Who’s Playing When Potoo Opens", isOn: Binding(get: { players.asksAtLaunch }, set: { asks in Task { await players.setAsksAtLaunch(asks) } }))
         } header: {
             Text("Players on This Device")
         }
+    }
+
+    private var additions: ChoiceList {
+        ChoiceList(id: "add-player", title: Text("Add Player"), choices: [
+            Choice(id: "local", title: Text("On This Device Only…"), systemImage: "person") { isAdding = true },
+            Choice(id: "online", title: Text("With Online Identity…"), systemImage: "globe") { Task { await players.addOnline(fallbackName: unusedName) } },
+        ])
+    }
+
+    private var unusedName: String {
+        let taken = Set(players.players.map(\.name))
+        let names = ((players.players.count + 1)...).lazy.map { String(localized: "Player \($0)") }
+        return names.first { !taken.contains($0) }!
     }
 }
 

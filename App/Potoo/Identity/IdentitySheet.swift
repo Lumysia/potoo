@@ -70,7 +70,7 @@ private struct ChooseIdentityView: View {
                 Button(action: create) {
                     ProgressLabel(isRunning: model.working == .create) { Text("Create Online Identity") }
                 }
-                .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.isWorking)
+                .disabled(Player.name(name) == nil || model.isWorking)
                 .controllerFocus(action: create)
             } header: {
                 Text("New to Potoo Online")
@@ -90,8 +90,8 @@ private struct ChooseIdentityView: View {
                 Text("Already Have One")
             }
         }
-        .navigationTitle("Online Identity")
-        .onAppear { if name.isEmpty, let active = players?.active { name = active.name } }
+        .navigationTitle(model.addsPlayer ? Text("Add Player") : Text("Online Identity"))
+        .onAppear { if !model.addsPlayer, name.isEmpty, let active = players?.active { name = active.name } }
     }
 
     private func create() {
@@ -222,6 +222,14 @@ private struct RecoverView: View {
     var body: some View {
         SettingsForm {
             Section {
+                Label("Recovering removes all your other devices from your identity. If one of them still works, use your identity from it instead.", systemImage: "exclamationmark.triangle")
+                Button(action: link) {
+                    ProgressLabel(isRunning: model.working == .link) { Text("Use the Identity from Another Device") }
+                }
+                .disabled(model.isWorking)
+                .controllerFocus(action: link)
+            }
+            Section {
                 Label("Your identity and your place among your friends come back.", systemImage: "checkmark.circle")
                 Label("Chats come back from your friends’ devices.", systemImage: "arrow.triangle.2.circlepath")
                 Label("Private settings, favorites and notes kept only on lost devices don’t come back. Saves in iCloud aren’t affected.", systemImage: "xmark.circle")
@@ -245,6 +253,10 @@ private struct RecoverView: View {
             }
         }
         .navigationTitle("Recover")
+    }
+
+    private func link() {
+        Task { await model.link(deviceName: DeviceName.current) }
     }
 
     private func recover() {

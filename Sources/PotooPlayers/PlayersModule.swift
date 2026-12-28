@@ -31,11 +31,13 @@ public actor PlayersModule: Players {
         return player
     }
 
-    public func add(name: String, avatar: PlayerAvatar) async throws(Reason) -> Player {
+    public func add(_ id: PlayerID, name: String, avatar: PlayerAvatar, person: PersonRef?) async throws(Reason) -> Player {
         guard let name = Player.name(name) else { throw .invalidName }
         let player = try await write { db -> Player in
-            guard let slot = Player.freeSlot(among: try PlayersTables.all(db)) else { throw Reason.tooManyPlayers }
-            let player = Player(name: name, avatar: avatar, slot: slot)
+            let players = try PlayersTables.all(db)
+            if let person, players.contains(where: { $0.person == person }) { throw Reason.identityInUse }
+            guard let slot = Player.freeSlot(among: players) else { throw Reason.tooManyPlayers }
+            let player = Player(id: id, name: name, avatar: avatar, person: person, slot: slot)
             try PlayersTables.insert(player, db)
             return player
         }

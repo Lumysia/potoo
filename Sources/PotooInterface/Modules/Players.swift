@@ -8,7 +8,9 @@ public protocol Players: Sendable {
     func all() async throws(Reason) -> [Player]
     /// The player the app opens with: the one active last.
     func active() async throws(Reason) -> Player
-    func add(name: String, avatar: PlayerAvatar) async throws(Reason) -> Player
+    /// Adds a player, with an online identity if `person` is given: a player who is meant to play
+    /// online is added only once their identity exists. `id` is new; the identity is named by it.
+    func add(_ id: PlayerID, name: String, avatar: PlayerAvatar, person: PersonRef?) async throws(Reason) -> Player
     func edit(_ player: PlayerID, name: String, avatar: PlayerAvatar) async throws(Reason)
     /// Gives a player an online identity, or with nil makes it local again. An identity belongs
     /// to at most one player on a device.
@@ -21,6 +23,12 @@ public protocol Players: Sendable {
     func asksAtLaunch() async -> Bool
     func setAsksAtLaunch(_ asks: Bool) async throws(Reason)
     func changes() -> AsyncStream<PlayersChange>
+}
+
+extension Players {
+    public func add(name: String, avatar: PlayerAvatar) async throws(Reason) -> Player {
+        try await add(.random(), name: name, avatar: avatar, person: nil)
+    }
 }
 
 public enum PlayersChange: Hashable, Sendable {

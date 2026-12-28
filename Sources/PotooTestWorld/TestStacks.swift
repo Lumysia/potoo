@@ -23,9 +23,11 @@ public actor TestStacks: PlayerStacks {
     public private(set) var erased: [PlayerID] = []
     public private(set) var forgotten: [PlayerID] = []
     public private(set) var erasedSaves: [UserSlot] = []
+    public private(set) var settingUp: [PlayerID] = []
+    private let setup: (any Setup)?
     private var forgetting: [PlayerID: Result<Bool, Reason>] = [:]
 
-    public init(players: [Player], deviceClass: DeviceClass = .iPhone, games: any GamesStorage = FakeGamesStorage(), services: (@Sendable (Player) async throws(Reason) -> AppServices)? = nil) {
+    public init(players: [Player], deviceClass: DeviceClass = .iPhone, games: any GamesStorage = FakeGamesStorage(), setup: (any Setup)? = nil, services: (@Sendable (Player) async throws(Reason) -> AppServices)? = nil) {
         self.players = FakePlayers(players)
         self.games = games
         let photos = FakePlayerPhotos()
@@ -33,6 +35,7 @@ public actor TestStacks: PlayerStacks {
         photosFolder = photos.folder
         self.deviceClass = deviceClass
         make = services
+        self.setup = setup
     }
 
     public func device(of player: PlayerID) -> FakeDevice? {
@@ -66,6 +69,13 @@ public actor TestStacks: PlayerStacks {
             for room in await services.rooms.joined() { await services.rooms.leave(room) }
             await self?.closed(keepingDownloads: keeping)
         }
+    }
+
+    public func setUp(_ player: PlayerID) async throws(Reason) -> any Setup {
+        settingUp.append(player)
+        if let setup { return setup }
+        guard case .needsSetup(let setup) = await FakeBurrow.open(needsSetup: true) else { throw .unexpected }
+        return setup
     }
 
     public func rest() {

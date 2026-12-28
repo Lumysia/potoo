@@ -4511,6 +4511,46 @@
         }
       }
     },
+    "On This Device Only…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur auf diesem Gerät …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo en este dispositivo…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uniquement sur cet appareil…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスのみ…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅限这台设备…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅限這部裝置…"
+          }
+        }
+      }
+    },
     "Only you see this name. Leave it empty to use the name the host gives itself.": {
       "localizations": {
         "de": {
@@ -4787,6 +4827,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在玩遊戲，建置已暫停 · %lld 個在排隊"
+          }
+        }
+      }
+    },
+    "Player %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spieler %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jugador %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joueur %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレイヤー%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩家 %lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩家 %lld"
           }
         }
       }
@@ -5147,6 +5227,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "可以開始了"
+          }
+        }
+      }
+    },
+    "Recovering removes all your other devices from your identity. If one of them still works, use your identity from it instead.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Wiederherstellen werden alle deine anderen Geräte aus deiner Identität entfernt. Wenn eines davon noch funktioniert, verwende stattdessen deine Identität von dort."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al recuperarla, todos tus otros dispositivos se quitan de tu identidad. Si alguno aún funciona, usa mejor tu identidad desde él."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La récupération retire tous vos autres appareils de votre identité. Si l’un d’eux fonctionne encore, utilisez plutôt votre identité depuis celui-ci."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元すると、ほかのデバイスはすべてあなたのIDから削除されます。まだ使えるデバイスがある場合は、代わりにそのデバイスのIDを使ってください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复会把你的其他设备全部从身份中移除。如果其中有设备还能用，请改用那台设备上的身份。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復原會將你的其他裝置全部從身分中移除。如果其中有裝置還能使用，請改用該裝置上的身分。"
           }
         }
       }
@@ -12615,6 +12735,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "從哪裡取得檔案"
+          }
+        }
+      }
+    },
+    "With Online Identity…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Online-Identität …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con identidad en línea…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec une identité en ligne…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンラインIDを使う…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用联机身份…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用線上身分…"
           }
         }
       }
