@@ -64,6 +64,7 @@ struct PreparationRecord: Codable, Hashable, Sendable {
     var artifact: ArtifactManifest?
     var failure: Reason?
     var inherited: Set<Digest>?
+    var expectedDownload: Int64?
 
     init(request: BuildRequest, host: PersonRef, choice: PlayChoice, contents: BuildContents?) {
         self.request = request

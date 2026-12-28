@@ -10,12 +10,15 @@ public final class DownloadsModel {
         public var name: String
         public var hostName: String?
         public var preparation: InstallState.Preparation
+        public var expectedDownload: Int64? = nil
 
         public var isWorking: Bool { preparation.isWorking }
     }
 
     private var stored: [Task] = []
     private var latest: [TitleID: InstallState.Preparation] = [:]
+    private var combined = CombinedProgress()
+    @ObservationIgnored private var installed: [TitleID: BuildRequestID] = [:]
     public private(set) var isLoaded = false
     public var failure: Reason?
 
@@ -42,6 +45,9 @@ public final class DownloadsModel {
         tasks.contains(where: \.isWorking)
     }
 
+    /// How far everything under way is together; nil while there is nothing to tell it from.
+    public var fraction: Double? { combined.fraction }
+
     public func follow() async {
         let installer = services.installer.changes()
         let progress = services.installer.progress()
@@ -58,6 +64,7 @@ public final class DownloadsModel {
 
     private func take(_ report: InstallProgress) {
         latest[report.title] = report.preparation
+        combined.follow(tasks, at: .now)
     }
 
     public func reload() async {
@@ -67,12 +74,17 @@ public final class DownloadsModel {
         async let hosts = services.buildClient.hosts()
         let byTitle = Dictionary(items.map { ($0.entry.title, $0) }, uniquingKeysWith: { first, _ in first })
         let hostNames = Dictionary(await hosts.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-        stored = await states.compactMap { state in
+        let known = await states
+        let current = known.reduce(into: [:]) { $0[$1.title] = $1.current?.request }
+        let finished = Set(current.filter { installed[$0.key] != $0.value }.keys)
+        installed = current
+        stored = known.compactMap { state in
             guard let preparation = state.preparation else { return nil }
             let item = byTitle[state.title]
-            return Task(title: state.title, name: item?.entry.name.resolved() ?? state.title.rawValue, hostName: item?.choice.flatMap { hostNames[$0.host] }, preparation: preparation)
+            return Task(title: state.title, name: item?.entry.name.resolved() ?? state.title.rawValue, hostName: item?.choice.flatMap { hostNames[$0.host] }, preparation: preparation, expectedDownload: state.expectedDownload)
         }
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        combined.follow(tasks, finished: finished, at: .now)
         isLoaded = true
     }
 

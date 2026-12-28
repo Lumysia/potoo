@@ -26,6 +26,17 @@ import Testing
         #expect(forecast.remaining(in: "a new step", after: .zero, pace: nil, fraction: 0) == nil)
     }
 
+    @Test func aWholeBuildLeavesOutShadersThatStayAndCountsThoseMadeAgain() {
+        func past(shaders: Double) -> BuildForecast.Past {
+            .init(title: Self.game, steps: [.init("unpack v65536", 10), .init("Mac shaders", shaders, makesShaders: true), .init("Mac app", 30)])
+        }
+        let builds = [past(shaders: 1), past(shaders: 2700)]
+        #expect(BuildForecast(title: Self.game, past: builds, shaders: .kept).whole == .seconds(40))
+        #expect(BuildForecast(title: Self.game, past: builds, shaders: .remade).whole == .seconds(2740))
+        #expect(BuildForecast(title: Self.game, past: [past(shaders: 2700)], shaders: .kept).remaining(in: "unpack v131072", after: .seconds(4), pace: nil, fraction: 0) == .seconds(36))
+        #expect(BuildForecast(title: Self.game).whole == nil)
+    }
+
     @Test("what comes from the cache is no pace", arguments: [0, 8]) func cachedWorkIsNoPace(burstAt: Int) throws {
         var pace = StepPace()
         let start = ContinuousClock.now

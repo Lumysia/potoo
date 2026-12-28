@@ -63,10 +63,3 @@ private struct DownloadsRing: View {
         }
     }
 }
-
-extension DownloadsModel {
-    var fraction: Double? {
-        let known = tasks.filter(\.isWorking).compactMap(\.preparation.fraction)
-        return known.isEmpty ? nil : known.reduce(0, +) / Double(known.count)
-    }
-}

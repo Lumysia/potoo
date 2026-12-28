@@ -13,7 +13,9 @@ extension GameInstaller {
         )
         let records = (try? await transact { db in try InstallTables.records(db) }) ?? []
         let held = Set(records.flatMap { $0.builds.flatMap { digests(of: $0) } }).filter { folder.has($0) }
-        return PreparationRecord(request: BuildRequest(manifest: manifest, device: device, heldChunks: held.sorted()), host: choice.host, choice: choice, contents: BuildContents(of: choice, in: catalog.games.first { $0.title == title }))
+        var preparation = PreparationRecord(request: BuildRequest(manifest: manifest, device: device, heldChunks: held.sorted()), host: choice.host, choice: choice, contents: BuildContents(of: choice, in: catalog.games.first { $0.title == title }))
+        preparation.expectedDownload = catalog.download(of: choice, on: device, with: engines, holding: held)
+        return preparation
     }
 
     func follow(_ preparation: PreparationRecord) {
@@ -201,7 +203,8 @@ extension GameInstaller {
 private extension BuildStanding {
     func logged(after last: BuildStanding?) -> String? {
         switch (self, last) {
-        case (.queued(let ahead), _): "phase=queued ahead=\(ahead)"
+        case (.queued(let ahead, _), .queued(let before, _)) where ahead == before: nil
+        case (.queued(let ahead, _), _): "phase=queued ahead=\(ahead)"
         case (.running(let now), .running(let before)) where now.stepIndex == before.stepIndex: nil
         case (.running(let now), _): "phase=building step=\(now.stepIndex + 1) of=\(now.stepCount)"
         }

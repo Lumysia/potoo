@@ -132,7 +132,7 @@ private struct DownloadDetail: View {
                     LabeledContent("Build Host", value: hostName)
                 }
                 switch task.preparation {
-                case .building(.queued(let ahead), _) where ahead > 0:
+                case .building(.queued(let ahead, _), _) where ahead > 0:
                     LabeledContent("Builds Ahead", value: ahead, format: .number)
                 case .building(.running(let progress), paused: nil):
                     LabeledContent("Step") {

@@ -335,17 +335,27 @@ public struct QueuedBuild: Codable, Hashable, Sendable {
     public var requests: [BuildRequestID]
     /// How many builds the host makes before this one; 0 when it is about to start or go on.
     public var ahead: Int
+    /// About how long the build takes once it runs, without what the host has made already; nil
+    /// while the host has nothing to tell it from.
+    public var remaining: Duration? {
+        get { remainingMilliseconds.map { .milliseconds($0) } }
+        set { remainingMilliseconds = newValue?.milliseconds }
+    }
 
-    public init(requests: [BuildRequestID], ahead: Int) {
+    private var remainingMilliseconds: Int64?
+
+    public init(requests: [BuildRequestID], ahead: Int, remaining: Duration? = nil) {
         self.requests = requests
         self.ahead = ahead
+        remainingMilliseconds = remaining?.milliseconds
     }
 }
 
 /// Where a requested build stands on its host.
 public enum BuildStanding: Hashable, Sendable {
-    /// `ahead` builds come before it; 0 when it is about to start.
-    case queued(ahead: Int)
+    /// `ahead` builds come before it; 0 when it is about to start. `remaining` is about how long
+    /// it takes once it runs, when the host can tell.
+    case queued(ahead: Int, remaining: Duration? = nil)
     case running(BuildProgress)
 }
 
@@ -374,9 +384,9 @@ public struct HostStatus: DataKind {
     /// again, because the host stopped or made way, goes on from where it was, so `last` stands.
     public func standing(of request: BuildRequestID, after last: BuildStanding?) -> BuildStanding? {
         if let running = jobs.first(where: { $0.requests.contains(request) }) { return .running(running) }
-        guard let ahead = queue?.first(where: { $0.requests.contains(request) })?.ahead else { return nil }
-        if ahead == 0, case .running = last { return last }
-        return .queued(ahead: ahead)
+        guard let waiting = queue?.first(where: { $0.requests.contains(request) }) else { return nil }
+        if waiting.ahead == 0, case .running = last { return last }
+        return .queued(ahead: waiting.ahead, remaining: waiting.remaining)
     }
 }
 

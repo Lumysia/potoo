@@ -284,6 +284,7 @@ public actor GameInstaller: Installer {
             awaitingFirstLaunch: record?.awaitingFirstLaunch ?? false,
             fallback: record?.fallback.map { folder.installed($0, on: device) },
             preparation: board[title] ?? (preparation?.failure ?? record?.rolledBack).map { .failed($0) },
+            expectedDownload: preparation?.isRunning == true ? preparation?.expectedDownload : nil,
             blocked: blocked,
             update: update
         )

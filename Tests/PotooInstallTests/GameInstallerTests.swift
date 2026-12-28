@@ -224,7 +224,7 @@ struct GameInstallerTests {
         try await eventually { await rig.world.messages(BuildAccepted.self, for: Rig.person).count == 1 }
         try await eventually { await rig.state().preparation == .building(.queued(ahead: 0)) }
         try await rig.host.pause(for: .hostPlaying)
-        try await eventually { if case .building(.queued(ahead: 0), paused: .hostPlaying) = await rig.state().preparation { true } else { false } }
+        try await eventually { if case .building(.queued(ahead: 0, _), paused: .hostPlaying) = await rig.state().preparation { true } else { false } }
         try await rig.host.pause(for: nil)
         try await eventually { if case .building(_, paused: nil) = await rig.state().preparation { true } else { false } }
         try await rig.host.release()

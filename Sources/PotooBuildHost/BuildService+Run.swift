@@ -174,7 +174,7 @@ extension BuildService {
         let (events, continuation) = AsyncStream.makeStream(of: EngineBuildEvent.self)
         cursor = StepCursor()
         cursor.index = log.attempt("count-steps") { try database.reading { db in try StepRow.filter(Column("job") == job.rawValue).fetchCount(db) } } ?? 0
-        forecast = log.attempt("read-past-builds") { try pastBuilds(like: engineJob.manifest) }
+        forecast = await forecast(of: engineJob.manifest)
         timeLeft = SteadyTimeLeft()
         let consumer = Task {
             for await event in events { await self.handle(event, job: job) }
@@ -194,25 +194,6 @@ extension BuildService {
         continuation.finish()
         await consumer.value
         return output
-    }
-
-    private static let pastBuildsRead = 100
-
-    private func pastBuilds(like manifest: BuildManifest) throws(Reason) -> BuildForecast {
-        let jobs = try database.reading { db in
-            try JobRow.filter(Column("kind") == JobKind.build.rawValue && Column("state") == JobState.built.rawValue).order(Column("finishedAt").desc).fetchAll(db)
-        }.filter { job in
-            guard let built = try? Wire.decode(BuildManifest.self, from: job.manifest) else { return false }
-            return built.engine == manifest.engine && built.target.platform == manifest.target.platform
-        }.prefix(Self.pastBuildsRead)
-        let steps = try database.reading { db in
-            try StepRow.filter(jobs.map(\.id).contains(Column("job"))).order(Column("idx")).fetchAll(db)
-        }
-        let taken = Dictionary(grouping: steps, by: \.job)
-        return BuildForecast(title: manifest.title, past: jobs.compactMap { job in
-            guard let built = try? Wire.decode(BuildManifest.self, from: job.manifest), let steps = taken[job.id] else { return nil }
-            return BuildForecast.Past(title: built.title, steps: steps.map { BuildForecast.Step($0.name, $0.elapsedSeconds) })
-        })
     }
 
     private func tick() async {
@@ -330,7 +311,7 @@ extension BuildService {
         let inOrder = open.filter { $0.state == .running } + open.filter { $0.state != .running }
         return inOrder.enumerated().compactMap { ahead, job in
             let requests = waitingRequests(of: BuildJobID(job.id)).map { BuildRequestID($0.id) }
-            return job.id == shown?.rawValue || requests.isEmpty ? nil : QueuedBuild(requests: requests, ahead: ahead)
+            return job.id == shown?.rawValue || requests.isEmpty ? nil : QueuedBuild(requests: requests, ahead: ahead, remaining: foretold[BuildJobID(job.id)] ?? nil)
         }
     }
 
