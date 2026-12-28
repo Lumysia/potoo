@@ -14,6 +14,7 @@ public struct NX2Potoo: AsyncParsableCommand {
     public init() {}
 
     public static func run() async {
+        OpenFiles.allowEnough()
         await main()
     }
 }

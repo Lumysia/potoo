@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A Mac that builds games no longer refuses every game because it finds no Xcode, although one is installed. This could happen when the build host opened many files at once while starting, and lasted until it was started again.
 - On iPhone and iPad, a game playing over the local network can find the other devices on the same Wi-Fi by itself. The app didn't declare what the search uses, so it never found anyone.
 - Each game in Updates shows its cover, about how much it downloads, what is new in it and its own Update button, on iPhone, iPad and Mac alike. Once started, its progress and the time left show in the same place, and Update All shows the size of all of them.
 - An update shows its size again after the build host has cleaned up the engine version your game was made with. Until now it only said there was an update.
