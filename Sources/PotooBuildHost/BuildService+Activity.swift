@@ -113,7 +113,7 @@ extension BuildService {
             for control in try ControlRow.fetchAll(db) {
                 needed.formUnion(try Self.stored([String: CoverImage].self, control.covers).values.map(\.digest.rawValue))
             }
-            needed.formUnion(try BannerRow.fetchAll(db).compactMap(\.stored))
+            needed.formUnion(try ShopArtRow.fetchAll(db).compactMap(\.stored))
             let gone = Set(chunks.filter { own.contains($0.fileID) }.map(\.stored)).subtracting(needed)
             try ChunkRow.filter(gone.contains(Column("stored"))).deleteAll(db)
             let shared = try BuildRow.filter(Column("snapshot") == row.snapshot).fetchCount(db)

@@ -32,7 +32,7 @@ struct GameFolderFollower {
                 await server.catalogChanged()
                 if report.write(found) {
                     BuildHostServer.log("game folders: \(found.map(\.games).reduce(0, +)) games in \(found.map(\.files).reduce(0, +)) files, \(folders.count) folders")
-                    try await service.findBanners()
+                    try await service.findShopArt()
                     await server.catalogChanged()
                 }
             } catch {

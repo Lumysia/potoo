@@ -30,16 +30,19 @@ public struct EngineJob: Sendable {
     public var outputFolder: URL
     public var packageFolder: URL
     public var codeMods: [URL]
+    /// The game's art from its shop listing, when its files carry none.
+    public var cover: URL?
     public var earlier: [EarlierBuild]
     public var toolchain: Toolchain
 
-    public init(manifest: BuildManifest, buildKey: Digest, workFolder: URL, outputFolder: URL, packageFolder: URL, codeMods: [URL], earlier: [EarlierBuild] = [], toolchain: Toolchain = Toolchain([:])) {
+    public init(manifest: BuildManifest, buildKey: Digest, workFolder: URL, outputFolder: URL, packageFolder: URL, codeMods: [URL], cover: URL? = nil, earlier: [EarlierBuild] = [], toolchain: Toolchain = Toolchain([:])) {
         self.manifest = manifest
         self.buildKey = buildKey
         self.workFolder = workFolder
         self.outputFolder = outputFolder
         self.packageFolder = packageFolder
         self.codeMods = codeMods
+        self.cover = cover
         self.earlier = earlier
         self.toolchain = toolchain
     }
@@ -180,7 +183,7 @@ public protocol EngineBuilder: Sendable {
 
     /// False when there is none to find; throws only when the answer is unknown, so the host asks
     /// again later.
-    func banner(of title: TitleID, to file: URL) async throws(Reason) -> Bool
+    func art(_ kind: ShopArt.Kind, of title: TitleID, to file: URL) async throws(Reason) -> Bool
 
     func build(_ job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EngineOutput
 

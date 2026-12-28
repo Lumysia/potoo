@@ -29,7 +29,7 @@ public actor GameCovers {
         client: any BuildServiceClient,
         folder: URL,
         languages: [String] = Locale.preferredLanguages,
-        shop: @escaping ShopFetch = { (title, file) async throws(Reason) -> Bool in try await ShopArt.fetch(title, to: file) }
+        shop: @escaping ShopFetch = { (title, file) async throws(Reason) -> Bool in try await ShopArt.fetch(.banner, of: title, to: file) }
     ) {
         self.client = client
         self.shop = shop

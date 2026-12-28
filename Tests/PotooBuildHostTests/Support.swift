@@ -29,9 +29,9 @@ final class TestEngine: EngineBuilder {
         var failPipelines = false
         var makesPipelines = false
         var pipelineWorkFound: [Bool] = []
-        var banners: [TitleID: Data] = [:]
-        var bannersOffline = false
-        var bannerAsks: [TitleID] = []
+        var shopArt: [ShopArt.Kind: [TitleID: Data]] = [:]
+        var shopOffline = false
+        var shopAsks: [ShopArt.Kind: [TitleID]] = [:]
         var described: [String] = []
         var remade: Set<ChunkRole>? = [.code]
         var combining: Set<String> = []
@@ -83,9 +83,9 @@ final class TestEngine: EngineBuilder {
     var described: [String] { state.withLock { $0.described } }
 
     var builds: [EngineJob] { state.withLock { $0.builds } }
-    var bannerAsks: [TitleID] { state.withLock { $0.bannerAsks } }
-    func setBanner(_ data: Data, for title: TitleID) { state.withLock { $0.banners[title] = data } }
-    func setBannersOffline(_ offline: Bool) { state.withLock { $0.bannersOffline = offline } }
+    func shopAsks(_ kind: ShopArt.Kind) -> [TitleID] { state.withLock { $0.shopAsks[kind] ?? [] } }
+    func setShopArt(_ kind: ShopArt.Kind, _ data: Data, for title: TitleID) { state.withLock { $0.shopArt[kind, default: [:]][title] = data } }
+    func setShopOffline(_ offline: Bool) { state.withLock { $0.shopOffline = offline } }
 
     func setToolchain(_ version: String) { state.withLock { $0.toolchainVersion = version } }
     func setCompiler(_ compiler: Result<Compiler, Reason>, at commit: String = "abc1234") {
@@ -191,10 +191,10 @@ final class TestEngine: EngineBuilder {
         }
     }
 
-    func banner(of title: TitleID, to file: URL) async throws(Reason) -> Bool {
+    func art(_ kind: ShopArt.Kind, of title: TitleID, to file: URL) async throws(Reason) -> Bool {
         let (data, offline) = state.withLock { state in
-            state.bannerAsks.append(title)
-            return (state.banners[title], state.bannersOffline)
+            state.shopAsks[kind, default: []].append(title)
+            return (state.shopArt[kind]?[title], state.shopOffline)
         }
         if offline { throw .offline }
         guard let data else { return false }
@@ -325,8 +325,8 @@ struct HostFixture {
         try Data(contents.utf8).write(to: file)
     }
 
-    func manifest(base: Digest, update: Digest? = nil, codeMods: [Digest] = [], engine: EngineID = "test-engine", engineCommit: String = "abc1234") -> BuildManifest {
-        BuildManifest(title: "0100000000010000", engine: engine, engineCommit: engineCommit, target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: base, update: update, codeMods: codeMods)
+    func manifest(title: TitleID = "0100000000010000", base: Digest, update: Digest? = nil, codeMods: [Digest] = [], engine: EngineID = "test-engine", engineCommit: String = "abc1234") -> BuildManifest {
+        BuildManifest(title: title, engine: engine, engineCommit: engineCommit, target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: base, update: update, codeMods: codeMods)
     }
 
     func request(_ manifest: BuildManifest, device: String = "phone", architecture: String = "applegpu_g17p") -> BuildRequest {
