@@ -249,7 +249,7 @@ struct FlowTests {
         let state = await phone.installer.state(of: game.title)
         #expect(state.current?.request == old)
         #expect(!state.awaitingFirstLaunch)
-        #expect(await phone.sessions.records(of: game.title).first?.outcome == .launchFailed(Reason.launchFailed.with(["detail": "boot"])))
+        #expect(await phone.sessions.records(of: game.title).first { $0.session == failed }?.outcome == .launchFailed(Reason.launchFailed.with(["detail": "boot"])))
     }
 
     @Test("10.4 a save that couldn't upload goes up when a later session reaches its first frame")
