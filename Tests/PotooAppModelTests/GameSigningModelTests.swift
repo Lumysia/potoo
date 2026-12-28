@@ -1,14 +1,17 @@
 import Foundation
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import PotooTestWorld
 import Testing
 @testable import PotooAppModel
 
 @MainActor
 struct GameSigningModelTests {
+    private let temporary = TemporaryFolder("signing")
+
     private func file(in folder: String = "files") throws -> URL {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent(folder)
+        let folder = temporary.url.appendingPathComponent(folder)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appendingPathComponent("made-up.p12")
         try Data("made up".utf8).write(to: file)

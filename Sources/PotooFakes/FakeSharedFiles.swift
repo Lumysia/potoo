@@ -1,14 +1,15 @@
 import Foundation
 import PotooInterface
+import PotooTestSupport
 import Synchronization
 
 public final class FakeSharedFiles: SharedFiles {
-    public let root: URL
+    private let temporary = TemporaryFolder("potoo-shared")
+    public var root: URL { temporary.url }
     private let isBehind = Mutex(false)
     private let failure: Reason?
 
-    public init(root: URL = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-shared-\(UUID().uuidString)", isDirectory: true), failure: Reason? = nil) {
-        self.root = root
+    public init(failure: Reason? = nil) {
         self.failure = failure
     }
 

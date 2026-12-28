@@ -44,7 +44,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "PotooInterface", dependencies: [.product(name: "Crypto", package: "swift-crypto")], swiftSettings: concurrency),
-        .target(name: "PotooFakes", dependencies: ["PotooInterface"], swiftSettings: concurrency),
+        .target(name: "PotooFakes", dependencies: ["PotooInterface", "PotooTestSupport"], swiftSettings: concurrency),
         .target(name: "PotooOutbox", dependencies: ["PotooInterface", .product(name: "GRDB", package: "GRDB.swift")], swiftSettings: concurrency),
         .target(name: "PotooTestSupport", path: "Tests/PotooTestSupport", swiftSettings: concurrency),
         .testTarget(name: "PotooOutboxTests", dependencies: ["PotooOutbox", "PotooInterface", .product(name: "GRDB", package: "GRDB.swift")], swiftSettings: concurrency),

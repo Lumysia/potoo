@@ -22,7 +22,7 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 | `Sources/PotooBuildClient`, `PotooBuildFolder` | A device's side of building: over Burrow, and from a plain folder |
 | `Sources/PotooBuildHost`, `PotooHostBurrow`, `PotooCable`, `EngineTools`, `NXNativeBuild`, `MacNativeBuild`, `S2ArmBuild`, `NX2PotooCommands`, `nx2potoo` | The build host: its queue and store, its side of Burrow, the cable to a device, each engine's builder and what they share, and the command line tool the Mac app carries |
 | `Sources/PotooConvert`, `potoo-convert` | A one-time tool that turns earlier installs into Potoo's |
-| `Tests/` | One test target per module; `PotooEnginesTests` holds what every engine has to do, run on each through its stand-in in `EngineStandIns`; `PotooFakesTests` runs the main flows end to end on fakes; `PotooTestSupport` is the one way to wait for a condition |
+| `Tests/` | One test target per module; `PotooEnginesTests` holds what every engine has to do, run on each through its stand-in in `EngineStandIns`; `PotooFakesTests` runs the main flows end to end on fakes; `PotooTestSupport` is the one way to wait for a condition and to get a temporary folder |
 | `App/` | The app: `project.yml` (XcodeGen) for the one multiplatform target, with its views and String Catalog in `App/Potoo` |
 | `docs/glossary.md`, `docs/glossary/` | The interface's core terms in every language, and each language's style |
 

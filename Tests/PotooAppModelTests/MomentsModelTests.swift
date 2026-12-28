@@ -11,6 +11,8 @@ import Testing
 
 @Suite(.timeLimit(.minutes(1)))
 struct MomentsModelTests {
+    private let files = TemporaryFolder("drafts")
+
     @Test func likingAndPostingShowInTheFeed() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.moments(on: try #require(app.identity.burrow))
@@ -102,8 +104,8 @@ struct MomentsModelTests {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.moments(on: try #require(app.identity.burrow))
         var selection = MediaSelection(limit: MediaLimits.momentItems)
-        let first = try Self.draft("one.jpg", "image/jpeg")
-        let second = try Self.draft("two.mov", "video/quicktime")
+        let first = try Self.draft("one.jpg", "image/jpeg", in: files)
+        let second = try Self.draft("two.mov", "video/quicktime", in: files)
         #expect(selection.add([first, second]).isEmpty)
         #expect(model.canSend(text: "  ", media: selection))
 
@@ -122,7 +124,7 @@ struct MomentsModelTests {
         let moment = try #require(model.moments.first)
 
         var photo = MediaSelection(limit: MediaLimits.commentItems)
-        _ = photo.add([try Self.draft("view.jpg", "image/jpeg")])
+        _ = photo.add([try Self.draft("view.jpg", "image/jpeg", in: files)])
         #expect(await model.comment("", media: photo, on: moment))
         try await eventually { model.moments.first { $0.id == moment.id }?.comments.count == 1 }
         let question = try #require(model.moments.first { $0.id == moment.id }?.comments.first)
@@ -232,7 +234,7 @@ struct MomentsModelTests {
     @Test func aSelectionTakesWhatFitsAndSaysWhatDidNot() throws {
         var selection = MediaSelection(limit: 2)
         let big = MediaDraft(url: URL(fileURLWithPath: "/tmp/big.mov"), name: "big.mov", mediaType: "video/quicktime", preview: Data(), bytes: MediaLimits.fileBytes + 1)
-        let drafts = try (1...3).map { try Self.draft("p\($0).jpg", "image/jpeg") }
+        let drafts = try (1...3).map { try Self.draft("p\($0).jpg", "image/jpeg", in: files) }
         let problems = selection.add([big] + drafts)
         #expect(problems == [.tooBig(name: "big.mov", limit: MediaLimits.fileBytes), .tooMany(limit: 2)])
         #expect(selection.items.map(\.name) == ["p1.jpg", "p2.jpg"] && selection.remaining == 0)
@@ -247,7 +249,7 @@ struct MomentsModelTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         fake.fileRoots[AppFolder.attachments.rawValue] = folder
-        let source = try Self.draft("beach.png", "image/png")
+        let source = try Self.draft("beach.png", "image/png", in: files)
         let ref = try await fake.burrow.files.add(.copy(source.url), readers: .messageReaders)
         let attachment = Attachment(file: ref, name: "beach.png", mediaType: "image/png", thumbnail: source.preview)
 
@@ -267,8 +269,8 @@ struct MomentsModelTests {
     }
 
     @Test func aPictureWithASmallerCopyIsSentWithItsOriginalAndBothFilesAreLetGo() async throws {
-        let shown = try Self.draft("ridge.heic", "image/heic")
-        let picked = try Self.draft("ridge.png", "image/png")
+        let shown = try Self.draft("ridge.heic", "image/heic", in: files)
+        let picked = try Self.draft("ridge.png", "image/png", in: files)
         let draft = MediaDraft(url: shown.url, name: shown.name, mediaType: shown.mediaType, preview: shown.preview, bytes: 12, original: .init(url: picked.url, name: picked.name, mediaType: picked.mediaType, bytes: MediaLimits.fileBytes + 1))
         var selection = MediaSelection(limit: 2)
         #expect(selection.add([draft]) == [.tooBig(name: "ridge.heic", limit: MediaLimits.fileBytes)])
@@ -287,8 +289,8 @@ struct MomentsModelTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         fake.fileRoots[AppFolder.attachments.rawValue] = folder
-        let shown = try Self.draft("cove.heic", "image/heic")
-        let picked = try Self.draft("cove.png", "image/png")
+        let shown = try Self.draft("cove.heic", "image/heic", in: files)
+        let picked = try Self.draft("cove.png", "image/png", in: files)
         let attachment = Attachment(
             file: try await fake.burrow.files.add(.copy(shown.url), readers: .messageReaders), name: "cove.heic", mediaType: "image/heic",
             original: AttachmentOriginal(file: try await fake.burrow.files.add(.copy(picked.url), readers: .messageReaders), name: "cove.png", mediaType: "image/png")
@@ -310,8 +312,8 @@ struct MomentsModelTests {
         for file in [shown.url, picked.url] { try? FileManager.default.removeItem(at: file) }
     }
 
-    static func draft(_ name: String, _ type: String) throws -> MediaDraft {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID())-\(name)")
+    static func draft(_ name: String, _ type: String, in folder: TemporaryFolder) throws -> MediaDraft {
+        let url = folder.url.appendingPathComponent("\(UUID())-\(name)")
         try Data("picked \(name)".utf8).write(to: url)
         return MediaDraft(url: url, name: name, mediaType: type, preview: Data([1, 2, 3]), bytes: 12)
     }

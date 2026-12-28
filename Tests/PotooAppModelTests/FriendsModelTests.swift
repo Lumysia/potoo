@@ -11,6 +11,8 @@ import Testing
 
 @Suite(.timeLimit(.minutes(1)))
 struct FriendsModelTests {
+    private let files = TemporaryFolder("drafts")
+
     @Test func friendsAreOneListGroupedByWhatTheyAreDoingWithTheirChat() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let burrow = try #require(app.identity.burrow)
@@ -68,7 +70,7 @@ struct FriendsModelTests {
         let burrow = try #require(app.identity.burrow)
         let model = app.friends(on: burrow)
         var selection = MediaSelection(limit: MediaLimits.messageItems)
-        let photo = try MomentsModelTests.draft("lake.jpg", "image/jpeg")
+        let photo = try MomentsModelTests.draft("lake.jpg", "image/jpeg", in: files)
         #expect(selection.add([photo]).isEmpty)
         #expect(!model.canSend(text: " ", media: MediaSelection(limit: 1)))
         #expect(model.canSend(text: " ", media: selection))
@@ -80,7 +82,7 @@ struct FriendsModelTests {
         #expect(!FileManager.default.fileExists(atPath: photo.url.path))
 
         let friend = try #require(burrow.friends.directory.friends.first).id
-        let clip = try MomentsModelTests.draft("run.mov", "video/quicktime")
+        let clip = try MomentsModelTests.draft("run.mov", "video/quicktime", in: files)
         var withText = MediaSelection(limit: 1)
         _ = withText.add([clip])
         #expect(await model.send("Look at this", media: withText, to: .pair(friend)))
@@ -299,7 +301,7 @@ extension FriendsModelTests {
         let model = app.friends(on: burrow)
         let friend = try #require(burrow.friends.directory.friends.first)
         try await burrow.friends.setBlocked(true, friend.id)
-        let photo = try MomentsModelTests.draft("lake.jpg", "image/jpeg")
+        let photo = try MomentsModelTests.draft("lake.jpg", "image/jpeg", in: files)
         var selection = MediaSelection(limit: 1)
         _ = selection.add([photo])
         #expect(!(await model.send("Hi", media: selection, to: .pair(friend.id))))

@@ -9,10 +9,11 @@ import Testing
 
 @Suite(.timeLimit(.minutes(1)))
 struct GameCoversTests {
+    private let temporary = TemporaryFolder("covers")
+
     @Test func aGameNotOnThisDeviceGetsItsShopBannerOnceAndAnUnreachableShopIsAskedAgain() async throws {
         let services = try await TestWorld.services(.preview, deviceClass: .iPhone)
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("covers-\(UUID())")
-        defer { try? FileManager.default.removeItem(at: folder) }
+        let folder = temporary.url
         let known: TitleID = "0100a1b2c3d40000"
         let unknown: TitleID = "0100f0e0d0c00000"
         let flaky: TitleID = "0100aaaabbbb0000"
@@ -55,8 +56,7 @@ struct GameCoversTests {
 
     @Test func aGameOnlyAFriendPlaysShowsItsCoverFromAnyHostAndTheShopsArtWhenNoHostHasIt() async throws {
         let services = try await TestWorld.services(.standard, deviceClass: .iPhone)
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("covers-\(UUID())")
-        defer { try? FileManager.default.removeItem(at: folder) }
+        let folder = temporary.url
         let art = Data([0xFF, 0xD8, 0xFF, 0x03])
         let covers = GameCovers(client: services.buildClient, folder: folder, languages: ["en-US"]) { (_, file) async throws(Reason) -> Bool in
             do { try art.write(to: file) } catch { throw .unexpected }
@@ -72,8 +72,7 @@ struct GameCoversTests {
     @Test func aPlayerWithNoHostSeesTheArtThisDeviceFetchedForAnother() async throws {
         let online = try await TestWorld.services(.standard, deviceClass: .iPhone)
         let offline = try await TestWorld.services(.empty, deviceClass: .iPhone)
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("covers-\(UUID())")
-        defer { try? FileManager.default.removeItem(at: folder) }
+        let folder = temporary.url
         let game = FakeSamples.lanternValley
         var host: PersonRef?
         for candidate in await online.buildClient.hosts() where await online.buildClient.catalog(of: candidate.id)?.games.contains(where: { $0.title == game.title }) == true {
