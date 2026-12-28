@@ -160,6 +160,7 @@ struct DeviceDownloadsTests {
         try await eventually { await isInstalled() }
         if !isKnown { await anasBurrow.burrow.files.stopOffering(stored) }
 
+        let moves = installer.progress()
         try offer(commit: "c2")
         try await eventually { await clients.catalog(of: PersonRef(host))?.engines.first?.current == "c2" }
         try await installer.prepare(Self.title, on: nil)
@@ -168,16 +169,16 @@ struct DeviceDownloadsTests {
         let asked = KindName(BuildRequest.descriptor.name)
         try await eventually { try await anasBurrow.burrow.conversations.messages(of: [asked], in: .pair(host)).count == 2 }
         try await hostAnswers(second, with: new)
-        try await eventually { await reusedBytes() > Int64(new.count) * 7 / 10 }
         try await eventually { await installer.state(of: Self.title).current?.request == second }
+        var reused: Int64 = 0
+        for await move in moves {
+            if case .downloading(let progress) = move.preparation { reused = progress.reused }
+            if move.preparation == .placing { break }
+        }
+        #expect(reused > Int64(new.count) * 7 / 10)
         let build = try #require(await installer.state(of: Self.title).current)
         #expect(try Data(contentsOf: try #require(build.files.values.first)) == new)
         await downloads.stop()
-    }
-
-    func reusedBytes() async -> Int64 {
-        guard case .downloading(let progress) = await installer.state(of: Self.title).preparation else { return 0 }
-        return progress.reused
     }
 
     @Test func aBuildFinishesForAPlayerWhoLeft() async throws {
