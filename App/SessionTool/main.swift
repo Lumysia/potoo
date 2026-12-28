@@ -1,3 +1,3 @@
 import PotooSessionProgram
 
-SessionProgram.run()
+await SessionProgram.run()

@@ -8,20 +8,24 @@ public actor GameAppRuntime: EngineRuntime {
     private let games: any GameAppEngine
     private let root: URL
     let saves: any SharedSaves
+    private let keeper: any SessionKeeper
+    private let settler: GameKeeper
     private let pace: SessionPace
     private var running: [SessionID: GameAppSession] = [:]
     private var starting: TitleID?
     private let settling = Turns<SessionID>()
 
-    package init(_ games: any GameAppEngine, places: NxnativePlaces, saves: NxnativeRuntime) {
-        self.init(games, root: places.root.appendingPathComponent(games.id.rawValue, isDirectory: true), saves: saves, pace: SessionPace())
+    package init(_ games: any GameAppEngine, places: NxnativePlaces, saves: NxnativeRuntime, keeper: any SessionKeeper) {
+        self.init(games, root: places.folder(of: games.id), saves: saves, keeper: keeper, pace: SessionPace())
     }
 
-    package init(_ games: any GameAppEngine, root: URL, saves: any SharedSaves, pace: SessionPace) {
+    package init(_ games: any GameAppEngine, root: URL, saves: any SharedSaves, keeper: any SessionKeeper, pace: SessionPace) {
         engine = games.id
         self.games = games
         self.root = root
         self.saves = saves
+        self.keeper = keeper
+        settler = GameKeeper(games, root: root, saves: saves)
         self.pace = pace
     }
 
@@ -94,16 +98,13 @@ public actor GameAppRuntime: EngineRuntime {
             let named = Set(plan.users.keys).union([plan.userSlot]).sorted()
             let players = named.compactMap { slot in users[slot].map { GamePlayer(id: $0, name: plan.users[slot]?.name ?? "", isPlaying: $0 == playing) } }
             let launch = try game.launch(players, inheriting: ProcessInfo.processInfo.environment)
-            let session = GameAppSession(facts, engine: engine, folder: folder, home: home, record: record, saves: saves, cloud: plan.saves.cloud, pace: pace, modsLeftOut: modsLeftOut(of: plan.overlays))
-            running[plan.id] = session
-            let process = try PlayedGame.start(launch, alive: AliveLock(file: folder.alive)) { [weak self] exit in
-                Task { await self?.finish(plan.id, exit) }
-            }
-            folder.write(processID: process.pid)
-            await session.play(process)
-            return session
+            try folder.write(SessionJob(launch: launch, cloud: plan.saves.cloud, pace: pace))
+            let held = try AliveLock(file: folder.keeper).hold()
+            defer { try? held.close() }
+            try await keeper.start(folder, of: engine, held: held)
+            guard let pid = folder.readProcessID() else { throw Reason.launchFailed.with(["phase": "keeper"]) }
+            return follow(GameAppSession(facts, folder: folder, pid: pid, quitsWhenAsked: home.quitsWhenAsked, modsLeftOut: modsLeftOut(of: plan.overlays)))
         } catch {
-            running[plan.id] = nil
             try? FileManager.default.removeItem(at: folder.url)
             throw error
         }
@@ -117,55 +118,55 @@ public actor GameAppRuntime: EngineRuntime {
         return entries
     }
 
-    private func finish(_ id: SessionID, _ exit: ExitRecord?, seen: Date? = nil) async {
-        guard let session = running[id] else { return }
-        await session.finish(exit, seen: seen)
-        running[id] = nil
+    private func follow(_ session: GameAppSession) -> GameAppSession {
+        running[session.id] = session
+        session.folder.ended { [weak self] gone in
+            Task { await self?.finish(session, gone) }
+        }
+        return session
+    }
+
+    private func finish(_ session: GameAppSession, _ gone: Date) async {
+        _ = await settle(session.folder, gone: gone)
+        running[session.id] = nil
+        session.finish()
     }
 
     public func runningSessions() async -> [RunningSession] {
         var found: [RunningSession] = []
         for folder in folders() {
             guard let facts = folder.readFacts() else { continue }
-            if running[facts.session] == nil {
-                guard starting != facts.title, folder.isAlive, let pid = folder.readProcessID(), let session = session(of: folder, facts) else { continue }
-                running[facts.session] = session
-                let alive = AliveLock(file: folder.alive)
-                await session.play(PlayedGame(pid: pid) { alive.isHeld })
-                alive.released { [weak self] in
-                    let seen = Date()
-                    Task { await self?.finish(facts.session, nil, seen: seen) }
-                }
-            }
-            if let session = running[facts.session] { found.append(RunningSession(evidence: await session.evidence(), session: session)) }
+            if let session = running[facts.session] ?? adopt(folder, facts) { found.append(RunningSession(evidence: session.evidence(), session: session)) }
         }
         return found
     }
 
+    private func adopt(_ folder: SessionFolder, _ facts: SessionFacts) -> GameAppSession? {
+        guard starting != facts.title, folder.isAlive, let pid = folder.readProcessID(), let record = folder.readPlayed() else { return nil }
+        return follow(GameAppSession(facts, folder: folder, pid: pid, quitsWhenAsked: settler.home(record, of: facts.title).quitsWhenAsked))
+    }
+
     public func unsettledSessions() async -> [SessionEvidence] {
         var found: [SessionEvidence] = []
-        for folder in folders() where !folder.isAlive {
-            guard let facts = folder.readFacts(), running[facts.session] == nil, starting != facts.title else { continue }
+        for folder in folders() {
+            guard let facts = folder.readFacts(), running[facts.session] == nil, starting != facts.title, !folder.isAlive else { continue }
             if let evidence = await settle(folder) { found.append(evidence) }
         }
         return found
     }
 
     func settleSessions(of title: TitleID) async {
-        for folder in folders() where !folder.isAlive && folder.readFacts()?.title == title { _ = await settle(folder) }
+        for folder in folders() where folder.readFacts()?.title == title && !folder.isAlive { _ = await settle(folder) }
     }
 
-    private func settle(_ folder: SessionFolder) async -> SessionEvidence? {
-        guard let facts = folder.readFacts(), let session = session(of: folder, facts) else { return nil }
+    /// Finishes what a keeper that is gone left open.
+    private func settle(_ folder: SessionFolder, gone: Date? = nil) async -> SessionEvidence? {
+        guard let facts = folder.readFacts() else { return nil }
         return await settling.take(facts.session) {
-            if !FileManager.default.fileExists(atPath: folder.closed.path) { await session.finish(folder.readExit()) }
-            return await session.evidence()
+            guard let watch = settler.watch(folder, cloud: nil, pace: pace) else { return nil }
+            if !FileManager.default.fileExists(atPath: folder.closed.path) { await watch.finish(folder.readExit(), seen: gone) }
+            return await watch.evidence()
         }
-    }
-
-    private func session(of folder: SessionFolder, _ facts: SessionFacts) -> GameAppSession? {
-        guard let record = folder.readPlayed() else { return nil }
-        return GameAppSession(facts, engine: engine, folder: folder, home: games.home(record.home, title: title(facts.title)), record: record, saves: saves, cloud: nil, pace: pace)
     }
 
     public func forget(_ session: SessionID) async {
@@ -210,9 +211,7 @@ public actor GameAppRuntime: EngineRuntime {
 
     private var sessions: URL { root.appendingPathComponent("sessions", isDirectory: true) }
 
-    private func title(_ title: TitleID) -> URL {
-        root.appendingPathComponent("titles", isDirectory: true).appendingPathComponent(title.rawValue, isDirectory: true)
-    }
+    private func title(_ title: TitleID) -> URL { settler.title(title) }
 
     private func folders() -> [SessionFolder] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: sessions.path)) ?? []

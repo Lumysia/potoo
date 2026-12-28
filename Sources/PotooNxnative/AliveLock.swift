@@ -9,7 +9,7 @@ import Glibc
 #endif
 
 /// A lock a game holds through the file it was started with, so it is free only once the game and
-/// everything it started are gone, whoever is there to see it.
+/// everything it started are gone, whoever is there to see it. Looking takes it shared, so one who looks is never taken for a holder by another.
 package struct AliveLock: Sendable {
     package let file: URL
 
@@ -30,7 +30,7 @@ package struct AliveLock: Sendable {
         let descriptor = open(file.path, O_RDONLY | O_CLOEXEC)
         guard descriptor >= 0 else { return false }
         defer { close(descriptor) }
-        if flock(descriptor, LOCK_EX | LOCK_NB) == 0 {
+        if flock(descriptor, LOCK_SH | LOCK_NB) == 0 {
             flock(descriptor, LOCK_UN)
             return false
         }
@@ -42,7 +42,7 @@ package struct AliveLock: Sendable {
         DispatchQueue.global(qos: .utility).async {
             let descriptor = open(path, O_RDONLY | O_CLOEXEC)
             if descriptor >= 0 {
-                flock(descriptor, LOCK_EX)
+                flock(descriptor, LOCK_SH)
                 close(descriptor)
             }
             then()

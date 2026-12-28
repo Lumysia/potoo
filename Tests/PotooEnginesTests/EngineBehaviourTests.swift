@@ -115,10 +115,14 @@ import Testing
     @Test(arguments: Engine.allCases) func aGameStoppedByTheAppEndedAsAsked(_ engine: Engine) async throws {
         let bench = try Bench(), app = bench.app()
         defer { bench.remove() }
+        var asked = ContinuousClock.now
         let events = try await bench.play("frame wait", on: engine, in: app) { event, session in
-            if event.isPlayable { try await session.send(.stop) }
+            guard event.isPlayable else { return }
+            asked = .now
+            try await session.send(.stop)
         }
         #expect(events.outcome == .exited)
+        #expect(ContinuousClock.now - asked < .seconds(6), "it ended by itself, not because it was asked")
     }
 
     @Test(arguments: Engine.allCases) func whoAsksLateHearsTheWholeStory(_ engine: Engine) async throws {

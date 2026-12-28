@@ -56,7 +56,7 @@ package struct GamePlayer: Hashable, Sendable {
     }
 }
 
-package struct GameLaunch: Hashable, Sendable {
+package struct GameLaunch: Codable, Hashable, Sendable {
     package var program: URL
     package var arguments: [String]
     package var environment: [String: String]

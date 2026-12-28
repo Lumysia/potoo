@@ -80,8 +80,8 @@ struct SavePlacing {
             guard report.cloud?.digest == start.against else { throw Reason.cloudChanged }
             if start.choice == .cloud, let against = start.against, report.local?.digest != against { try await take(part, against, from: cloud) }
             try await saves.allowSend(of: title, part: part, over: start.against, in: cloud)
-        } else if report.local == nil, let version = report.cloud {
-            try await take(part, version.digest, from: cloud)
+        } else if let version = report.cloud, report.local == nil || report.local?.digest == version.digest {
+            if report.local == nil { try await take(part, version.digest, from: cloud) }
             try await saves.allowSend(of: title, part: part, over: version.digest, in: cloud)
         }
     }
@@ -148,6 +148,13 @@ struct SavePlacing {
 extension SessionFolder {
     var played: URL { url.appendingPathComponent("played.json") }
     var closed: URL { url.appendingPathComponent("closed") }
+    private var stopping: URL { url.appendingPathComponent("stopping") }
+
+    var isStopping: Bool { FileManager.default.fileExists(atPath: stopping.path) }
+
+    func markStopping() {
+        _ = FileManager.default.createFile(atPath: stopping.path, contents: nil)
+    }
 
     func size(of part: SavePart) -> URL { url.appendingPathComponent("start-\(part.rawValue).size") }
 

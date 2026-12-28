@@ -73,7 +73,7 @@ private extension MacNativeStandIn {
         let facts = SessionFacts(session: "session-1", title: MacNativeStandIn.title, gameBuild: "lantern-1", buildRequest: "request-1", commitBase: 0, created: Date())
         let folder = try SessionFolder.create(facts, in: port.places.appendingPathComponent("sessions"))
         let pace = SessionPace(look: .milliseconds(1), quiet: 60, beat: 60, assumedShown: 0)
-        let session = GameAppSession(facts, engine: .macNative, folder: folder, home: port.home, record: PlayRecord(home: "", saves: [PlayedSave(part: mine, folder: user, start: "day1", isSent: false)]), saves: port.saves, cloud: nil, pace: pace)
+        let session = GameWatch(facts, engine: .macNative, folder: folder, home: port.home, record: PlayRecord(home: "", saves: [PlayedSave(part: mine, folder: user, start: "day1", isSent: false)]), saves: port.saves, cloud: nil, pace: pace)
 
         let written = Date(timeIntervalSinceNow: -3600), asked = Mutex(0)
         try Data("half".utf8).write(to: file)
