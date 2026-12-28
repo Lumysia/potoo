@@ -44,7 +44,7 @@ public final class RoomModel {
                 for await change in sessions {
                     switch change {
                     case .started, .ended: await self.reload()
-                    case .playable, .overlayRequested: break
+                    case .playable, .overlayRequested, .modsNotStarted: break
                     }
                 }
             }

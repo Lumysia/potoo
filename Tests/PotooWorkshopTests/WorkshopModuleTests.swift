@@ -16,11 +16,11 @@ struct WorkshopModuleTests {
         let workshop: WorkshopModule
         let library: FakeGameLibrary
 
-        init(capabilities: Set<Capability> = [.resourceMods, .codeMods]) async throws {
+        init(capabilities: Set<Capability> = [.resourceMods, .codeMods], platform: Platform = .iOS, version: String? = nil) async throws {
             root = FileManager.default.temporaryDirectory.appendingPathComponent("workshop-tests-\(UUID().uuidString)", isDirectory: true)
-            workshop = WorkshopModule(folder: root.appendingPathComponent("Mods"), scratch: root.appendingPathComponent("scratch"), layout: ConsoleMods(), kinds: try Registry(WorkshopKind.standard), platform: .iOS)
+            workshop = WorkshopModule(folder: root.appendingPathComponent("Mods"), scratch: root.appendingPathComponent("scratch"), layout: ConsoleMods(), kinds: try Registry(WorkshopKind.standard), platform: platform)
             library = FakeGameLibrary(world: FakeWorld(), person: "player")
-            await workshop.use(library) { _ in capabilities }
+            await workshop.use(library, version: { _ in version }) { _ in capabilities }
         }
 
         func picked(_ name: String, _ files: [String: String]) throws -> URL {
@@ -107,14 +107,29 @@ struct WorkshopModuleTests {
         #expect(try await rig.workshop.modSet([short.id], for: Self.title, build: Self.build).count == 1)
     }
 
-    @Test("a mod that brings whole code modules is listed with the reason it can't be used")
-    func refusesCodeModules() async throws {
-        let rig = try await Rig()
+    @Test("a mod with code of its own is for a Mac, whose engine loads it")
+    func codeOfItsOwn() async throws {
+        let phone = try await Rig()
+        defer { phone.finish() }
+        let files = ["romfs/a.bin": "1", "exefs/subsdk9": "code"]
+        let entry = try #require(try await phone.workshop.add(from: try phone.picked("Plugin", files), to: Self.title).first)
+        let needsMac = Reason.codeModNeedsMac.with(["mod": "Plugin"])
+        #expect(await phone.workshop.items(for: Self.title).first?.problem == needsMac)
+        await #expect(throws: needsMac) {
+            _ = try await phone.workshop.modSet([entry.id], for: Self.title, build: Self.build)
+        }
+        let mac = try await Rig(capabilities: [.resourceMods, .codeMods, .codePlugins], platform: .macOS)
+        defer { mac.finish() }
+        let here = try #require(try await mac.workshop.add(from: try mac.picked("Plugin", files), to: Self.title).first)
+        #expect(try await mac.workshop.modSet([here.id], for: Self.title, build: Self.build).map(\.kind) == [.resourceMod, .codePlugin])
+    }
+
+    @Test("a mod that names game versions fits only those")
+    func versionsItNames() async throws {
+        let rig = try await Rig(version: "1.1.0")
         defer { rig.finish() }
-        let entry = try #require(try await rig.workshop.add(from: try rig.picked("Plugin", ["romfs/a.bin": "1", "exefs/subsdk9": "code"]), to: Self.title).first)
-        let problem = Reason.modPartUnsupported.with(["kind": "code-plugin", "mod": "Plugin"])
-        #expect(await rig.workshop.items(for: Self.title).first?.problem == problem)
-        await #expect(throws: problem) {
+        let entry = try #require(try await rig.workshop.add(from: try rig.picked("Later", ["romfs/a.bin": "1", "mod.json": "{\"format\":1,\"gameVersions\":[\"1.2.0\"]}"]), to: Self.title).first)
+        await #expect(throws: Reason.modDoesNotFit.with(["entry": entry.id.rawValue, "mod": "Later"])) {
             _ = try await rig.workshop.modSet([entry.id], for: Self.title, build: Self.build)
         }
     }

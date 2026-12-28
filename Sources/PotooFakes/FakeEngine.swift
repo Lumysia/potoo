@@ -2,6 +2,21 @@ import Foundation
 import PotooInterface
 
 public actor FakeEngineRuntime: EngineRuntime {
+    public var silentMods: [WorkshopEntryID] = []
+    public var holdingSaves: Set<TitleID> = []
+
+    public func silence(_ mods: [WorkshopEntryID]) {
+        silentMods = mods
+    }
+
+    public func holdSave(of title: TitleID, _ held: Bool = true) {
+        if held { holdingSaves.insert(title) } else { holdingSaves.remove(title) }
+    }
+
+    public func holdsSave(of title: TitleID, slot: UserSlot) -> Bool {
+        holdingSaves.contains(title)
+    }
+
     struct StoredSave {
         var version: SaveVersion
         var data: Data
@@ -255,6 +270,10 @@ public actor FakeEngineSession: EngineSession {
 
     public nonisolated func overlayRequests() -> AsyncStream<Void> {
         overlayHub.subscribe()
+    }
+
+    public func modsNotStarted() async -> [WorkshopEntryID] {
+        await runtime.silentMods
     }
 
     public func requestOverlay() {

@@ -81,6 +81,46 @@
         }
       }
     },
+    "%@ didn’t start, so the game is running without it. If an update is waiting for this game, update it and play again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wurde nicht gestartet, daher läuft das Spiel ohne diesen Mod. Falls für dieses Spiel ein Update ansteht, aktualisiere es und spiele erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no se ha iniciado, así que el juego funciona sin él. Si hay una actualización pendiente de este juego, actualízalo y vuelve a jugar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n’a pas démarré : le jeu fonctionne donc sans. Si une mise à jour de ce jeu est en attente, installez-la puis relancez le jeu."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@が起動しなかったため、ゲームはそのMODなしで動いています。このゲームのアップデートがある場合は、アップデートしてからもう一度プレイしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@没有启动，游戏正在不带它运行。如果这个游戏有待更新，更新后再玩一次。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@沒有啟動，遊戲目前在沒有它的情況下執行。如果這個遊戲有待更新，更新後再玩一次。"
+          }
+        }
+      }
+    },
     "%@ joined · %@": {
       "localizations": {
         "de": {
@@ -461,6 +501,46 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "A mod is still in the middle of something with the save on this device, so the newer one in iCloud isn’t taken now. Play here without syncing?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Mod ist mit dem Spielstand auf diesem Gerät noch nicht fertig, daher wird der neuere aus iCloud jetzt nicht übernommen. Hier ohne Synchronisierung spielen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un mod todavía tiene algo a medias con los datos guardados de este dispositivo, así que ahora no se usan los más nuevos de iCloud. ¿Jugar aquí sin sincronizar?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un mod n’a pas encore terminé avec la sauvegarde de cet appareil ; celle, plus récente, d’iCloud n’est donc pas reprise maintenant. Jouer ici sans synchroniser ?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスのセーブデータをMODがまだ使用中のため、iCloudの新しいデータは今は取り込まれません。同期せずにここでプレイしますか?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有个模组对这台设备上的存档还有事情没做完，所以现在不会换成 iCloud 里更新的存档。在这里不同步直接玩吗？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有個模組對這台裝置上的存檔還有事情沒做完，所以現在不會換成 iCloud 裡更新的存檔。要在這裡不同步直接玩嗎？"
           }
         }
       }
@@ -1621,6 +1701,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "這部裝置上沒有它，或者它的版本還不能分享憑證。"
+          }
+        }
+      }
+    },
+    "Keep This Device’s Save?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielstand dieses Geräts behalten?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Conservar los datos de este dispositivo?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder la sauvegarde de cet appareil ?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスのセーブデータを使いますか?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留这台设备上的存档？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留這台裝置上的存檔？"
           }
         }
       }
@@ -4551,6 +4671,46 @@
         }
       }
     },
+    "Playing Without a Mod": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiel läuft ohne einen Mod"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jugando sin un mod"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeu sans un mod"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MODなしでプレイ中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有模组没有生效"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有模組沒有生效"
+          }
+        }
+      }
+    },
     "Potoo couldn’t reach %@, so it has no cheats from there yet. Try again later.": {
       "localizations": {
         "de": {
@@ -5952,42 +6112,82 @@
         }
       }
     },
-    "This mod changes the game’s code, so its patch files go to your build host when you update the game. Only use mods from people you trust.": {
+    "This mod brings code of its own, which works only on a Mac for now.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Mod ändert den Spielcode. Seine Patch-Dateien werden daher an deinen Build-Host gesendet, wenn du das Spiel aktualisierst. Verwende nur Mods von Personen, denen du vertraust."
+            "value": "Dieser Mod bringt eigenen Code mit, der vorerst nur auf einem Mac funktioniert."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este mod cambia el código del juego, así que sus archivos de parche se envían a tu host de compilación cuando actualizas el juego. Usa solo mods de personas en las que confíes."
+            "value": "Este mod incluye su propio código, que por ahora solo funciona en un Mac."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce mod modifie le code du jeu : ses fichiers de patch sont envoyés à votre hôte de compilation lorsque vous mettez à jour le jeu. N’utilisez que des mods de personnes de confiance."
+            "value": "Ce mod contient son propre code, qui ne fonctionne pour l’instant que sur un Mac."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このMODはゲームのコードを変えるため、ゲームをアップデートするとパッチファイルがビルドホストに送られます。信頼できる人のMODだけを使ってください。"
+            "value": "このMODには独自のコードが含まれていて、今のところMacでしか動きません。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这个模组会修改游戏的代码，所以更新游戏时它的补丁文件会发送到你的构建主机。只使用你信任的人提供的模组。"
+            "value": "这个模组带有自己的代码，目前只能在 Mac 上使用。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這個模組會更改遊戲的程式碼，所以更新遊戲時它的修補檔案會傳送到你的建置主機。請只使用你信任的人提供的模組。"
+            "value": "這個模組帶有自己的程式碼，目前只能在 Mac 上使用。"
+          }
+        }
+      }
+    },
+    "This mod changes the game’s code, so that code goes to your build host when you update the game. Only use mods from people you trust.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Mod ändert den Spielcode. Dieser Code wird daher an deinen Build-Host gesendet, wenn du das Spiel aktualisierst. Verwende nur Mods von Personen, denen du vertraust."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este mod cambia el código del juego, así que ese código se envía a tu host de compilación cuando actualizas el juego. Usa solo mods de personas en las que confíes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce mod modifie le code du jeu : ce code est envoyé à votre hôte de compilation lorsque vous mettez à jour le jeu. N’utilisez que des mods de personnes de confiance."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMODはゲームのコードを変えるため、ゲームをアップデートするとそのコードがビルドホストに送られます。信頼できる人のMODだけを使ってください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个模组会修改游戏的代码，所以更新游戏时这部分代码会发送到你的构建主机。只使用你信任的人提供的模组。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個模組會更改遊戲的程式碼，所以更新遊戲時這部分程式碼會傳送到你的建置主機。請只使用你信任的人提供的模組。"
           }
         }
       }
@@ -32937,6 +33137,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "這個密碼打不開憑證檔案。"
+          }
+        }
+      }
+    },
+    "“%@” can’t be used in a room. Turn it off to join, or play without the room.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ kann nicht in einem Raum verwendet werden. Deaktiviere den Mod, um beizutreten, oder spiele ohne den Raum."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» no se puede usar en una sala. Desactívalo para unirte, o juega sin la sala."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » ne peut pas être utilisé dans un salon. Désactivez-le pour rejoindre, ou jouez sans le salon."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」はルームでは使えません。オフにして参加するか、ルームを使わずにプレイしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”不能在房间里使用。关掉它再加入，或者不进房间直接玩。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」不能在房間裡使用。關閉它再加入，或者不進房間直接玩。"
           }
         }
       }

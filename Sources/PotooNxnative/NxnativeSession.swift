@@ -55,12 +55,26 @@ final class NxnativeSession: EngineSession {
     private let overlayHub = EventHub<Void>()
     private let relay: VlanRelay?
     private let friends: SessionFriends?
+    private let mods: ModStart
+    private let gameLog: URL?
 
-    init(id: SessionID, base: Int, relay: VlanRelay? = nil, friends: SessionFriends? = nil) {
+    init(id: SessionID, base: Int, relay: VlanRelay? = nil, friends: SessionFriends? = nil, mods: ModStart = ModStart(overlays: []), log: URL? = nil) {
+        self.mods = mods
+        gameLog = log
         self.id = id
         self.relay = relay
         self.friends = friends
         state.withLock { $0.history = SessionHistory(base: base) }
+    }
+
+    func modsNotStarted() async -> [WorkshopEntryID] {
+        guard !mods.startupLines.isEmpty else { return mods.notInBuild }
+        let said = gameLog.flatMap { try? Data(contentsOf: $0, options: .mappedIfSafe) } ?? Data()
+        var silent = mods.notInBuild
+        for (entry, line) in mods.startupLines where said.range(of: Data(line.utf8)) == nil && !silent.contains(entry) {
+            silent.append(entry)
+        }
+        return silent
     }
 
     func leaveRoom() {

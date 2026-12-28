@@ -40,7 +40,9 @@ struct RunningDevice: Sendable {
             for await _ in DriveChanges.stream() { await installer.drivesChanged() }
         }
         let installed = parts.installed, engines = parts.engines, device = parts.device
-        await parts.workshop.use(games) { title in
+        await parts.workshop.use(games, version: { title in
+            (try? await installed.current(of: title))?.contents?.version?.display
+        }) { title in
             guard let build = try? await installed.current(of: title), let runtime = try? engines.runtime(for: build) else { return nil }
             return await runtime.capabilities(of: build, on: device)
         }

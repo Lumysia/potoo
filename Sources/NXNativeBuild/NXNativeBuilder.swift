@@ -127,9 +127,10 @@ public struct NXNativeBuilder: EngineBuilder {
         let target = PlatformBuild(job.manifest.target.platform)
         let run = try await runScript(for: job, gpu: "none", target: target, events: events)
         await packShaders(for: job, in: job.outputFolder.appending(path: target.layout.shaders), events: events)
+        let plugins = try await preparePlugins(for: job, events: events)
         let output = BuildOutput(folder: job.outputFolder, layout: target.layout, archives: job.outputFolder.deletingLastPathComponent().appending(path: "archives"))
         do {
-            return EngineOutput(gameBuild: try MainModule.buildID(infoPlist: job.outputFolder.appending(path: target.layout.infoPlist)), parts: try output.parts())
+            return EngineOutput(gameBuild: try MainModule.buildID(infoPlist: job.outputFolder.appending(path: target.layout.infoPlist)), parts: try output.parts() + plugins.map { try output.plugin($0) })
         } catch {
             throw EngineFailure(step: "collect", logTail: run.tail, reason: Reason(error))
         }
@@ -190,6 +191,55 @@ public struct NXNativeBuilder: EngineBuilder {
         events(.stepEnded(StepOutcome(name: "pack shaders", ok: true, warning: !step.ok, summary: step.summary, elapsed: ContinuousClock.now - started)))
     }
 
+    private func preparePlugins(for job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> [String] {
+        let plugins: [URL]
+        do {
+            plugins = try codeFiles(of: job).plugins
+        } catch {
+            throw EngineFailure(step: "prepare mods", logTail: [], reason: error)
+        }
+        guard !plugins.isEmpty else { return [] }
+        let started = ContinuousClock.now
+        events(.stepStarted(name: "prepare mods", index: 0, count: 0))
+        let log = job.workFolder.appending(path: "prepare-mods.log")
+        do {
+            let checkout = try await checkout(job.manifest.engineCommit)
+            var folders: [String] = []
+            for plugin in plugins {
+                let folder = job.outputFolder.appending(path: ModCode.folder).appending(path: plugin.lastPathComponent)
+                try? FileManager.default.removeItem(at: folder)
+                let code = folder.appending(path: "exefs")
+                try FileManager.default.createDirectory(at: code, withIntermediateDirectories: true)
+                try FileManager.default.copyItem(at: plugin, to: code.appending(path: plugin.lastPathComponent))
+                folders.append(folder.path)
+            }
+            try await Tool.execute(config.python, ["-B", checkout.appending(path: "scripts/prepare_mod.py").path] + folders, environment: config.environment(with: job.toolchain.developer), log: log)
+        } catch {
+            let said = (try? String(contentsOf: log, encoding: .utf8))?.split(separator: "\n").suffix(20).map(String.init) ?? []
+            events(.stepEnded(StepOutcome(name: "prepare mods", ok: false, warning: false, summary: said.last ?? "", elapsed: ContinuousClock.now - started)))
+            throw EngineFailure(step: "prepare mods", logTail: said, reason: Task.isCancelled ? .cancelled : Reason(error))
+        }
+        events(.stepEnded(StepOutcome(name: "prepare mods", ok: true, warning: false, summary: plugins.map(\.lastPathComponent).joined(separator: ", "), elapsed: ContinuousClock.now - started)))
+        return plugins.map(\.lastPathComponent)
+    }
+
+    func codeFiles(of job: EngineJob) throws(Reason) -> (patches: [URL], plugins: [URL]) {
+        var patches: [URL] = [], plugins: [URL] = []
+        for folder in job.codeMods {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+            if let name = names.first(where: ModCode.isPlugin) {
+                plugins.append(folder.appending(path: name))
+            } else {
+                patches.append(folder)
+            }
+        }
+        guard plugins.isEmpty || job.manifest.target.platform == .macOS,
+              Set(plugins.map(\.lastPathComponent)).count == plugins.count else {
+            throw Reason.unsupported.with(["mods": "code-plugins"])
+        }
+        return (patches, plugins)
+    }
+
     private func makePrewarmHost(for job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async {
         let started = ContinuousClock.now
         let game = job.manifest.title.rawValue
@@ -229,8 +279,9 @@ public struct NXNativeBuilder: EngineBuilder {
             "--no-show-fps",
             "--progress", "json",
         ] + target.arguments
-        if !job.codeMods.isEmpty {
-            arguments += ["--exefs-patches", job.codeMods.map(\.path).joined(separator: ":")]
+        let patches = try codeFiles(of: job).patches
+        if !patches.isEmpty {
+            arguments += ["--exefs-patches", patches.map(\.path).joined(separator: ":")]
         }
         if let setting = job.manifest.options.keys.sorted().first {
             throw Reason.unsupported.with(["setting": setting.rawValue])

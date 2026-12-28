@@ -22,10 +22,26 @@ public struct ConsoleMods: ModLayout {
         if !patches.isEmpty {
             parts.append(ModContents.Part(kind: .codePatch, locations: patches.map(\.url)))
         }
-        if let code, inCode.contains(where: { !$0.isFolder && Self.isModule($0.name) }) {
-            parts.append(ModContents.Part(kind: .codePlugin, locations: [code.url]))
+        let plugins = inCode.filter { !$0.isFolder }
+            .compactMap { file in Self.pluginNumber(file.name).map { (number: $0, file: file) } }
+            .sorted { $0.number < $1.number }
+        if !plugins.isEmpty {
+            parts.append(ModContents.Part(kind: .codePlugin, locations: plugins.map(\.file.url), replaces: Set(plugins.map { "\(Self.code)/subsdk\($0.number)" })))
         }
-        return ModContents(parts: parts, builds: Self.unique(patches.compactMap { Self.build(of: $0.url) }))
+        let modules = inCode.filter { !$0.isFolder && Self.gameModules.contains($0.name.lowercased()) }
+        if !modules.isEmpty {
+            parts.append(ModContents.Part(kind: .codeReplacement, locations: modules.map(\.url), replaces: Set(modules.map { "\(Self.code)/\($0.name.lowercased())" })))
+        }
+        let manifest = ModManifest.read(in: mod)
+        if let manifest, manifest.format > ModManifest.newestFormat {
+            parts.append(ModContents.Part(kind: Self.newerManifest, locations: [mod.appendingPathComponent(ModManifest.fileName)]))
+        }
+        return ModContents(
+            parts: parts,
+            builds: Self.unique(patches.compactMap { Self.build(of: $0.url) }),
+            versions: manifest?.gameVersions ?? [],
+            needs: manifest?.needs
+        )
     }
 
     private func collect(_ folder: URL, under root: URL, into found: inout [FoundMod]) {
@@ -34,7 +50,12 @@ public struct ConsoleMods: ModLayout {
             child.isFolder ? [Self.files, Self.code].contains(child.name.lowercased()) : Self.patchExtensions.contains(child.url.pathExtension.lowercased())
         }
         if isMod {
-            found.append(FoundMod(name: Self.name(of: folder, under: root), folder: folder, title: Self.title(of: folder, under: root)))
+            let manifest = ModManifest.read(in: folder)
+            found.append(FoundMod(
+                name: manifest?.name ?? Self.name(of: folder, under: root),
+                folder: folder,
+                title: Self.title(of: folder, under: root) ?? manifest?.title.flatMap { Self.isTitle($0) ? TitleID($0.uppercased()) : nil }
+            ))
             return
         }
         for child in children where child.isFolder {
@@ -46,7 +67,8 @@ public struct ConsoleMods: ModLayout {
     private static let code = "exefs"
     private static let patchExtensions: Set<String> = ["ips", "pchtxt"]
     private static let layoutFolders: Set<String> = ["atmosphere", "contents", "titles", "exefs_patches", "mods"]
-    private static let fixedModules: Set<String> = ["main", "main.npdm", "sdk", "rtld"]
+    private static let gameModules: Set<String> = ["main", "sdk", "rtld"]
+    private static let newerManifest: WorkshopKindID = "mod-manifest"
 
     private struct Child {
         var url: URL
@@ -75,12 +97,11 @@ public struct ConsoleMods: ModLayout {
         return paths
     }
 
-    private static func isModule(_ name: String) -> Bool {
+    private static func pluginNumber(_ name: String) -> Int? {
         let name = name.lowercased()
-        if fixedModules.contains(name) { return true }
-        guard name.hasPrefix("subsdk") else { return false }
+        guard name.hasPrefix("subsdk") else { return nil }
         let number = name.dropFirst(6)
-        return !number.isEmpty && number.allSatisfy(\.isNumber)
+        return number.allSatisfy(\.isNumber) ? Int(number) : nil
     }
 
     private static func isTitle(_ name: String) -> Bool {

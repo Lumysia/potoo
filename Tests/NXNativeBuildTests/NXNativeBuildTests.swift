@@ -97,6 +97,22 @@ struct NXNativeBuildTests {
         #expect(throws: Reason.self) { try builder.arguments(for: EngineJob(manifest: manifest, buildKey: "sha256:11", workFolder: root, outputFolder: root, packageFolder: root, codeMods: []), gpu: "none") }
     }
 
+    @Test func modPluginsAreNotCodePatches() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "plugins-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        for (folder, name) in [("a", "subsdk9"), ("b", "0100000000000000.ips")] {
+            try FileManager.default.createDirectory(at: root.appending(path: folder), withIntermediateDirectories: true)
+            try Data().write(to: root.appending(path: folder).appending(path: name))
+        }
+        let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/repo", python: "/py", keys: "/keys"), root: root)
+        let manifest = BuildManifest(title: "0100000000010000", engine: NXNativeBuilder.id, engineCommit: "abcdef1", target: BuildTarget(platform: .macOS, minimumOS: OSVersion(26)), base: "sha256:00")
+        let job = EngineJob(manifest: manifest, buildKey: "sha256:11", workFolder: root, outputFolder: root, packageFolder: root, codeMods: [root.appending(path: "a"), root.appending(path: "b")])
+        let files = try builder.codeFiles(of: job)
+        #expect(files.plugins.map(\.lastPathComponent) == ["subsdk9"])
+        #expect(files.patches.map(\.lastPathComponent) == ["b"])
+        #expect(try builder.arguments(for: job, gpu: "none").contains(root.appending(path: "b").path))
+    }
+
     @Test func contentMetasSayWhatEachPackageIs() {
         let listing = """
         package 0 aaaa

@@ -83,7 +83,7 @@ extension GameInstaller {
     }
 
     func codeMods(of choice: PlayChoice) -> [ModSelection] {
-        choice.mods.filter { workshopKinds[$0.kind]?.effect[device.deviceClass.platform] == .build }
+        choice.mods.filter { workshopKinds[$0.kind]?.effect[device.deviceClass.platform].goesIntoBuild == true }
     }
 
     func codeMods(of choice: PlayChoice, for engine: EngineID) -> [ModSelection] {

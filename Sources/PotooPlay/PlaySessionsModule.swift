@@ -17,6 +17,8 @@ public actor PlaySessionsModule: PlaySessions {
         public var player: PlayerID?
         public var pictures: (any PlayerPictures)?
         public var photos: (any PlayerPhotos)?
+        /// How long after the game is playable its mods are asked whether they started.
+        public var modStartGrace = Duration.seconds(5)
 
         public init(library: any GameLibrary, installer: any Installer, saves: any Saves, settings: any SettingsStore, overlays: [any LaunchOverlays], engines: EngineRegistry, rooms: (any Rooms)?, players: (any Players)? = nil, player: PlayerID? = nil, pictures: (any PlayerPictures)? = nil, photos: (any PlayerPhotos)? = nil) {
             self.library = library
@@ -387,7 +389,9 @@ public actor PlaySessionsModule: PlaySessions {
         var activity: FriendActivity?
         let requests = forwardOverlayRequests(of: connection)
         let seats = launch.room.flatMap { followSeats(of: $0, in: id) }
+        var modCheck: Task<Void, Never>?
         defer {
+            modCheck?.cancel()
             requests.cancel()
             seats?.cancel()
             companions[id] = nil
@@ -407,6 +411,7 @@ public actor PlaySessionsModule: PlaySessions {
                 activity = await startedPlaying(launch, at: at)
                 if launch.firstLaunch, let request = launch.request { await parts.installer.firstLaunchEnded(title, request: request, playable: true) }
                 hub.send(.playable(id))
+                modCheck = reportModsNotStarted(by: connection, of: title)
                 let held = saves.held
                 saves.held = []
                 await keep(held, of: launch, in: &saves)
@@ -429,6 +434,15 @@ public actor PlaySessionsModule: PlaySessions {
         if running?.summary.id == id {
             running = nil
             await presence.publish(nil)
+        }
+    }
+
+    private func reportModsNotStarted(by connection: any EngineSession, of title: TitleID) -> Task<Void, Never> {
+        let id = connection.id, grace = parts.modStartGrace
+        return Task { [hub] in
+            guard (try? await Task.sleep(for: grace)) != nil else { return }
+            let mods = await connection.modsNotStarted()
+            if !mods.isEmpty, !Task.isCancelled { hub.send(.modsNotStarted(id, title, mods)) }
         }
     }
 

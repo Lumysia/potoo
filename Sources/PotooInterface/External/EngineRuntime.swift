@@ -117,6 +117,10 @@ public protocol EngineRuntime: Sendable {
     /// folder holds no save the engine can read.
     func findSaves(in source: URL, of title: TitleID?, staging: URL) async throws(Reason) -> [FoundSave]
 
+    /// Whether a mod that has run here still keeps something on the game's storage card that the
+    /// save of the player in `slot` belongs with, so that save is not replaced meanwhile.
+    func holdsSave(of title: TitleID, slot: UserSlot) async -> Bool
+
     /// Starts a session. Returns once the session exists; its events tell the rest.
     ///
     /// Save rules every runtime keeps:
@@ -181,6 +185,10 @@ public protocol EngineSession: Sendable {
 
     /// The running game's value search; nil when its engine has none.
     func valueSearch() async -> (any ValueSearch)?
+
+    /// The mods whose code the session is running without: the build doesn't carry it, or it
+    /// hasn't said it started. Asked once the game is playable.
+    func modsNotStarted() async -> [WorkshopEntryID]
 }
 
 /// A registered engine.

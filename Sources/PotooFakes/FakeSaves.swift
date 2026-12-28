@@ -2,6 +2,12 @@ import Foundation
 import PotooInterface
 
 public actor FakeSaves: Saves {
+    public private(set) var keptBeforeMods: [WorkshopEntryID: [SavePart]] = [:]
+
+    public func keepBeforeMod(_ mod: WorkshopEntryID, of title: TitleID, part: SavePart, build: InstalledBuild) async throws(Reason) {
+        if keptBeforeMods[mod]?.contains(part) != true { keptBeforeMods[mod, default: []].append(part) }
+    }
+
     private let engine: FakeEngineRuntime
     private let cloud: any SaveCloud
     private let storage: any AppStorage
@@ -104,6 +110,8 @@ public actor FakeSaves: Saves {
             let syncing = decision.choice != .offline
             let report = try await engine.saveReport(of: title, part: part, cloud: syncing ? place : nil)
             if place != nil, syncing, report.cloud?.digest != decision.against { throw .cloudChanged }
+            if syncing, decision.choice == .cloud, let here = report.local?.digest, let taken = report.cloud?.digest, taken != here,
+               await engine.holdsSave(of: title, slot: slot) { throw .saveHeldByMod }
             reports[part] = report
         }
         for (part, decision) in decisions.sorted(by: { $0.key < $1.key }) {

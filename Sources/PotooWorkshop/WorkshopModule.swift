@@ -12,6 +12,7 @@ public actor WorkshopModule: Workshop {
     var shared: [WorkshopEntryID: SharedMod] = [:]
     private var library: (any DeviceGames)?
     private var capabilities: (@Sendable (TitleID) async -> Set<Capability>?)?
+    private var version: (@Sendable (TitleID) async -> String?)?
     let hub = EventHub<WorkshopChange>()
 
     public init(folder: URL, scratch: URL, layout: any ModLayout, kinds: Registry<WorkshopKind>, platform: Platform) {
@@ -22,8 +23,9 @@ public actor WorkshopModule: Workshop {
         self.platform = platform
     }
 
-    public func use(_ library: any DeviceGames, capabilities: @escaping @Sendable (TitleID) async -> Set<Capability>?) {
+    public func use(_ library: any DeviceGames, version: @escaping @Sendable (TitleID) async -> String? = { _ in nil }, capabilities: @escaping @Sendable (TitleID) async -> Set<Capability>?) {
         self.library = library
+        self.version = version
         self.capabilities = capabilities
     }
 
@@ -98,12 +100,14 @@ public actor WorkshopModule: Workshop {
     public func overlays(for title: TitleID, build: GameBuildID) async throws(Reason) -> [LaunchOverlay] {
         guard let choice = await library?.choice(for: title), !choice.mods.isEmpty else { return [] }
         let stored = mods(of: title)
+        let installed = await version?(title)
         return choice.mods.flatMap { selection -> [LaunchOverlay] in
-            guard case .overlay(let role) = kinds[selection.kind]?.effect[platform],
+            guard let role = kinds[selection.kind]?.effect[platform].launchRole,
                   let mod = stored.first(where: { $0.identity.id == selection.entry }), mod.entry.fits(title, build: build),
+                  Self.isMade(mod, for: installed),
                   let part = mod.contents.parts.first(where: { $0.kind == selection.kind })
             else { return [] }
-            return part.locations.map { LaunchOverlay(entry: selection.entry, role: role, location: $0) }
+            return part.locations.map { LaunchOverlay(entry: selection.entry, role: role, location: $0, needs: mod.contents.needs) }
         }
     }
 
@@ -123,11 +127,20 @@ public actor WorkshopModule: Workshop {
         let able = await capabilities?(mod.title)
         for part in mod.contents.parts {
             guard let kind = kinds[part.kind] else { return Reason.unknownWorkshopKind.with(["kind": part.kind.rawValue]) }
+            if kind.id == .codePlugin, platform != .macOS { return Reason.codeModNeedsMac.with(["mod": mod.name]) }
             if let able, !kind.needs.isSubset(of: able) {
                 return Reason.modPartUnsupported.with(["kind": part.kind.rawValue, "mod": mod.name])
             }
         }
+        guard Self.isMade(mod, for: await version?(mod.title)) else {
+            return Reason.modDoesNotFit.with(["entry": mod.identity.id.rawValue, "mod": mod.name])
+        }
         return nil
+    }
+
+    private static func isMade(_ mod: StoredMod, for version: String?) -> Bool {
+        guard let version, !mod.contents.versions.isEmpty else { return true }
+        return mod.contents.versions.contains(version)
     }
 
     func place(_ found: FoundMod, of title: TitleID, as shared: WorkshopEntry? = nil) throws(Reason) -> StoredMod {

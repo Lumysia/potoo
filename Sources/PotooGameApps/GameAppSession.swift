@@ -191,6 +191,8 @@ actor GameAppSession: EngineSession {
 
     nonisolated func valueSearch() async -> (any ValueSearch)? { nil }
 
+    nonisolated func modsNotStarted() async -> [WorkshopEntryID] { [] }
+
     func send(_ command: EngineCommand) async throws(Reason) {
         guard let game, !isEnded else { throw Reason.sessionEnded }
         switch command {

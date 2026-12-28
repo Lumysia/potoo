@@ -1,6 +1,7 @@
 import Foundation
 import PotooBuildHost
 import PotooInterface
+import PotooNxnative
 
 struct BuildOutput {
     struct Layout {
@@ -36,6 +37,10 @@ struct BuildOutput {
             }
         }
         return parts
+    }
+
+    func plugin(_ name: String) throws(Reason) -> EnginePart {
+        try archive("\(ModCode.folder)/\(name)", as: "\(ModCode.folder)/\(name)", role: .code)
     }
 
     func pipelines(for architecture: String) throws(Reason) -> EnginePart {

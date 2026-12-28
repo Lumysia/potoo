@@ -146,6 +146,8 @@ public enum SessionChange: Hashable, Sendable {
     case playable(SessionID)
     /// The player asked for the in-game overlay from inside the game.
     case overlayRequested(SessionID)
+    /// The game is running without the code of these mods.
+    case modsNotStarted(SessionID, TitleID, [WorkshopEntryID])
     case ended(PlayRecord)
 }
 
@@ -275,11 +277,15 @@ public protocol Saves: Sendable {
     /// Turns the decisions for a session of the player in `slot` into what the engine does.
     /// Throws `cloudChanged` when a cloud copy is no longer the one its decision was made against,
     /// before taking anything or recording a choice; the caller checks again. Keeps each copy
-    /// being replaced, local or cloud, as a snapshot, and records a choice in the lineage when a
+    /// being replaced, local or cloud, as a snapshot, throws `saveHeldByMod` before replacing a
+    /// save here that a mod still holds, and records a choice in the lineage when a
     /// decision settles heads. The player going offline keeps every save here. The other online
     /// players' saves are brought up to date when that needs no answer, and stay as they are, out
     /// of this session's sync, when it does.
     func plan(_ title: TitleID, playing slot: UserSlot, decisions: [SavePart: SaveDecision]) async throws(Reason) -> SavePlan
+    /// Keeps the save here as a snapshot before a start that loads a mod's code, once for each
+    /// mod, part and installed build. Without a save nothing is kept, and a later start asks again.
+    func keepBeforeMod(_ mod: WorkshopEntryID, of title: TitleID, part: SavePart, build: InstalledBuild) async throws(Reason)
     /// Records a commit of `session` the engine reported in the lineage and snapshots it, once:
     /// the same commit again (a replay of the session's evidence) adds nothing and finishes only
     /// what failed before. Throws when either write failed, so the caller keeps the evidence and
