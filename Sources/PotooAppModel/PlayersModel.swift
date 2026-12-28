@@ -355,7 +355,7 @@ public final class PlayersModel {
         await settling?.value
         do throws(Reason) {
             let current = (try? await stacks.players.all())?.first { $0.id == player.id } ?? player
-            let opened = try await stacks.open(current)
+            let opened = try await openStack(current)
             do {
                 try await stacks.players.activate(player.id)
             } catch {
@@ -384,6 +384,29 @@ public final class PlayersModel {
             phase = .failed(error)
             await refresh()
         }
+    }
+
+    /// Whether a player is online is what their Burrow says; the player list, which their saves and
+    /// iCloud files are opened by, is a second store written after it. When the app ended in
+    /// between, the list is completed here and the player opened again as who they are.
+    private func openStack(_ player: Player) async throws(Reason) -> OpenedPlayer {
+        let opened = try await stacks.open(player)
+        guard player.person == nil, case .ready(let burrow) = opened.services.burrow else { return opened }
+        var online = player
+        online.person = PersonRef(burrow.identity.me)
+        do throws(Reason) {
+            try await stacks.players.setIdentity(online.person, of: player.id)
+        } catch {
+            if error == .identityInUse {
+                failure = error
+                return opened
+            }
+            await opened.close(keepingDownloads: false)
+            throw error
+        }
+        Self.startup.note("identity=completed")
+        await opened.close(keepingDownloads: true)
+        return try await stacks.open(online)
     }
 
     private func mirrorProfile(of burrow: Burrow, for player: PlayerID) {
