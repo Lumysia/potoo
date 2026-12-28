@@ -35,8 +35,8 @@ import Testing
         await rig.finish()
     }
 
-    @Test("a first download whose engine version the host withdraws goes on after a restart, and fetches only what the new build changed")
-    func engineIsWithdrawnDuringTheFirstDownload() async throws {
+    @Test("a first download moved to another engine version goes on after a restart, and fetches only what the new build changed")
+    func anotherEngineIsPickedDuringTheFirstDownload() async throws {
         let rig = try await Rig.make()
         await rig.client.gate.trap(.fetch, after: 2)
         try await rig.installer.prepare(rig.title, on: nil)
@@ -50,6 +50,10 @@ import Testing
         await rig.host.hold(true)
         await rig.host.moveEngine(to: "engine-2", remaking: [.code], withdrawingOthers: true)
         try await rig.host.publish(to: [Rig.person])
+        var choice = Rig.choice()
+        choice.engine = EnginePick(engine: "fake", commit: "engine-2")
+        choice.chosen = Date(timeIntervalSince1970: 2_000)
+        try await rig.library.choose(choice)
         try await eventually { await rig.world.messages(BuildRequest.self, for: rig.host.id).count == 2 }
         await rig.client.gate.release(.fetch)
 
@@ -72,20 +76,51 @@ import Testing
         await rig.finish()
     }
 
-    @Test("a first download goes on with the version it began with while the host still offers it")
-    func engineMovesDuringTheFirstDownload() async throws {
+    @Test("a first download goes on with the version it began with, whether or not the host still offers it", arguments: [false, true])
+    func engineMovesDuringTheFirstDownload(isWithdrawn: Bool) async throws {
         let rig = try await Rig.make()
         await rig.client.gate.trap(.fetch, after: 2)
         try await rig.installer.prepare(rig.title, on: nil)
         try await eventually { await rig.client.gate.isHolding(.fetch) }
 
-        await rig.host.moveEngine(to: "engine-2", remaking: [.code])
+        await rig.host.moveEngine(to: "engine-2", remaking: [.code], withdrawingOthers: isWithdrawn)
         try await rig.decided { try await rig.host.publish(to: [Rig.person]) }
         await rig.client.gate.release(.fetch)
         try await eventually { await rig.state().current != nil }
         #expect(await rig.state().current?.artifact.engineCommit == "0123abcd")
         #expect(await rig.world.messages(BuildRequest.self, for: rig.host.id).count == 1)
         try await eventually { await rig.state().update != nil }
+        await rig.finish()
+    }
+
+    @Test("a running build is finished with the version it began with after the host stops offering that one")
+    func engineIsWithdrawnDuringTheBuild() async throws {
+        let rig = try await Rig.make()
+        await rig.host.hold(true)
+        try await rig.installer.prepare(rig.title, on: nil)
+        try await eventually { await rig.world.messages(BuildAccepted.self, for: Rig.person).count == 1 }
+
+        await rig.host.moveEngine(to: "engine-2", withdrawingOthers: true)
+        try await rig.decided { try await rig.host.publish(to: [Rig.person]) }
+        try await rig.host.release()
+        try await eventually { await rig.state().current != nil }
+        #expect(await rig.state().current?.artifact.engineCommit == "0123abcd")
+        #expect(await rig.world.messages(BuildRequest.self, for: rig.host.id).count == 1)
+        #expect(await rig.world.messages(BuildCancel.self, for: rig.host.id).isEmpty)
+        await rig.finish()
+    }
+
+    @Test("a request the host refuses for its version is asked again with the one it offers")
+    func refusedVersionIsAskedAgain() async throws {
+        let rig = try await Rig.make()
+        await rig.host.moveEngine(to: "engine-2", withdrawingOthers: true)
+        await rig.host.fail(at: "shaders", .engineVersionNotOffered)
+        try await rig.installer.prepare(rig.title, on: nil)
+        try await eventually { if case .failed = await rig.state().preparation { true } else { false } }
+        try await rig.host.publish(to: [Rig.person])
+        try await eventually { await rig.state().current != nil }
+        #expect(await rig.state().current?.artifact.engineCommit == "engine-2")
+        #expect(await rig.world.messages(BuildRequest.self, for: rig.host.id).count == 2)
         await rig.finish()
     }
 

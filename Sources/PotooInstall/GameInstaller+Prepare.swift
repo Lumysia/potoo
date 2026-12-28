@@ -192,6 +192,9 @@ extension GameInstaller {
             self.board.end(title, for: request)
         }
         board.changed(title)
+        if reason.code == Reason.engineVersionNotOffered.code {
+            Task { [weak self] in await self?.recheck(title) }
+        }
     }
 }
 
