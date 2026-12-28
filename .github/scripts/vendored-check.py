@@ -4,16 +4,20 @@
 Each `vendor/SOURCE` names the repository, the commit its files are from, and per line the engine's path and where the copy is.
 """
 import pathlib
+import subprocess
 import sys
-import urllib.request
+import tempfile
 
 root = pathlib.Path(__file__).resolve().parents[2]
 
 
-def read(url, accept=None):
-    request = urllib.request.Request(url, headers={"Accept": accept} if accept else {})
-    with urllib.request.urlopen(request, timeout=60) as answer:
-        return answer.read()
+def git(clone, *arguments):
+    return subprocess.run(["git", "-C", clone, *arguments], check=True, stdout=subprocess.PIPE).stdout
+
+
+def fetch(repository, clone):
+    git(clone, "clone", "--quiet", "--depth=1", "--filter=blob:none", "--no-checkout", "--branch=main", f"https://github.com/{repository}.git", ".")
+    return git(clone, "rev-parse", "HEAD").decode().strip()
 
 
 def main(update):
@@ -21,18 +25,19 @@ def main(update):
     for source in sorted(root.glob("*/*/vendor/SOURCE")):
         head, *rows = source.read_text().splitlines()
         repository, commit = head.split()
-        newest = read(f"https://api.github.com/repos/{repository}/commits/main", "application/vnd.github.sha").decode()
         changed = False
-        for path, copy in (row.split() for row in rows):
-            copy = source.parent / copy
-            theirs = read(f"https://raw.githubusercontent.com/{repository}/{newest}/{path}")
-            if copy.exists() and copy.read_bytes() == theirs:
-                continue
-            changed = True
-            if update:
-                copy.write_bytes(theirs)
-            else:
-                print(f"{copy.resolve().relative_to(root)} is from {commit[:9]} and differs from {repository} {newest[:9]}")
+        with tempfile.TemporaryDirectory() as clone:
+            newest = fetch(repository, clone)
+            for path, copy in (row.split() for row in rows):
+                copy = source.parent / copy
+                theirs = git(clone, "show", f"HEAD:{path}")
+                if copy.exists() and copy.read_bytes() == theirs:
+                    continue
+                changed = True
+                if update:
+                    copy.write_bytes(theirs)
+                else:
+                    print(f"{copy.resolve().relative_to(root)} is from {commit[:9]} and differs from {repository} {newest[:9]}")
         if update:
             source.write_text("\n".join([f"{repository} {newest}", *rows]) + "\n")
         elif changed:
