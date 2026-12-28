@@ -24,12 +24,7 @@ public actor ConsoleCheats: CheatLibrary {
         let own = Self.read(name, in: Self.ownFolder(folder))
         let on = Self.choices(in: Self.engineFile(name, "enabled", in: folder))
         let joined = CheatFile.joined(collection: CheatFile.merged(fromCollections.map(\.1)), own: own)
-        let cheats = joined.choices.map { choice in
-            Cheat(
-                id: choice.key, name: ButtonGlyphs.spelledOut(choice.entry.name), isOn: on.contains(choice.key),
-                isOwn: own.entries.contains(choice.entry), code: choice.entry.code
-            )
-        }
+        let cheats = Self.shown(joined, own: own, on: on)
         return CheatList(
             cheats: cheats,
             checked: checked(in: folder),
@@ -137,6 +132,7 @@ public actor ConsoleCheats: CheatLibrary {
     public func overlays(for title: TitleID, build: GameBuildID) async throws(Reason) -> [LaunchOverlay] {
         let folder = try await folder(of: title)
         guard FileManager.default.fileExists(atPath: Self.engineFile(BuildName.of(build), "txt", in: folder).path) else { return [] }
+        Self.writeMenu(of: BuildName.of(build), in: folder)
         return [LaunchOverlay(entry: "cheats", role: .cheats, location: folder)]
     }
 
@@ -165,6 +161,15 @@ public actor ConsoleCheats: CheatLibrary {
             }
         }
         return oldest
+    }
+
+    private static func shown(_ file: CheatFile, own: CheatFile, on: Set<String>) -> [Cheat] {
+        file.choices.map { choice in
+            Cheat(
+                id: choice.key, name: ButtonGlyphs.spelledOut(choice.entry.name), section: choice.section.map(ButtonGlyphs.spelledOut), isOn: on.contains(choice.key),
+                isOwn: own.entries.contains(choice.entry), code: choice.entry.code
+            )
+        }
     }
 
     private func otherBuilds(than name: String, in folder: URL) -> [CheatBuild] {
@@ -281,6 +286,12 @@ public actor ConsoleCheats: CheatLibrary {
         } else {
             try Data(joined.text.utf8).write(to: file, options: .atomic)
         }
+        writeMenu(of: name, in: folder)
+    }
+
+    private static func writeMenu(of name: String, in folder: URL) {
+        let played = CheatFile((try? String(contentsOf: engineFile(name, "txt", in: folder), encoding: .utf8)) ?? "")
+        MenuFile.write(shown(played, own: CheatFile(""), on: []).folded, id: \.id, to: engineFile(name, "menu.json", in: folder))
     }
 
     private static func write(_ chosen: Set<String>, of name: String, in folder: URL) throws {

@@ -54,8 +54,36 @@ public final class AmiiboModel {
     }
 
     public var forGame: [Entry] {
+        entries(of: catalog.forGame)
+    }
+
+    public var ofFamily: [Entry] {
+        entries(of: catalog.family?.figures ?? [])
+    }
+
+    public func folded(_ entries: [Entry]) -> [FoldedRow<Entry>] {
+        folded(entries, figure: \.figure, name: \.figure.name)
+    }
+
+    public func folded(_ amiibo: [StoredAmiibo]) -> [FoldedRow<StoredAmiibo>] {
+        folded(amiibo, figure: \.figure, name: \.name)
+    }
+
+    public func folded(_ figures: [AmiiboFigure]) -> [FoldedRow<AmiiboFigure>] {
+        folded(figures, figure: { $0 }, name: \.name)
+    }
+
+    private func folded<Item>(_ items: [Item], figure: @escaping (Item) -> AmiiboFigure?, name: (Item) -> String) -> [FoldedRow<Item>] {
+        search.isEmpty ? AmiiboCatalog().folded(items, figure: figure, name: name) : items.map { .item($0) }
+    }
+
+    private func entries(of figures: Set<AmiiboFigure.ID>) -> [Entry] {
         let held = heldFigures
-        return catalog.figures.filter { catalog.forGame.contains($0.id) && kept($0) }.map { Entry(figure: $0, owned: held[$0.id]) }
+        return catalog.figures.filter { figures.contains($0.id) && kept($0) }.map { Entry(figure: $0, owned: held[$0.id]) }
+    }
+
+    private func leads(_ figure: AmiiboFigure) -> Bool {
+        catalog.forGame.contains(figure.id) || catalog.family?.figures.contains(figure.id) == true
     }
 
     public var missingForGame: [AmiiboFigure] {
@@ -65,14 +93,14 @@ public final class AmiiboModel {
 
     public var owned: [StoredAmiibo] {
         collection.filter { amiibo in
-            !(amiibo.figure.map { catalog.forGame.contains($0.id) } ?? false) && (matches(amiibo.name) || matches(amiibo.figure?.series ?? ""))
+            !(amiibo.figure.map(leads) ?? false) && (matches(amiibo.name) || matches(amiibo.figure?.detail ?? ""))
         }
     }
 
     public var others: [AmiiboFigure] {
         guard picked == nil else { return [] }
         let held = heldFigures
-        return catalog.figures.filter { !catalog.forGame.contains($0.id) && held[$0.id] == nil && kept($0) }
+        return catalog.figures.filter { !leads($0) && held[$0.id] == nil && kept($0) }
     }
 
     private var heldFigures: [AmiiboFigure.ID: StoredAmiibo] {
@@ -80,7 +108,7 @@ public final class AmiiboModel {
     }
 
     private func kept(_ figure: AmiiboFigure) -> Bool {
-        matches(figure.name) || matches(figure.series)
+        matches(figure.name) || matches(figure.detail)
     }
 
     private func matches(_ text: String) -> Bool {

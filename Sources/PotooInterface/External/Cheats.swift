@@ -5,18 +5,28 @@ public struct Cheat: Hashable, Sendable, Identifiable {
     /// Unique within the build's list; two cheats may share a name.
     public var id: String
     public var name: String
+    /// The section of the cheat file it lies in; nil outside any.
+    public var section: String?
     public var isOn: Bool
     /// The player wrote or changed it; the source's cheats are never theirs to delete.
     public var isOwn: Bool
     /// Its code as the player edits it, one instruction per line.
     public var code: String
 
-    public init(id: String, name: String, isOn: Bool, isOwn: Bool = false, code: String = "") {
+    public init(id: String, name: String, section: String? = nil, isOn: Bool, isOwn: Bool = false, code: String = "") {
         self.id = id
         self.name = name
+        self.section = section
         self.isOn = isOn
         self.isOwn = isOwn
         self.code = code
+    }
+}
+
+extension Array where Element == Cheat {
+    /// Cheats as every list and menu of them shows them: in the file's order, a long list by the file's sections.
+    public var folded: [FoldedRow<Cheat>] {
+        Folding.list(self, section: \.section, name: \.name)
     }
 }
 

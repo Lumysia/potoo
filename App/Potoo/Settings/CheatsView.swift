@@ -13,16 +13,13 @@ struct CheatsView: View {
     var body: some View {
         SettingsForm {
             if let list = model.list, !list.cheats.isEmpty {
-                Section {
-                    ForEach(list.cheats) { cheat in
-                        Toggle(isOn: Binding(get: { cheat.isOn }, set: { on in Task { await model.turn(cheat, on: on) } })) {
-                            Text(verbatim: cheat.name)
-                            if cheat.isOwn {
-                                Text("Custom")
-                            }
-                        }
-                        .rowActions(title: Text(verbatim: cheat.name), actions(for: cheat))
+                if !model.turnedOn.isEmpty {
+                    Section("Turned On") {
+                        ForEach(model.turnedOn) { row($0) }
                     }
+                }
+                Section {
+                    FoldedRows(rows: list.cheats.folded) { row($0) }
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Cheats come from community collections and can break a game or its save data. A game you’re playing follows every change within a moment. Touch and hold a cheat to edit or duplicate it.")
@@ -69,6 +66,16 @@ struct CheatsView: View {
         .task { await model.load() }
         .followsGlass()
         .failureAlert($model.failure)
+    }
+
+    private func row(_ cheat: Cheat) -> some View {
+        Toggle(isOn: Binding(get: { cheat.isOn }, set: { on in Task { await model.turn(cheat, on: on) } })) {
+            Text(verbatim: cheat.name)
+            if cheat.isOwn {
+                Text("Custom")
+            }
+        }
+        .rowActions(title: Text(verbatim: cheat.name), actions(for: cheat))
     }
 
     private func newCheat() {

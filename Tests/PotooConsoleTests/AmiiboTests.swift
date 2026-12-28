@@ -41,7 +41,8 @@ struct AmiiboTests {
         {"amiibos": {"0x0123000100450702": {"name": "Twin"}, "0x0123000000460702": {"name": "Twin"}, "0x0999000000470702": {"name": "Single"}},
          "amiibo_series": {"0x07": "Made-Up Series"}, "types": {"0x00": "Figure", "0x01": "Card"}}
         """.utf8))
-        #expect(figures.map(\.series) == ["Made-Up Series", "Made-Up Series · Figure 0046", "Made-Up Series · Card 0045"])
+        #expect(Set(figures.map(\.series)) == ["Made-Up Series"])
+        #expect(figures.map(\.detail) == ["Made-Up Series", "Made-Up Series · Figure 0046", "Made-Up Series · Card 0045"])
     }
 
     @Test
@@ -82,7 +83,7 @@ struct AmiiboTests {
         #expect(rival.id == "A  Rival Friend.bin")
         #expect(rival.name == "A: Rival/Friend")
         #expect(AmiiboDump.figure(of: try Data(contentsOf: rival.file)) == "09990000007a0c02")
-        #expect(try await library.overlays(for: "0100000000001234", build: "build") == [LaunchOverlay(entry: "amiibo", role: .amiibo, location: rival.file.deletingLastPathComponent())])
+        #expect(try await library.overlays(for: "0100000000001234", build: "build").first == LaunchOverlay(entry: "amiibo", role: .amiibo, location: rival.file.deletingLastPathComponent()))
         #expect(try await library.add("09990000007a0c02").id == rival.id)
         await #expect(throws: Reason.notFound) { try await library.add("0000000000000002") }
 
@@ -130,5 +131,33 @@ struct AmiiboTests {
         #expect(try await library.add(file: own).id == "Made-Up Hero - Winter (0123000100460702) 4.bin")
         #expect(try Data(contentsOf: folder.appendingPathComponent("Made-Up Hero - Winter (0123000100460702) 3.bin")) == Data("my own".utf8))
         #expect(try await library.collection().count == 5)
+    }
+
+    @Test
+    func aLongCollectionsMenuLeadsWithTheGamesFranchiseWhenTheCatalogLacksTheGame() async throws {
+        let line = (0..<26).map { "\"0x01230000\(String(format: "%04x", $0))0702\": {\"name\": \"Figure \($0)\"}" }
+        let figures = Data("""
+        {"amiibos": {"0x4560000001000c02": {"name": "Quester"}, \(line.joined(separator: ", "))},
+         "amiibo_series": {"0x07": "Made-Up Series", "0x0c": "Other Series"}, "game_series": {"0x456": "The Made-Up Quest", "0x012": "Someone Else"}}
+        """.utf8)
+        let web = CheatTests.Web()
+        web.answers = [.file(figures, mark: nil), .file(Self.games, mark: nil)]
+        let (library, files, _) = Self.library(web)
+        defer { try? FileManager.default.removeItem(at: files.root) }
+        await library.use { $0 == "0100000000009999" ? "The Made-Up Quest™: Second Try" : "The Made-Up Questions" }
+        try await library.fetchCatalog(anew: false)
+        #expect(await library.catalog(for: "0100000000009999").family == AmiiboFamily(franchise: "The Made-Up Quest", figures: ["4560000001000c02"]))
+        #expect(await library.catalog(for: "0100000000008888").family == nil)
+
+        _ = try await library.add("4560000001000c02")
+        let short = try #require(try await library.overlays(for: "0100000000009999", build: "build").first { $0.role == .amiiboMenu })
+        #expect(!FileManager.default.fileExists(atPath: short.location.path))
+        for number in 0..<26 { _ = try await library.add("01230000\(String(format: "%04x", number))0702") }
+        let menu = try #require(try await library.overlays(for: "0100000000009999", build: "build").first { $0.role == .amiiboMenu })
+        let rows = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: menu.location)) as? [[String: Any]])
+        #expect(rows[0]["heading"] as? String == "The Made-Up Quest")
+        #expect(rows[1]["item"] as? String == "Quester.bin")
+        #expect(rows.count == 3 && rows[2]["menu"] as? String == "Made-Up Series")
+        #expect((rows[2]["rows"] as? [[String: Any]])?.count == 2)
     }
 }

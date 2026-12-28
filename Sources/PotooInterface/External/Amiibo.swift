@@ -7,14 +7,25 @@ public struct AmiiboFigure: Hashable, Sendable, Identifiable {
     public var name: String
     /// The line of figures it belongs to, such as "Animal Crossing".
     public var series: String
+    /// What tells it from a figure of the same name and series, such as "Card 0045".
+    public var edition: String
+    /// The games its character is from, such as "The Legend of Zelda".
+    public var franchise: String
     /// Where its picture is fetched from when a row shows it.
     public var picture: URL?
 
-    public init(id: String, name: String, series: String = "", picture: URL? = nil) {
+    public init(id: String, name: String, series: String = "", edition: String = "", franchise: String = "", picture: URL? = nil) {
         self.id = id
         self.name = name
         self.series = series
+        self.edition = edition
+        self.franchise = franchise
         self.picture = picture
+    }
+
+    /// Its series and edition as one line.
+    public var detail: String {
+        [series, edition].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
 
@@ -46,22 +57,52 @@ public struct AmiiboGame: Hashable, Sendable, Identifiable {
     }
 }
 
+/// The figures of one franchise. Nothing says that a game of it reads them.
+public struct AmiiboFamily: Hashable, Sendable {
+    public var franchise: String
+    public var figures: Set<AmiiboFigure.ID>
+
+    public init(franchise: String, figures: Set<AmiiboFigure.ID>) {
+        self.franchise = franchise
+        self.figures = figures
+    }
+}
+
 /// The catalog as a page shows it.
 public struct AmiiboCatalog: Hashable, Sendable {
     /// Every figure, by name.
     public var figures: [AmiiboFigure]
     /// The figures the asked-about game reads.
     public var forGame: Set<AmiiboFigure.ID>
+    /// The figures of the asked-about game's own franchise, when the catalog doesn't know the game.
+    public var family: AmiiboFamily?
     /// Every game the catalog knows amiibo for, by name; ids are written in capitals.
     public var games: [AmiiboGame]
     /// When the catalog was last compared with its source; nil when never fetched.
     public var checked: Date?
 
-    public init(figures: [AmiiboFigure] = [], forGame: Set<AmiiboFigure.ID> = [], games: [AmiiboGame] = [], checked: Date? = nil) {
+    public init(figures: [AmiiboFigure] = [], forGame: Set<AmiiboFigure.ID> = [], family: AmiiboFamily? = nil, games: [AmiiboGame] = [], checked: Date? = nil) {
         self.figures = figures
         self.forGame = forGame
+        self.family = family
         self.games = games
         self.checked = checked
+    }
+}
+
+extension AmiiboCatalog {
+    /// Amiibo as every list and menu of them shows them: the asked-about game's first, the rest by series.
+    public func folded<Item>(_ items: [Item], figure: @escaping (Item) -> AmiiboFigure?, name: (Item) -> String) -> [FoldedRow<Item>] {
+        let leading: (title: FoldTitle, figures: Set<AmiiboFigure.ID>)? = forGame.isEmpty ? family.map { (.name($0.franchise), $0.figures) } : (.forThisGame, forGame)
+        let bySeries = items.sorted { left, right in
+            let series = (figure(left)?.series ?? "").localizedStandardCompare(figure(right)?.series ?? "")
+            return (series == .orderedSame ? name(left).localizedStandardCompare(name(right)) : series) == .orderedAscending
+        }
+        return Folding.list(
+            items.count > Folding.limit ? bySeries : items,
+            leading: leading.map { leading in (leading.title, { item in figure(item).map { leading.figures.contains($0.id) } ?? false }) },
+            section: { figure($0)?.series }, name: name
+        )
     }
 }
 

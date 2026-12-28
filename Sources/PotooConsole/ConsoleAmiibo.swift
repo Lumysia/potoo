@@ -9,6 +9,9 @@ public actor ConsoleAmiibo: AmiiboLibrary {
     private let cache: URL
     private let web: WebSource
     private let now: @Sendable () -> Date
+    private var name: @Sendable (TitleID) async -> String? = { _ in nil }
+    private var launched: Set<TitleID> = []
+    private var rewriting: Task<Void, Never>?
     private var loaded: (figures: [AmiiboFigure], uses: AmiiboSource.Uses)?
 
     public init(files: any SharedFiles, cache: URL, web: WebSource = .live, now: @escaping @Sendable () -> Date = { Date() }) {
@@ -16,6 +19,11 @@ public actor ConsoleAmiibo: AmiiboLibrary {
         self.cache = cache
         self.web = web
         self.now = now
+    }
+
+    /// Where a game's English name is found.
+    public func use(name: @escaping @Sendable (TitleID) async -> String?) {
+        self.name = name
     }
 
     public func collection() async throws(Reason) -> [StoredAmiibo] {
@@ -40,7 +48,9 @@ public actor ConsoleAmiibo: AmiiboLibrary {
         let catalog = catalog()
         let checked = SourceStamp.read(stamp(AmiiboSource.figures))?.checked
         let forGame = title.flatMap { catalog.uses.figures[$0] } ?? []
-        return AmiiboCatalog(figures: catalog.figures, forGame: forGame, games: catalog.uses.games, checked: checked)
+        var family: AmiiboFamily?
+        if forGame.isEmpty, let title, let name = await name(title) { family = AmiiboSource.family(of: name, in: catalog.figures) }
+        return AmiiboCatalog(figures: catalog.figures, forGame: forGame, family: family, games: catalog.uses.games, checked: checked)
     }
 
     public func fetchCatalog(anew: Bool) async throws(Reason) {
@@ -64,13 +74,16 @@ public actor ConsoleAmiibo: AmiiboLibrary {
                 throw Reason(error)
             }
         }
-        if changed { loaded = nil }
+        if changed {
+            loaded = nil
+            menusChanged()
+        }
     }
 
     public func add(_ figure: AmiiboFigure.ID) async throws(Reason) -> StoredAmiibo {
         if let known = try await collection().first(where: { $0.figure?.id == figure }) { return known }
         guard let found = catalog().figures.first(where: { $0.id == figure }), let image = AmiiboDump.make(figure: figure) else { throw .notFound }
-        let details = [found.series, figure].filter { !$0.isEmpty }
+        let details = [found.detail, figure].filter { !$0.isEmpty }
         let names = [found.name] + details.map { "\(found.name) (\($0))" }
         return try await store(image, named: names, figure: found, shown: found.name)
     }
@@ -90,10 +103,35 @@ public actor ConsoleAmiibo: AmiiboLibrary {
         } catch {
             throw Reason(error)
         }
+        menusChanged()
     }
 
     public func overlays(for title: TitleID, build: GameBuildID) async throws(Reason) -> [LaunchOverlay] {
-        [LaunchOverlay(entry: "amiibo", role: .amiibo, location: try await folder())]
+        let folder = try await folder()
+        launched.insert(title)
+        await writeMenus()
+        return [LaunchOverlay(entry: "amiibo", role: .amiibo, location: folder), LaunchOverlay(entry: "amiibo", role: .amiiboMenu, location: menu(of: title))]
+    }
+
+    private func menusChanged() {
+        guard !launched.isEmpty, rewriting == nil else { return }
+        rewriting = Task {
+            try? await Task.sleep(for: .seconds(1))
+            rewriting = nil
+            await writeMenus()
+        }
+    }
+
+    private func writeMenus() async {
+        guard !launched.isEmpty, let collection = try? await collection() else { return }
+        for title in launched {
+            let rows = await catalog(for: title).folded(collection, figure: \.figure, name: \.name)
+            MenuFile.write(rows, id: \.id, to: menu(of: title))
+        }
+    }
+
+    private func menu(of title: TitleID) -> URL {
+        cache.appendingPathComponent("menu-\(title).json")
     }
 
     public func used(_ amiibo: StoredAmiibo.ID) async {
@@ -112,6 +150,7 @@ public actor ConsoleAmiibo: AmiiboLibrary {
             throw Reason(error)
         }
         await used(name)
+        menusChanged()
         return StoredAmiibo(id: name, name: shown, file: folder.appendingPathComponent(name), figure: figure)
     }
 

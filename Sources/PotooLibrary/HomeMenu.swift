@@ -33,6 +33,10 @@ public actor HomeMenu: DeviceGames {
         }
     }
 
+    public func name(of title: TitleID) async -> LocalizedText? {
+        (try? await database.read { db in try Self.entry(title, in: db) })?.name
+    }
+
     public func add(_ game: HostGame, from host: PersonRef) async throws(Reason) {
         let entry = LibraryEntry(title: game.title, name: game.name, host: host, added: Date())
         try await write { db in try Self.store(entry, in: db) }

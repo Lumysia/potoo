@@ -26,7 +26,7 @@ struct AmiiboView: View {
         .toolbar { ToolbarItemGroup { actions } }
         #endif
         .overlay {
-            if model.owned.isEmpty, model.forGame.isEmpty, model.others.isEmpty {
+            if model.owned.isEmpty, model.forGame.isEmpty, model.ofFamily.isEmpty, model.others.isEmpty {
                 if !model.isLoaded || model.isFetching {
                     ProgressView()
                 } else if !model.search.isEmpty {
@@ -108,13 +108,7 @@ struct AmiiboView: View {
                     AsyncButton("Generate \(model.missingForGame.count) Missing", systemImage: "sparkles") { await model.generateMissing() }
                         .controllerFocus()
                 }
-                ForEach(model.forGame) { entry in
-                    if let amiibo = entry.owned {
-                        ownedRow(amiibo, marked: true)
-                    } else {
-                        catalogRow(entry.figure)
-                    }
-                }
+                FoldedRows(rows: model.folded(model.forGame)) { entryRow($0) }
             } header: {
                 Text("For This Game")
             } footer: {
@@ -127,14 +121,21 @@ struct AmiiboView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        if let family = model.catalog.family, !model.ofFamily.isEmpty {
+            Section {
+                FoldedRows(rows: model.folded(model.ofFamily)) { entryRow($0) }
+            } header: {
+                Text(verbatim: family.franchise)
+            }
+        }
         if !model.owned.isEmpty {
             Section(model.forGame.isEmpty ? "My amiibo" : "My Other amiibo") {
-                ForEach(model.owned) { ownedRow($0, marked: false) }
+                FoldedRows(rows: model.folded(model.owned)) { ownedRow($0, marked: false) }
             }
         }
         if !model.others.isEmpty {
             Section {
-                ForEach(model.others) { catalogRow($0) }
+                FoldedRows(rows: model.folded(model.others)) { catalogRow($0) }
             } header: {
                 Text(model.game == nil ? "All amiibo" : "More amiibo")
             } footer: {
@@ -164,9 +165,18 @@ struct AmiiboView: View {
             : Text("Generate makes the amiibo on this device and adds it to My amiibo.")
     }
 
+    @ViewBuilder
+    private func entryRow(_ entry: AmiiboModel.Entry) -> some View {
+        if let amiibo = entry.owned {
+            ownedRow(amiibo, marked: true)
+        } else {
+            catalogRow(entry.figure)
+        }
+    }
+
     private func ownedRow(_ amiibo: StoredAmiibo, marked: Bool) -> some View {
         HStack {
-            AmiiboRow(name: amiibo.name, series: amiibo.figure?.series ?? "", picture: amiibo.figure?.picture)
+            AmiiboRow(name: amiibo.name, series: amiibo.figure?.detail ?? "", picture: amiibo.figure?.picture)
             if model.canScan {
                 AsyncButton("Scan") { await model.scan(amiibo) }
                     .secondaryButton()
@@ -187,7 +197,7 @@ struct AmiiboView: View {
 
     private func catalogRow(_ figure: AmiiboFigure) -> some View {
         HStack {
-            AmiiboRow(name: figure.name, series: figure.series, picture: figure.picture)
+            AmiiboRow(name: figure.name, series: figure.detail, picture: figure.picture)
             AsyncButton("Generate") { await model.generate(figure) }
                 .secondaryButton()
                 .buttonBorderShape(.capsule)
