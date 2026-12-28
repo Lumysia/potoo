@@ -6487,6 +6487,53 @@
         }
       }
     },
+    "Lets the game hear your microphone. The system asks for access when you launch with this enabled.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lässt das Spiel dein Mikrofon hören. Wenn die Option eingeschaltet ist, fragt das System beim Start des Spiels nach dem Zugriff."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lets the game hear your microphone. The system asks for access when you launch with this enabled."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite que el juego oiga tu micrófono. Con esta opción activada, el sistema pide acceso al iniciar el juego."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permet au jeu d’entendre votre micro. Le système demande l’accès au lancement du jeu quand cette option est activée."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームがマイクの音声を使えるようにします。オンにしてゲームを起動すると、システムがアクセスの許可を求めます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让游戏使用你的麦克风。打开后，启动游戏时系统会询问是否允许访问。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓遊戲使用你的麥克風。開啟後，系統會在啟動遊戲時要求取用權限。"
+          }
+        }
+      }
+    },
     "Switch 2 controllers": {
       "extractionState": "manual",
       "localizations": {

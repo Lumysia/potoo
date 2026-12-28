@@ -95,6 +95,53 @@
         }
       }
     },
+    "NSMicrophoneUsageDescription": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo gibt deine Stimme an ein Spiel weiter, das das Mikrofon nutzt, sobald du das in den Einstellungen des Spiels einschaltest."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Potoo passes your voice to a game that listens to the microphone, once you turn that on in the game’s settings."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo envía tu voz al juego que usa el micrófono cuando activas esa opción en los ajustes del juego."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo transmet votre voix au jeu qui utilise le micro, une fois cette option activée dans les réglages du jeu."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームの設定でマイクをオンにすると、Potooはマイクを使うゲームにあなたの声を届けます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在游戏设置里打开麦克风后，Potoo 会把你的声音传给需要用麦克风的游戏。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在遊戲設定中開啟麥克風後，Potoo 會把你的聲音傳給需要使用麥克風的遊戲。"
+          }
+        }
+      }
+    },
     "NSPhotoLibraryAddUsageDescription": {
       "extractionState": "extracted_with_value",
       "localizations": {
