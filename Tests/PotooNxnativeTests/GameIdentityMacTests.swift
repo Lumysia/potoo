@@ -1,5 +1,6 @@
 #if os(macOS)
 import CoreGraphics
+import EngineStandIns
 import Foundation
 import ImageIO
 import PotooInterface

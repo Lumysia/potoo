@@ -156,4 +156,16 @@ struct InGameOverlayTests {
         try await eventually { model.overlay == nil }
         #expect(await device.sessions.current() == nil)
     }
+
+    @Test(arguments: [[], [.cheats], [.amiibo], [.cheats, .amiibo]] as [Set<Capability>])
+    func theOverlayOffersOnlyWhatTheEngineCanDo(_ capabilities: Set<Capability>) async throws {
+        let device = try await FakeScenario.standard().device
+        await device.engine.setCapabilities(capabilities)
+        let model = PlayModel(services: TestWorld.services(on: device))
+        _ = try await device.sessions.start(LaunchRequest(title: lantern.title), decisions: FakeLaunchDecisions())
+        await model.openOverlay()
+        let overlay = try #require(model.overlay)
+        #expect((overlay.cheats != nil) == capabilities.contains(.cheats))
+        #expect((overlay.amiibo != nil) == capabilities.contains(.amiibo))
+    }
 }

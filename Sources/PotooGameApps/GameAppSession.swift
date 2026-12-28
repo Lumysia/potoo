@@ -37,6 +37,7 @@ actor GameAppSession: EngineSession {
     private let saves: any SharedSaves
     private let cloud: SaveCloudPlace?
     private let pace: SessionPace
+    private let modsLeftOut: [WorkshopEntryID]
     private var history: SessionHistory
     private var watched: [Watched]
     private var frame: LogMark
@@ -46,7 +47,7 @@ actor GameAppSession: EngineSession {
     private var isStopping = false
     private var isEnded = false
 
-    init(_ facts: SessionFacts, engine: EngineID, folder: SessionFolder, home: any GameAppHome, played: [PlayedSave], saves: any SharedSaves, cloud: SaveCloudPlace?, pace: SessionPace) {
+    init(_ facts: SessionFacts, engine: EngineID, folder: SessionFolder, home: any GameAppHome, played: [PlayedSave], saves: any SharedSaves, cloud: SaveCloudPlace?, pace: SessionPace, modsLeftOut: [WorkshopEntryID] = []) {
         self.id = facts.session
         self.title = facts.title
         self.facts = facts
@@ -57,6 +58,7 @@ actor GameAppSession: EngineSession {
         self.saves = saves
         self.cloud = cloud
         self.pace = pace
+        self.modsLeftOut = modsLeftOut
         var history = SessionHistory(base: facts.commitBase)
         for line in folder.readLines() {
             if let event = history.take(line) { told.append(event) }
@@ -191,7 +193,7 @@ actor GameAppSession: EngineSession {
 
     nonisolated func valueSearch() async -> (any ValueSearch)? { nil }
 
-    nonisolated func modsNotStarted() async -> [WorkshopEntryID] { [] }
+    nonisolated func modsNotStarted() async -> [WorkshopEntryID] { modsLeftOut }
 
     func send(_ command: EngineCommand) async throws(Reason) {
         guard let game, !isEnded else { throw Reason.sessionEnded }

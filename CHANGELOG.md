@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Cheats and amiibo only show for games that can use them, in a game's settings and in the in-game menu. If a game can't, Version and Storage says so next to the engine it was built with.
 - If Potoo closed right after you linked, recovered or created an online identity, your player could stay marked as local, and your saves didn't sync through iCloud. Potoo now notices this the next time it opens your player, and your saves sync from then on.
 - Add Player asks whether the new player plays on this device only or with an online identity. The identity is created, taken over from another device or recovered right there, while you stay the one who is playing. The player is added once the identity is ready, and Cancel leaves nothing behind.
 - Recovering an identity that a player on this device already uses is refused before anything goes online. Until now it could sign all of that person's devices out, this one included. The Recover page also says that recovering removes your other devices, and offers to use the identity from one that still works.

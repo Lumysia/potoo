@@ -1,3 +1,4 @@
+import EngineStandIns
 import Foundation
 import PotooInterface
 import Synchronization
@@ -25,7 +26,7 @@ private final class LiveGame: GameControl {
 @Suite struct LiveSettingsTests {
     private func settings() throws -> LauncherSettings {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("live-\(UUID().uuidString).json")
-        try Data(LauncherSettingsTests.list.utf8).write(to: file)
+        try Data(NxnativeStandIn.settings.utf8).write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
         return try LauncherSettings(contentsOf: file)
     }

@@ -1,4 +1,5 @@
 import Dispatch
+@testable import EngineStandIns
 import Foundation
 import PotooInterface
 import PotooTestSupport
@@ -51,16 +52,16 @@ private actor Done {
 
 @Suite(.serialized, .timeLimit(.minutes(1))) struct SaveAccessTests {
     @Test(arguments: [HeldSaves.Call.restore, .separate]) func aGameStartsOnlyAfterWorkOnItsSaveIsDone(_ call: HeldSaves.Call) async throws {
-        let game = try FakeGame()
+        let game = try NxnativeStandIn()
         defer { game.remove() }
         let saves = HeldSaves(held: call)
-        let runtime = FakeGame.runtime(at: game.root, saves: saves)
+        let runtime = NxnativeStandIn.runtime(at: game.root, saves: saves)
         let build = game.build, folder = game.root
         async let worked: Void = {
             if call == .restore { _ = try await runtime.restoreSave(of: build.title, part: .player(.primary), from: folder) } else { _ = try await runtime.separateSaves(of: build) }
         }()
         await saves.untilHeld()
-        let plan = game.plan("start wait-term")
+        let plan = try game.plan("wait")
         async let started = runtime.start(plan)
         try await eventually { runtime.saveWork.waiting(for: build.title) == 1 }
         let startedEarly = await runtime.running[plan.id] != nil
@@ -74,10 +75,10 @@ private actor Done {
     }
 
     @Test func aSaveIsNotSentWhileItIsBeingRestored() async throws {
-        let game = try FakeGame()
+        let game = try NxnativeStandIn()
         defer { game.remove() }
         let saves = HeldSaves(held: .restore)
-        let runtime = FakeGame.runtime(at: game.root, saves: saves)
+        let runtime = NxnativeStandIn.runtime(at: game.root, saves: saves)
         let title = game.build.title, folder = game.root, done = Done()
         async let restored: Void = {
             _ = try await runtime.restoreSave(of: title, part: .player(.primary), from: folder)
@@ -97,12 +98,12 @@ private actor Done {
     }
 
     @Test func aStartingGamesSaveIsNotTouched() async throws {
-        let game = try FakeGame()
+        let game = try NxnativeStandIn()
         defer { game.remove() }
         let saves = HeldSaves(held: .report)
-        let runtime = FakeGame.runtime(at: game.root, saves: saves)
+        let runtime = NxnativeStandIn.runtime(at: game.root, saves: saves)
         let build = game.build, folder = game.root, part = SavePart.player(.primary)
-        let plan = game.plan("start frame end:quit exit:0", saves: SavePlan(starts: [part: SaveStart(choice: .cloud, against: nil)], cloud: SaveCloudPlace(folder: folder, people: [.primary: "ana"], device: nil)))
+        let plan = try game.plan("frame exit:0", saves: SavePlan(starts: [part: SaveStart(choice: .cloud, against: nil)], cloud: SaveCloudPlace(folder: folder, people: [.primary: "ana"], device: nil)))
         async let started = runtime.start(plan)
         await saves.untilHeld()
         await #expect(throws: Reason.busy) { _ = try await runtime.restoreSave(of: build.title, part: part, from: folder) }

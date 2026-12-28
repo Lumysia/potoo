@@ -10,6 +10,7 @@ public final class InstallOptionsModel {
     public private(set) var records: StoredGameRecords?
     public private(set) var source: BuildHost?
     public private(set) var builtWith: InstalledEngine?
+    public private(set) var unavailable: [Capability] = []
     public private(set) var otherSources: [Source] = []
     public private(set) var plan: InstallPlan?
     public let mods: ModsModel
@@ -77,6 +78,7 @@ public final class InstallOptionsModel {
             let made = build.artifact.builtWith
             return InstalledEngine(name: services.engines[made.engine]?.name ?? made.engine.rawValue, version: (catalog?.engines ?? []).versionName(of: made), commit: made.commit)
         }
+        unavailable = await services.capabilities(of: title).map { has in [.cheats, .amiibo].filter { !has.contains($0) } } ?? []
         guard let choice = item.choice, let catalog, let hostGame = catalog.games.first(where: { $0.title == title }) else {
             plan = nil
             return

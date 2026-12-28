@@ -167,5 +167,19 @@ public protocol SharedFiles: Sendable {
 
 /// Content laid over a game at launch: resource mods and cheats, in order.
 public protocol LaunchOverlays: Sendable {
+    /// What an engine has to be able to do for any of these to be laid; nil when each overlay says so itself.
+    var capability: Capability? { get }
     func overlays(for title: TitleID, build: GameBuildID) async throws(Reason) -> [LaunchOverlay]
+}
+
+extension LaunchOverlays {
+    public var capability: Capability? { nil }
+}
+
+extension CheatLibrary {
+    public var capability: Capability? { .cheats }
+}
+
+extension AmiiboLibrary {
+    public var capability: Capability? { .amiibo }
 }

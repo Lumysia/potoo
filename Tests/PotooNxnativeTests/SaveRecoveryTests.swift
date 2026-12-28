@@ -1,3 +1,4 @@
+@testable import EngineStandIns
 import Foundation
 import PotooInterface
 import Testing
@@ -14,16 +15,16 @@ struct DataFileHash: StandInSaves {
 
 @Suite(.serialized, .timeLimit(.minutes(1))) struct SaveRecoveryTests {
     @Test func aCloneWhoseHashNeverCameIsStillACommit() async throws {
-        let game = try FakeGame()
+        let game = try NxnativeStandIn()
         defer { game.remove() }
-        let runtime = FakeGame.runtime(at: game.root, saves: DataFileHash())
-        let plan = game.plan("start frame unhashed:1:1:cafe kill")
+        let runtime = NxnativeStandIn.runtime(at: game.root, saves: DataFileHash())
+        let plan = try game.plan("frame unhashed:1:1:cafe kill")
         let session = try await runtime.start(plan)
         var events: [EngineEvent] = []
         for await event in session.events() { events.append(event) }
-        #expect(events.contains(where: { if case .saveCommitted(let commit) = $0 { commit.number == 1 && commit.digest == "cafe" } else { false } }))
+        #expect(events.commits.map(\.digest) == ["cafe"])
         #expect(events.last?.outcome == .killed)
-        let restarted = FakeGame.runtime(at: game.root, saves: DataFileHash())
+        let restarted = NxnativeStandIn.runtime(at: game.root, saves: DataFileHash())
         let evidence = try #require(await restarted.unsettledSessions().first)
         #expect(evidence.commits.map(\.digest) == ["cafe"])
         let copy = game.root.appendingPathComponent("copy", isDirectory: true)
@@ -32,18 +33,18 @@ struct DataFileHash: StandInSaves {
     }
 
     @Test func aDamagedCounterStopsTheStart() async throws {
-        let game = try FakeGame()
+        let game = try NxnativeStandIn()
         defer { game.remove() }
         let titles = game.root.appendingPathComponent("engine/titles/\(game.build.title.rawValue)", isDirectory: true)
         try FileManager.default.createDirectory(at: titles, withIntermediateDirectories: true)
         try Data("not a number".utf8).write(to: titles.appendingPathComponent("last-commit.json"))
-        await #expect(throws: Reason.damagedFile.with(["file": "last-commit"])) { try await game.runtime.start(game.plan("start exit:0")) }
+        await #expect(throws: Reason.damagedFile.with(["file": "last-commit"])) { try await game.runtime.start(game.plan("exit:0")) }
     }
 
     @Test func evidenceStaysUntilTheCounterIsSaved() async throws {
-        let game = try FakeGame()
+        let game = try NxnativeStandIn()
         defer { game.remove() }
-        let (id, _) = try await game.play("start frame go commit:1:1:aa end:quit exit:0")
+        let (id, _) = try await game.play("frame save:aa exit:0")
         let counter = game.root.appendingPathComponent("engine/titles/\(game.build.title.rawValue)/last-commit.json", isDirectory: true)
         try FileManager.default.createDirectory(at: counter, withIntermediateDirectories: true)
         await game.runtime.forget(id)
@@ -51,8 +52,8 @@ struct DataFileHash: StandInSaves {
         #expect(await game.runtime.unsettledSessions().map(\.session) == [id])
         await game.runtime.forget(id)
         #expect(await game.runtime.unsettledSessions().isEmpty)
-        let (_, next) = try await game.play("start frame go commit:1:1:bb end:quit exit:0")
-        #expect(next.compactMap { if case .saveCommitted(let commit) = $0 { commit.number } else { nil } } == [2])
+        let (_, next) = try await game.play("frame save:bb exit:0")
+        #expect(next.commits.map(\.number) == [2])
     }
 
     @Test func theNewestStartCopyWithTheHashIsFound() throws {

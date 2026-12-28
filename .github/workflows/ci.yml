@@ -90,6 +90,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: python3 .github/scripts/strings-check.py
+      - run: python3 .github/scripts/vendored-check.py
 
   linux:
     name: package build and tests (Linux)

@@ -1,24 +1,13 @@
+import EngineStandIns
 import Foundation
 import PotooInterface
 import Testing
 @testable import PotooNxnative
 
 @Suite struct LauncherSettingsTests {
-    static let list = """
-    {"schema": 1, "game": "0100000000010000", "settings": [
-     {"env": "DM_FPS_TARGET", "kind": "choice", "section": "Game", "label": "Frame rate", "note": "Smoother or steadier.", "default": "60", "options": [["30", "30 fps"], ["60", "60 fps"]], "level": "basic", "later": 1},
-     {"env": "DM_RENDER_SCALE", "kind": "range", "section": "Game", "label": "Render scale", "default": "1.0", "min": 0.5, "max": 1.0, "step": 0.05},
-     {"env": "DM_FPS_HOLD", "kind": "toggle", "section": "Performance", "label": "Hold frames when late", "default": "on", "on": "on", "off": "off"},
-     {"env": "DM_RUMBLE_STRENGTH", "kind": "choice", "section": "Controls", "label": "Rumble strength", "default": "1", "options": [["1", "Normal"]], "needs": "DM_FPS_HOLD=on"},
-     {"env": "DM_NETWORK", "kind": "toggle", "section": "Game", "label": "Network", "default": "off", "on": "lan", "off": "off", "level": "basic"},
-     {"env": "DM_PSO_PREBUILD", "kind": "toggle", "section": "Performance", "label": "Pipeline prebuild", "default": "1", "on": "1", "off": "0"},
-     {"env": "DM_FUTURE", "kind": "dial", "label": "A kind from a later schema", "default": "x"}
-    ]}
-    """
-
     private func settings() throws -> LauncherSettings {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("launcher-\(UUID().uuidString).json")
-        try Data(Self.list.utf8).write(to: file)
+        try Data(NxnativeStandIn.settings.utf8).write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
         return try LauncherSettings(contentsOf: file)
     }
