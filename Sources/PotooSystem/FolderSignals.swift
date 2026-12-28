@@ -10,7 +10,7 @@ public final class FolderSignals: @unchecked Sendable {
     private var watches: [PathWatch] = []
     private var events: FSEventStreamRef?
 
-    public init(trees: [URL] = [], directories: [URL]) {
+    public init(trees: [URL] = [], directories: [URL], latency: TimeInterval = 5) {
         (changes, continuation) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
         watches = directories.compactMap { PathWatch($0, on: queue) { [continuation] _ in continuation.yield() } }
         guard !trees.isEmpty else { return }
@@ -20,10 +20,26 @@ public final class FolderSignals: @unchecked Sendable {
             Unmanaged<FolderSignals>.fromOpaque(info).takeUnretainedValue().continuation.yield()
         }
         let paths = trees.map(\.path) as CFArray
-        guard let stream = FSEventStreamCreate(nil, callback, &context, paths, FSEventStreamEventId(kFSEventStreamEventIdSinceNow), 5, FSEventStreamCreateFlags(kFSEventStreamCreateFlagWatchRoot)) else { return }
+        guard let stream = FSEventStreamCreate(nil, callback, &context, paths, FSEventStreamEventId(kFSEventStreamEventIdSinceNow), latency, FSEventStreamCreateFlags(kFSEventStreamCreateFlagWatchRoot)) else { return }
         FSEventStreamSetDispatchQueue(stream, queue)
         FSEventStreamStart(stream)
         events = stream
+    }
+
+    public static func stream(trees: [URL] = [], directories: [URL] = [], latency: TimeInterval = 5) -> AsyncStream<Void> {
+        let signals = FolderSignals(trees: trees, directories: directories, latency: latency)
+        return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            let following = Task {
+                while !Task.isCancelled {
+                    await signals.next()
+                    continuation.yield()
+                }
+            }
+            continuation.onTermination = { _ in
+                following.cancel()
+                signals.cancel()
+            }
+        }
     }
 
     public func next() async {

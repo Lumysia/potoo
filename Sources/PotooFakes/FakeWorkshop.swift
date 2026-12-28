@@ -101,6 +101,8 @@ public actor FakeWorkshop: Workshop {
         }
     }
 
+    public func look() {}
+
     public nonisolated func changes() -> AsyncStream<WorkshopChange> {
         hub.subscribe()
     }

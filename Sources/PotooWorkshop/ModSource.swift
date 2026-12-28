@@ -37,7 +37,11 @@ struct ModSource {
         if let scratch { try? FileManager.default.removeItem(at: scratch) }
     }
 
-    private static func isArchive(_ file: URL) -> Bool {
+    static func looksLikeArchive(_ file: URL) -> Bool {
+        ["zip", "7z", "rar"].contains(file.pathExtension.lowercased()) || isArchive(file)
+    }
+
+    static func isArchive(_ file: URL) -> Bool {
         guard let handle = try? FileHandle(forReadingFrom: file) else { return false }
         defer { try? handle.close() }
         return (try? handle.read(upToCount: 4)) == Data([0x50, 0x4B, 0x03, 0x04])

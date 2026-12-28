@@ -97,6 +97,8 @@ public struct WorkshopItem: Hashable, Identifiable, Sendable {
 public enum WorkshopChange: Hashable, Sendable {
     case items
     case item(WorkshopEntryID)
+    /// The mods folder was changed, by hand or by Potoo, and its files have stopped changing.
+    case folder
 }
 
 /// A mod found in a folder the player picked.
@@ -174,5 +176,8 @@ public protocol Workshop: LaunchOverlays {
     func modSet(_ entries: [WorkshopEntryID], for title: TitleID, build: GameBuildID) async throws(Reason) -> [ModSelection]
     /// The files of a selected mod, for attaching code mods to a build request.
     func files(of selection: ModSelection) async throws(Reason) -> [URL]
+    /// Looks at the mods folder now: waits until files being copied into it lie still, adds the
+    /// mods in archives, single patches and nested folders put there by hand, and tells `changes()`.
+    func look() async
     func changes() -> AsyncStream<WorkshopChange>
 }

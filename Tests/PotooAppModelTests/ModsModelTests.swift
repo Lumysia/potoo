@@ -1,5 +1,5 @@
 import Foundation
-import PotooAppModel
+@testable import PotooAppModel
 import PotooConsole
 import PotooTestWorld
 import PotooFakes
@@ -78,6 +78,44 @@ struct ModsModelTests {
         #expect(!model.asksBeforeGetting(boats))
         #expect(model.isEnabled(boats))
         #expect(await services.installer.state(of: Self.title).preparation == nil)
+    }
+
+    @Test func aCodeModPutInTheFolderByHandShowsUpdateOnceOnAndAgainWhenItsFilesAreReplaced() async throws {
+        let picked = Picked()
+        defer { picked.remove() }
+        var services = try await TestWorld.services(.preview, deviceClass: .iPhone)
+        let workshop = WorkshopModule(folder: picked.folder.appending(path: "Mods"), scratch: picked.folder.appending(path: "scratch"), layout: ConsoleMods(), kinds: services.workshopKinds, platform: .iOS, settling: .milliseconds(20))
+        services.workshop = workshop
+        let title = Self.title
+        #expect(await services.installer.state(of: title).update?.changes.contains(.codeMods) != true)
+        let patch = try picked.file("Mods/\(title.rawValue)/Boats/exefs/fix.ips", "PATCH")
+        await workshop.look()
+        let model = ModsModel(title: title, services: services)
+        await model.reload()
+        let boats = try #require(model.items.first { $0.onDevice })
+        #expect(!model.isEnabled(boats))
+        #expect(model.needsRebuild(boats))
+
+        await model.setEnabled(true, boats)
+        #expect(model.failure == nil)
+        #expect(await services.installer.state(of: title).update?.changes.contains(.codeMods) == true)
+        #expect(await services.installer.state(of: title).preparation == nil)
+
+        let before = try #require(await services.library.choice(for: title)).mods
+        try FileManager.default.removeItem(at: patch.deletingLastPathComponent().deletingLastPathComponent())
+        _ = try picked.file("Mods/\(title.rawValue)/Boats/exefs/fix.ips", "A NEWER PATCH")
+        await workshop.look()
+        await services.renewMods()
+        let after = try #require(await services.library.choice(for: title)).mods
+        #expect(after.map(\.entry) == before.map(\.entry))
+        #expect(after.map(\.files) != before.map(\.files))
+        #expect(try await workshop.files(of: try #require(after.first)).count == 1)
+        #expect(await services.installer.state(of: title).preparation == nil)
+
+        try FileManager.default.removeItem(at: patch.deletingLastPathComponent().deletingLastPathComponent())
+        await workshop.look()
+        await services.renewMods()
+        #expect(await services.library.choice(for: title)?.mods.isEmpty == true)
     }
 
     @Test func ofModsInOnePackThatConflictOnlyOneIsOnAndOneForAnotherVersionStaysOff() async throws {

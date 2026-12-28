@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Mods you put into a game's mods folder yourself are noticed while Potoo is open, on Mac, iPhone and iPad. A .zip or a single patch file is added as with Add Mod, and the original goes to the Trash. The mod stays off until you turn it on. If you replace the files of a mod that is on, it stays on, and one that changes the game's code shows Update.
 - Long lists of amiibo and cheats are easy to find your way in, on their pages, in the in-game menu and in a Mac game's menu bar. The amiibo for the game come first, the others are grouped by series and cheats by their file's own sections, and a group that is still long is split into letter ranges of about the same size. Short lists stay as they were. The Mac menu bar changes once a game is built with an engine that supports it.
 - A mod you add or get is on right away, on Mac, iPhone and iPad. If it replaces the same files as a mod that is already on, the older one is turned off and says which mod took its place. A mod that changes the game's code still waits for you to tap Update.
 - A Mac that builds games no longer refuses every game because it finds no Xcode, although one is installed. This could happen when the build host opened many files at once while starting, and lasted until it was started again.

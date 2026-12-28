@@ -28,6 +28,45 @@ extension AppServices {
         try await useMods(kept + fresh.map(\.id).filter { !kept.contains($0) }, for: title)
     }
 
+    /// Keeps every game's play choice on the mods as they lie in the folder, also after files were
+    /// replaced or deleted by hand.
+    func followMods() async {
+        let changes = workshop.changes()
+        await workshop.look()
+        await renewMods()
+        for await change in changes where change == .folder { await renewMods() }
+    }
+
+    func renewMods() async {
+        for title in ((try? await library.items()) ?? []).filter({ $0.choice?.mods.isEmpty == false }).map(\.entry.title) {
+            do throws(Reason) {
+                try await renewMods(for: title)
+            } catch {
+                Log("workshop").problem("phase=renew-choice title=\(title) reason=\(error.logged)")
+            }
+        }
+    }
+
+    private func renewMods(for title: TitleID) async throws(Reason) {
+        let items = await workshop.items(for: title).filter(\.onDevice)
+        let build = await installer.state(of: title).current?.artifact.gameBuild
+        guard var choice = await library.choice(for: title) else { return }
+        let before = choice.mods
+        var changed: [WorkshopItem] = []
+        var kept: Set<WorkshopEntryID> = []
+        for id in choice.modEntries {
+            guard let item = items.first(where: { $0.id == id }) else { continue }
+            if item.entry.selections == before.filter({ $0.entry == id }) { kept.insert(id) } else { changed.append(item) }
+        }
+        for item in changed where item.problem == nil && item.conflicts.isDisjoint(with: kept) && build.map({ item.entry.fits(title, build: $0) }) != false {
+            kept.insert(item.id)
+        }
+        choice.mods = choice.modEntries.filter(kept.contains).flatMap { id in items.first { $0.id == id }?.entry.selections ?? [] }
+        guard choice.mods != before else { return }
+        choice.chosen = Date()
+        try await library.choose(choice)
+    }
+
     func kinds(of entry: WorkshopEntry) -> [WorkshopKind] {
         entry.parts.compactMap { workshopKinds[$0.kind] }
     }

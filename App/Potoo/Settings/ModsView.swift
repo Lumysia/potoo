@@ -104,7 +104,7 @@ struct ModsView: View {
 
     private func actions(for item: WorkshopItem) -> [Choice] {
         let delete = Choice(id: "delete", title: Text("Delete"), systemImage: "trash", role: .destructive) { Task { await model.remove(item) } }
-        guard model.canShare else { return [delete] }
+        guard model.canShare, !item.entry.parts.isEmpty else { return [delete] }
         return [Choice(id: "share", title: Text("Share…"), systemImage: "square.and.arrow.up") { sharing = item }, delete]
     }
 
