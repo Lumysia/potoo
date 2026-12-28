@@ -24,8 +24,10 @@ struct RealGame {
         patience = .seconds(environment["POTOO_REAL_GAME_SECONDS"].flatMap(Int.init) ?? 120)
     }
 
-    var build: InstalledBuild {
-        InstalledBuild(request: "real", artifact: ArtifactManifest(engine: .nxnative, engineCommit: "real", title: "0100000000000000", gameBuild: "real", buildKey: "real", chunks: []), files: [:], folder: folder)
+    func build() throws -> InstalledBuild {
+        struct Named: Decodable { var game: TitleID }
+        let named = try JSONDecoder().decode(Named.self, from: Data(contentsOf: GameLayout(folder: folder).launcherList))
+        return InstalledBuild(request: "real", artifact: ArtifactManifest(engine: .nxnative, engineCommit: "real", title: named.game, gameBuild: "real", buildKey: "real", chunks: []), files: [:], folder: folder)
     }
 }
 
@@ -57,11 +59,11 @@ private struct Device {
         }
     }
 
-    let game: RealGame
+    let build: InstalledBuild
     let places: NxnativePlaces
 
-    init(_ name: String, in root: URL, game: RealGame) {
-        self.game = game
+    init(_ name: String, in root: URL, build: InstalledBuild) {
+        self.build = build
         places = NxnativeStandIn.places(in: root.appendingPathComponent(name, isDirectory: true))
     }
 
@@ -70,7 +72,7 @@ private struct Device {
     }
 
     func play(_ saves: SavePlan, keys: String? = nil, for time: Duration, stopsAtSave: Bool = false, overlays: [LaunchOverlay] = [], end: @escaping @Sendable (Int32) throws -> Void) async throws -> Play {
-        let plan = SessionPlan(build: game.build, saves: saves, overlays: overlays, offline: true), runtime = self.runtime(keys: keys)
+        let plan = SessionPlan(build: build, saves: saves, overlays: overlays, offline: true), runtime = self.runtime(keys: keys)
         let folder = SessionFolder(url: places.sessions.appendingPathComponent(plan.id.rawValue, isDirectory: true)), clock = ContinuousClock()
         let session = try await runtime.start(plan)
         var events: [EngineEvent] = [], shown = clock.now, lasted = Duration.zero, limit: Task<Void, any Error>?
@@ -124,7 +126,7 @@ private struct Device {
         defer { try? FileManager.default.removeItem(at: root) }
         let cloud = SaveCloudPlace(folder: root.appendingPathComponent("cloud", isDirectory: true), people: [.primary: "ana"], device: nil), mine = SavePart.player(.primary)
         try FileManager.default.createDirectory(at: cloud.folder, withIntermediateDirectories: true)
-        let first = Device("first", in: root, game: game), second = Device("second", in: root, game: game)
+        let build = try game.build(), first = Device("first", in: root, build: build), second = Device("second", in: root, build: build)
 
         let mod = LaunchOverlay(entry: "mod", role: .gameFiles, location: game.mod)
         let played = try await first.play(SavePlan(starts: [mine: SaveStart(choice: .local)], cloud: cloud), keys: game.keys, for: game.patience, stopsAtSave: true, overlays: [mod]) { kill($0, SIGTERM) }
@@ -132,13 +134,13 @@ private struct Device {
         let modded = Set(try FileManager.default.subpathsOfDirectory(atPath: game.mod.path).map { Substring($0) })
         #expect(!played.looseFiles.isDisjoint(with: modded), "the game reads the mod's file in place of its own")
         let kept = try #require(played.events.commits.last { $0.part == mine }).digest
-        let report = try await first.runtime().saveReport(of: game.build.title, part: mine, cloud: cloud)
+        let report = try await first.runtime().saveReport(of: build.artifact.title, part: mine, cloud: cloud)
         #expect(report.local?.digest == kept)
         #expect(report.cloud?.digest == kept)
 
         let idle = try await second.play(SavePlan(starts: [mine: SaveStart(choice: .cloud, against: kept)], cloud: cloud), for: played.lasted) { kill(try Device.host(of: $0), SIGKILL) }
         #expect(idle.events.outcome == .killed)
-        let save = second.places.title(game.build.title).appendingPathComponent("save", isDirectory: true)
+        let save = second.places.title(build.artifact.title).appendingPathComponent("save", isDirectory: true)
         #expect(StartCopies.find(beside: save, hash: kept.rawValue) != nil, "the second device starts from the first one's save")
         #expect(idle.looseFiles.isDisjoint(with: modded))
         #expect(!played.ownFiles.subtracting(idle.ownFiles).subtracting(modded).isEmpty, "the buttons take the game past where it stays without them")
@@ -146,7 +148,7 @@ private struct Device {
 
     @Test func aCrashAfterTheFirstFrameIsACrash() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
-        let play = try await Device("first", in: root, game: game).play(.localOnly, for: .zero) { kill(try Device.host(of: $0), SIGSEGV) }
+        let play = try await Device("first", in: root, build: game.build()).play(.localOnly, for: .zero) { kill(try Device.host(of: $0), SIGSEGV) }
         guard case .crashed = play.events.outcome else {
             Issue.record("\(String(describing: play.events.outcome))")
             return
