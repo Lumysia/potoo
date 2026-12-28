@@ -18,7 +18,7 @@ public final class DownloadsModel {
     private var stored: [Task] = []
     private var latest: [TitleID: InstallState.Preparation] = [:]
     private var combined = CombinedProgress()
-    @ObservationIgnored private var installed: [TitleID: BuildRequestID] = [:]
+    @ObservationIgnored private var installed: [TitleID: BuildRequestID?] = [:]
     public private(set) var isLoaded = false
     public var failure: Reason?
 
@@ -75,9 +75,12 @@ public final class DownloadsModel {
         let byTitle = Dictionary(items.map { ($0.entry.title, $0) }, uniquingKeysWith: { first, _ in first })
         let hostNames = Dictionary(await hosts.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         let known = await states
-        let current = known.reduce(into: [:]) { $0[$1.title] = $1.current?.request }
-        let finished = Set(current.filter { installed[$0.key] != $0.value }.keys)
-        installed = current
+        var finished: Set<TitleID> = []
+        for state in known {
+            let isWorking = state.preparation?.isWorking == true, build = state.current?.request
+            if !isWorking, let build, let before = installed[state.title], before != build { finished.insert(state.title) }
+            if !isWorking || !installed.keys.contains(state.title) { installed.updateValue(build, forKey: state.title) }
+        }
         stored = known.compactMap { state in
             guard let preparation = state.preparation else { return nil }
             let item = byTitle[state.title]

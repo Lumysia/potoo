@@ -40,19 +40,19 @@ extension BuildService {
     }
 
     private func shaders(of manifest: BuildManifest) async -> BuildForecast.Shaders {
-        await log.attempt("foretell-shaders") { () async throws(Reason) in
-            let packages = BuildKeys.packages(of: manifest)
-            let last = try presentBuilds(of: [manifest.engine.rawValue]).first { build in
-                guard build.title == manifest.title.rawValue, build.platform == manifest.target.platform.rawValue,
-                      let sources = try? JSONDecoder().decode(Set<Digest>.self, from: Data(build.sources.utf8)) else { return false }
-                return packages.isSubset(of: sources)
-            }
-            guard let last else { return .unknown }
-            let artifact = try Wire.decode(ArtifactManifest.self, from: last.artifact)
-            let offer = offers().first { $0.id == manifest.engine }
-            guard let parts = try await nextParts(after: artifact, at: manifest.engineCommit, of: offer) else { return .unknown }
-            return parts.contains { $0.isRemade && $0.chunk.role == .shaderLibrary } ? .remade : .kept
-        } ?? .unknown
+        guard let last = log.attempt("last-build", { try lastBuild(like: manifest) }) ?? nil else { return .unknown }
+        let offer = offers().first { $0.id == manifest.engine }
+        guard let parts = try? await nextParts(after: last, at: manifest.engineCommit, of: offer) else { return .unknown }
+        return parts.contains { $0.isRemade && $0.chunk.role == .shaderLibrary } ? .remade : .kept
+    }
+
+    private func lastBuild(like manifest: BuildManifest) throws(Reason) -> ArtifactManifest? {
+        let packages = BuildKeys.packages(of: manifest)
+        for build in try presentBuilds(of: [manifest.engine.rawValue]) where build.title == manifest.title.rawValue && build.platform == manifest.target.platform.rawValue {
+            guard let sources = try? JSONDecoder().decode(Set<Digest>.self, from: Data(build.sources.utf8)), packages.isSubset(of: sources) else { continue }
+            return try Wire.decode(ArtifactManifest.self, from: build.artifact)
+        }
+        return nil
     }
 
     private func pastBuilds(like manifest: BuildManifest, shaders: BuildForecast.Shaders) throws(Reason) -> BuildForecast {
