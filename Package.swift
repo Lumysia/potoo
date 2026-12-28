@@ -73,7 +73,7 @@ let package = Package(
         .target(name: "PotooNxnative", dependencies: ["PotooInterface", "PotooLoopback", "PotooSigning", "NxnativeSaveSync", .product(name: "Crypto", package: "swift-crypto"), .product(name: "ZIPFoundation", package: "ZIPFoundation")], swiftSettings: concurrency),
         .target(name: "PotooGameApps", dependencies: ["PotooInterface", "PotooNxnative"], swiftSettings: concurrency),
         .target(name: "PotooMacNative", dependencies: ["PotooGameApps", "PotooInterface", "PotooNxnative"], swiftSettings: concurrency),
-        .target(name: "PotooS2Arm", dependencies: ["PotooGameApps", "PotooInterface", "PotooNxnative"], swiftSettings: concurrency),
+        .target(name: "PotooS2Arm", dependencies: ["PotooConsole", "PotooGameApps", "PotooInterface", "PotooNxnative"], swiftSettings: concurrency),
         .target(
             name: "PotooBuildHost",
             dependencies: ["PotooInterface", "PotooOutbox", .product(name: "GRDB", package: "GRDB.swift"), .product(name: "Subprocess", package: "swift-subprocess")],

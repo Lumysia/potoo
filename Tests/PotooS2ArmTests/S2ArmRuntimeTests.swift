@@ -55,4 +55,34 @@ private extension S2ArmStandIn {
         #expect(environment.contains(#""folder":"SaveData-\#(S2ArmHome.user(try #require(ShelfOfSaves.users[second])))""#))
         #expect(game.read("argument") == "\(game.build.folder.appendingPathComponent("game").path)\n")
     }
+
+    @Test func cheatsAreWrittenTheWayTheEngineReadsThem() async throws {
+        let game = try S2ArmStandIn()
+        defer { game.remove() }
+        let folder = game.root.appendingPathComponent("cheats", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("""
+        {Master}
+        04000000 00000001 00000002
+
+        [--SectionStart:Money--]
+
+        [Rich ]
+        a note that is no code
+        04000000 00000003 00000004
+
+        [Rich ]
+        04000000 00000005 00000006
+        """.utf8).write(to: folder.appendingPathComponent("LANTERN-1.txt"))
+        try Data("Rich  #2\n".utf8).write(to: folder.appendingPathComponent("LANTERN-1.enabled"))
+        try Data("[old]\n".utf8).write(to: folder.appendingPathComponent("0000000000000000.txt"))
+        var plan = try game.plan("frame exit:0")
+        plan.overlays = [LaunchOverlay(entry: "cheats", role: .cheats, location: folder)]
+        _ = try await game.play(plan, on: game.runtime(saves: game.saves))
+
+        func written(_ name: String) -> String? { try? String(contentsOf: game.home.cheats.appendingPathComponent(name), encoding: .utf8) }
+        #expect(written("LANTERN-1.txt") == "{Master}\n04000000 00000001 00000002\n[Rich]\n04000000 00000003 00000004\n[Rich  #2]\n04000000 00000005 00000006\n")
+        #expect(written("enabled.txt") == "LANTERN-1.txt/Rich  #2\n")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: game.home.cheats.path).sorted() == ["LANTERN-1.txt", "enabled.txt"])
+    }
 }

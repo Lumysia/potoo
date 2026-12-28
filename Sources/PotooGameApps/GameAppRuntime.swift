@@ -49,7 +49,7 @@ public actor GameAppRuntime: EngineRuntime {
     }
 
     public func capabilities(of build: InstalledBuild, on device: DeviceInfo) async -> Set<Capability> {
-        [.cloudSaves, .multipleUserSlots]
+        games.capabilities.union([.cloudSaves, .multipleUserSlots])
     }
 
     public func settings(of build: InstalledBuild) async throws(Reason) -> [SettingDefinition] { [] }
@@ -83,11 +83,18 @@ public actor GameAppRuntime: EngineRuntime {
             let users = await saves.consoleUsers(of: plan)
             guard let playing = users[plan.userSlot] else { throw Reason.unexpected.with(["missing": "user"]) }
             let played = try await SavePlacing(plan: plan, kinds: kinds, game: game, folder: folder, saves: saves).place(users)
-            try folder.write(PlayRecord(home: home.name, saves: played))
+            let taken = plan.overlays.filter { $0.role.capability.map(games.capabilities.contains) ?? false }
+            let mods = taken.filter { $0.role == .gameFiles }.map(\.location), cheats = taken.last { $0.role == .cheats }?.location
+            try await offThePool { () throws(Reason) in
+                try home.lay(mods: mods)
+                try home.lay(cheats: cheats, of: facts.gameBuild)
+            }
+            let record = PlayRecord(home: home.name, saves: played, cheats: cheats)
+            try folder.write(record)
             let named = Set(plan.users.keys).union([plan.userSlot]).sorted()
             let players = named.compactMap { slot in users[slot].map { GamePlayer(id: $0, name: plan.users[slot]?.name ?? "", isPlaying: $0 == playing) } }
             let launch = try game.launch(players, inheriting: ProcessInfo.processInfo.environment)
-            let session = GameAppSession(facts, engine: engine, folder: folder, home: home, played: played, saves: saves, cloud: plan.saves.cloud, pace: pace, modsLeftOut: Self.mods(in: plan.overlays))
+            let session = GameAppSession(facts, engine: engine, folder: folder, home: home, record: record, saves: saves, cloud: plan.saves.cloud, pace: pace, modsLeftOut: modsLeftOut(of: plan.overlays))
             running[plan.id] = session
             let process = try PlayedGame.start(launch, alive: AliveLock(file: folder.alive)) { [weak self] exit in
                 Task { await self?.finish(plan.id, exit) }
@@ -102,9 +109,11 @@ public actor GameAppRuntime: EngineRuntime {
         }
     }
 
-    private static func mods(in overlays: [LaunchOverlay]) -> [WorkshopEntryID] {
+    private func modsLeftOut(of overlays: [LaunchOverlay]) -> [WorkshopEntryID] {
         var entries: [WorkshopEntryID] = []
-        for overlay in overlays where [.gameFiles, .codePlugins].contains(overlay.role) && !entries.contains(overlay.entry) { entries.append(overlay.entry) }
+        for overlay in overlays where [.gameFiles, .codePlugins].contains(overlay.role) && !entries.contains(overlay.entry) {
+            if let needed = overlay.role.capability, !games.capabilities.contains(needed) { entries.append(overlay.entry) }
+        }
         return entries
     }
 
@@ -156,7 +165,7 @@ public actor GameAppRuntime: EngineRuntime {
 
     private func session(of folder: SessionFolder, _ facts: SessionFacts) -> GameAppSession? {
         guard let record = folder.readPlayed() else { return nil }
-        return GameAppSession(facts, engine: engine, folder: folder, home: games.home(record.home, title: title(facts.title)), played: record.saves, saves: saves, cloud: nil, pace: pace)
+        return GameAppSession(facts, engine: engine, folder: folder, home: games.home(record.home, title: title(facts.title)), record: record, saves: saves, cloud: nil, pace: pace)
     }
 
     public func forget(_ session: SessionID) async {

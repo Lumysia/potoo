@@ -153,16 +153,14 @@ import Testing
         var events: [EngineEvent] = []
         for await event in found.session.events() { events.append(event) }
         #expect(events.commits.map(\.number) == [1, 2])
+        #expect(events.outcome == .exited)
         #expect(try await bench.save(in: app) == "day3")
         try await eventually { await app[engine].runningSessions().isEmpty }
 
         let evidence = await bench.app()[engine].unsettledSessions()
         #expect(evidence.map(\.session) == [plan.id])
         #expect(evidence.first?.commits.map(\.number) == [1, 2])
-        withKnownIssue("S2Arm leaves no record of how a game ended") {
-            #expect(events.outcome == .exited)
-            #expect(evidence.first?.outcome == .exited)
-        } when: { engine == .s2arm }
+        #expect(evidence.first?.outcome == .exited)
         await app[engine].forget(plan.id)
         #expect(await app[engine].unsettledSessions().isEmpty)
     }
@@ -207,6 +205,44 @@ import Testing
         let takes = await app[engine].capabilities(of: bench[engine].build, on: Bench.mac).contains(.resourceMods)
         #expect(await session.modsNotStarted() == (takes ? [] : ["mod"]))
         for await _ in session.events() {}
+    }
+
+    @Test(arguments: Engine.allCases) func theFirstOfTwoModsWinsAndOneTurnedOffIsGone(_ engine: Engine) async throws {
+        let bench = try Bench(), app = bench.app()
+        defer { bench.remove() }
+        guard await app[engine].capabilities(of: bench[engine].build, on: Bench.mac).contains(.resourceMods) else { return }
+        let mods = try ["first", "second"].map { name in
+            let files = bench.root.appendingPathComponent("mods/\(name)/romfs", isDirectory: true)
+            try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
+            try Data(name.utf8).write(to: files.appendingPathComponent("shared.txt"))
+            return LaunchOverlay(entry: WorkshopEntryID(name), role: .gameFiles, location: files)
+        }
+        for (on, found) in [(mods, "first"), ([mods[1]], "second"), ([], nil)] as [([LaunchOverlay], String?)] {
+            var plan = try bench[engine].plan("frame mod exit:0")
+            plan.overlays = on
+            #expect(try await bench[engine].play(plan, on: app[engine]).outcome == .exited)
+            #expect(bench[engine].read("mod").flatMap { $0.isEmpty ? nil : $0 } == found)
+        }
+    }
+
+    @Test(arguments: Engine.allCases) func aCheatIsOnFromTheStartOrTurnedOnWhilePlaying(_ engine: Engine) async throws {
+        let bench = try Bench(), app = bench.app()
+        defer { bench.remove() }
+        guard await app[engine].capabilities(of: bench[engine].build, on: Bench.mac).contains(.cheats) else { return }
+        let folder = bench.root.appendingPathComponent("cheats", isDirectory: true), on = folder.appendingPathComponent("LANTERN-1.enabled")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("[Rich]\n04000000 00000001 00000002\n\n[Fast]\n04000000 00000003 00000004\n".utf8).write(to: folder.appendingPathComponent("LANTERN-1.txt"))
+        try Data("Rich\n".utf8).write(to: on)
+        var plan = try bench[engine].plan("cheats frame cheat:Fast exit:0")
+        plan.overlays = [LaunchOverlay(entry: "cheats", role: .cheats, location: folder)]
+        _ = try await bench[engine].play(plan, on: app[engine]) { event, _ in
+            if event.isPlayable { try Data("Rich\nFast\n".utf8).write(to: on, options: .atomic) }
+        }
+        #expect(bench[engine].read("cheats") == "Rich\n")
+        #expect(bench[engine].read("turned") == "Fast\n")
+
+        _ = try await bench[engine].play(bench[engine].plan("cheats frame exit:0"), on: app[engine])
+        #expect(bench[engine].read("cheats") == "")
     }
 
     @Test(arguments: Engine.allCases) func anEngineWithoutRoomsNeverPlaysOneAlone(_ engine: Engine) async throws {

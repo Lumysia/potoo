@@ -5,6 +5,7 @@ import PotooInterface
 package struct MacNativeEngine: GameAppEngine {
     package let id: EngineID = .macNative
     package let minimumOS = OSVersion(26)
+    package let capabilities: Set<Capability> = []
 
     private let screenshots: URL?
 

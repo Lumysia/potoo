@@ -5,7 +5,8 @@ import PotooNxnative
 /// A script in the place of an engine's game. It takes the engine's own launch and tells its story the way that engine does.
 /// Every one knows these steps: `frame`, `save:<text>` (the game's save), `device:<text>` (the device's, beside a player's),
 /// `go:<name>` (waits for that go), `wait` (for a stop), `kill`, `crash` and `exit:<status>`. It leaves `env`, and `loaded`,
-/// the saves it found.
+/// the saves it found. One whose engine takes them also knows `mod` (leaves the `shared.txt` the game finds), `cheats`
+/// (leaves those that are on) and `cheat:<name>` (waits until that one is on, and leaves it in `turned`).
 package protocol StandIn: Sendable {
     init(root: URL, kinds: Set<SaveKind>) throws
 
