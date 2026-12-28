@@ -1,4 +1,5 @@
 import BurrowCore
+import BurrowFake
 import Foundation
 import PotooBurrow
 import PotooFakes
@@ -159,6 +160,39 @@ struct PlayersModelTests {
         try await eventually { model.active?.person != nil }
         #expect(model.players.first?.person != nil)
         #expect(model.app?.section == .friends)
+    }
+
+    @Test func anIdentityThePlayerListNeverHeardOfIsTheirsFromTheNextLaunch() async throws {
+        let burrow = FakeBurrow().burrow
+        let me = PersonRef(burrow.identity.me)
+        let openedAs = Mutex<[PersonRef?]>([])
+        let stacks = TestStacks(players: [Self.ines]) { player throws(Reason) in
+            openedAs.withLock { $0.append(player.person) }
+            return await TestWorld.services(on: try await FakeScenario.standard().device, burrow: .ready(burrow), player: player)
+        }
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        #expect(try await stacks.players.active().person == me)
+        #expect(model.active?.person == me)
+        #expect(openedAs.withLock { $0.last } == me, "saves sync to iCloud only for a part opened as the identity")
+        #expect(await stacks.closeCount == stacks.openCount - 1)
+        await model.reopen(resuming: nil)
+        #expect(await stacks.openCount == 3, "only the first opening has to be repeated")
+    }
+
+    @Test func anUnrecordedIdentityOfAnotherPlayerStaysWithThatPlayer() async throws {
+        let burrow = FakeBurrow().burrow
+        let mira = Player(id: "mira", name: "Mira", avatar: Self.ines.avatar, person: PersonRef(burrow.identity.me), slot: UserSlot(rawValue: 2)!)
+        let stacks = TestStacks(players: [Self.ines, mira]) { player throws(Reason) in
+            await TestWorld.services(on: try await FakeScenario.standard().device, burrow: .ready(burrow), player: player)
+        }
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        #expect(model.active?.id == Self.ines.id)
+        #expect(model.failure == .identityInUse)
+        #expect(try await stacks.players.all().map(\.person) == [nil, mira.person])
+        #expect(await stacks.openCount == 1)
+        #expect(await stacks.forgotten.isEmpty)
     }
 
     @Test func anOnlinePlayerFollowsTheirIdentitysProfile() async throws {
