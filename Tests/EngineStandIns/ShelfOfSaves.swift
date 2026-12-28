@@ -27,7 +27,7 @@ package final class ShelfOfSaves: SharedSaves {
         try? String(contentsOf: save.appendingPathComponent(file), encoding: .utf8)
     }
 
-    private static func write(_ text: String, to folder: URL) throws(Reason) {
+    static func write(_ text: String, to folder: URL) throws(Reason) {
         do {
             let save = SaveCopy.save(in: folder)
             try FileManager.default.createDirectory(at: save, withIntermediateDirectories: true)

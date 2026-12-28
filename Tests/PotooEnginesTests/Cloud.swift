@@ -41,8 +41,17 @@ struct Cloud {
         guard try await app.store.sendSave(of: Bench.title, part: part, cloud: place) else { throw Reason.cloudUnavailable }
     }
 
-    func lock(_ isLocked: Bool) throws {
-        try FileManager.default.setAttributes([.posixPermissions: isLocked ? 0o000 : 0o755], ofItemAtPath: place.folder.path)
+    private var aside: URL { root.appendingPathComponent("aside", isDirectory: true) }
+
+    /// A file where the folder was keeps everyone out, root too, whom permissions don't stop.
+    func goAway() throws {
+        try FileManager.default.moveItem(at: place.folder, to: aside)
+        try Data().write(to: place.folder)
+    }
+
+    func comeBack() throws {
+        try FileManager.default.removeItem(at: place.folder)
+        try FileManager.default.moveItem(at: aside, to: place.folder)
     }
 
     func plan(_ steps: String, on engine: Engine, of bench: Bench, taking choice: SaveChoice? = nil, in app: Bench.App? = nil) async throws -> SessionPlan {
@@ -52,7 +61,6 @@ struct Cloud {
     }
 
     func remove() {
-        try? lock(false)
         try? FileManager.default.removeItem(at: root)
     }
 }

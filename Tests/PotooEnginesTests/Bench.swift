@@ -43,9 +43,15 @@ struct Bench {
 
     subscript(_ engine: Engine) -> any StandIn { games[engine]! }
 
-    func app() -> App {
-        let store = NxnativeStandIn.runtime(in: root, keeper: KeeperProgram.standIn(in: root))
-        return App(store: store, engines: games.mapValues { $0.runtime(beside: store) })
+    func app(pace: SessionPace = NxnativeStandIn.pace) -> App {
+        let store = NxnativeStandIn.runtime(in: root, keeper: KeeperProgram.standIn(in: root), pace: pace)
+        return App(store: store, engines: games.mapValues { $0.runtime(beside: store, pace: pace) })
+    }
+
+    /// Whether the engine's keeper has written that a send failed.
+    func hasFailedToSend(_ engine: Engine) -> Bool {
+        let log = NxnativeStandIn.places(in: root).caches.appendingPathComponent("logs/session-\(engine.rawValue.lowercased())/potoo.log")
+        return (try? String(contentsOf: log, encoding: .utf8))?.contains(" send ! save ") ?? false
     }
 
     func play(_ steps: String, on engine: Engine, in app: App, during event: (EngineEvent, any EngineSession) async throws -> Void = { _, _ in }) async throws -> [EngineEvent] {

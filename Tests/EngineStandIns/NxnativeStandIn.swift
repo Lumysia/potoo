@@ -79,7 +79,7 @@ package struct NxnativeStandIn: StandIn {
         NxnativeRuntime(places: places, starter: KeptStarter(keeper: nil), saves: saves(at: places))
     }
 
-    package static func runtime(in root: URL, keeper: any SessionKeeper) -> NxnativeRuntime {
+    package static func runtime(in root: URL, keeper: any SessionKeeper, pace: SessionPace = pace) -> NxnativeRuntime {
         let places = places(in: root)
         return NxnativeRuntime(places: places, starter: KeptStarter(keeper: keeper), pace: pace, saves: saves(at: places))
     }
@@ -105,5 +105,5 @@ package struct NxnativeStandIn: StandIn {
         #endif
     }
 
-    package func runtime(beside nxnative: NxnativeRuntime) -> any EngineRuntime { nxnative }
+    package func runtime(beside nxnative: NxnativeRuntime, pace: SessionPace) -> any EngineRuntime { nxnative }
 }
