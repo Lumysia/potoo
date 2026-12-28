@@ -70,7 +70,7 @@ private struct Device {
     }
 
     func play(_ saves: SavePlan, keys: String? = nil, for time: Duration, stopsAtSave: Bool = false, overlays: [LaunchOverlay] = [], end: @escaping @Sendable (Int32) throws -> Void) async throws -> Play {
-        let plan = SessionPlan(build: game.build, saves: saves, overlays: overlays, offline: true), runtime = runtime(keys: keys)
+        let plan = SessionPlan(build: game.build, saves: saves, overlays: overlays, offline: true), runtime = self.runtime(keys: keys)
         let folder = SessionFolder(url: places.sessions.appendingPathComponent(plan.id.rawValue, isDirectory: true)), clock = ContinuousClock()
         let session = try await runtime.start(plan)
         var events: [EngineEvent] = [], shown = clock.now, lasted = Duration.zero, limit: Task<Void, any Error>?
@@ -112,7 +112,7 @@ private struct Device {
     }
 }
 
-@Suite(.serialized, .enabled(if: RealGame.given != nil), .timeLimit(.minutes(10))) struct RealGameTests {
+@Suite(.serialized, .enabled(if: RealGame.given != nil), .timeLimit(.minutes(5))) struct RealGameTests {
     let game: RealGame
     let root = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-real-game-\(UUID().uuidString)", isDirectory: true)
 
