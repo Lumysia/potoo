@@ -30,7 +30,10 @@ public enum ScriptRun {
 
     public static func run(python: String, arguments: [String], in folder: URL, environment: ToolEnvironment, progress: some ScriptProgress, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> Result {
         var options = PlatformOptions()
-        options.teardownSequence = [.gracefulShutDown(allowedDurationToNextStep: .seconds(10))]
+        options.processGroupID = 0
+        options.teardownSequence = [.gracefulShutDown(toProcessGroup: true, allowedDurationToNextStep: .seconds(10))]
+        let group = Mutex<pid_t?>(nil)
+        defer { group.withLock { if let started = $0 { kill(-started, SIGKILL) } } }
         let reader = ScriptReader(progress)
         let execution: ExecutionResult<Void, SequenceOutput, StringOutput<UTF8>>
         do {
@@ -44,6 +47,7 @@ public enum ScriptRun {
                 output: .sequence,
                 error: .string(limit: 1 << 20)
             ) { execution in
+                group.withLock { $0 = execution.processIdentifier.value }
                 for try await line in execution.standardOutput.strings() {
                     for event in reader.read(line) { events(event) }
                 }

@@ -49,4 +49,27 @@ struct ScriptRunTests {
         #expect(try await ending(of: "kill -KILL $$") == Reason.buildFailed.with(["signal": "\(SIGKILL)"]))
         #expect(try await ending(of: "exit 1") == Reason.buildFailed.with(["exit": "1"]))
     }
+
+    func helperOutlives(_ ending: String, stopping: Bool = false) async throws -> Bool {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "script-run-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let script = folder.appending(path: "build.sh"), started = folder.appending(path: "helper")
+        try Data("sleep 30 > /dev/null 2>&1 & echo $! > helper.part; mv helper.part helper; \(ending)".utf8).write(to: script)
+        let run = Task {
+            _ = try? await ScriptRun.run(python: "/bin/sh", arguments: [script.path], in: folder, environment: ToolEnvironment(path: "/usr/bin:/bin"), progress: Spoken(), events: { _ in })
+        }
+        while !FileManager.default.fileExists(atPath: started.path) { try await Task.sleep(for: .milliseconds(10)) }
+        if stopping { run.cancel() }
+        await run.value
+        let helper = try #require(pid_t(try String(contentsOf: started, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
+        for _ in 0..<100 where kill(helper, 0) == 0 { try await Task.sleep(for: .milliseconds(10)) }
+        return kill(helper, 0) == 0
+    }
+
+    @Test(.timeLimit(.minutes(1))) func nothingAScriptStartedOutlivesIt() async throws {
+        #expect(try await !helperOutlives("exit 0"))
+        #expect(try await !helperOutlives("exit 1"))
+        #expect(try await !helperOutlives("wait", stopping: true))
+    }
 }
