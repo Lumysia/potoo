@@ -45,7 +45,7 @@ struct GuideBuildHost: View {
                 .onDisappear { Task { await model.cancelAdding() } }
         }
         .guideContinues(guide)
-        .onDisappear { if hosts.sources.contains(where: { $0.kind != .asked }) || !hosts.waiting.isEmpty { guide.hostCode = nil } }
+        .onChange(of: hosts.sources.count) { guide.hostCode = nil }
     }
 
     private func addMac() {
