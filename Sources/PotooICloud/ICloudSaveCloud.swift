@@ -48,36 +48,40 @@ public actor ICloudSaveCloud: SaveCloud {
 
     public func download(_ title: TitleID, at place: SaveCloudPlace) async throws(Reason) {
         let lineage = place.folder.appendingPathComponent(LineageFile.folderName, isDirectory: true)
-        try await CloudFiles.bringDown([place.folder, lineage, place.device?.folder].compactMap { $0 }.flatMap(CloudFiles.files(in:)))
+        var files: [URL] = []
+        for folder in [place.folder, lineage, place.device?.folder].compactMap({ $0 }) { files += try FolderListing.files(in: folder) }
+        try await CloudFiles.bringDown(files)
     }
 
     public func unownedDeviceSave(of title: TitleID) async throws(Reason) -> UnownedCloudSave? {
         let folder = try await folder(of: title)
-        let history = try await history(in: folder, LineageFile.unownedDeviceEntries)
+        let history = try await history(in: folder, LineageFile.unownedDeviceEntries).entries
         guard !history.isEmpty else { return nil }
-        try await CloudFiles.bringDown(CloudFiles.files(in: folder))
+        try await CloudFiles.bringDown(FolderListing.files(in: folder))
         return UnownedCloudSave(folder: folder, history: history)
     }
 
     public func lineage(of title: TitleID, owner: SaveOwner, as part: SavePart) async throws(Reason) -> SaveLineage {
-        SaveLineage(try await history(in: try await folder(of: title)) { LineageFile.entries(in: $0, owner: owner, as: part) })
+        try await history(in: try await folder(of: title)) { LineageFile.entries(in: $0, owner: owner, as: part) }
     }
 
     public func jointSaves(of title: TitleID) async throws(Reason) -> JointCloudSaves? {
         let folder = try await documents().appendingPathComponent(LineageFile.space(of: person), isDirectory: true).appendingPathComponent(title.rawValue, isDirectory: true)
-        let files = CloudFiles.files(under: folder)
+        let files = try FolderListing.files(under: folder)
         guard !files.isEmpty else { return nil }
         try await CloudFiles.bringDown(files)
-        return JointCloudSaves(folder: folder, history: try await history(in: folder, LineageFile.jointEntries))
+        return JointCloudSaves(folder: folder, history: try await history(in: folder, LineageFile.jointEntries).entries)
     }
 
-    private func history(in folder: URL, _ entries: (Data) -> [SaveLineageEntry]) async throws(Reason) -> [SaveLineageEntry] {
-        let files = CloudFiles.files(under: folder.appendingPathComponent(LineageFile.folderName, isDirectory: true)).filter { $0.pathExtension == LineageFile.fileExtension }
+    private func history(in folder: URL, _ entries: (Data) -> [SaveLineageEntry]) async throws(Reason) -> SaveLineage {
+        let files = try FolderListing.files(under: folder.appendingPathComponent(LineageFile.folderName, isDirectory: true)).filter { $0.pathExtension == LineageFile.fileExtension }
         try await CloudFiles.bringDown(files)
-        var found: [SaveLineageEntry] = []
+        var found = SaveLineage([])
         for file in files {
             try CloudFiles.coordinated(reading: file) { url in
-                found += entries(try Data(contentsOf: url))
+                let data = try Data(contentsOf: url)
+                found.entries += entries(data)
+                if !LineageFile.isWhole(data) { found.isWhole = false }
             }
         }
         return found

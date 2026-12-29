@@ -85,9 +85,13 @@ public struct SaveLineageEntry: Codable, Hashable, Sendable {
 /// One save's merged history from every device, and what it says about a pair of copies.
 public struct SaveLineage: Hashable, Sendable {
     public var entries: [SaveLineageEntry]
+    /// Whether every line of every device's file could be read. What is missing from a history that
+    /// isn't whole may be another line of play.
+    public var isWhole: Bool
 
-    public init(_ entries: [SaveLineageEntry]) {
+    public init(_ entries: [SaveLineageEntry], isWhole: Bool = true) {
         self.entries = entries
+        self.isWhole = isWhole
     }
 
     public func knows(_ digest: Digest) -> Bool {

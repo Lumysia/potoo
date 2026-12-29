@@ -44,7 +44,8 @@ struct FolderSaves: SaveCalls {
     func report(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) throws(Reason) -> SaveReport {
         var taken: SaveVersion?
         if let cloud { taken = version(sent(try there(title, part, cloud))) }
-        return SaveReport(local: version(ShelfOfSaves.text(in: live(title, part))), cloud: taken)
+        let agreed = try? String(contentsOf: seen(title, part), encoding: .utf8)
+        return SaveReport(local: version(ShelfOfSaves.text(in: live(title, part))), cloud: taken, agreed: agreed.map { Digest($0) })
     }
 
     func exportLocal(of title: TitleID, part: SavePart, to target: URL) throws(Reason) {

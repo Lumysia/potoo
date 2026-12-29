@@ -65,16 +65,20 @@ private func entry(_ id: String, _ digest: String, part: SavePart = .player(.pri
         file += try LineageFile.line(entry("a", "d1"), owner: mira)
         file += try LineageFile.line(entry("b", "d2"), owner: mira).prefix(20)
         #expect(LineageFile.entries(in: file, owner: mira, as: .player(.primary)).map(\.id) == ["a"])
+        #expect(!LineageFile.isWhole(file))
     }
 
-    @Test func anEntryAfterALineCutShortIsKept() throws {
+    @Test func aLineCutShortMakesWayForTheNextEntry() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).lineage")
         defer { try? FileManager.default.removeItem(at: file) }
         try LineageFile.append(entry("a", "d1"), owner: mira, to: file)
         let whole = try Data(contentsOf: file)
         try (whole + LineageFile.line(entry("b", "d2"), owner: mira).prefix(20)).write(to: file)
+        for _ in 1...2 { try LineageFile.append(entry("b", "d2"), owner: mira, to: file) }
         try LineageFile.append(entry("c", "d3"), owner: mira, to: file)
-        #expect(LineageFile.entries(in: try Data(contentsOf: file), owner: mira, as: .player(.primary)).map(\.id) == ["a", "c"])
+        let repaired = try Data(contentsOf: file)
+        #expect(LineageFile.entries(in: repaired, owner: mira, as: .player(.primary)).map(\.id) == ["a", "b", "c"])
+        #expect(LineageFile.isWhole(repaired))
     }
 
     @Test func aNewerFormatIsSkippedWhole() throws {
@@ -82,5 +86,15 @@ private func entry(_ id: String, _ digest: String, part: SavePart = .player(.pri
         file += try LineageFile.line(entry("a", "d1"), owner: mira)
         #expect(LineageFile.entries(in: file, owner: mira, as: .player(.primary)).isEmpty)
         #expect(LineageFile.entries(in: Data("not a lineage file\n".utf8), owner: mira, as: .player(.primary)).isEmpty)
+    }
+
+    @Test func onlyAFileThisPotooReadsToTheEndIsWhole() throws {
+        let header = try LineageFile.header(), line = try LineageFile.line(entry("a", "d1"), owner: mira), joint = try Wire.encode(entry("a", "d1"))
+        #expect(LineageFile.isWhole(header + line))
+        #expect(LineageFile.isWhole(header))
+        #expect(LineageFile.isWhole(Data(#"{"format":"potoo.save-lineage","version":1}"#.utf8) + Data("\n".utf8) + joint))
+        #expect(!LineageFile.isWhole(header + Data("{}\n".utf8) + line))
+        #expect(!LineageFile.isWhole(Data(#"{"format":"potoo.save-lineage","version":99}"#.utf8) + Data("\n".utf8) + line))
+        #expect(!LineageFile.isWhole(Data()))
     }
 }

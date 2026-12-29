@@ -1,0 +1,44 @@
+import Foundation
+import PotooInterface
+
+/// The files of a folder. A folder that isn't there has none; one that can't be read is an error, so nobody takes it for empty.
+enum FolderListing {
+    static func files(in folder: URL) throws(Reason) -> [URL] {
+        try listing { try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isRegularFileKey]) }
+    }
+
+    static func files(under folder: URL) throws(Reason) -> [URL] {
+        try listing {
+            var failure: (any Error)?
+            let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey]) { _, error in
+                failure = isGone(error) ? failure : error
+                return failure == nil
+            }
+            let found = walker?.compactMap { $0 as? URL } ?? []
+            if let failure { throw failure }
+            return found
+        }
+    }
+
+    private static func listing(_ list: () throws -> [URL]) throws(Reason) -> [URL] {
+        do {
+            return try list().filter { file in
+                do {
+                    return try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+                } catch where isGone(error) {
+                    return false
+                }
+            }
+        } catch where isGone(error) {
+            return []
+        } catch {
+            throw Reason.cloudUnavailable.with(["step": "list", "code": String((error as NSError).code)])
+        }
+    }
+
+    private static func isGone(_ error: any Error) -> Bool {
+        let error = error as NSError
+        if error.domain == NSPOSIXErrorDomain { return error.code == Int(ENOENT) }
+        return error.domain == NSCocoaErrorDomain && [CocoaError.fileNoSuchFile.rawValue, CocoaError.fileReadNoSuchFile.rawValue].contains(error.code)
+    }
+}

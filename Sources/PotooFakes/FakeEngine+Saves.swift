@@ -34,13 +34,14 @@ extension FakeEngineRuntime {
         let local = local(Self.key(title, part))
         var stored: SaveVersion?
         if let owner = place?.owner(of: part) { stored = await cloud?.stored(title, owner: owner)?.version }
-        return SaveReport(local: local?.version, cloud: stored)
+        return SaveReport(local: local?.version, cloud: stored, agreed: replaceable[Self.key(title, part)])
     }
 
     public func sendSave(of title: TitleID, part: SavePart, cloud place: SaveCloudPlace) async throws(Reason) -> Bool {
         let key = Self.key(title, part)
         try await whileNotRunning(title)
-        guard let owner = place.owner(of: part), let cloud, provisional[key] == nil, pending.contains(key), let save = saves[key] else { return true }
+        guard let owner = place.owner(of: part), let cloud, provisional[key] == nil, let save = saves[key] else { return true }
+        guard replaceable[key] != save.version.digest else { return await cloud.stored(title, owner: owner)?.version.digest == save.version.digest }
         guard await cloud.replace(title, owner: owner, ifCurrent: replaceable[key], with: save.data, version: save.version) else { return false }
         replaceable[key] = save.version.digest
         pending.remove(key)
@@ -177,6 +178,7 @@ extension FakeEngineRuntime {
         for (part, start) in plan.saves.starts {
             let key = Self.key(title, part)
             replaceable[key] = start.against
+            if start.choice == .local, saves[key]?.version.digest != start.against { pending.insert(key) }
             guard start.choice == .cloud, let owner = plan.saves.cloud?.owner(of: part), let stored = await cloud?.stored(title, owner: owner) else { continue }
             saves[key] = StoredSave(version: stored.version, data: stored.data, commits: saves[key]?.commits ?? 0)
             pending.remove(key)

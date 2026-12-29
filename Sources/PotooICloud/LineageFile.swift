@@ -50,14 +50,11 @@ public enum LineageFile {
             if !FileManager.default.fileExists(atPath: file.path) { try header.write(to: file, options: .atomic) }
             let handle = try FileHandle(forUpdating: file)
             defer { try? handle.close() }
-            if let written = try handle.readToEnd(), written.range(of: line) != nil { return }
-            let end = try handle.seekToEnd()
-            if end > 0 {
-                try handle.seek(toOffset: end - 1)
-                let isWhole = try handle.readToEnd() == Data("\n".utf8)
-                if !isWhole { try handle.write(contentsOf: Data("\n".utf8)) }
-            }
-            try handle.write(contentsOf: line)
+            let written = try handle.readToEnd() ?? Data()
+            guard written.range(of: line) == nil else { return }
+            let end = written.lastIndex(of: UInt8(ascii: "\n")).map { $0 + 1 } ?? 0
+            if end < written.count { try handle.truncate(atOffset: UInt64(end)) }
+            try handle.write(contentsOf: (end == 0 ? header : Data()) + line)
         } catch {
             throw Reason(error)
         }
@@ -65,6 +62,15 @@ public enum LineageFile {
 
     public static func entries(in data: Data, owner: SaveOwner, as part: SavePart) -> [SaveLineageEntry] {
         entries(in: data, named: name(of: owner), as: part)
+    }
+
+    /// Whether this Potoo can read every line.
+    static func isWhole(_ data: Data) -> Bool {
+        let lines = lines(of: data)
+        guard let first = lines.first, let header = try? Wire.decode(Header.self, from: first), header.format == format, header.version <= version else { return false }
+        return lines.dropFirst().allSatisfy { line in
+            header.version == jointVersion ? (try? Wire.decode(SaveLineageEntry.self, from: line)) != nil : (try? Wire.decode(Line.self, from: line)) != nil
+        }
     }
 
     static func unownedDeviceEntries(in data: Data) -> [SaveLineageEntry] {
@@ -85,8 +91,12 @@ public enum LineageFile {
     }
 
     private static func lines(in data: Data, version: Int) -> [Data] {
-        let lines = data.split(separator: UInt8(ascii: "\n"), omittingEmptySubsequences: true)
-        guard let first = lines.first, let header = try? Wire.decode(Header.self, from: Data(first)), header == Header(format: format, version: version) else { return [] }
-        return lines.dropFirst().map { Data($0) }
+        let lines = lines(of: data)
+        guard let first = lines.first, let header = try? Wire.decode(Header.self, from: first), header == Header(format: format, version: version) else { return [] }
+        return Array(lines.dropFirst())
+    }
+
+    private static func lines(of data: Data) -> [Data] {
+        data.split(separator: UInt8(ascii: "\n"), omittingEmptySubsequences: true).map { Data($0) }
     }
 }

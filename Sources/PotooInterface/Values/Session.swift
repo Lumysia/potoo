@@ -154,14 +154,17 @@ public struct SaveVersion: Codable, Hashable, Sendable {
 /// The engine's view of one save on this device and its cloud copy. Only the engine knows its save
 /// format and cloud file names, so only it can name each copy by digest; which one a session
 /// starts from is decided from the save lineage, not from the engine's own sync base, which
-/// can't see the cloud's server-side picks.
+/// can't see the cloud's server-side picks. That base (`agreed`) is the save this device last had
+/// in common with the cloud, so a cloud copy that isn't it was put there by someone else.
 public struct SaveReport: Hashable, Sendable {
     public var local: SaveVersion?
     public var cloud: SaveVersion?
+    public var agreed: Digest?
 
-    public init(local: SaveVersion?, cloud: SaveVersion?) {
+    public init(local: SaveVersion?, cloud: SaveVersion?, agreed: Digest? = nil) {
         self.local = local
         self.cloud = cloud
+        self.agreed = agreed
     }
 }
 

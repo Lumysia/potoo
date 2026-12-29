@@ -167,9 +167,12 @@ public actor SavesModule: Saves {
             let report = try await game.runtime.saveReport(of: title, part: part, cloud: place)
             let leftOpen = try await reading(store) { [rows] db in try rows.leftOpen(of: title, part: part, in: db) }
             let heads = history.heads(without: leftOpen, here: [report.local?.digest, report.cloud?.digest])
-            guard !heads.areApart, let tip = heads.first else { return }
+            guard history.isWhole, !heads.areApart, let tip = heads.first else { return }
             guard let local = report.local, local.digest == tip.digest, report.cloud?.digest != local.digest else { return }
-            _ = try await game.runtime.sendSave(of: title, part: part, cloud: place)
+            if let there = report.cloud?.digest, !history.isOnPath(there, to: tip) { return }
+            if try await !game.runtime.sendSave(of: title, part: part, cloud: place) {
+                Self.log.problem("send title=\(title.rawValue) part=\(part.rawValue) reason=not-taken")
+            }
         } catch {
             Self.log.problem("send title=\(title.rawValue) reason=\(error.code)")
         }
@@ -194,9 +197,9 @@ public actor SavesModule: Saves {
     /// devices would hide a fork.
     public func lineage(of title: TitleID, part: SavePart) async throws(Reason) -> SaveLineage {
         try await firstHolder()
-        var shared: [SaveLineageEntry] = []
+        var shared = SaveLineage([])
         if let cloud, case .available = await cloud.status(), let owner = try await owner(of: part) {
-            shared = try await cloud.lineage(of: title, owner: owner, as: part).entries
+            shared = try await cloud.lineage(of: title, owner: owner, as: part)
         }
         return try await lineage(of: title, part: part, sharing: shared)
     }
@@ -206,14 +209,14 @@ public actor SavesModule: Saves {
             return try await lineage(of: title, part: part)
         } catch {
             Self.log.problem("cloud lineage title=\(title.rawValue) reason=\(error.code)")
-            return try await lineage(of: title, part: part, sharing: [])
+            return try await lineage(of: title, part: part, sharing: SaveLineage([]))
         }
     }
 
-    private func lineage(of title: TitleID, part: SavePart, sharing shared: [SaveLineageEntry]) async throws(Reason) -> SaveLineage {
+    private func lineage(of title: TitleID, part: SavePart, sharing shared: SaveLineage) async throws(Reason) -> SaveLineage {
         let own = try await reading(store) { [rows] db in try rows.entries(of: title, part: part, in: db) }
         var seen: Set<String> = []
-        return SaveLineage((shared + own).filter { seen.insert($0.id).inserted })
+        return SaveLineage((shared.entries + own).filter { seen.insert($0.id).inserted }, isWhole: shared.isWhole)
     }
 
     func owner(of part: SavePart) async throws(Reason) -> SaveOwner? {

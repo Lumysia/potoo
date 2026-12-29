@@ -11,6 +11,7 @@ public actor FakeSaveCloud: SaveCloud {
     private var unowned: [TitleID: (save: Data, history: [SaveLineageEntry])] = [:]
     private var heldDevices: Set<DeviceRef> = []
     private var refusedHistory: Set<TitleID> = []
+    private var damagedHistory: Set<TitleID> = []
     private let hub = EventHub<TitleID>()
     public private(set) var downloaded: [TitleID] = []
     private var holdsDownloads = false
@@ -67,7 +68,11 @@ public actor FakeSaveCloud: SaveCloud {
             var entry = entry
             entry.part = part
             return entry
-        })
+        }, isWhole: !damagedHistory.contains(title))
+    }
+
+    public func damageHistory(of title: TitleID, _ damaged: Bool) {
+        if damaged { damagedHistory.insert(title) } else { damagedHistory.remove(title) }
     }
 
     public func refuseHistory(of title: TitleID, _ refused: Bool) {

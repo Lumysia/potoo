@@ -132,17 +132,19 @@ private let first = SavePart.player(.primary)
     }
 
     @Test(arguments: [Set([SaveKind.device]), [.player], [.player, .device]])
-    func aDeviceAheadOfTheCloudKeepsItsSaveAndSendsIt(_ kinds: Set<SaveKind>) async throws {
+    func aDeviceAheadOfTheCloudIsAskedOnceAndSendsItsSave(_ kinds: Set<SaveKind>) async throws {
         let scenario = try await FakeScenario.standard()
         let phone = try Station(scenario.device, cloud: scenario.cloud)
         await phone.fake.engine.setSaveKinds(kinds, of: game.title)
         func version(_ number: Int) -> FakeJointSave { FakeJointSave(Dictionary(uniqueKeysWithValues: kinds.map { ($0, Data("\($0) \(number)".utf8)) })) }
         try await Before(saves: [version(1), version(2)]).leave(1, on: phone, cloud: 0)
 
-        let asked = RecordedDecisions(choosing: nil)
+        let asked = RecordedDecisions(choosing: .local), again = RecordedDecisions(choosing: nil)
         try await phone.play(asked)
         await phone.saves.sendWaiting()
-        #expect(await asked.questions.isEmpty)
+        #expect(await Set(asked.kinds) == kinds)
+        try await phone.play(again)
+        #expect(await again.questions.isEmpty)
         for kind in kinds {
             #expect(await phone.local(SavePart(kind, of: .primary)) == "\(kind) 2")
             #expect(await phone.inCloud(kind == .device ? house : person) == "\(kind) 2")
