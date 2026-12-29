@@ -83,10 +83,10 @@ public struct FolderChannel: SaveChannel {
         }) { first, _ in first }
     }
 
-    /// Whether `Potoo` or `Saves` in the picked folder is a link: what carries the folder carries the link and not the saves behind it.
+    /// Whether `Potoo` or `Saves` is a link, also when the player picked `Potoo` itself: what carries the folder carries the link and not the saves behind it.
     private static func leadsAway(_ picked: URL, _ inner: String?) -> Bool {
-        let root = root(in: picked, inner), made = [SaveFolders(shared: root).saves] + (inner == nil ? [] : [root])
-        return made.contains { (try? FileManager.default.destinationOfSymbolicLink(atPath: $0.path)) != nil }
+        let root = root(in: picked, inner)
+        return [root, SaveFolders(shared: root).saves].contains { (try? FileManager.default.destinationOfSymbolicLink(atPath: $0.path)) != nil }
     }
 
     /// Where a folder is without the links on the way there, also one that isn't made yet.

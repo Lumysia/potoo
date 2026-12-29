@@ -447,6 +447,19 @@ private struct Shelf {
         #expect(!FileManager.default.fileExists(atPath: file.path))
     }
 
+    @Test(arguments: [SavePart.player(.primary), .device]) func aCloudFolderThatIsGoneIsNeitherMadeAgainNorEmpty(part: SavePart) throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        let cloud = try shelf.cloud([.primary: Shelf.ana]), copy = shelf.root.appendingPathComponent("copy", isDirectory: true)
+        try shelf.place("day 1", in: part == .device ? "save_device" : "save")
+        try shelf.store.exportLocal(of: shelf.title, part: part, to: copy)
+        try FileManager.default.removeItem(at: shelf.root.appendingPathComponent("cloud"))
+        #expect(throws: Reason.self) { try shelf.store.send(of: shelf.title, part: part, cloud: cloud) }
+        #expect(throws: Reason.self) { try shelf.store.send(copy: copy, of: shelf.title, part: part, cloud: cloud) }
+        #expect(throws: Reason.self) { try shelf.store.report(of: shelf.title, part: part, cloud: cloud) }
+        #expect(!FileManager.default.fileExists(atPath: shelf.root.appendingPathComponent("cloud").path))
+    }
+
     @Test func aBackupIsTakenApart() throws {
         let shelf = try Shelf()
         defer { shelf.remove() }

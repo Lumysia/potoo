@@ -44,6 +44,17 @@ import Testing
         #expect(try tree() == before)
     }
 
+    @Test(arguments: [false, true]) func aGameThatRunsNeverBringsBackAFolderThatIsGone(isMoved: Bool) async throws {
+        let outer = try picked("Shared"), channel = channel(outer, try await prepare(outer)), saves = SyncedSaves(over: channel, of: ana)
+        let game = try #require(try await saves.place(of: title, people: [.primary: ana], device: ana).saves[.player(.primary)]).game
+        let root = outer.appendingPathComponent("Potoo")
+        if isMoved { try FileManager.default.moveItem(at: root, to: disk.url.appendingPathComponent("Elsewhere")) } else { try FileManager.default.removeItem(at: root) }
+        let before = try tree(), entry = SaveLineageEntry(id: "a", title: title, part: .player(.primary), digest: "d", parents: [], device: "phone", gameBuild: nil, at: Date(), origin: .played)
+        await #expect(throws: Reason.self) { try await HistoryWriter(PlainFiles()).append(entry, owner: .person(ana), by: "phone", in: game) }
+        #expect(try tree() == before)
+        #expect(await channel.status() == .unavailable(.saveFolderMissing))
+    }
+
     @Test func aFolderThatHoldsWhatPotooKeepsElsewhereIsRefused() async throws {
         let outer = try picked("Shared"), games = try picked("Shared/Potoo/Games"), app = try picked("App")
         await #expect(throws: Reason.saveFolderInUse) { try await prepare(outer, apart: [games]) }
@@ -51,8 +62,8 @@ import Testing
         #expect(try tree() == ["App", "Shared", "Shared/Potoo", "Shared/Potoo/Games"])
     }
 
-    @Test(arguments: ["Shared/Potoo", "Shared/Potoo/Saves"]) func aLinkInPlaceOfPotoosFoldersIsRefused(link: String) async throws {
-        let outer = try picked("Shared"), app = try picked("App"), elsewhere = try picked("Elsewhere/Saves").deletingLastPathComponent()
+    @Test(arguments: ["Shared", "Shared/Potoo"], ["Shared/Potoo", "Shared/Potoo/Saves"]) func aLinkInPlaceOfPotoosFoldersIsRefused(folder: String, link: String) async throws {
+        let outer = try picked(folder), app = try picked("App"), elsewhere = try picked("Elsewhere/Saves").deletingLastPathComponent()
         let channel = channel(outer, try await prepare(outer)), place = disk.url.appendingPathComponent(link)
         for (target, reason) in [(app, Reason.saveFolderInUse), (elsewhere, .saveFolderUnfit)] {
             try FileManager.default.removeItem(at: place)

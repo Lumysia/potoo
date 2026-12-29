@@ -195,8 +195,10 @@ struct SaveStore: Sendable {
         try line(of: save, title: Self.anyTitle, part: .player(.primary), cloud: nil, saveNamed: "local").report().local
     }
 
+    /// Throws when the folder is gone, since the engine would make it again, and a folder that is gone isn't one without saves.
     func cloudFile(of title: TitleID, part: SavePart, in cloud: SaveCloudPlace) throws(Reason) -> URL {
         guard let folder = cloud.folder(of: part) else { throw Reason.notFound.with(["save": "cloud"]) }
+        guard FolderPresence.of(folder) == .connected else { throw Reason.cloudUnavailable.with(["step": "folder"]) }
         let path = try Self.path { buffer, size in
             Self.naming(cloud.people) { save_sync_cloud_file(title.rawValue, folder.path, part.engineNumber, buffer, size) == 1 }
         }
