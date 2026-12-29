@@ -3,6 +3,7 @@ import SwiftUI
 
 struct AppCommands: Commands {
     @FocusedValue(AppModel.self) private var app
+    let players: PlayersModel?
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
     #endif
@@ -11,6 +12,12 @@ struct AppCommands: Commands {
         #if os(macOS)
         CommandGroup(after: .appInfo) {
             Button("Licenses") { openWindow(id: LicensesView.id) }
+        }
+        #endif
+        #if os(macOS)
+        CommandGroup(before: .help) {
+            Button("Show Setup Guide") { Task { await players?.showGuide() } }
+                .disabled(app == nil || players?.guide != nil)
         }
         #endif
         CommandGroup(replacing: .newItem) {

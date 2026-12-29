@@ -45,6 +45,8 @@ struct GuideFacts: Hashable, Sendable {
     var hasAskedHost = false
     var isBuildHost = false
     var enginesAreReady = false
+    /// Whether an engine lacks something only a person can put on this Mac.
+    var enginesNeedHelp = false
     var hasConsoleFiles = false
     var hasGameFolders = false
     var signingIsRequired = false
@@ -91,7 +93,8 @@ struct GuideFacts: Hashable, Sendable {
         switch page {
         case .identity: !isOnline
         case .buildHost: !hasBuildHost && !hasAskedHost
-        case .macNeeds, .consoleFiles, .gameFolders, .gameSigning, .firstGame, .notifications: !isSettled(page)
+        case .macNeeds: enginesNeedHelp
+        case .consoleFiles, .gameFolders, .gameSigning, .firstGame, .notifications: !isSettled(page)
         case .welcome, .start, .bringIdentity, .you, .recoveryPhrase, .storage, .sharing, .accent, .controller, .ready: false
         }
     }

@@ -110,6 +110,12 @@ struct GuideModelTests {
         guide.goBack(to: [.start])
         #expect(guide.page == .start && guide.parts.app.identity.step == nil)
 
+        guide.bringIdentity(recovering: true)
+        #expect(guide.parts.app.identity.step == .recover)
+        guide.bringingFailed()
+        #expect(guide.page == .bringIdentity, "a wrong phrase is corrected where it was typed")
+        guide.goBack(to: [.start])
+
         guide.bringIdentity()
         let linking = Task { await guide.parts.app.identity.link(deviceName: "Test iPad") }
         try await eventually { guide.parts.app.identity.step != .choose }

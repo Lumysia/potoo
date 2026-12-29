@@ -82,6 +82,7 @@ public final class GuideModel: Identifiable {
             facts.isBuildHost = hosts.thisMac?.isOn == true
             facts.hasBuildHost = facts.isBuildHost || !hosts.hosts.isEmpty || !hosts.folders.isEmpty
             if let engines = hosts.thisMac?.engines.filter({ $0.setting != .off }) {
+                facts.enginesNeedHelp = engines.isEmpty || engines.contains { $0.engine.problem.map { $0.code != Reason.consoleKeysNeeded.code } ?? false }
                 facts.enginesAreReady = !engines.isEmpty && engines.allSatisfy { $0.current != nil && $0.engine.problem == nil }
             }
             facts.hasAskedHost = !hosts.waiting.isEmpty
@@ -138,11 +139,19 @@ public final class GuideModel: Identifiable {
         go(to: page)
     }
 
-    public func bringIdentity() {
+    public func bringIdentity(recovering: Bool = false) {
         guard page == .start else { return }
         isBringingIdentity = true
         parts.app.identity.begin()
+        if recovering { parts.app.identity.showRecovery() }
         path.append(.bringIdentity)
+    }
+
+    /// Goes back to where the identity was asked for once one from elsewhere couldn't be brought,
+    /// unless the phrase on screen can be corrected.
+    public func bringingFailed() {
+        guard page == .bringIdentity, parts.app.identity.step != .recover else { return }
+        goBack(to: path.dropLast())
     }
 
     public func finish() {

@@ -2,13 +2,55 @@ import SwiftUI
 
 struct SettingsForm<Content: View>: View {
     @ViewBuilder let content: Content
+    @Environment(\.formIntro) private var intro
 
     var body: some View {
-        Form { content.cardRowBackground() }
+        Form {
+            if let intro { FormIntroSection(intro: intro) }
+            content.cardRowBackground()
+        }
             .formStyle(.grouped)
             .cardRowsBackdrop()
             .reportsContentHeight()
             .pageLinks()
+    }
+}
+
+/// What a page is for, said above its first section where a person meets it for the first time.
+struct FormIntro {
+    let symbol: String
+    let title: LocalizedStringKey
+    let text: LocalizedStringKey?
+}
+
+extension EnvironmentValues {
+    @Entry var formIntro: FormIntro?
+}
+
+private struct FormIntroSection: View {
+    let intro: FormIntro
+
+    var body: some View {
+        Section {
+            VStack(spacing: 12) {
+                Image(systemName: intro.symbol)
+                    .font(.system(size: 52))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
+                Text(intro.title)
+                    .font(.title.bold())
+                    .accessibilityAddTraits(.isHeader)
+                if let text = intro.text {
+                    Text(text)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+        }
+        .listRowBackground(Color.clear)
     }
 }
 
