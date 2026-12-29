@@ -10,11 +10,13 @@ enum FolderListing {
     static func files(under folder: URL) throws(Reason) -> [URL] {
         try listing {
             var failure: (any Error)?
-            let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey]) { _, error in
+            _ = try FileManager.default.attributesOfItem(atPath: folder.path)
+            let goesOn: (URL, any Error) -> Bool = { _, error in
                 failure = isGone(error) ? failure : error
                 return failure == nil
             }
-            let found = walker?.compactMap { $0 as? URL } ?? []
+            guard let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey], options: [], errorHandler: goesOn) else { throw CocoaError(.fileReadUnknown) }
+            let found = walker.compactMap { $0 as? URL }
             if let failure { throw failure }
             return found
         }

@@ -5,6 +5,7 @@ import Synchronization
 
 public actor FakeSaveCloud: SaveCloud {
     private var state: SaveCloudStatus
+    private var isLost = false
     private var saves: [String: (version: SaveVersion, data: Data)] = [:]
     private var lineages: [String: [DeviceRef: [SaveLineageEntry]]] = [:]
     private var joint: [TitleID: (save: FakeJointSave, history: [SaveLineageEntry])] = [:]
@@ -21,7 +22,12 @@ public actor FakeSaveCloud: SaveCloud {
         state = .available(account: account)
     }
 
-    public func status() async -> SaveCloudStatus { state }
+    public func status() async -> SaveCloudStatus { isLost ? .unavailable(.offline) : state }
+
+    /// The connection ends in the middle of something: what is asked next says so, though a place found before still works.
+    public func loseConnection(_ lost: Bool) {
+        isLost = lost
+    }
 
     public func setStatus(_ status: SaveCloudStatus) {
         state = status

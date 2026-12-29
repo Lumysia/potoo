@@ -1,6 +1,7 @@
 import Foundation
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import Testing
 @testable import PotooSaves
 
@@ -80,6 +81,33 @@ private let mine = SavePart.player(.primary)
         await pair.cloud.holdLineage(of: pair.mac.fake.info.id, false)
         guard case .ask(.fork) = try await pair.phone.saves.check(game.title, part: mine, expected: nil) else {
             Issue.record("both devices went on, so the player chooses")
+            return
+        }
+    }
+
+    @Test func aConnectionLostHalfwayIsNotTakenForAHistoryWithoutOtherDevices() async throws {
+        let pair = try await Pair(), cloud = pair.cloud, phone = pair.phone
+        await cloud.setStatus(.unavailable(.offline))
+        for (station, text) in [(phone, "harvest 3"), (pair.mac, "mac harvest 3")] { try await station.play(RecordedDecisions(choosing: .offline), saving: text) }
+        await cloud.setStatus(.available(account: "fake-account"))
+        _ = try await pair.mac.saves.check(game.title, part: mine, expected: nil)
+
+        await cloud.holdDownloads(true)
+        async let sent: Void = phone.saves.sendWaiting()
+        try await eventually { await cloud.isDownloadHeld }
+        await cloud.loseConnection(true)
+        await cloud.holdDownloads(false)
+        await sent
+        #expect(await pair.stored() == "harvest 2")
+
+        await cloud.loseConnection(false)
+        await cloud.holdDownloads(true)
+        async let checked = phone.saves.check(game.title, part: mine, expected: nil)
+        try await eventually { await cloud.isDownloadHeld }
+        await cloud.loseConnection(true)
+        await cloud.holdDownloads(false)
+        guard case .ask(.cloudUnavailable) = try await checked else {
+            Issue.record("a launch says that the cloud went away")
             return
         }
     }

@@ -53,7 +53,12 @@ public enum LineageFile {
             let written = try handle.readToEnd() ?? Data()
             guard written.range(of: line) == nil else { return }
             let end = written.lastIndex(of: UInt8(ascii: "\n")).map { $0 + 1 } ?? 0
-            if end < written.count { try handle.truncate(atOffset: UInt64(end)) }
+            let tail = Data(written[end...])
+            if isEntry(tail) {
+                try handle.write(contentsOf: Data("\n".utf8))
+            } else if !tail.isEmpty {
+                try handle.truncate(atOffset: UInt64(end))
+            }
             try handle.write(contentsOf: (end == 0 ? header : Data()) + line)
         } catch {
             throw Reason(error)
@@ -67,10 +72,15 @@ public enum LineageFile {
     /// Whether this Potoo can read every line.
     static func isWhole(_ data: Data) -> Bool {
         let lines = lines(of: data)
-        guard let first = lines.first, let header = try? Wire.decode(Header.self, from: first), header.format == format, header.version <= version else { return false }
-        return lines.dropFirst().allSatisfy { line in
-            header.version == jointVersion ? (try? Wire.decode(SaveLineageEntry.self, from: line)) != nil : (try? Wire.decode(Line.self, from: line)) != nil
+        switch lines.first.flatMap({ try? Wire.decode(Header.self, from: $0) }) {
+        case Header(format: format, version: version): return lines.dropFirst().allSatisfy(isEntry)
+        case Header(format: format, version: jointVersion): return lines.dropFirst().allSatisfy { (try? Wire.decode(SaveLineageEntry.self, from: $0)) != nil }
+        default: return false
         }
+    }
+
+    private static func isEntry(_ line: Data) -> Bool {
+        (try? Wire.decode(Line.self, from: line)) != nil
     }
 
     static func unownedDeviceEntries(in data: Data) -> [SaveLineageEntry] {

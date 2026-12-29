@@ -163,7 +163,7 @@ public actor SavesModule: Saves {
             try await cloud.download(title, at: place)
             try await claimDeviceSave(title, game, cloud, into: place)
             try await separateCloud(title, game, cloud, into: place)
-            let history = try await lineage(of: title, part: part)
+            let history = try await lineage(of: title, part: part, isConnected: true)
             let report = try await game.runtime.saveReport(of: title, part: part, cloud: place)
             let leftOpen = try await reading(store) { [rows] db in try rows.leftOpen(of: title, part: part, in: db) }
             let heads = history.heads(without: leftOpen, here: [report.local?.digest, report.cloud?.digest])
@@ -193,13 +193,23 @@ public actor SavesModule: Saves {
         return changes
     }
 
-    /// Throws when the cloud is there and its part can't be read, since a history without the other
-    /// devices would hide a fork.
     public func lineage(of title: TitleID, part: SavePart) async throws(Reason) -> SaveLineage {
+        try await lineage(of: title, part: part, isConnected: false)
+    }
+
+    /// Throws when the cloud is there and its part can't be read, since a history without the other
+    /// devices would hide a fork. While the cloud's saves are being compared or replaced
+    /// (`isConnected`) it is an error too that the cloud has gone meanwhile.
+    func lineage(of title: TitleID, part: SavePart, isConnected: Bool) async throws(Reason) -> SaveLineage {
         try await firstHolder()
         var shared = SaveLineage([])
-        if let cloud, case .available = await cloud.status(), let owner = try await owner(of: part) {
-            shared = try await cloud.lineage(of: title, owner: owner, as: part)
+        if let cloud, let owner = try await owner(of: part) {
+            switch await cloud.status() {
+            case .available: shared = try await cloud.lineage(of: title, owner: owner, as: part)
+            case .unavailable(let reason) where isConnected: throw reason
+            case .signedOut where isConnected: throw .cloudUnavailable
+            case .signedOut, .unavailable: break
+            }
         }
         return try await lineage(of: title, part: part, sharing: shared)
     }

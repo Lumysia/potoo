@@ -87,7 +87,7 @@ extension SavesModule {
         let alwaysAsk = await settings?.value(of: Self.alwaysAsk, for: nil)?.value == .bool(true)
         let history: SaveLineage
         do throws(Reason) {
-            history = try await lineage(of: title, part: part)
+            history = try await lineage(of: title, part: part, isConnected: true)
         } catch {
             return Comparison(cloud: status, folder: place.folder, report: report, check: .ask(.cloudUnavailable(error, local: report.local)))
         }
@@ -122,7 +122,7 @@ extension SavesModule {
             if syncing, !decision.holds(for: report) { throw .cloudChanged }
             if syncing, decision.choice == .cloud, let here = report.local?.digest, let taken = report.cloud?.digest, taken != here,
                await game.runtime.holdsSave(of: title, slot: slot) { throw .saveHeldByMod }
-            let history = syncing ? try await lineage(of: title, part: part) : try await knownLineage(of: title, part: part)
+            let history = syncing ? try await lineage(of: title, part: part, isConnected: true) : try await knownLineage(of: title, part: part)
             starts.append(Start(part: part, decision: decision, report: report, history: history))
         }
         for start in starts { try await begin(start, of: title, game.runtime, in: place) }
@@ -200,7 +200,7 @@ extension SavesModule {
         do throws(Reason) {
             let compared = try await compare(title, part, expected: nil)
             guard case .ready(let decision) = compared.check, decision.choice != .offline, let report = compared.report else { return false }
-            try await begin(Start(part: part, decision: decision, report: report, history: try await lineage(of: title, part: part)), of: title, runtime, in: place)
+            try await begin(Start(part: part, decision: decision, report: report, history: try await lineage(of: title, part: part, isConnected: true)), of: title, runtime, in: place)
             return true
         } catch {
             Self.log.problem("other player title=\(title.rawValue) reason=\(error.code)")

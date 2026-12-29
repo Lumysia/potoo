@@ -88,13 +88,26 @@ private func entry(_ id: String, _ digest: String, part: SavePart = .player(.pri
         #expect(LineageFile.entries(in: Data("not a lineage file\n".utf8), owner: mira, as: .player(.primary)).isEmpty)
     }
 
+    @Test func anEntryThatOnlyLacksItsLineEndStays() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).lineage")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try (LineageFile.header() + LineageFile.line(entry("a", "d1"), owner: mira) + LineageFile.line(entry("b", "d2"), owner: mira).dropLast()).write(to: file)
+        try LineageFile.append(entry("c", "d3"), owner: mira, to: file)
+        let written = try Data(contentsOf: file)
+        #expect(LineageFile.entries(in: written, owner: mira, as: .player(.primary)).map(\.id) == ["a", "b", "c"])
+        #expect(LineageFile.isWhole(written))
+    }
+
     @Test func onlyAFileThisPotooReadsToTheEndIsWhole() throws {
         let header = try LineageFile.header(), line = try LineageFile.line(entry("a", "d1"), owner: mira), joint = try Wire.encode(entry("a", "d1"))
         #expect(LineageFile.isWhole(header + line))
         #expect(LineageFile.isWhole(header))
         #expect(LineageFile.isWhole(Data(#"{"format":"potoo.save-lineage","version":1}"#.utf8) + Data("\n".utf8) + joint))
         #expect(!LineageFile.isWhole(header + Data("{}\n".utf8) + line))
-        #expect(!LineageFile.isWhole(Data(#"{"format":"potoo.save-lineage","version":99}"#.utf8) + Data("\n".utf8) + line))
+        for version in [0, 3, 99] {
+            let other = Data(#"{"format":"potoo.save-lineage","version":\#(version)}"#.utf8) + Data("\n".utf8)
+            #expect(!LineageFile.isWhole(other + line))
+        }
         #expect(!LineageFile.isWhole(Data()))
     }
 }
