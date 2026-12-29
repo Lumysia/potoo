@@ -47,13 +47,14 @@ struct SaveRows: Sendable {
             .map { try Wire.decode(SaveLineageEntry.self, from: $0) }
     }
 
-    /// Without those that went to the history of somebody else than `owner`, who had this slot before.
+    /// Without those that went to the history of somebody else than `owner`, who had this slot
+    /// before, also when they are to be sent there again.
     func entries(of title: TitleID, part: SavePart, for owner: SaveOwner?, in db: Database) throws -> [SaveLineageEntry] {
-        let sent = try appended(of: title, part: part, in: db)
-        return try entries(of: title, part: part, in: db).filter { entry in
-            guard let owner, let whose = sent[entry.id] ?? nil else { return true }
-            return whose == owner.whose
-        }
+        guard let owner else { return try entries(of: title, part: part, in: db) }
+        return try Data.fetchAll(
+            db, sql: "SELECT entry FROM \(SavesTables.lineage) WHERE title = ? AND slot = ? AND holder = ? AND (person IS NULL OR person = ?)",
+            arguments: [title.rawValue, part.rawValue, holder(of: part), owner.whose.rawValue]
+        ).map { try Wire.decode(SaveLineageEntry.self, from: $0) }
     }
 
     /// The entries still to be sent. One that already went to the history of somebody else, who had

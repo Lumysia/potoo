@@ -37,17 +37,17 @@ extension FakeEngineRuntime {
             stored = await cloud.stored(title, owner: owner)?.version
             damage = await cloud.damage(of: title, owner: owner)
         }
-        return SaveReport(local: local?.version, cloud: stored, agreed: replaceable[Self.key(title, part)], cloudDamage: damage)
+        return SaveReport(local: local?.version, cloud: stored, agreed: base(Self.key(title, part), part, in: place)?.digest, cloudDamage: damage)
     }
 
     public func sendSave(of title: TitleID, part: SavePart, cloud place: SaveCloudPlace) async throws(Reason) -> Bool {
         let key = Self.key(title, part)
         try await whileNotRunning(title)
         guard let owner = place.owner(of: part), let cloud, provisional[key] == nil, let save = saves[key] else { return true }
-        guard replaceable[key] != save.version.digest else { return await cloud.stored(title, owner: owner)?.version.digest == save.version.digest }
-        guard await cloud.replace(title, owner: owner, ifCurrent: replaceable[key], damage: replaceableDamage[key], with: save.data, version: save.version) else { return false }
-        replaceable[key] = save.version.digest
-        replaceableDamage[key] = nil
+        let base = base(key, part, in: place)
+        guard base?.digest != save.version.digest else { return await cloud.stored(title, owner: owner)?.version.digest == save.version.digest }
+        guard await cloud.replace(title, owner: owner, ifCurrent: base?.digest, damage: base?.damage, with: save.data, version: save.version) else { return false }
+        bases[key] = SyncBase(save: place.saves[part], digest: save.version.digest)
         pending.remove(key)
         return true
     }
@@ -84,15 +84,25 @@ extension FakeEngineRuntime {
         let key = Self.key(title, part)
         saves[key] = nil
         committed[key] = nil
-        replaceable[key] = nil
-        replaceableDamage[key] = nil
+        bases[key] = nil
         provisional[key] = nil
         pending.remove(key)
     }
 
+    /// What this device and one save of the cloud last agreed on.
+    struct SyncBase {
+        var save: SaveCloudPlace.Save?
+        var digest: Digest?
+        var damage: Digest?
+    }
+
+    private func base(_ key: String, _ part: SavePart, in place: SaveCloudPlace?) -> SyncBase? {
+        bases[key].flatMap { $0.save == place?.saves[part] ? $0 : nil }
+    }
+
     struct ParkedSave {
         var save: StoredSave?
-        var replaceable: Digest?
+        var base: SyncBase?
         var isPending: Bool
         var provisional: Fallback?
     }
@@ -105,10 +115,10 @@ extension FakeEngineRuntime {
         }
         try await whileNotRunning(title)
         let key = Self.key(title, .device)
-        parked["\(key)/\(holder)"] = ParkedSave(save: saves[key], replaceable: replaceable[key], isPending: pending.contains(key), provisional: provisional[key])
+        parked["\(key)/\(holder)"] = ParkedSave(save: saves[key], base: bases[key], isPending: pending.contains(key), provisional: provisional[key])
         let held = parked.removeValue(forKey: "\(key)/\(next)")
         saves[key] = held?.save
-        replaceable[key] = held?.replaceable
+        bases[key] = held?.base
         provisional[key] = held?.provisional
         if held?.isPending == true { pending.insert(key) } else { pending.remove(key) }
         holders[title] = next
@@ -182,8 +192,7 @@ extension FakeEngineRuntime {
         }
         for (part, start) in plan.saves.starts {
             let key = Self.key(title, part)
-            replaceable[key] = start.against
-            replaceableDamage[key] = start.cloudDamage
+            bases[key] = SyncBase(save: plan.saves.cloud?.saves[part], digest: start.against, damage: start.cloudDamage)
             if start.choice == .local, saves[key]?.version.digest != start.against { pending.insert(key) }
             guard start.choice == .cloud, let owner = plan.saves.cloud?.owner(of: part), let stored = await cloud?.stored(title, owner: owner) else { continue }
             saves[key] = StoredSave(version: stored.version, data: stored.data, commits: saves[key]?.commits ?? 0)
@@ -223,9 +232,9 @@ extension FakeEngineRuntime {
         for part in parts where plan.saves.starts[part]?.choice != .offline {
             let key = Self.key(title, part)
             guard pending.contains(key), let save = saves[key], let owner = place.owner(of: part) else { continue }
-            guard await cloud.replace(title, owner: owner, ifCurrent: replaceable[key], damage: replaceableDamage[key], with: save.data, version: save.version) else { continue }
-            replaceable[key] = save.version.digest
-            replaceableDamage[key] = nil
+            let base = base(key, part, in: place)
+            guard await cloud.replace(title, owner: owner, ifCurrent: base?.digest, damage: base?.damage, with: save.data, version: save.version) else { continue }
+            bases[key] = SyncBase(save: place.saves[part], digest: save.version.digest)
             pending.remove(key)
         }
     }
