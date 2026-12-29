@@ -23,7 +23,7 @@ struct DownloadsView: View {
                 if list.isEmpty {
                     ContentUnavailableView("Nothing Downloading", systemImage: BarItem.downloads.symbol)
                 } else {
-                    List {
+                    SettingsForm {
                         ForEach(list.installs) { row in
                             if case .preparing(let preparation) = row.state {
                                 PreparingRow(row: row, preparation: preparation) { path.append($0) }
@@ -33,12 +33,10 @@ struct DownloadsView: View {
                             UpdatesSection(list: list, library: app.library, open: { path.append($0) }, failure: $updateFailure)
                         }
                     }
-                    .reportsContentHeight()
                     .failureAlert($updateFailure)
                 }
             }
-            .navigationTitle("Downloads")
-            .toolbarTitleDisplayMode(.inline)
+            .popoverTitle("Downloads")
             .navigationDestination(for: TitleID.self) { title in
                 DownloadDetailView(model: model, title: title)
                     .controllerBack()
