@@ -101,7 +101,7 @@ private func record(_ session: String, on device: DeviceRef, from start: Date, m
     @Test func aSessionInAFriendRoomRemembersWhoElseTookASeat() async throws {
         let scenario = try await FakeScenario.standard()
         let device = scenario.device
-        let friend = try await FakeDevice.make(world: scenario.world, person: FakeScenario.friend, deviceClass: .mac, cloud: FakeSaveCloud(account: "friend"), hosts: [scenario.host])
+        let friend = try await FakeDevice.make(world: scenario.world, person: FakeScenario.friend, deviceClass: .mac, cloud: FakeSaveCloud(), hosts: [scenario.host])
         try await friend.install(FakeSamples.lanternValley, like: device)
         let sessions = try module(on: device, database: try DatabaseQueue())
         let build = try #require(await device.installer.state(of: lantern).current)
@@ -154,7 +154,7 @@ private func record(_ session: String, on device: DeviceRef, from start: Date, m
     func aGuestWhoStopsAtASaveQuestionStaysInTheRoomAndCanStartLater(real: Bool) async throws {
         let scenario = try await FakeScenario.standard()
         let guest = scenario.device
-        let host = try await FakeDevice.make(world: scenario.world, person: FakeScenario.friend, deviceClass: .mac, cloud: FakeSaveCloud(account: "friend"), hosts: [scenario.host])
+        let host = try await FakeDevice.make(world: scenario.world, person: FakeScenario.friend, deviceClass: .mac, cloud: FakeSaveCloud(), hosts: [scenario.host])
         try await host.install(FakeSamples.lanternValley, like: guest)
         let compatibility = try await host.sessions.compatibility(of: lantern)
         let room = try await host.rooms.open(RoomSpec(title: lantern, gameName: "Lantern Valley", compatibility: compatibility, capacity: 4), as: try await host.sessions.seat(for: lantern, in: .friends))

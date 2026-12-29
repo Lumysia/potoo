@@ -4,13 +4,13 @@ import PotooTestSupport
 import Testing
 @testable import PotooSaveSync
 
-private struct FolderChannel: SaveChannel {
+private struct SharedFolderChannel: SaveChannel {
     let shared = TemporaryFolder("channel")
     let hub = EventHub<[URL]>()
     var root: URL { shared.url }
     var files: any ChannelFiles { PlainFiles() }
 
-    func status() async -> SaveCloudStatus { .available(account: "ana") }
+    func status() async -> SaveCloudStatus { .available }
     func folder() async throws(Reason) -> URL { root }
     func changes() -> AsyncStream<[URL]> { hub.subscribe() }
 
@@ -22,7 +22,7 @@ private actor MovingChannel: SaveChannel {
     nonisolated let files: any ChannelFiles = PlainFiles()
     private var asked = 0
 
-    func status() async -> SaveCloudStatus { .available(account: "ana") }
+    func status() async -> SaveCloudStatus { .available }
     nonisolated func changes() -> AsyncStream<[URL]> { AsyncStream { $0.finish() } }
 
     func folder() async throws(Reason) -> URL {
@@ -39,7 +39,7 @@ private actor MovingChannel: SaveChannel {
     }
 
     @Test func everySaveIsWhereItAlwaysWas() async throws {
-        let channel = FolderChannel(), saves = SyncedSaves(over: channel, of: ana)
+        let channel = SharedFolderChannel(), saves = SyncedSaves(over: channel, of: ana)
         let place = try await saves.place(of: title, people: [.primary: ana], device: ana)
         try await saves.append(entry("a", by: "phone"), owner: .person(ana), by: "phone")
         #expect(try channel.tree() == [
@@ -62,7 +62,7 @@ private actor MovingChannel: SaveChannel {
     }
 
     @Test func aHistoryIsWhatEveryDeviceWroteOfOnePerson() async throws {
-        let channel = FolderChannel(), saves = SyncedSaves(over: channel, of: ana)
+        let channel = SharedFolderChannel(), saves = SyncedSaves(over: channel, of: ana)
         try await saves.append(entry("a", by: "phone"), owner: .person(ana), by: "phone")
         try await saves.append(entry("b", by: "mac"), owner: .person(ana), by: "mac")
         try await saves.append(entry("c", by: "mac"), owner: .person(noor), by: "mac")
@@ -71,7 +71,7 @@ private actor MovingChannel: SaveChannel {
     }
 
     @Test func aFileThatIsDamagedOrCannotBeReadIsNotPassedOver() async throws {
-        let channel = FolderChannel(), saves = SyncedSaves(over: channel, of: ana)
+        let channel = SharedFolderChannel(), saves = SyncedSaves(over: channel, of: ana)
         func history() async throws -> SaveLineage { try await saves.lineage(of: title, owner: .person(ana), as: .player(.primary)) }
         #expect(try await history().isWhole)
         try await saves.append(entry("a", by: "phone"), owner: .person(ana), by: "phone")
@@ -94,7 +94,7 @@ private actor MovingChannel: SaveChannel {
 
     @Test(arguments: ["mac (conflicted copy 2026-12-29)", "mac.sync-conflict-20261229-101500-ABCDEFG", "mac 2", "mac (1)", "mac_conflict-20261229-101500", "mac.Conflict"])
     func aSyncToolsCopyOfAHistoryIsReadButNeverCalledDamaged(name: String) async throws {
-        let channel = FolderChannel(), saves = SyncedSaves(over: channel, of: ana)
+        let channel = SharedFolderChannel(), saves = SyncedSaves(over: channel, of: ana)
         func history() async throws -> SaveLineage { try await saves.lineage(of: title, owner: .person(ana), as: .player(.primary)) }
         try await saves.append(entry("a", by: "mac"), owner: .person(ana), by: "mac")
         let folder = channel.root.appendingPathComponent("Saves/0100F00D00010000/lineage", isDirectory: true)
@@ -108,7 +108,7 @@ private actor MovingChannel: SaveChannel {
     }
 
     @Test(arguments: ["macbook", "mac-2", "mac_studio", "mac.old"]) func aDeviceNamedLikeAnotherIsNoCopyOfIt(name: String) async throws {
-        let channel = FolderChannel(), saves = SyncedSaves(over: channel, of: ana)
+        let channel = SharedFolderChannel(), saves = SyncedSaves(over: channel, of: ana)
         try await saves.append(entry("a", by: "mac"), owner: .person(ana), by: "mac")
         let folder = channel.root.appendingPathComponent("Saves/0100F00D00010000/lineage", isDirectory: true)
         try (LineageFile.header() + Data("half a li".utf8)).write(to: folder.appendingPathComponent("\(name).lineage"))
@@ -116,7 +116,7 @@ private actor MovingChannel: SaveChannel {
     }
 
     @Test func savesFromBeforeTheyWereSeparateAreFoundWhereTheyWere() async throws {
-        let channel = FolderChannel(), saves = SyncedSaves(over: channel, of: ana)
+        let channel = SharedFolderChannel(), saves = SyncedSaves(over: channel, of: ana)
         #expect(try await saves.jointSaves(of: title) == nil)
         let folder = channel.root.appendingPathComponent("p_a5473cbf0c8ee48b/0100F00D00010000", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -125,7 +125,7 @@ private actor MovingChannel: SaveChannel {
     }
 
     @Test func aChangedFileNamesItsGame() async throws {
-        let channel = FolderChannel(), saves = SyncedSaves(over: channel, of: ana)
+        let channel = SharedFolderChannel(), saves = SyncedSaves(over: channel, of: ana)
         var changes = saves.changes().makeAsyncIterator()
         channel.hub.send(["Console/amiibo.bin", "Saves/.DS_Store", "Saves/0100F00D00010000/lineage/mac.lineage"].map { channel.root.appendingPathComponent($0) })
         #expect(await changes.next() == title)

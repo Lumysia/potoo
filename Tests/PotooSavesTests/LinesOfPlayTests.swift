@@ -29,7 +29,7 @@ private struct Devices {
     func apart(_ saves: [(Station, String)]) async throws {
         await cloud.setStatus(.unavailable(.offline))
         for (station, text) in saves { try await station.play(RecordedDecisions(choosing: .offline), saving: text) }
-        await cloud.setStatus(.available(account: "fake-account"))
+        await cloud.setStatus(.available)
         for (station, _) in saves { _ = try await station.saves.check(game.title, part: mine, expected: nil) }
     }
 

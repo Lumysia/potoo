@@ -8,6 +8,7 @@ import Testing
     @Test func aHistoryFileStaysTheSameToTheByte() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-history-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let at = Date(timeIntervalSince1970: 1_800_000_000)
         let played = SaveLineageEntry(id: "a", title: "0100f00d00010000", part: .player(.primary), digest: "sha256:d1", parents: [], device: "phone", gameBuild: "build", at: at, origin: .played)
         let chosen = SaveLineageEntry(id: "b", title: "0100f00d00010000", part: .device, digest: "sha256:d2", parents: ["a", "z"], device: "phone", peer: "peer", gameBuild: "build", at: at, origin: .chosen, source: "z")

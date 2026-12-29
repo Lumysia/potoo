@@ -35,7 +35,7 @@ public struct Reason: Error, Hashable, Codable, Sendable, CustomStringConvertibl
         Self.passing.contains(code)
     }
 
-    private static let passing: Set<String> = Set([offline, notEnoughSpace, noOnlineIdentity, unknownHost, gamesLocationDisconnected].map(\.code))
+    private static let passing: Set<String> = Set([offline, notEnoughSpace, noOnlineIdentity, unknownHost, gamesLocationDisconnected, saveFolderDisconnected].map(\.code))
 
     /// Whether the signing page is where the player puts this right.
     public var asksForCertificate: Bool {
@@ -156,6 +156,14 @@ extension Reason {
     public static let cloudUnavailable = declare("cloud-unavailable")
     /// The cloud copy changed after the saves were compared; compare again.
     public static let cloudChanged = declare("cloud-changed")
+    /// The folder the player keeps saves in is on a drive that isn't connected; `volume` names it.
+    public static let saveFolderDisconnected = declare("save-folder-disconnected")
+    /// The folder the player keeps saves in was deleted, or Potoo may no longer open it; choosing it again helps.
+    public static let saveFolderMissing = declare("save-folder-missing")
+    /// The folder picked for saves holds something else of Potoo's, or is inside it.
+    public static let saveFolderInUse = declare("save-folder-in-use")
+    /// Saves can't be replaced safely in the folder picked for them, because of its drive's format, the app it belongs to, or a link in place of Potoo's folder in it.
+    public static let saveFolderUnfit = declare("save-folder-unfit")
 
     public static let roomClosed = declare("room-closed")
     public static let roomFull = declare("room-full")

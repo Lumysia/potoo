@@ -41,7 +41,7 @@ private let mine = SavePart.player(.primary)
         func playOffline(_ text: String) async throws {
             await cloud.setStatus(.unavailable(.offline))
             try await phone.play(RecordedDecisions(choosing: .offline), saving: text)
-            await cloud.setStatus(.available(account: "fake-account"))
+            await cloud.setStatus(.available)
         }
     }
 
@@ -217,7 +217,7 @@ SaveLineageEntry(id: id, title: game.title, part: mine, digest: Digest(id), pare
         let pair = try await Pair(), cloud = pair.cloud, phone = pair.phone
         await cloud.setStatus(.unavailable(.offline))
         for (station, text) in [(phone, "harvest 3"), (pair.mac, "mac harvest 3")] { try await station.play(RecordedDecisions(choosing: .offline), saving: text) }
-        await cloud.setStatus(.available(account: "fake-account"))
+        await cloud.setStatus(.available)
         _ = try await pair.mac.saves.check(game.title, part: mine, expected: nil)
 
         await cloud.holdDownloads(true)

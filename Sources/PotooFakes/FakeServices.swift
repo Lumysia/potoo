@@ -4,7 +4,7 @@ import PotooTestSupport
 import Synchronization
 
 public actor FakeSaveCloud: SaveCloud {
-    private var state: SaveCloudStatus
+    private var state = SaveCloudStatus.available
     private var isLost = false
     private var saves: [String: (version: SaveVersion, data: Data)] = [:]
     private var lineages: [String: [DeviceRef: [SaveLineageEntry]]] = [:]
@@ -21,9 +21,7 @@ public actor FakeSaveCloud: SaveCloud {
     private var holdsDownloads = false
     private var heldDownloads: [CheckedContinuation<Void, Never>] = []
 
-    public init(account: String = "fake-account") {
-        state = .available(account: account)
-    }
+    public init() {}
 
     public func status() async -> SaveCloudStatus { isLost ? .unavailable(.offline) : state }
 

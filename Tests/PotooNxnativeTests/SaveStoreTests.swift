@@ -447,6 +447,19 @@ private struct Shelf {
         #expect(!FileManager.default.fileExists(atPath: file.path))
     }
 
+    @Test(arguments: [SavePart.player(.primary), .device]) func aCloudFolderThatIsGoneIsNeitherMadeAgainNorEmpty(part: SavePart) throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        let cloud = try shelf.cloud([.primary: Shelf.ana]), copy = shelf.root.appendingPathComponent("copy", isDirectory: true)
+        try shelf.place("day 1", in: part == .device ? "save_device" : "save")
+        try shelf.store.exportLocal(of: shelf.title, part: part, to: copy)
+        try FileManager.default.removeItem(at: shelf.root.appendingPathComponent("cloud"))
+        #expect(throws: Reason.self) { try shelf.store.send(of: shelf.title, part: part, cloud: cloud) }
+        #expect(throws: Reason.self) { try shelf.store.send(copy: copy, of: shelf.title, part: part, cloud: cloud) }
+        #expect(throws: Reason.self) { try shelf.store.report(of: shelf.title, part: part, cloud: cloud) }
+        #expect(!FileManager.default.fileExists(atPath: shelf.root.appendingPathComponent("cloud").path))
+    }
+
     @Test func aBackupIsTakenApart() throws {
         let shelf = try Shelf()
         defer { shelf.remove() }
@@ -466,6 +479,16 @@ private struct Shelf {
         try shelf.store.erase(shelf.title, part: .player(.primary))
         #expect(shelf.text("save") == nil && !FileManager.default.fileExists(atPath: shelf.titleFolder.appendingPathComponent("save.size").path))
         #expect(shelf.text("save_user2") == "save_user2" && shelf.text("save_device") == "save_device")
+    }
+
+    @Test func aFolderIsTriedOutWithoutLeavingAnything() throws {
+        let shelf = try Shelf(), folder = shelf.root.appendingPathComponent("picked", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try shelf.store.tryOut(folder)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path) }
+        #expect { try shelf.store.tryOut(folder) } throws: { ($0 as? Reason)?.code == Reason.saveFolderUnfit.code }
     }
 }
 #endif

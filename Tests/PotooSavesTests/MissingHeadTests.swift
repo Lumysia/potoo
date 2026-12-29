@@ -21,7 +21,7 @@ import Testing
             await cloud.setStatus(.unavailable(.offline))
             away = try #require(try await mac.play(RecordedDecisions(choosing: .offline), saving: "mac harvest 2"))
             try await phone.play(RecordedDecisions(choosing: .offline), saving: "phone harvest 2")
-            await cloud.setStatus(.available(account: "fake-account"))
+            await cloud.setStatus(.available)
             _ = try await mac.saves.check(game.title, part: .player(.primary), expected: nil)
         }
 
