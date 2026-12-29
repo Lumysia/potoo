@@ -96,10 +96,14 @@ public struct SaveStart: Hashable, Sendable {
     /// The cloud version the choice was made against; the engine replaces only that one, so a
     /// newer cloud save arriving meanwhile is never overwritten.
     public var against: Digest?
+    /// The damaged cloud file (`SaveReport.cloudDamage`) the player agreed to replace. Without it
+    /// no file that can't be read is replaced.
+    public var cloudDamage: Digest?
 
-    public init(choice: SaveChoice, against: Digest? = nil) {
+    public init(choice: SaveChoice, against: Digest? = nil, cloudDamage: Digest? = nil) {
         self.choice = choice
         self.against = against
+        self.cloudDamage = cloudDamage
     }
 }
 
@@ -163,11 +167,17 @@ public struct SaveReport: Hashable, Sendable {
     public var local: SaveVersion?
     public var cloud: SaveVersion?
     public var agreed: Digest?
+    /// What the cloud's file for this save holds when no save can be read from it: `cloud` is nil
+    /// then although the cloud isn't empty. A file that is still arriving is another one each time.
+    public var cloudDamage: Digest?
 
-    public init(local: SaveVersion?, cloud: SaveVersion?, agreed: Digest? = nil) {
+    public var isCloudDamaged: Bool { cloudDamage != nil }
+
+    public init(local: SaveVersion?, cloud: SaveVersion?, agreed: Digest? = nil, cloudDamage: Digest? = nil) {
         self.local = local
         self.cloud = cloud
         self.agreed = agreed
+        self.cloudDamage = cloudDamage
     }
 }
 

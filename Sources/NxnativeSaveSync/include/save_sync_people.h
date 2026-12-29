@@ -16,3 +16,13 @@ int save_sync_settle_pull(const char *save, int part);
 /// save back. 0: replaced; -1: this device's save is as it was; -2: it isn't, and its record stays.
 /// errno names the failure. The caller holds the save's lock.
 int save_sync_replace(const char *save, int part, const char *bundle);
+
+enum { SAVE_SYNC_DAMAGE = 65 };
+
+/// Whether no save can be read from a file: 1 with the digest of what is in it (SAVE_SYNC_DAMAGE
+/// characters), 0 when a save can be read, -1 when that can't be told now.
+int save_sync_damage(const char *file, char *digest);
+
+/// The cloud file no save can be read from that this thread's sends may replace, by its digest;
+/// NULL, as before any call: none. The engine alone would keep a copy and replace any.
+void save_sync_replaceable(const char *digest);

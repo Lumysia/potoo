@@ -32,16 +32,16 @@ package struct SaveAgreement: Sendable {
         let there = report.cloud?.digest
         var here = report.local?.digest
         if let start = plan.saves.starts[part] {
-            guard there == start.against else { throw Reason.cloudChanged }
+            guard there == start.against, report.cloudDamage == start.cloudDamage else { throw Reason.cloudChanged }
             if start.choice == .cloud, let there, here != there {
                 try await take(part, there, from: cloud)
                 here = there
             }
-            try await saves.allowSend(of: title, part: part, over: there, in: cloud)
+            try await saves.allowSend(of: title, part: part, over: there, damage: start.cloudDamage, in: cloud)
         } else if let there, here == nil || here == there {
             if here == nil { try await take(part, there, from: cloud) }
             here = there
-            try await saves.allowSend(of: title, part: part, over: there, in: cloud)
+            try await saves.allowSend(of: title, part: part, over: there, damage: nil, in: cloud)
         }
         if here != nil, here != there { try await saves.exportLocalSave(of: title, part: part, to: folder.start(of: part)) }
     }

@@ -26,6 +26,16 @@ struct SaveReportLine: Sendable {
 /// The engine's note beside a save of the version it last had in common with a cloud file.
 enum AgreedSave {
     static func read(beside save: URL, with file: String) -> Digest? {
+        guard let base = fields(beside: save, with: file)?["base"], base.count == 32, base.allSatisfy(\.isHexDigit) else { return nil }
+        return Digest(base)
+    }
+
+    /// The damaged cloud file a session may replace.
+    static func damage(beside save: URL, with file: String) -> Digest? {
+        fields(beside: save, with: file)?["damage"].map { Digest($0) }
+    }
+
+    private static func fields(beside save: URL, with file: String) -> [Substring: String]? {
         guard let text = try? String(contentsOf: SaveCopy.piece(".sync", of: save), encoding: .utf8) else { return nil }
         var fields: [Substring: String] = [:]
         for line in text.split(separator: "\n") {
@@ -33,8 +43,7 @@ enum AgreedSave {
             guard parts.count == 2 else { continue }
             guard fields.updateValue(String(parts[1]), forKey: parts[0]) == nil else { return nil }
         }
-        guard fields["file"] == file, let base = fields["base"], base.count == 32, base.allSatisfy(\.isHexDigit) else { return nil }
-        return Digest(base)
+        return fields["file"] == file ? fields : nil
     }
 }
 

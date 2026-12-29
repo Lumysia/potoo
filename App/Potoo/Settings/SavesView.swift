@@ -110,7 +110,7 @@ private struct SaveSections: View {
             Section("Latest Save") {
                 SaveCopyRow(title: "This Device", version: standing.local, thisDevice: thisDevice)
                 if standing.cloud != nil {
-                    SaveCopyRow(title: "iCloud", version: standing.cloudCopy, thisDevice: thisDevice)
+                    SaveCopyRow(title: "iCloud", version: standing.cloudCopy, thisDevice: thisDevice, isDamaged: standing.isCloudDamaged)
                 }
                 #if os(macOS)
                 if let folder = standing.folder {
@@ -201,10 +201,13 @@ struct SaveCopyRow: View {
     let title: LocalizedStringKey
     let version: SaveVersion?
     let thisDevice: DeviceRef
+    var isDamaged = false
 
     var body: some View {
         LabeledContent {
-            if let version {
+            if isDamaged {
+                Text("Can’t Be Read")
+            } else if let version {
                 Text(version.modified, format: .dateTime.month().day().hour().minute())
             } else {
                 Text("No Save")

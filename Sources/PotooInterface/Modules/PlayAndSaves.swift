@@ -203,6 +203,11 @@ public struct SaveStanding: Hashable, Sendable {
     /// Whether this device's player went on without a save the history here doesn't know yet.
     public var isUnknownSaveLeftOpen: Bool
 
+    /// Whether the cloud has a file for this save from which no save can be read.
+    public var isCloudDamaged: Bool {
+        if case .ask(.cloudDamaged) = check { true } else { false }
+    }
+
     public init(cloud: SaveCloudStatus?, folder: URL?, local: SaveVersion?, cloudCopy: SaveVersion?, check: SaveCheck, leftOpen: [SaveLineageEntry] = [], isUnknownSaveLeftOpen: Bool = false) {
         self.leftOpen = leftOpen
         self.isUnknownSaveLeftOpen = isUnknownSaveLeftOpen

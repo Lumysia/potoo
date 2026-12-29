@@ -70,6 +70,11 @@ struct Station {
         ))
     }
 
+    /// The same device after its player linked another identity.
+    func linked(to player: Player) throws -> Station {
+        try Station(fake, cloud: cloud, overlays: overlays, player: player, others: others, deviceDatabase: deviceDatabase, saveDatabase: saveDatabase, playDatabase: playDatabase)
+    }
+
     func restarted(keepingSaves: Bool = true) throws -> Station {
         try Station(fake, cloud: cloud, overlays: overlays, player: player, others: others, deviceDatabase: keepingSaves ? deviceDatabase : DatabaseQueue(), saveDatabase: saveDatabase, playDatabase: playDatabase)
     }
