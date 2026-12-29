@@ -8,6 +8,10 @@ extension Notice {
         switch self {
         case .message(let message, let chat, let sender):
             NoticeText(title: chat.text, subtitle: sender?.text, body: message.preview)
+        case .unsent(let chat?):
+            NoticeText(title: String(localized: "Not Sent Yet"), body: String(localized: "Open Potoo so your message to \(chat.text) can be sent."))
+        case .unsent(nil):
+            NoticeText(title: String(localized: "Not Sent Yet"), body: String(localized: "Open Potoo so your messages can be sent."))
         case .invitation(let pass, let chat, let sender):
             NoticeText(title: sender.text, subtitle: chat.isPerson ? nil : chat.text, body: String(localized: "Invites you to play \(pass.gameName)."))
         case .friendRequest(let name):

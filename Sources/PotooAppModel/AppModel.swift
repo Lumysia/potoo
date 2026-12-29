@@ -30,6 +30,7 @@ public final class AppModel {
     public let appearance: AppearanceModel
     public let gameSigning: GameSigningModel?
     public let notices: Notices
+    public let handingOver: HandingOver
     public var reopen: ((AppRoute?) -> Void)?
     /// Whether the setup guide is on screen, which shows what would be presented here itself.
     public var isGuided: () -> Bool = { false }
@@ -53,6 +54,7 @@ public final class AppModel {
         identity = IdentityModel(opened: services.burrow, players: services.players, player: services.player)
         recoveryPhrase = RecoveryPhraseModel(identity: identity, owner: services.system.owner)
         notices = Notices(identity: identity, library: library, play: play, services: services)
+        handingOver = HandingOver(identity: identity, notices: notices, hostPeople: hostPeople)
         identity.onFinish { [weak self] route in
             guard let self else { return }
             if let reopen { reopen(route) } else if let route { open(route) }
@@ -232,7 +234,8 @@ public final class AppModel {
         async let earlierPosts: Void = EarlierPosts(identity: identity, hosts: hostPeople).follow()
         async let alerts: Void = notices.follow()
         async let mods: Void = services.followMods()
-        _ = await (library, overlay, now, imports, appearance, earlierPosts, alerts, mods)
+        async let unsent: Void = handingOver.follow()
+        _ = await (library, overlay, now, imports, appearance, earlierPosts, alerts, mods, unsent)
     }
 
     public func detail(of title: TitleID) -> GameDetailModel {

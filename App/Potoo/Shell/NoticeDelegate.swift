@@ -14,6 +14,7 @@ final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
         var answer: NoticeAnswer
         var link: URL?
         var action: URL?
+        var time: BackgroundTime
     }
 
     private enum Button: String {
@@ -51,7 +52,7 @@ final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
         default: nil
         }
         guard let answer else { return }
-        await take(Tap(answer: answer, link: link, action: action))
+        await take(Tap(answer: answer, link: link, action: action, time: BackgroundTime("answer a notification")))
     }
 
     private func take(_ tap: Tap) async {
@@ -62,6 +63,10 @@ final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
         let overGame = true
         #endif
         await app.answer(tap.answer, link: tap.link, action: tap.action, overGame: overGame)
+        Task {
+            await app.handingOver.finish()
+            tap.time.end()
+        }
     }
 
     private static func category(_ kind: NoticeKind) -> UNNotificationCategory {
@@ -73,7 +78,7 @@ final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
             [UNNotificationAction(identifier: Button.join.rawValue, title: String(localized: "Join"), options: .foreground, icon: UNNotificationActionIcon(systemImageName: "person.2.fill")), markRead]
         case .friendRequest:
             [UNNotificationAction(identifier: Button.accept.rawValue, title: String(localized: "Accept"), options: [], icon: UNNotificationActionIcon(systemImageName: "person.crop.circle.badge.checkmark"))]
-        case .friendAccepted, .roomChat, .game:
+        case .unsent, .friendAccepted, .roomChat, .game:
             []
         }
         return UNNotificationCategory(identifier: kind.rawValue, actions: actions, intentIdentifiers: [], options: [])

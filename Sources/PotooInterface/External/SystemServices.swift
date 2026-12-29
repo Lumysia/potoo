@@ -39,6 +39,7 @@ public enum FreeSpace {
 /// notification, under the kind's raw value as the category.
 public enum NoticeKind: String, Hashable, Sendable, CaseIterable {
     case message
+    case unsent = "not-sent"
     case invitation
     case friendRequest = "friend-request"
     case friendAccepted = "friend-accepted"
@@ -57,8 +58,10 @@ public struct AppNotification: Hashable, Sendable {
     public var body: String
     public var link: URL?
     public var action: URL?
+    /// How long the system waits before it shows it, also while the app isn't running any more.
+    public var delay: Duration
 
-    public init(thread: String, kind: NoticeKind, title: String, subtitle: String? = nil, body: String, link: URL? = nil, action: URL? = nil) {
+    public init(thread: String, kind: NoticeKind, title: String, subtitle: String? = nil, body: String, link: URL? = nil, action: URL? = nil, delay: Duration = .zero) {
         self.thread = thread
         self.kind = kind
         self.title = title
@@ -66,6 +69,7 @@ public struct AppNotification: Hashable, Sendable {
         self.body = body
         self.link = link
         self.action = action
+        self.delay = delay
     }
 }
 
@@ -79,7 +83,7 @@ public enum NoticePermission: Hashable, Sendable {
 public protocol Notifier: Sendable {
     /// Shows `notification` if the player allowed notifications, replacing what its thread showed.
     func post(_ notification: AppNotification) async
-    /// Takes away what `thread` shows, from Notification Center too.
+    /// Takes away what `thread` shows or is about to show, from Notification Center too.
     func withdraw(_ thread: String) async
     func permission() async -> NoticePermission
     /// Asks the player while they haven't decided; after that it returns their answer, which

@@ -13,6 +13,7 @@ struct PotooApp: App {
     @Environment(\.scenePhase) private var scenePhase
     #if os(macOS)
     @State private var updates: AppUpdates?
+    @NSApplicationDelegateAdaptor private var quitting: QuitDelegate
     #endif
 
     init() {
@@ -28,7 +29,14 @@ struct PotooApp: App {
                 case .ready(let players):
                     PlayersRoot(players: players)
                         .task { await players.follow() }
+                        .onChange(of: players.app.map(ObjectIdentifier.init), initial: true) {
+                            if scenePhase == .active, let app = players.app { handOver(app, as: .active) }
+                            #if os(macOS)
+                            quitting.app = players.app
+                            #endif
+                        }
                         .onChange(of: scenePhase) { _, phase in
+                            if let app = players.app { handOver(app, as: phase) }
                             if phase == .active, let burrow = players.app?.identity.burrow { Task { await burrow.catchUp() } }
                             if phase == .active, let app = players.app { Task { await app.saveImport.pickUp() } }
                             if phase == .active, let app = players.app { Task { await app.services.workshop.look() } }
@@ -91,6 +99,23 @@ struct PotooApp: App {
 
     private var players: PlayersModel? {
         if case .ready(let players) = startup { players } else { nil }
+    }
+
+    private func handOver(_ app: AppModel, as phase: ScenePhase) {
+        switch phase {
+        case .active:
+            Task { await app.handingOver.comeBack() }
+        #if os(iOS)
+        case .background:
+            let time = BackgroundTime("hand over what was sent")
+            Task {
+                await app.handingOver.leave()
+                time.end()
+            }
+        #endif
+        default:
+            break
+        }
     }
 
     private func start() async {

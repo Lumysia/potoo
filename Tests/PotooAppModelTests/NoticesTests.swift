@@ -116,6 +116,26 @@ struct NoticesTests {
         #expect(fake.burrow.conversations.list.summaries[.pair(friend)]?.unread == 0)
     }
 
+    @Test func aMessageLeftOnTheDeviceIsToldOnceAndNotWhileTheAppIsInFront() async throws {
+        let (app, fake, notifier, running) = try await Self.running()
+        defer { running.cancel() }
+        let friend = try #require(fake.burrow.friends.directory.friends.first { !$0.isMuted }).id
+        await app.handingOver.leave()
+        #expect(await notifier.thread("not-sent") == nil)
+
+        await app.handingOver.comeBack()
+        _ = try await fake.burrow.conversations.send(Draft(.text("See you there")), to: .pair(friend))
+        await app.handingOver.finish()
+        #expect(await notifier.thread("not-sent") == nil)
+
+        await app.handingOver.leave()
+        #expect(await notifier.thread("not-sent")?.link == AppRoute.chat(PersonRef(friend)).url)
+        await app.handingOver.comeBack()
+        #expect(await notifier.thread("not-sent") == nil)
+        await app.handingOver.leave()
+        #expect(await notifier.thread("not-sent") == nil)
+    }
+
     @Test func theSwitchesShowWhatThePlayerAnsweredWhenAsked() async throws {
         let device = try await FakeScenario.preview(deviceClass: .iPhone).device
         await device.notifier.willAnswer(.denied)
@@ -185,6 +205,7 @@ struct NoticesTests {
 
     private static let wording: NoticeWording = { notice in
         let body = switch notice {
+        case .unsent: ""
         case .message(let message, _, _): if case .text(let text) = message.content { text } else { "" }
         case .invitation(let pass, _, _): pass.gameName
         case .friendRequest(let name), .friendAccepted(let name): name.ofOther ?? ""
