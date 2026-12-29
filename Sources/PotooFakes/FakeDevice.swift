@@ -103,7 +103,7 @@ public struct FakeScenario: Sendable {
         await phone.engine.session(first)?.end(.exited)
         await phone.sessions.waitUntilSettled(first)
 
-        let friend = try await FakeDevice.make(world: base.world, person: Self.friend, deviceClass: .mac, cloud: FakeSaveCloud(account: "friend"), hosts: [base.host])
+        let friend = try await FakeDevice.make(world: base.world, person: Self.friend, deviceClass: .mac, cloud: FakeSaveCloud(), hosts: [base.host])
         try await friend.library.add(lantern, from: hostPerson)
         try await friend.library.choose(PlayChoice(title: lantern.title, host: hostPerson, base: lantern.base, update: lantern.versions.last?.update, chosen: Date()))
         try await friend.installer.prepare(lantern.title, on: nil)

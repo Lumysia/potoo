@@ -2,7 +2,9 @@ import PotooSaveSync
 #if canImport(Darwin)
 import Foundation
 import PotooInterface
+import Synchronization
 
+/// Files in iCloud, or in a folder of another app that keeps some of them elsewhere, as iCloud Drive and most storage apps do.
 public struct ICloudFiles: ChannelFiles {
     private static let patience: Duration = .seconds(60)
 
@@ -17,7 +19,7 @@ public struct ICloudFiles: ChannelFiles {
     public func bringDown(_ files: [URL]) async throws(Reason) {
         let waiting = files.filter { !isCurrent($0) }
         guard !waiting.isEmpty else { return }
-        for file in waiting { try startDownload(of: file) }
+        for file in waiting { startDownload(of: file) }
         guard try await downloaded(waiting, patience: Self.patience, when: isCurrent) else {
             throw Reason.cloudUnavailable.with(["step": "download", "why": "timeout"])
         }
@@ -25,24 +27,22 @@ public struct ICloudFiles: ChannelFiles {
     }
 
     func bringHere(_ files: [URL], patience: Duration) async -> Bool {
-        for file in files where !isCurrent(file) { try? startDownload(of: file) }
+        for file in files where !isCurrent(file) { startDownload(of: file) }
         return (try? await downloaded(files.filter { !isHere($0) }, patience: patience, when: isHere)) ?? false
     }
 
-    private func startDownload(of file: URL) throws(Reason) {
-        do {
-            try FileManager.default.startDownloadingUbiquitousItem(at: file)
-        } catch {
-            throw Reason.cloudUnavailable.with(["step": "download", "code": String((error as NSError).code)])
-        }
+    /// Only what iCloud keeps can be asked for this way. A coordinated read brings the rest.
+    private func startDownload(of file: URL) {
+        try? FileManager.default.startDownloadingUbiquitousItem(at: file)
     }
 
     private func downloaded(_ files: [URL], patience: Duration, when isReady: (URL) -> Bool) async throws(Reason) -> Bool {
         guard !files.isEmpty else { return true }
+        let refusal = Refusal()
         do {
-            return try await Arrival.wait(for: arrivals(of: files), patience: patience) {
+            return try await Arrival.wait(for: arrivals(of: files, refusal), patience: patience) {
                 let waiting = files.filter { !isReady($0) }
-                if let failed = waiting.compactMap({ downloadError(of: $0) }).first {
+                if !waiting.isEmpty, let failed = refusal.error ?? waiting.compactMap({ downloadError(of: $0) }).first {
                     throw Reason.cloudUnavailable.with(["step": "download", "code": String(failed.code)])
                 }
                 return waiting.isEmpty
@@ -52,13 +52,28 @@ public struct ICloudFiles: ChannelFiles {
         }
     }
 
-    private func arrivals(of files: [URL]) -> AsyncStream<Void> {
+    /// Why the files can't be read, once the system said so.
+    private final class Refusal: Sendable {
+        private let code = Mutex<(domain: String, code: Int)?>(nil)
+
+        var error: NSError? { code.withLock { $0 }.map { NSError(domain: $0.domain, code: $0.code) } }
+
+        func note(_ error: any Error) {
+            let error = error as NSError
+            code.withLock { $0 = (error.domain, error.code) }
+        }
+    }
+
+    private func arrivals(of files: [URL], _ refusal: Refusal) -> AsyncStream<Void> {
         AsyncStream { continuation in
             let watch = Task {
                 for await _ in CloudWatch.changes() { continuation.yield() }
             }
             nonisolated(unsafe) let coordinator = NSFileCoordinator()
-            coordinator.coordinate(with: files.map { .readingIntent(with: $0) }, queue: OperationQueue()) { _ in continuation.yield() }
+            coordinator.coordinate(with: files.map { .readingIntent(with: $0) }, queue: OperationQueue()) { error in
+                if let error { refusal.note(error) }
+                continuation.yield()
+            }
             continuation.onTermination = { _ in
                 watch.cancel()
                 coordinator.cancel()

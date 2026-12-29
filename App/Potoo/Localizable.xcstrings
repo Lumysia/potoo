@@ -39627,6 +39627,166 @@
         }
       }
     },
+    "Connect “%@” to sync saves with the folder on it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließe „%@“ an, um Spielstände mit dem Ordner darauf zu synchronisieren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecta “%@” para sincronizar las partidas con la carpeta que contiene."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connectez « %@ » pour synchroniser les sauvegardes avec le dossier qui s’y trouve."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”にあるフォルダとセーブデータを同期するには、接続してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接“%@”后才能和上面的文件夹同步存档。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接「%@」才能與上面的檔案夾同步存檔。"
+          }
+        }
+      }
+    },
+    "The folder for your saves isn’t there anymore, or Potoo can’t open it. Put it back, or choose it again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ordner für deine Spielstände ist nicht mehr da, oder Potoo kann ihn nicht öffnen. Lege ihn wieder an seinen Platz oder wähle ihn erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carpeta de tus partidas ya no está, o Potoo no puede abrirla. Vuelve a ponerla en su sitio o elígela de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le dossier de vos sauvegardes n’est plus là, ou Potoo ne peut pas l’ouvrir. Remettez-le à sa place ou choisissez-le de nouveau."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セーブデータのフォルダがなくなったか、Potooで開けません。元の場所に戻すか、もう一度選んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存放存档的文件夹不见了，或者 Potoo 打不开它。请把它放回原处，或重新选取。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存放存檔的檔案夾不見了，或 Potoo 無法打開。請將它放回原處，或重新選擇。"
+          }
+        }
+      }
+    },
+    "Potoo keeps its own files in that folder. Choose another one for your saves.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In diesem Ordner liegen Potoos eigene Dateien. Wähle einen anderen für deine Spielstände."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo guarda sus propios archivos en esa carpeta. Elige otra para tus partidas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo conserve ses propres fichiers dans ce dossier. Choisissez-en un autre pour vos sauvegardes."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "そのフォルダはPotoo自身のファイルに使われています。セーブデータには別のフォルダを選んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 自己的文件就放在那个文件夹里。请为存档另选一个。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 自己的檔案就放在那個檔案夾裡。請為存檔選擇另一個。"
+          }
+        }
+      }
+    },
+    "Saves can’t be kept safely in that folder. Choose another one, such as a folder in iCloud Drive.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In diesem Ordner sind Spielstände nicht sicher aufgehoben. Wähle einen anderen, zum Beispiel einen Ordner in iCloud Drive."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las partidas no estarían seguras en esa carpeta. Elige otra, por ejemplo una de iCloud Drive."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les sauvegardes ne seraient pas en sécurité dans ce dossier. Choisissez-en un autre, par exemple dans iCloud Drive."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "そのフォルダにはセーブデータを安全に保存できません。iCloud Driveのフォルダなど、別のフォルダを選んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存档放在那个文件夹里不够安全。请另选一个，比如 iCloud 云盘里的文件夹。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存檔放在那個檔案夾裡不夠安全。請選擇另一個，例如 iCloud 雲碟中的檔案夾。"
+          }
+        }
+      }
+    },
     "Source": {
       "localizations": {
         "de": {

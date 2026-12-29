@@ -9,10 +9,11 @@ public struct HistoryWriter: SaveHistoryWriter {
         self.files = files
     }
 
+    /// Never makes the game's folder: a session knows it only from its start, and the player may have moved or deleted what it is in since then.
     public func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef, in folder: URL) async throws(Reason) {
         let history = SaveFolders.history(in: folder)
         try await change(device, in: history) { file in
-            try FileManager.default.createDirectory(at: history, withIntermediateDirectories: true)
+            guard mkdir(history.path, 0o755) == 0 || errno == EEXIST else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
             try LineageFile.append(entry, owner: owner, to: file)
         }
     }

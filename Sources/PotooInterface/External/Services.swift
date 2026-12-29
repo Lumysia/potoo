@@ -100,8 +100,7 @@ public protocol RoomServer: Sendable {
 
 /// Whether cloud saves can work right now.
 public enum SaveCloudStatus: Hashable, Sendable {
-    /// Available under an account, named by an opaque id so two devices can compare accounts.
-    case available(account: String)
+    case available
     case signedOut
     case unavailable(Reason)
 }

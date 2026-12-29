@@ -70,6 +70,7 @@ import Testing
         let game = try NxnativeStandIn()
         defer { game.remove() }
         let calls = SentCopies(), folder = game.root.appendingPathComponent("cloud", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let runtime = NxnativeStandIn.runtime(at: game.root, starter: InProcess(), saves: calls)
         let saves = SavePlan(starts: [:], cloud: SaveCloudPlace(folder: folder, people: [.primary: "ana"], device: nil), history: SaveHistoryStart(device: "phone", peer: nil, entries: [.player(.primary): "before"]))
         let plan = try game.plan("frame save:day2 go:next save:day3 end:quit", saves: saves)

@@ -27,6 +27,7 @@ private func entry(_ id: String, _ digest: String, part: SavePart = .player(.pri
     @Test func anEntryWrittenTwiceIsThereOnce() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-lineage-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for made in [entry("a", "d1"), entry("b", "d2"), entry("a", "d1")] { try await HistoryWriter(PlainFiles()).append(made, owner: mira, by: made.device, in: folder) }
         let file = try Data(contentsOf: folder.appendingPathComponent("lineage/phone.lineage"))
         #expect(LineageFile.entries(in: file, owner: mira, as: .player(.primary)).map(\.id) == ["a", "b"])
@@ -92,6 +93,7 @@ private func entry(_ id: String, _ digest: String, part: SavePart = .player(.pri
     @Test func aMendedFileKeepsWhatCanBeRead() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-lineage-\(UUID().uuidString)", isDirectory: true), file = folder.appendingPathComponent("lineage/phone.lineage")
         defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let history = HistoryWriter(PlainFiles()), header = try LineageFile.header(), end = Data("\n".utf8)
         let a = try LineageFile.line(entry("a", "d1"), owner: mira), b = try LineageFile.line(entry("b", "d2"), owner: noor), c = try LineageFile.line(entry("c", "d3"), owner: mira)
         try await history.append(entry("a", "d1"), owner: mira, by: phone, in: folder)

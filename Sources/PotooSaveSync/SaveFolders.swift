@@ -5,7 +5,7 @@ import PotooInterface
 struct SaveFolders {
     let shared: URL
 
-    private var saves: URL { shared.appendingPathComponent("Saves", isDirectory: true) }
+    var saves: URL { shared.appendingPathComponent("Saves", isDirectory: true) }
 
     func players(of title: TitleID) -> URL {
         saves.appendingPathComponent(title.rawValue, isDirectory: true)

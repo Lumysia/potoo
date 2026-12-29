@@ -18,6 +18,7 @@ protocol SaveCalls: Sendable {
     func separateCopy(_ copy: URL, kinds: Set<SaveKind>, into target: URL) throws(Reason) -> JointSave?
     func separateCloud(_ title: TitleID, kinds: Set<SaveKind>, from folder: URL, slot: UserSlot, into cloud: SaveCloudPlace) throws(Reason) -> JointSave?
     func claimDevice(_ title: TitleID, from folder: URL, into cloud: SaveCloudPlace) throws(Reason)
+    func tryOut(_ folder: URL) throws(Reason)
 }
 
 #if canImport(Darwin)
@@ -43,6 +44,7 @@ struct NoSaveCalls: SaveCalls {
     func separateCopy(_ copy: URL, kinds: Set<SaveKind>, into target: URL) throws(Reason) -> JointSave? { throw Reason.unsupported }
     func separateCloud(_ title: TitleID, kinds: Set<SaveKind>, from folder: URL, slot: UserSlot, into cloud: SaveCloudPlace) throws(Reason) -> JointSave? { throw Reason.unsupported }
     func claimDevice(_ title: TitleID, from folder: URL, into cloud: SaveCloudPlace) throws(Reason) { throw Reason.unsupported }
+    func tryOut(_ folder: URL) throws(Reason) { throw Reason.unsupported }
 }
 
 func platformSaveCalls(_ places: NxnativePlaces) -> any SaveCalls {
