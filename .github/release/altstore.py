@@ -18,7 +18,7 @@ info = plistlib.loads(subprocess.run(["unzip", "-p", ipa, "Payload/Potoo.app/Inf
 entitlements = plistlib.loads((root / ".github/release/ios.entitlements").read_bytes())
 subtitle = "Your games, natively on iPhone, iPad and Mac, with your friends"
 screenshots = {
-    kind: [f"{raw}/docs/images/{path.name}" for path in sorted((root / "docs/images").glob(f"{kind}-*.png"))]
+    kind: [f"{raw}/docs/images/{path.name}" for path in sorted((root / "docs/images").glob(f"{kind}-*.png")) if not path.stem.endswith("-dark")]
     for kind in ("iphone", "ipad")
 }
 app = {
