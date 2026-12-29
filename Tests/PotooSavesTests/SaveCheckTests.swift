@@ -268,7 +268,7 @@ private let apart = [start, entry("a1", "a1", after: ["s0"], on: phone), entry("
 
     @Test func aCloudSaveThatCannotBeReadIsNotTakenForNone() {
         func damaged(_ local: String?, expected: String? = nil) -> SaveCheck {
-            .comparing(SaveReport(local: local.map(version), cloud: nil, isCloudDamaged: true), in: SaveLineage([entry("s0", "s0"), entry("a1", "a1", after: ["s0"], on: mac)]), expected: expected.map { Digest($0) })
+            .comparing(SaveReport(local: local.map(version), cloud: nil, cloudDamage: "half"), in: SaveLineage([entry("s0", "s0"), entry("a1", "a1", after: ["s0"], on: mac)]), expected: expected.map { Digest($0) })
         }
         func asked(_ offers: String..., missing: [String]) -> Check { .asked(Asked(kind: "damaged", offers: offers, missing: missing)) }
         #expect(Check(damaged("a1")) == asked("local", missing: []))
@@ -277,8 +277,9 @@ private let apart = [start, entry("a1", "a1", after: ["s0"], on: phone), entry("
         #expect(decision(.local, damaged("s0", expected: "b1"))?.leavesOpen == ["a1", "b1"])
 
         let taken = decision(.local, damaged("a1"))
-        #expect(taken?.holds(for: SaveReport(local: version("a1"), cloud: nil, isCloudDamaged: true)) == true)
+        #expect(taken?.holds(for: SaveReport(local: version("a1"), cloud: nil, cloudDamage: "half")) == true)
         #expect(taken?.holds(for: SaveReport(local: version("a1"), cloud: nil)) == false)
-        #expect(SaveDecision(choice: .local, here: "a1").holds(for: SaveReport(local: version("a1"), cloud: nil, isCloudDamaged: true)) == false)
+        #expect(taken?.holds(for: SaveReport(local: version("a1"), cloud: nil, cloudDamage: "more of it")) == false)
+        #expect(SaveDecision(choice: .local, here: "a1").holds(for: SaveReport(local: version("a1"), cloud: nil, cloudDamage: "half")) == false)
     }
 }

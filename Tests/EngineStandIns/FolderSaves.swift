@@ -2,7 +2,7 @@ import Foundation
 import PotooInterface
 @testable import PotooNxnative
 
-/// The engine's own save sync builds on Apple's systems only. Elsewhere this keeps the same folders by the same rule: only the cloud save last seen is replaced, and a save in the cloud is one file, replaced in one step.
+/// The engine's own save sync builds on Apple's systems only. Elsewhere this keeps the same folders by the same rule: only the cloud save last seen is replaced, or the damaged file the player gave up, and a save in the cloud is one file, replaced in one step.
 struct FolderSaves: SaveCalls {
     let places: NxnativePlaces
 
@@ -29,6 +29,12 @@ struct FolderSaves: SaveCalls {
 
     private func sent(_ file: URL) -> String? { try? String(contentsOf: file, encoding: .utf8) }
 
+    private func damage(_ file: URL) -> Digest? {
+        sent(file) == nil ? (try? Data(contentsOf: file)).map { Digest($0.base64EncodedString()) } : nil
+    }
+
+    private func replaceable(_ title: TitleID, _ part: SavePart) -> URL { SaveCopy.piece(".damage", of: live(title, part)) }
+
     private func replace(_ target: URL, with source: URL) throws(Reason) {
         do {
             try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -42,14 +48,14 @@ struct FolderSaves: SaveCalls {
     func hash(of save: URL) throws(Reason) -> String? { ShelfOfSaves.text(in: save) }
 
     func report(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) throws(Reason) -> SaveReport {
-        var taken: SaveVersion?, isDamaged = false
+        var taken: SaveVersion?, broken: Digest?
         if let cloud {
             let file = try there(title, part, cloud)
             taken = version(sent(file))
-            isDamaged = taken == nil && FileManager.default.fileExists(atPath: file.path)
+            broken = damage(file)
         }
         let agreed = try? String(contentsOf: seen(title, part), encoding: .utf8)
-        return SaveReport(local: version(ShelfOfSaves.text(in: live(title, part))), cloud: taken, agreed: agreed.map { Digest($0) }, isCloudDamaged: isDamaged)
+        return SaveReport(local: version(ShelfOfSaves.text(in: live(title, part))), cloud: taken, agreed: agreed.map { Digest($0) }, cloudDamage: broken)
     }
 
     func exportLocal(of title: TitleID, part: SavePart, to target: URL) throws(Reason) {
@@ -84,20 +90,22 @@ struct FolderSaves: SaveCalls {
         let agreed = try? String(contentsOf: seen(title, part), encoding: .utf8)
         guard here != taken else { return true }
         guard let here, taken == nil || taken == agreed else { return false }
+        if let broken = damage(file) { guard broken.rawValue == (try? String(contentsOf: replaceable(title, part), encoding: .utf8)) else { return false } }
         do {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Data(here.utf8).write(to: file, options: .atomic)
         } catch {
             throw Reason(error)
         }
-        try allowSend(of: title, part: part, over: Digest(here), in: cloud)
+        try allowSend(of: title, part: part, over: Digest(here), damage: nil, in: cloud)
         return true
     }
 
-    func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, in cloud: SaveCloudPlace) throws(Reason) {
+    func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, damage: Digest?, in cloud: SaveCloudPlace) throws(Reason) {
         do {
             try FileManager.default.createDirectory(at: places.title(title), withIntermediateDirectories: true)
             try Data((digest?.rawValue ?? "").utf8).write(to: seen(title, part), options: .atomic)
+            try Data((damage?.rawValue ?? "").utf8).write(to: replaceable(title, part), options: .atomic)
         } catch {
             throw Reason(error)
         }

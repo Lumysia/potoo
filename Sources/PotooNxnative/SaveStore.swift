@@ -29,12 +29,41 @@ struct SaveStore: Sendable {
         var report = try compared()
         guard let cloud, cloud.folder(of: part) != nil else { return report }
         let file = try cloudFile(of: title, part: part, in: cloud)
-        if report.cloud == nil, FileManager.default.fileExists(atPath: file.path) {
-            report = try compared()
-            report.isCloudDamaged = report.cloud == nil && FileManager.default.fileExists(atPath: file.path)
+        if report.cloud == nil {
+            switch try damage(of: file) {
+            case .none: break
+            case .whole:
+                report = try compared()
+                guard report.cloud != nil else { throw Reason.cloudUnavailable.with(["save": "changing"]) }
+            case .damaged(let digest): report.cloudDamage = digest
+            }
         }
         report.agreed = AgreedSave.read(beside: local, with: file.lastPathComponent)
         return report
+    }
+
+    private enum CloudFile {
+        case none
+        case whole
+        case damaged(Digest)
+    }
+
+    private func damage(of file: URL) throws(Reason) -> CloudFile {
+        let work = places.caches.appendingPathComponent("reading-\(UUID().uuidString)", isDirectory: true)
+        try create(work)
+        defer { try? FileManager.default.removeItem(at: work) }
+        let copy = work.appendingPathComponent("cloud.dmsync")
+        switch front_save_sync_fetch(file.path, copy.path, nil) {
+        case 1: break
+        case 0: return .none
+        default: throw Reason.cloudUnavailable
+        }
+        var digest = [CChar](repeating: 0, count: Int(SAVE_SYNC_DAMAGE))
+        switch save_sync_damage(copy.path, &digest) {
+        case 1: return .damaged(Digest(String(cString: digest)))
+        case 0: return .whole
+        default: throw Reason.cloudUnavailable
+        }
     }
 
     func exportCloud(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to target: URL) throws(Reason) {
@@ -52,7 +81,8 @@ struct SaveStore: Sendable {
     func send(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool {
         let live = try folder(of: title, part: part)
         guard let folder = cloud.folder(of: part) else { return true }
-        guard Self.naming(cloud.people, { save_sync_send_user(live.path, title.rawValue, folder.path, part.engineNumber) == 1 }) else { return false }
+        let allowed = AgreedSave.damage(beside: live, with: try cloudFile(of: title, part: part, in: cloud).lastPathComponent)
+        guard Self.naming(cloud.people, replacing: allowed, { save_sync_send_user(live.path, title.rawValue, folder.path, part.engineNumber) == 1 }) else { return false }
         let sent = try report(of: title, part: part, cloud: cloud)
         return sent.local?.digest == sent.cloud?.digest
     }
@@ -61,15 +91,16 @@ struct SaveStore: Sendable {
     func send(copy: URL, of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool {
         let live = try folder(of: title, part: part)
         guard let folder = cloud.folder(of: part) else { return true }
-        return Self.naming(cloud.people) { save_sync_send_copy(live.path, SaveCopy.save(in: copy).path, title.rawValue, folder.path, part.engineNumber) == 1 }
+        let allowed = AgreedSave.damage(beside: live, with: try cloudFile(of: title, part: part, in: cloud).lastPathComponent)
+        return Self.naming(cloud.people, replacing: allowed) { save_sync_send_copy(live.path, SaveCopy.save(in: copy).path, title.rawValue, folder.path, part.engineNumber) == 1 }
     }
 
-    /// A save is sent only over the cloud copy it follows, which this notes down.
-    func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, in cloud: SaveCloudPlace) throws(Reason) {
+    /// A save is sent only over the cloud copy it follows, or the damaged file the player gave up, which this notes down. The first save sent takes the note's place, so a file that breaks later is another question.
+    func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, damage: Digest?, in cloud: SaveCloudPlace) throws(Reason) {
         let live = try folder(of: title, part: part), file = try cloudFile(of: title, part: part, in: cloud)
         try create(live.deletingLastPathComponent())
         do {
-            try Data("base\t\(digest?.rawValue ?? "")\nfile\t\(file.lastPathComponent)\n".utf8).write(to: SaveCopy.piece(".sync", of: live), options: .atomic)
+            try Data(("base\t\(digest?.rawValue ?? "")\nfile\t\(file.lastPathComponent)\n" + (damage.map { "damage\t\($0.rawValue)\n" } ?? "")).utf8).write(to: SaveCopy.piece(".sync", of: live), options: .atomic)
         } catch {
             throw Reason(error)
         }
@@ -211,9 +242,13 @@ struct SaveStore: Sendable {
         return SaveReportLine(String(cString: line))
     }
 
-    static func naming<Result>(_ people: [UserSlot: PersonRef], _ call: () -> Result) -> Result {
+    static func naming<Result>(_ people: [UserSlot: PersonRef], replacing damage: Digest? = nil, _ call: () -> Result) -> Result {
         save_sync_people(SaveStems.users(people))
-        defer { save_sync_people(nil) }
+        save_sync_replaceable(damage?.rawValue)
+        defer {
+            save_sync_people(nil)
+            save_sync_replaceable(nil)
+        }
         return call()
     }
 

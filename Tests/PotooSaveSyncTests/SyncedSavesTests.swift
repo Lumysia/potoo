@@ -92,7 +92,7 @@ private actor MovingChannel: SaveChannel {
         await #expect(throws: Reason.self) { try await history() }
     }
 
-    @Test(arguments: ["mac (conflicted copy 2026-12-29)", "mac.sync-conflict-20261229-101500-ABCDEFG", "mac 2"])
+    @Test(arguments: ["mac (conflicted copy 2026-12-29)", "mac.sync-conflict-20261229-101500-ABCDEFG", "mac 2", "mac (1)", "mac_conflict-20261229-101500", "mac.Conflict"])
     func aSyncToolsCopyOfAHistoryIsReadButNeverCalledDamaged(name: String) async throws {
         let channel = FolderChannel(), saves = SyncedSaves(over: channel, of: ana)
         func history() async throws -> SaveLineage { try await saves.lineage(of: title, owner: .person(ana), as: .player(.primary)) }
@@ -105,6 +105,14 @@ private actor MovingChannel: SaveChannel {
         #expect(Set(found.entries.map(\.id)) == ["a", "b"])
         try FileManager.default.removeItem(at: mac)
         #expect(try await !history().isWhole)
+    }
+
+    @Test(arguments: ["macbook", "mac-2", "mac_studio", "mac.old"]) func aDeviceNamedLikeAnotherIsNoCopyOfIt(name: String) async throws {
+        let channel = FolderChannel(), saves = SyncedSaves(over: channel, of: ana)
+        try await saves.append(entry("a", by: "mac"), owner: .person(ana), by: "mac")
+        let folder = channel.root.appendingPathComponent("Saves/0100F00D00010000/lineage", isDirectory: true)
+        try (LineageFile.header() + Data("half a li".utf8)).write(to: folder.appendingPathComponent("\(name).lineage"))
+        #expect(try await saves.lineage(of: title, owner: .person(ana), as: .player(.primary)).damaged == [DeviceRef(name)])
     }
 
     @Test func savesFromBeforeTheyWereSeparateAreFoundWhereTheyWere() async throws {

@@ -92,7 +92,7 @@ public actor FakeSaves: Saves {
             try await begin(title, part, decision, report, in: place)
         }
         guard let place else { return .localOnly }
-        return SavePlan(starts: decisions.mapValues { SaveStart(choice: $0.choice, against: $0.against) }, cloud: place)
+        return SavePlan(starts: decisions.mapValues { SaveStart(choice: $0.choice, against: $0.against, cloudDamage: $0.cloudDamage) }, cloud: place)
     }
 
     private func begin(_ title: TitleID, _ part: SavePart, _ decision: SaveDecision, _ report: SaveReport, in place: SaveCloudPlace?) async throws(Reason) {

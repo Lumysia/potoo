@@ -37,6 +37,7 @@ public actor FakeEngineRuntime: EngineRuntime {
     private var shared: [TitleID: SharedPlay] = [:]
     var joint: [TitleID: FakeJointSave] = [:]
     var replaceable: [String: Digest] = [:]
+    var replaceableDamage: [String: Digest] = [:]
     var committed: [String: [Int: Data]] = [:]
     var pending: Set<String> = []
     var provisional: [String: Fallback] = [:]

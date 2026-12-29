@@ -64,22 +64,22 @@ public struct SaveOffer: Hashable, Sendable {
     }
 }
 
-/// Which copy a session starts from, the two copies that were compared, whether the cloud's couldn't
-/// be read, the versions a player's choice settles, and the heads it leaves open because their save
+/// Which copy a session starts from, the two copies that were compared, what the cloud held when it
+/// couldn't be read, the versions a player's choice settles, and the heads it leaves open because their save
 /// isn't here.
 public struct SaveDecision: Hashable, Sendable {
     public var choice: SaveChoice
     public var here: Digest?
     public var against: Digest?
-    public var isCloudDamaged: Bool
+    public var cloudDamage: Digest?
     public var settles: [String]
     public var leavesOpen: [String]
 
-    public init(choice: SaveChoice, here: Digest? = nil, against: Digest? = nil, isCloudDamaged: Bool = false, settles: [String] = [], leavesOpen: [String] = []) {
+    public init(choice: SaveChoice, here: Digest? = nil, against: Digest? = nil, cloudDamage: Digest? = nil, settles: [String] = [], leavesOpen: [String] = []) {
         self.choice = choice
         self.here = here
         self.against = against
-        self.isCloudDamaged = isCloudDamaged
+        self.cloudDamage = cloudDamage
         self.settles = settles
         self.leavesOpen = leavesOpen
     }
@@ -92,7 +92,7 @@ public struct SaveDecision: Hashable, Sendable {
 
     /// Whether the copies are still the ones this was decided on.
     public func holds(for report: SaveReport) -> Bool {
-        report.local?.digest == here && report.cloud?.digest == against && report.isCloudDamaged == isCloudDamaged
+        report.local?.digest == here && report.cloud?.digest == against && report.cloudDamage == cloudDamage
     }
 }
 
@@ -158,7 +158,7 @@ private struct ComparedCopies {
 
     private func offer(_ choice: SaveChoice, _ copy: SaveVersion) -> SaveOffer {
         let isOlder = lineage.knows(copy.digest) && !heads.contains { $0.digest == copy.digest }
-        return SaveOffer(copy: copy, isOlder: isOlder, decision: SaveDecision(choice: choice, here: report.local?.digest, against: report.cloud?.digest, isCloudDamaged: report.isCloudDamaged, settles: settled(by: choice, copy.digest), leavesOpen: missing.map(\.id)))
+        return SaveOffer(copy: copy, isOlder: isOlder, decision: SaveDecision(choice: choice, here: report.local?.digest, against: report.cloud?.digest, cloudDamage: report.cloudDamage, settles: settled(by: choice, copy.digest), leavesOpen: missing.map(\.id)))
     }
 
     private func settled(by choice: SaveChoice, _ digest: Digest) -> [String] {

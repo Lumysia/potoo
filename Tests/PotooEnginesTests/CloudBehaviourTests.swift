@@ -159,6 +159,30 @@ import Testing
         #expect(try cloud.owners() == [LineageFile.name(of: .person("ana"))])
     }
 
+    @Test(arguments: Engine.allCases) func aCloudSaveThatBreaksDuringASessionIsLeftForThePlayer(_ engine: Engine) async throws {
+        let bench = try Bench(), cloud = try Cloud(), app = bench.app()
+        defer { bench.remove(); cloud.remove() }
+        let half = Data([0xFF, 0xFE])
+        _ = try await bench[engine].play(cloud.plan("frame save:day2 go:next save:day3 exit:0", on: engine, of: bench), on: app[engine]) { event, _ in
+            guard event.commit?.number == 1 else { return }
+            try await eventually { try await cloud.save() == "day2" }
+            try half.write(to: cloud.saveFile())
+            bench[engine].go()
+        }
+        #expect(try Data(contentsOf: cloud.saveFile()) == half)
+        #expect(try await bench.save(in: app) == "day3")
+
+        let damage = try #require(try await app.store.saveReport(of: Bench.title, part: mine, cloud: cloud.place).cloudDamage)
+        func play(agreeing agreed: Digest?) async throws {
+            let saves = SavePlan(starts: [mine: SaveStart(choice: .local, cloudDamage: agreed)], cloud: cloud.place)
+            _ = try await bench[engine].play(bench[engine].plan("frame exit:0", saves: saves), on: app[engine])
+        }
+        await #expect(throws: Reason.cloudChanged) { try await play(agreeing: nil) }
+        await #expect(throws: Reason.cloudChanged) { try await play(agreeing: "another half") }
+        try await play(agreeing: damage)
+        #expect(try await cloud.save() == "day3")
+    }
+
     private func plan(_ steps: String, keeping first: SavePart, in cloud: Cloud, _ second: SavePart, in other: Cloud, on engine: Engine, of bench: Bench) throws -> SessionPlan {
         let place = SaveCloudPlace(saves: [first: try #require(cloud.place.saves[first]), second: try #require(other.place.saves[second])])
         return try bench[engine].plan(steps, saves: SavePlan(starts: [:], cloud: place, history: SaveHistoryStart(device: "mac", peer: nil, entries: [:])))

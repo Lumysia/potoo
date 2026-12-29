@@ -15,7 +15,7 @@ public actor FakeSaveCloud: SaveCloud {
     private var refusesMending = false
     private var refusesEntries = false
     private var damagedHistory: [TitleID: Set<DeviceRef>] = [:]
-    private var damagedSaves: Set<String> = []
+    private var damagedSaves: [String: Digest] = [:]
     private let hub = EventHub<TitleID>()
     public private(set) var downloaded: [TitleID] = []
     private var holdsDownloads = false
@@ -148,26 +148,25 @@ public actor FakeSaveCloud: SaveCloud {
 
     public func serverKeeps(_ data: Data, version: SaveVersion, of title: TitleID, owner: SaveOwner) {
         saves[Self.key(title, owner)] = (version, data)
-        damagedSaves.remove(Self.key(title, owner))
+        damagedSaves[Self.key(title, owner)] = nil
         hub.send(title)
     }
 
-    /// The save's file is there but can't be read.
+    /// The save's file is there but can't be read. Each time it is another half of one.
     public func damageSave(of title: TitleID, owner: SaveOwner) {
         saves[Self.key(title, owner)] = nil
-        damagedSaves.insert(Self.key(title, owner))
+        damagedSaves[Self.key(title, owner)] = Digest("half-\(UUID().uuidString)")
         hub.send(title)
     }
 
-    func isDamaged(_ title: TitleID, owner: SaveOwner) -> Bool {
-        damagedSaves.contains(Self.key(title, owner))
+    func damage(of title: TitleID, owner: SaveOwner) -> Digest? {
+        damagedSaves[Self.key(title, owner)]
     }
 
-    /// Like the engine, it takes the place of a save that can't be read whatever was expected there.
-    func replace(_ title: TitleID, owner: SaveOwner, ifCurrent expected: Digest?, with data: Data, version: SaveVersion) -> Bool {
-        guard case .available = state, isDamaged(title, owner: owner) || saves[Self.key(title, owner)]?.version.digest == expected else { return false }
+    func replace(_ title: TitleID, owner: SaveOwner, ifCurrent expected: Digest?, damage: Digest? = nil, with data: Data, version: SaveVersion) -> Bool {
+        guard case .available = state, saves[Self.key(title, owner)]?.version.digest == expected, self.damage(of: title, owner: owner) == damage else { return false }
         saves[Self.key(title, owner)] = (version, data)
-        damagedSaves.remove(Self.key(title, owner))
+        damagedSaves[Self.key(title, owner)] = nil
         hub.send(title)
         return true
     }

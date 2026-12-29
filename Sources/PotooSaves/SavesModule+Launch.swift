@@ -142,7 +142,7 @@ extension SavesModule {
             let entries = try Dictionary(uniqueKeysWithValues: sent.compactMap { part in try rows.currentEntry(of: title, part: part, in: db).map { (part, $0) } })
             return (entries, try rows.unappended(in: db).filter { $0.title == title && sent.contains($0.part) })
         }
-        return SavePlan(starts: decisions.mapValues { SaveStart(choice: $0.choice, against: $0.against) }, cloud: synced, history: SaveHistoryStart(device: device, peer: peer, entries: entries, waiting: waiting))
+        return SavePlan(starts: decisions.mapValues { SaveStart(choice: $0.choice, against: $0.against, cloudDamage: $0.cloudDamage) }, cloud: synced, history: SaveHistoryStart(device: device, peer: peer, entries: entries, waiting: waiting))
     }
 
     public func keepBeforeMod(_ mod: WorkshopEntryID, of title: TitleID, part: SavePart, build: InstalledBuild) async throws(Reason) {

@@ -87,7 +87,7 @@ private struct Shelf {
 }
 
 @Suite(.serialized, .timeLimit(.minutes(1))) struct SaveStoreTests {
-    @Test func aCloudFileNoSaveCanBeReadFromIsReported() throws {
+    @Test func aCloudFileNoSaveCanBeReadFromIsReplacedOnlyWhenThePlayerSaidSo() throws {
         let shelf = try Shelf(), mine = SavePart.player(.primary)
         defer { shelf.remove() }
         let cloud = try shelf.cloud([.primary: Shelf.ana])
@@ -103,9 +103,28 @@ private struct Shelf {
         #expect(damaged.cloud == nil && damaged.isCloudDamaged)
         #expect(damaged.local == whole.local)
 
-        try shelf.store.allowSend(of: shelf.title, part: mine, over: nil, in: cloud)
-        #expect(try shelf.store.send(of: shelf.title, part: mine, cloud: cloud))
-        #expect(try shelf.store.report(of: shelf.title, part: mine, cloud: cloud).cloud?.digest == whole.cloud?.digest)
+        let agreed = try #require(damaged.cloudDamage), copy = try shelf.backup("day 2")
+        func sent() throws -> [Bool] {
+            try [shelf.store.send(of: shelf.title, part: mine, cloud: cloud), shelf.store.send(copy: copy, of: shelf.title, part: mine, cloud: cloud)]
+        }
+        try shelf.store.allowSend(of: shelf.title, part: mine, over: nil, damage: nil, in: cloud)
+        let half = try Data(contentsOf: file)
+        #expect(try sent() == [false, false])
+        #expect(try Data(contentsOf: file) == half)
+
+        try shelf.store.allowSend(of: shelf.title, part: mine, over: nil, damage: agreed, in: cloud)
+        try half.dropLast(10).write(to: file)
+        #expect(try sent() == [false, false])
+        #expect(try Data(contentsOf: file) == half.dropLast(10))
+
+        try half.write(to: file)
+        #expect(try shelf.store.send(copy: copy, of: shelf.title, part: mine, cloud: cloud))
+        let day2 = try shelf.store.report(of: shelf.title, part: mine, cloud: cloud)
+        #expect(day2.cloud != nil && day2.cloud?.digest != whole.cloud?.digest)
+
+        try half.write(to: file)
+        #expect(try sent() == [false, false])
+        #expect(try Data(contentsOf: file) == half)
     }
 
     @Test func aGameWithOnlyADeviceSaveGetsItCopiedAndTheOldOneStays() throws {
@@ -320,7 +339,7 @@ private struct Shelf {
         #expect(try shelf.store.report(of: shelf.title, part: part, cloud: bo).cloud == nil)
 
         try shelf.place("island, a week on", in: "save_device")
-        try shelf.store.allowSend(of: shelf.title, part: part, over: claimed.cloud?.digest, in: ana)
+        try shelf.store.allowSend(of: shelf.title, part: part, over: claimed.cloud?.digest, damage: nil, in: ana)
         #expect(try shelf.store.send(of: shelf.title, part: part, cloud: ana))
         let newer = try #require(try shelf.store.report(of: shelf.title, part: part, cloud: ana).cloud)
         #expect(newer.digest != claimed.cloud?.digest)
@@ -336,7 +355,7 @@ private struct Shelf {
         let ana = try shelf.cloud([.primary: Shelf.ana]), bo = try shelf.cloud([.primary: Shelf.bo])
         try shelf.place("ana's", in: "save_device", size: "7")
         #expect(try store.holdsDevice(title, for: Shelf.ana, first: Shelf.ana))
-        try store.allowSend(of: title, part: part, over: nil, in: ana)
+        try store.allowSend(of: title, part: part, over: nil, damage: nil, in: ana)
         #expect(try store.send(of: title, part: part, cloud: ana))
 
         #expect(try !store.holdsDevice(title, for: Shelf.bo, first: Shelf.ana))

@@ -41,9 +41,13 @@ public enum LineageFile {
         let folder = file.deletingLastPathComponent().path, name = file.deletingPathExtension().lastPathComponent
         return files.contains { other in
             let original = other.deletingPathExtension().lastPathComponent
-            return other.deletingLastPathComponent().path == folder && name.hasPrefix(original) && name != original
+            guard other.deletingLastPathComponent().path == folder, name.hasPrefix(original) else { return false }
+            return name.dropFirst(original.count).wholeMatch(of: copyMark) != nil
         }
     }
+
+    /// `mac 2`, `mac (1)`, `mac (conflicted copy …)`, `mac.sync-conflict-…`, `mac_conflict-…`, `mac.Conflict`.
+    private static var copyMark: Regex<Substring> { /(?i: \d+| \(.+\)|\.sync-conflict-.+|[._]conflict(?:[-. ].*)?)/ }
 
     public static func header() throws(Reason) -> Data {
         try Wire.encode(Header(format: format, version: version)) + Data("\n".utf8)

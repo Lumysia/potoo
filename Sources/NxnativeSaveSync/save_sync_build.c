@@ -1,5 +1,7 @@
 #if defined(__APPLE__)
+#include "include/save_sync.h"
 #include "include/save_sync_people.h"
+#include "app_save_sync_store.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,7 +20,9 @@ static char *app_environment(const char *name) {
 }
 
 #define getenv app_environment
+#define front_save_sync_store app_save_sync_store
 #include "vendor/save_sync.c"
+#undef front_save_sync_store
 
 int save_sync_settle_pull(const char *save, int part) {
     pull_journal journal;
