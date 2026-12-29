@@ -12,9 +12,9 @@ public protocol BackgroundAgent: Sendable {
     func isRunning() async -> Bool
 }
 
-/// Registers an agent so that it really runs. In a copy signed without a team the system ties a job
-/// to one exact build of its program, and registering before the job of the last one is gone gives
-/// back that job, which then never starts while it is still listed as on.
+/// Registers an agent so that it really runs. Registering before the last job is gone gives back
+/// that job, which may be tied to another build of the program and then never starts while it is
+/// still listed as on.
 public struct AgentStart: Sendable {
     private let agent: any BackgroundAgent
     private let leaving: Duration

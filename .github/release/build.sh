@@ -14,7 +14,7 @@ python3 "$root/.github/scripts/licenses.py" "$root/build/SourcePackages/checkout
 mv "$RUNNER_TEMP/Licenses.json" Common/Licenses.json
 
 case $platform in
-macOS) products=$root/build/Build/Products/Release schemes=(Potoo PotooBuildHost) ;;
+macOS) products=$root/build/Build/Products/Release schemes=(Potoo PotooHost) ;;
 iOS) products=$root/build/Build/Products/Release-iphoneos schemes=(Potoo) ;;
 esac
 for scheme in "${schemes[@]}"; do

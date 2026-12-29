@@ -7,28 +7,57 @@ import ServiceManagement
 struct HostAgent: BackgroundAgent {
     let host: LocalBuildHost
 
-    private var job: String { "gui/\(getuid())/\(host.app.agent)" }
+    /// The label this copy's launch agent carries, which differs from one build to the next.
+    private var label: String {
+        let file = Bundle.main.bundleURL.appending(path: "Contents/Library/LaunchAgents/\(host.app.agent).plist")
+        let agent = (try? Data(contentsOf: file)).flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) } as? [String: Any]
+        return agent?["Label"] as? String ?? host.app.agent
+    }
 
     func register() throws { try host.agent.register() }
-    func unregister() async throws { try await host.agent.unregister() }
+
+    func unregister() async throws {
+        await dropEarlierJobs()
+        try await host.agent.unregister()
+    }
+
     var needsApproval: Bool { host.agent.status == .requiresApproval }
     func isRunning() async -> Bool { HostRunFile(home: host.app.home).isHeld }
-    func holdsJob() async -> Bool { await launchctl("print") }
-    func dropJob() async { _ = await launchctl("bootout") }
+    func holdsJob() async -> Bool { await !jobs().isEmpty }
+    func dropJob() async { await drop(jobs()) }
 
-    private func launchctl(_ command: String) async -> Bool {
-        let process = Process()
-        process.executableURL = URL(filePath: "/bin/launchctl")
-        process.arguments = [command, job]
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        return await withCheckedContinuation { done in
-            process.terminationHandler = { done.resume(returning: $0.terminationStatus == 0) }
-            do {
-                try process.run()
-            } catch {
-                process.terminationHandler = nil
-                done.resume(returning: false)
+    /// Whether the host of another build of this app is still registered.
+    func hasEarlierJob() async -> Bool { await !earlierJobs().isEmpty }
+
+    /// The system unregisters only the label the app carries now, so an earlier one goes by hand.
+    func dropEarlierJobs() async { await drop(earlierJobs()) }
+
+    private func earlierJobs() async -> [String] {
+        let label = label
+        return await jobs().filter { $0 != label }
+    }
+
+    private func jobs() async -> [String] {
+        await LaunchdJobs.labels(in: launchctl(["list"]), of: host.app.agent)
+    }
+
+    private func drop(_ jobs: [String]) async {
+        for job in jobs { _ = await launchctl(["bootout", "gui/\(getuid())/\(job)"]) }
+    }
+
+    private func launchctl(_ arguments: [String]) async -> String {
+        await withCheckedContinuation { done in
+            DispatchQueue.global().async {
+                let process = Process()
+                let output = Pipe()
+                process.executableURL = URL(filePath: "/bin/launchctl")
+                process.arguments = arguments
+                process.standardOutput = output
+                process.standardError = FileHandle.nullDevice
+                guard (try? process.run()) != nil else { return done.resume(returning: "") }
+                let said = (try? output.fileHandleForReading.readToEnd()) ?? Data()
+                process.waitUntilExit()
+                done.resume(returning: String(decoding: said, as: UTF8.self))
             }
         }
     }

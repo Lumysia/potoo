@@ -87,7 +87,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown
         CODE_SIGN_STYLE: Automatic
         "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
-  PotooBuildHost:
+  PotooHost:
     type: application
     platform: macOS
     sources:
@@ -187,9 +187,9 @@ schemes:
     test:
       targets:
         - PotooUITests
-  PotooBuildHost:
+  PotooHost:
     build:
       targets:
-        PotooBuildHost: all
+        PotooHost: all
     run:
       config: Debug

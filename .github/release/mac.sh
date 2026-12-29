@@ -61,6 +61,7 @@ pack() {
 	sign --identifier "$id.build-host" "$app.app/Contents/MacOS/nx2potoo"
 	tool=$app.app/Contents/MacOS/potoo-session
 	if [ -e "$tool" ]; then sign --identifier "$id.session" "$tool"; fi
+	../.github/release/agent-label.sh "$app.app"
 	sign "$app.app"
 	cp "$app.app/Contents/Info.plist" "$name.plist"
 

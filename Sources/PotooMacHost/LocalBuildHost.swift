@@ -44,7 +44,7 @@ public actor LocalBuildHost: ThisMacHost {
         switch agent.status {
         case .enabled: return .on(card: card())
         case .requiresApproval: return .needsApproval
-        default: return .off
+        default: return await runsEarlierBuild() ? .on(card: card()) : .off
         }
     }
 
@@ -76,6 +76,7 @@ public actor LocalBuildHost: ThisMacHost {
     func endAgent() async throws(Reason) {
         starting?.cancel()
         _ = await starting?.result
+        await HostAgent(host: self).dropEarlierJobs()
         do {
             if [.enabled, .requiresApproval].contains(agent.status) { try await agent.unregister() }
         } catch {
@@ -210,7 +211,10 @@ public actor LocalBuildHost: ThisMacHost {
 
     private func change(_ operation: String, restarting: Bool = false, startingIfOff: Bool = false, _ edit: (inout LocalHostSettings) -> Void) async throws(Reason) {
         try app.settings.change(from: LocalHostSettings(), edit)
-        guard restarting, startingIfOff || agent.status == .enabled else { return }
+        guard restarting else { return }
+        if !startingIfOff, agent.status != .enabled {
+            guard await runsEarlierBuild() else { return }
+        }
         do {
             try await startAgent()
         } catch let reason as Reason {
@@ -226,6 +230,12 @@ public actor LocalBuildHost: ThisMacHost {
     }
 
     nonisolated var agent: SMAppService { SMAppService.agent(plistName: app.agent + ".plist") }
+
+    /// After an update the host of the last build runs on until its builds are done.
+    private func runsEarlierBuild() async -> Bool {
+        guard agent.status != .requiresApproval, (try? app.settings.read())?.program != nil else { return false }
+        return await HostAgent(host: self).hasEarlierJob()
+    }
 
     private var start: AgentStart { AgentStart(HostAgent(host: self)) }
 
@@ -254,15 +264,25 @@ public actor LocalBuildHost: ThisMacHost {
     }
 
     private func dropWithoutData() async throws {
-        guard try app.settings.read() == nil, [.enabled, .requiresApproval].contains(agent.status) else { return }
+        guard try app.settings.read() == nil else { return }
+        await HostAgent(host: self).dropEarlierJobs()
+        guard [.enabled, .requiresApproval].contains(agent.status) else { return }
         try await agent.unregister()
         Self.log.note("a host without its data unregistered")
+    }
+
+    /// An update registers under a new label, which the system would allow again. A host the person
+    /// doesn't allow is not one to register then.
+    private func forgetProgramIfNotAllowed() throws {
+        guard agent.status == .requiresApproval, try app.settings.read()?.program != nil else { return }
+        try app.settings.change(from: LocalHostSettings()) { $0.program = nil }
     }
 
     /// The old host finishes the builds it runs, since registering the new one stops it.
     public func registerUpdatedProgram() async {
         do {
             try await dropWithoutData()
+            try forgetProgramIfNotAllowed()
             guard try await updated() != nil else { return }
             await HostActivity.buildsEnd(Self.signals(in: activityFolder), isBuilding: isBuilding)
             guard let (settings, program) = try await updated(), try app.settings.read() == settings else { return }
