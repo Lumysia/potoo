@@ -26,14 +26,19 @@ def pem(kind, prefix, key):
     return f"-----BEGIN {kind} KEY-----\n{base64.b64encode(prefix + key).decode()}\n-----END {kind} KEY-----\n".encode()
 
 
-def secret():
+def keys():
+    given = os.environ.get("UPDATE_KEY", "")
+    if not given and os.environ.get("GITHUB_REF_TYPE") != "tag":
+        print("::notice::this feed is signed with a throwaway key, so no copy of Potoo takes it")
+        private = pem("PRIVATE", private_prefix, os.urandom(32))
+        return private, subprocess.run(["openssl", "pkey", "-pubout"], input=private, check=True, stdout=subprocess.PIPE).stdout
     try:
-        key = base64.b64decode(os.environ.get("UPDATE_KEY", ""), validate=True)
+        key = base64.b64decode(given, validate=True)
     except ValueError:
         key = b""
     if len(key) != 32:
         raise SystemExit("::error::UPDATE_KEY, the key that signs updates, is missing or isn't 32 bytes in base64")
-    return pem("PRIVATE", private_prefix, key)
+    return pem("PRIVATE", private_prefix, key), pem("PUBLIC", public_prefix, base64.b64decode(info["SUPublicEDKey"]))
 
 
 def sign(path):
@@ -47,8 +52,7 @@ def sign(path):
     return base64.b64encode(signature).decode()
 
 
-private = secret()
-public = pem("PUBLIC", public_prefix, base64.b64decode(info["SUPublicEDKey"]))
+private, public = keys()
 dmg = out / "Potoo.dmg"
 notes = subprocess.run([sys.executable, root / ".github/release/notes.py", version, "--summary"], check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
 feed = out / "appcast.xml"
