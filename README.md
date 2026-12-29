@@ -52,7 +52,7 @@ Potoo is young. Some games don't start yet and some run with faults. It comes wi
 | Play on a Mac | Apple silicon, macOS 26 |
 | Play on an iPhone | A17 Pro chip or later (iPhone 15 Pro and up), iOS 26.1 |
 | Play on an iPad | M1 chip or later, iPadOS 26.1 |
-| Prepare games | A Mac with Apple silicon, macOS 26.6 and Xcode 27 or later, and tens of gigabytes free for each big game |
+| Prepare games | A Mac with Apple silicon, macOS 26.6 or later, Xcode 27 or later (games are tested with 27.2) and tens of gigabytes free for each big game |
 
 The Mac that prepares games is called a build host. It can be the Mac you play on, and it can belong to a friend who lets you use it. Without one, an iPhone or iPad has nothing to download games from.
 
@@ -95,7 +95,7 @@ A setup guide opens the first time you start Potoo and takes you through this st
 **On the Mac that prepares games**
 
 1. Choose Set Up as New, create your online identity and write down the recovery phrase it shows you.
-2. Start the build host. Potoo downloads the tools it needs.
+2. Start the build host. Potoo downloads the newest engine and its tools, so this needs the internet the first time.
 3. If the guide asks for Xcode, install it, open it once, and add its Metal Toolchain in Xcode › Settings › Components.
 4. Import `prod.keys` from your own console and choose the folder with its system software.
 5. Add the folder with your dumps (NSP, XCI or NUP). Potoo only reads them.
@@ -141,7 +141,7 @@ You can change the relays and servers under Network in Potoo's settings.
 
 ## Building it yourself
 
-You need Xcode 26 or later (27.3 or later if it is 27) and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+To build Potoo itself you need [XcodeGen](https://github.com/yonaskolb/XcodeGen) and Xcode 26.6, or 27.3 or later; its code doesn't compile correctly with 27.0 to 27.2. Preparing games is a separate matter and takes Xcode 27 or later, as listed [above](#what-you-need). Xcode 27.3 does both.
 
 1. To run it on an iPhone or iPad, copy `App/Config/Local.xcconfig.example` to `App/Config/Local.xcconfig` and fill in your signing team.
 2. Run `cd App && xcodegen generate`, open `Potoo.xcodeproj` and build the `Potoo` scheme.
