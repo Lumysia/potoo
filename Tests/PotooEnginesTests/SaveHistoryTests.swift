@@ -5,6 +5,7 @@ import PotooFakes
 import PotooICloud
 import PotooInterface
 import PotooNxnative
+import PotooSaveSync
 import PotooSaves
 import PotooTestSupport
 import Testing
@@ -16,14 +17,14 @@ private struct FolderCloud: SaveCloud {
     func status() async -> SaveCloudStatus { .available(account: "ana") }
     func place(of title: TitleID, people: [UserSlot: PersonRef], device: PersonRef?) async throws(Reason) -> SaveCloudPlace { cloud.place }
     func download(_ title: TitleID, at place: SaveCloudPlace) async throws(Reason) {}
-    func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef) async throws(Reason) { try await CloudHistory().append(entry, owner: owner, by: device, in: cloud.place.folder) }
-    func mend(_ title: TitleID, by device: DeviceRef) async throws(Reason) { try await CloudHistory().mend(in: cloud.place.folder, by: device) }
+    func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef) async throws(Reason) { try await HistoryWriter(ICloudFiles()).append(entry, owner: owner, by: device, in: cloud.folder) }
+    func mend(_ title: TitleID, by device: DeviceRef) async throws(Reason) { try await HistoryWriter(ICloudFiles()).mend(in: cloud.folder, by: device) }
     func jointSaves(of title: TitleID) async throws(Reason) -> JointCloudSaves? { nil }
     func unownedDeviceSave(of title: TitleID) async throws(Reason) -> UnownedCloudSave? { nil }
     func changes() -> AsyncStream<TitleID> { AsyncStream { $0.finish() } }
 
     func lineage(of title: TitleID, owner: SaveOwner, as part: SavePart) async throws(Reason) -> SaveLineage {
-        let folder = cloud.place.folder.appendingPathComponent(LineageFile.folderName, isDirectory: true)
+        let folder = cloud.folder.appendingPathComponent(LineageFile.folderName, isDirectory: true)
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         return SaveLineage(files.compactMap { try? Data(contentsOf: $0) }.flatMap { LineageFile.entries(in: $0, owner: owner, as: part) })
     }
@@ -83,6 +84,27 @@ private struct Memory {
         #expect(known.entries.count == sent.entries.count, "the app adds nothing to what was written while it was closed")
         #expect(try known.heads.map(\.digest) == [NxnativeStandIn.digest(of: "day4")])
         #expect(try await reopened.check(Bench.title, part: mine, expected: nil) == .ready(SaveDecision(choice: .cloud, here: NxnativeStandIn.digest(of: "day3"), against: NxnativeStandIn.digest(of: "day4"))))
+    }
+
+    @Test(arguments: Engine.allCases) func theSaveASessionStartsFromIsNotSentBeforeItsHistory(_ engine: Engine) async throws {
+        let mac = try Bench(), cloud = try Cloud(), memory = try Memory(of: "mac"), app = mac.app()
+        defer { mac.remove(); cloud.remove(); memory.remove() }
+        try await mac.put("day2", in: app)
+        let folder = cloud.folder.appendingPathComponent(LineageFile.folderName, isDirectory: true), file = folder.appendingPathComponent("mac.lineage")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("{\"format\":\"potoo.save-lineage\",\"version\":3}\n".utf8).write(to: file)
+        let digest = try NxnativeStandIn.digest(of: "day2"), saves = try memory.saves(engine, of: mac, in: app, to: cloud)
+        func plan() async throws -> SessionPlan {
+            try await mac[engine].plan("frame exit:0", saves: saves.plan(Bench.title, playing: .primary, decisions: [mine: SaveDecision(choice: .local, here: digest)]))
+        }
+        _ = try await mac[engine].play(plan(), on: app[engine])
+        #expect(try await cloud.save() == nil)
+
+        let next = try await plan()
+        try FileManager.default.removeItem(at: file)
+        _ = try await mac[engine].play(next, on: app[engine])
+        #expect(try await cloud.save() == "day2")
+        #expect(LineageFile.entries(in: try Data(contentsOf: file), owner: .person("ana"), as: mine).map(\.digest).contains(digest))
     }
 
     private func launch(_ steps: String, _ engine: Engine, of bench: Bench, in app: Bench.App, with memory: Memory, _ cloud: Cloud) async throws -> SessionPlan {

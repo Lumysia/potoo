@@ -2,15 +2,18 @@ import EngineStandIns
 import Foundation
 import PotooInterface
 import PotooNxnative
+import PotooSaveSync
 
 /// One cloud, and Ana's place in it, for any number of benches.
 struct Cloud {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-cloud-\(UUID().uuidString)", isDirectory: true)
+    let folder: URL
     let place: SaveCloudPlace
 
     init() throws {
         let players = root.appendingPathComponent("players", isDirectory: true), device = root.appendingPathComponent("ana", isDirectory: true)
         for folder in [players, device] { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        folder = players
         place = SaveCloudPlace(folder: players, people: [.primary: "ana"], device: SaveCloudPlace.Device(owner: "ana", folder: device))
     }
 
@@ -41,17 +44,25 @@ struct Cloud {
         guard try await app.store.sendSave(of: Bench.title, part: part, cloud: place) else { throw Reason.cloudUnavailable }
     }
 
+    /// Whose saves the history here tells of.
+    func owners() throws -> Set<String> {
+        struct Line: Decodable { var owner: String? }
+        let lineage = folder.appendingPathComponent(LineageFile.folderName, isDirectory: true)
+        let lines = try FileManager.default.contentsOfDirectory(at: lineage, includingPropertiesForKeys: nil).flatMap { try Data(contentsOf: $0).split(separator: UInt8(ascii: "\n")) }
+        return Set(try lines.compactMap { try JSONDecoder().decode(Line.self, from: $0).owner })
+    }
+
     private var aside: URL { root.appendingPathComponent("aside", isDirectory: true) }
 
     /// A file where the folder was keeps everyone out, root too, whom permissions don't stop.
     func goAway() throws {
-        try FileManager.default.moveItem(at: place.folder, to: aside)
-        try Data().write(to: place.folder)
+        try FileManager.default.moveItem(at: folder, to: aside)
+        try Data().write(to: folder)
     }
 
     func comeBack() throws {
-        try FileManager.default.removeItem(at: place.folder)
-        try FileManager.default.moveItem(at: aside, to: place.folder)
+        try FileManager.default.removeItem(at: folder)
+        try FileManager.default.moveItem(at: aside, to: folder)
     }
 
     func plan(_ steps: String, on engine: Engine, of bench: Bench, taking choice: SaveChoice? = nil, in app: Bench.App? = nil) async throws -> SessionPlan {

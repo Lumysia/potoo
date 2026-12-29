@@ -90,7 +90,7 @@ extension SavesModule {
         do throws(Reason) {
             history = try await lineage(of: title, part: part, isConnected: true)
         } catch {
-            return Comparison(cloud: status, folder: place.folder, report: report, check: .ask(.cloudUnavailable(error, local: report.local)))
+            return Comparison(cloud: status, folder: place.saves[part]?.game, report: report, check: .ask(.cloudUnavailable(error, local: report.local)))
         }
         steps.ended("history")
         if part == .device {
@@ -99,7 +99,7 @@ extension SavesModule {
         }
         let leftOpen = try await reading(store) { [rows] db in try rows.leftOpen(of: title, part: part, in: db) }
         let check = SaveCheck.comparing(report, in: history, leftOpen: leftOpen, expected: expected, alwaysAsk: alwaysAsk)
-        return Comparison(cloud: status, folder: place.folder, report: report, check: check, leftOpen: history.waiting(among: leftOpen, beside: report), isUnknownSaveLeftOpen: history.isUnknownSaveWaiting(among: leftOpen, beside: report))
+        return Comparison(cloud: status, folder: place.saves[part]?.game, report: report, check: check, leftOpen: history.waiting(among: leftOpen, beside: report), isUnknownSaveLeftOpen: history.isUnknownSaveWaiting(among: leftOpen, beside: report))
     }
 
     private struct Start {
@@ -129,7 +129,7 @@ extension SavesModule {
         for start in starts { try await begin(start, of: title, game.runtime, in: place) }
         var synced = place
         for other in place?.people.keys.sorted() ?? [] where other != slot {
-            if let place, await !bringUp(title, .player(other), game.runtime, in: place) { synced?.people[other] = nil }
+            if let place, await !bringUp(title, .player(other), game.runtime, in: place) { synced?.saves[.player(other)] = nil }
         }
         await noteWhatIsHere(title, except: Set(decisions.keys), game.runtime)
         if keepsDevice {
@@ -138,10 +138,11 @@ extension SavesModule {
         }
         guard let synced else { return .localOnly }
         let sent = Set(decisions.keys).union(synced.people.keys.map(SavePart.player))
-        let entries = try await reading(store) { [rows] db in
-            try Dictionary(uniqueKeysWithValues: sent.compactMap { part in try rows.currentEntry(of: title, part: part, in: db).map { (part, $0) } })
+        let (entries, waiting) = try await reading(store) { [rows] db in
+            let entries = try Dictionary(uniqueKeysWithValues: sent.compactMap { part in try rows.currentEntry(of: title, part: part, in: db).map { (part, $0) } })
+            return (entries, try rows.unappended(in: db).filter { $0.title == title && sent.contains($0.part) })
         }
-        return SavePlan(starts: decisions.mapValues { SaveStart(choice: $0.choice, against: $0.against) }, cloud: synced, history: SaveHistoryStart(device: device, peer: peer, entries: entries))
+        return SavePlan(starts: decisions.mapValues { SaveStart(choice: $0.choice, against: $0.against) }, cloud: synced, history: SaveHistoryStart(device: device, peer: peer, entries: entries, waiting: waiting))
     }
 
     public func keepBeforeMod(_ mod: WorkshopEntryID, of title: TitleID, part: SavePart, build: InstalledBuild) async throws(Reason) {

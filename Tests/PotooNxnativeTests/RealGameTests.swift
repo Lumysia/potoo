@@ -4,6 +4,7 @@ import EngineStandIns
 import Foundation
 import PotooICloud
 import PotooInterface
+import PotooSaveSync
 import PotooTestSupport
 import Testing
 @testable import PotooNxnative
@@ -125,8 +126,9 @@ private struct Device {
 
     @Test func aGamePlayedWhileTheAppIsClosedGoesOnElsewhere() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
-        let cloud = SaveCloudPlace(folder: root.appendingPathComponent("cloud", isDirectory: true), people: [.primary: "ana"], device: nil), mine = SavePart.player(.primary)
-        try FileManager.default.createDirectory(at: cloud.folder, withIntermediateDirectories: true)
+        let folder = root.appendingPathComponent("cloud", isDirectory: true)
+        let cloud = SaveCloudPlace(folder: folder, people: [.primary: "ana"], device: nil), mine = SavePart.player(.primary)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let build = try game.build(), first = Device("first", in: root, build: build), second = Device("second", in: root, build: build)
 
         let mod = LaunchOverlay(entry: "mod", role: .gameFiles, location: game.mod), store = first.runtime(), title = build.artifact.title
@@ -141,7 +143,7 @@ private struct Device {
         let report = try await store.saveReport(of: title, part: mine, cloud: cloud)
         #expect(report.local?.digest == kept)
         #expect(report.cloud?.digest == kept)
-        let written = try Data(contentsOf: cloud.folder.appendingPathComponent("lineage/first.lineage"))
+        let written = try Data(contentsOf: folder.appendingPathComponent("lineage/first.lineage"))
         #expect(LineageFile.entries(in: written, owner: .person("ana"), as: mine).map(\.digest) == played.evidence.commits.map(\.digest))
 
         let idle = try await second.play(SavePlan(starts: [mine: SaveStart(choice: .cloud, against: kept)], cloud: cloud), for: played.lasted) { kill(try Device.host(of: $0), SIGKILL) }

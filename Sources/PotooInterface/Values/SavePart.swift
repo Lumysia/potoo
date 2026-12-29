@@ -1,7 +1,7 @@
 import Foundation
 
 /// Whose a save is, the same on every device.
-public enum SaveOwner: Hashable, Sendable {
+public enum SaveOwner: Codable, Hashable, Sendable {
     case person(PersonRef)
     /// The console itself: every player on the device shares it, and in the cloud it is the first
     /// player's, so two people who use one cloud never meet each other's.
@@ -70,12 +70,26 @@ extension SavePart: Codable {
     }
 }
 
-/// Where a game's saves are kept in the cloud: the game's folder, and who plays in each slot of
-/// this device. A person's save is kept under who they are, so it finds them in any slot of any
-/// device; the device's own is in a folder of the person it belongs to. A slot without a person
-/// stays on this device, and so does the device's save when nobody owns it.
+/// Where a game's saves are kept in the cloud, each on its own: two people on one device may keep
+/// theirs in different places. A person's save is kept under who they are, so it finds them in any
+/// slot of any device; the device's own is in a folder of the person it belongs to. A save missing
+/// here stays on this device.
 public struct SaveCloudPlace: Codable, Hashable, Sendable {
-    public struct Device: Codable, Hashable, Sendable {
+    public struct Save: Codable, Hashable, Sendable {
+        public var owner: SaveOwner
+        /// What the engine syncs the save with.
+        public var folder: URL
+        /// The game's folder, which holds the save's history.
+        public var game: URL
+
+        public init(owner: SaveOwner, folder: URL, game: URL) {
+            self.owner = owner
+            self.folder = folder
+            self.game = game
+        }
+    }
+
+    public struct Device: Hashable, Sendable {
         public var owner: PersonRef
         public var folder: URL
 
@@ -85,29 +99,26 @@ public struct SaveCloudPlace: Codable, Hashable, Sendable {
         }
     }
 
-    public var folder: URL
-    public var people: [UserSlot: PersonRef]
-    public var device: Device?
+    public var saves: [SavePart: Save]
 
+    public init(saves: [SavePart: Save]) {
+        self.saves = saves
+    }
+
+    /// Every save in one game folder.
     public init(folder: URL, people: [UserSlot: PersonRef], device: Device?) {
-        self.folder = folder
-        self.people = people
-        self.device = device
+        saves = Dictionary(uniqueKeysWithValues: people.map { slot, person in (.player(slot), Save(owner: .person(person), folder: folder, game: folder)) })
+        saves[.device] = device.map { Save(owner: .device(of: $0.owner), folder: $0.folder, game: folder) }
     }
 
-    public func owner(of part: SavePart) -> SaveOwner? {
-        switch part {
-        case .player(let slot): people[slot].map(SaveOwner.person)
-        case .device: device.map { .device(of: $0.owner) }
+    public var people: [UserSlot: PersonRef] {
+        saves.reduce(into: [:]) { people, save in
+            if case .player(let slot) = save.key, case .person(let person) = save.value.owner { people[slot] = person }
         }
     }
 
-    public func folder(of part: SavePart) -> URL? {
-        switch part {
-        case .player: folder
-        case .device: device?.folder
-        }
-    }
+    public func owner(of part: SavePart) -> SaveOwner? { saves[part]?.owner }
+    public func folder(of part: SavePart) -> URL? { saves[part]?.folder }
 }
 
 /// A copy from before players had saves of their own, when one copy held the first player's save

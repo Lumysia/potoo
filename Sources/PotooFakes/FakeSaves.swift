@@ -65,7 +65,7 @@ public actor FakeSaves: Saves {
         let report = try await engine.saveReport(of: title, part: part, cloud: place)
         let lineage = try await cloud.lineage(of: title, owner: owner, as: part)
         let open = leftOpen[Self.key(title, part)] ?? []
-        return Comparison(cloud: status, folder: place.folder, report: report, check: .comparing(report, in: lineage, leftOpen: open, expected: expected), leftOpen: lineage.waiting(among: open, beside: report), isUnknownSaveLeftOpen: lineage.isUnknownSaveWaiting(among: open, beside: report))
+        return Comparison(cloud: status, folder: place.saves[part]?.game, report: report, check: .comparing(report, in: lineage, leftOpen: open, expected: expected), leftOpen: lineage.waiting(among: open, beside: report), isUnknownSaveLeftOpen: lineage.isUnknownSaveWaiting(among: open, beside: report))
     }
 
     private func owner(of part: SavePart) -> SaveOwner? {

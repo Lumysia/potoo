@@ -6,6 +6,7 @@ import PotooInterface
 import PotooMacNative
 import PotooNxnative
 import PotooS2Arm
+import PotooSaveSync
 import PotooSystem
 
 /// What Potoo starts on a Mac with each game: it starts the game, keeps and sends its saves, and ends after the last one, whether Potoo itself is open or not.
@@ -25,7 +26,7 @@ public enum SessionProgram {
         Log.send(to: LiveLog(folder: logs, subsystem: Bundle.main.bundleIdentifier ?? "potoo-session"))
         let log = Log("session-program")
         do throws(Reason) {
-            let last = try await SessionKeeping(games, saves: saves, history: CloudHistory()).start(arguments.folder)
+            let last = try await SessionKeeping(games, saves: saves, history: HistoryWriter(ICloudFiles())).start(arguments.folder)
             log.note("session=\(arguments.folder.url.lastPathComponent) game=\(arguments.folder.readProcessID().map(String.init) ?? "-")")
             answer(nil)
             await last.value

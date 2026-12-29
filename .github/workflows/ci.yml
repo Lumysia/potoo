@@ -76,6 +76,7 @@ jobs:
               - 'Sources/PotooLoopback/**'
               - 'Sources/PotooNxnative/**'
               - 'Sources/PotooRoomServer/**'
+              - 'Sources/PotooSaveSync/**'
               - 'Sources/PotooSettings/**'
               - 'Sources/PotooSystem/**'
               - 'Sources/PotooUpdates/**'

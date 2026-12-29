@@ -129,11 +129,14 @@ public struct SaveHistoryStart: Codable, Hashable, Sendable {
     public var device: DeviceRef
     public var peer: String?
     public var entries: [SavePart: String]
+    /// Entries the history doesn't have yet, which go there before any save of their part.
+    public var waiting: [SaveLineageEntry]
 
-    public init(device: DeviceRef, peer: String?, entries: [SavePart: String]) {
+    public init(device: DeviceRef, peer: String?, entries: [SavePart: String], waiting: [SaveLineageEntry] = []) {
         self.device = device
         self.peer = peer
         self.entries = entries
+        self.waiting = waiting
     }
 }
 

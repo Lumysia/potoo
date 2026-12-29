@@ -2,6 +2,7 @@ import EngineStandIns
 import Foundation
 import PotooInterface
 import PotooNxnative
+import PotooSaveSync
 import PotooTestSupport
 import Testing
 
@@ -116,13 +117,60 @@ import Testing
         #expect(try await cloud.save(.device) == "grown")
     }
 
+    @Test(arguments: Engine.allCases) func savesKeptInTwoPlacesNeverMeet(_ engine: Engine) async throws {
+        let bench = try Bench(keeping: [.player, .device]), cloud = try Cloud(), other = try Cloud(), app = bench.app()
+        defer { bench.remove(); cloud.remove(); other.remove() }
+        _ = try await bench[engine].play(plan("frame save:moved device:grown exit:0", keeping: mine, in: cloud, .device, in: other, on: engine, of: bench), on: app[engine])
+        #expect(try await cloud.save() == "moved")
+        #expect(try await other.save(.device) == "grown")
+        #expect(try await cloud.save(.device) == nil)
+        #expect(try await other.save() == nil)
+        #expect(try cloud.owners() == [LineageFile.name(of: .person("ana"))])
+        #expect(try other.owners() == [LineageFile.name(of: .device(of: "ana"))])
+    }
+
+    @Test(arguments: Engine.allCases) func aPlaceOutOfReachHoldsBackNoOtherPlacesHistory(_ engine: Engine) async throws {
+        let bench = try Bench(keeping: [.player, .device]), cloud = try Cloud(), other = try Cloud(), app = bench.app()
+        defer { bench.remove(); cloud.remove(); other.remove() }
+        let plan = try plan("frame go:first save:moved device:grown exit:0", keeping: mine, in: cloud, .device, in: other, on: engine, of: bench)
+        _ = try await bench[engine].play(plan, on: app[engine]) { event, _ in
+            guard event.isPlayable else { return }
+            try cloud.goAway()
+            bench[engine].go("first")
+        }
+        #expect(try await other.save(.device) == "grown")
+        #expect(try other.owners() == [LineageFile.name(of: .device(of: "ana"))])
+    }
+
+    @Test(arguments: Engine.allCases) func aSaveIsNotSentBeforeItsHistory(_ engine: Engine) async throws {
+        let bench = try Bench(), cloud = try Cloud(), app = bench.app()
+        defer { bench.remove(); cloud.remove() }
+        let history = cloud.folder.appendingPathComponent(LineageFile.folderName)
+        try Data().write(to: history)
+        func play(_ steps: String) async throws {
+            let plan = try bench[engine].plan(steps, saves: SavePlan(starts: [:], cloud: cloud.place, history: SaveHistoryStart(device: "mac", peer: nil, entries: [:])))
+            _ = try await bench[engine].play(plan, on: app[engine])
+        }
+        try await play("frame save:day2 exit:0")
+        #expect(try await cloud.save() == nil)
+        try FileManager.default.removeItem(at: history)
+        try await play("frame save:day3 exit:0")
+        #expect(try await cloud.save() == "day3")
+        #expect(try cloud.owners() == [LineageFile.name(of: .person("ana"))])
+    }
+
+    private func plan(_ steps: String, keeping first: SavePart, in cloud: Cloud, _ second: SavePart, in other: Cloud, on engine: Engine, of bench: Bench) throws -> SessionPlan {
+        let place = SaveCloudPlace(saves: [first: try #require(cloud.place.saves[first]), second: try #require(other.place.saves[second])])
+        return try bench[engine].plan(steps, saves: SavePlan(starts: [:], cloud: place, history: SaveHistoryStart(device: "mac", peer: nil, entries: [:])))
+    }
+
     @Test(arguments: Engine.allCases) func aDeviceSaveNobodyOwnsStaysHere(_ engine: Engine) async throws {
         let bench = try Bench(keeping: [.device]), cloud = try Cloud(), app = bench.app()
         defer { bench.remove(); cloud.remove() }
-        let unowned = SaveCloudPlace(folder: cloud.place.folder, people: cloud.place.people, device: nil)
+        let unowned = SaveCloudPlace(folder: cloud.folder, people: cloud.place.people, device: nil)
         _ = try await bench[engine].play(bench[engine].plan("frame save:house exit:0", saves: SavePlan(starts: [:], cloud: unowned)), on: app[engine])
         #expect(try await bench.save(.device, in: app) == "house")
-        #expect(try FileManager.default.contentsOfDirectory(atPath: cloud.place.folder.path).isEmpty)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: cloud.folder.path).isEmpty)
     }
 
     @Test(arguments: Engine.allCases) func whatCouldNotBeSentIsTriedAgainWhileTheGameRuns(_ engine: Engine) async throws {
