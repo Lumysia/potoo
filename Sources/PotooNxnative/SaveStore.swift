@@ -23,10 +23,18 @@ struct SaveStore: Sendable {
     func report(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) throws(Reason) -> SaveReport {
         let local = try folder(of: title, part: part)
         if UnfinishedPull.isLeft(beside: local) { try? locked(title, part) { live throws(Reason) in try settlePull(of: live, part) } }
-        let line = try line(of: local, title: title.rawValue, part: part, cloud: cloud, saveNamed: "local")
-        var agreed: Digest?
-        if let cloud, cloud.folder(of: part) != nil { agreed = AgreedSave.read(beside: local, with: try cloudFile(of: title, part: part, in: cloud).lastPathComponent) }
-        return try line.report(pending: PendingSave.read(beside: local), agreed: agreed)
+        func compared() throws(Reason) -> SaveReport {
+            try line(of: local, title: title.rawValue, part: part, cloud: cloud, saveNamed: "local").report(pending: PendingSave.read(beside: local))
+        }
+        var report = try compared()
+        guard let cloud, cloud.folder(of: part) != nil else { return report }
+        let file = try cloudFile(of: title, part: part, in: cloud)
+        if report.cloud == nil, FileManager.default.fileExists(atPath: file.path) {
+            report = try compared()
+            report.isCloudDamaged = report.cloud == nil && FileManager.default.fileExists(atPath: file.path)
+        }
+        report.agreed = AgreedSave.read(beside: local, with: file.lastPathComponent)
+        return report
     }
 
     func exportCloud(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to target: URL) throws(Reason) {

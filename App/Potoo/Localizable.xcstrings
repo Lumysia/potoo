@@ -825,6 +825,46 @@
         }
       }
     },
+    "Can’t Be Read": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht lesbar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede leer"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Illisible"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み込めません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读不出来"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取"
+          }
+        }
+      }
+    },
     "Certificate Potoo Was Installed With": {
       "localizations": {
         "de": {
@@ -1661,6 +1701,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "邀請你玩 %@。"
+          }
+        }
+      }
+    },
+    "It may be damaged or still on its way. Wait a little and try again, or continue with this device’s save, which then replaces it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er ist vielleicht beschädigt oder noch unterwegs. Warte etwas und versuche es erneut, oder spiele mit dem Spielstand dieses Geräts weiter, der ihn dann ersetzt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puede que esté dañada o que aún esté en camino. Espera un poco y vuelve a intentarlo, o continúa con la partida de este dispositivo, que entonces la sustituirá."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elle est peut-être endommagée ou encore en route. Patientez un peu et réessayez, ou continuez avec la sauvegarde de cet appareil, qui la remplacera alors."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壊れているか、まだ届いている途中かもしれません。少し待ってからもう一度試すか、このデバイスのセーブデータで続けてください。続けると、このデバイスのセーブデータに置き換わります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它可能坏了，也可能还没传完。稍等一会儿再试，或者用这台设备的存档继续，这份存档会替换掉它。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它可能已損壞，也可能還沒傳完。稍等一下再試，或用這部裝置的存檔繼續，這份存檔會取代它。"
+          }
+        }
+      }
+    },
+    "It may be damaged or still on its way. Wait a little and try again. If that doesn’t help, start the game on the device you played on last and continue with its save there, or start a new game on this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er ist vielleicht beschädigt oder noch unterwegs. Warte etwas und versuche es erneut. Wenn das nicht hilft, starte das Spiel auf dem Gerät, auf dem du zuletzt gespielt hast, und spiele dort mit dessen Spielstand weiter, oder beginne auf diesem Gerät ein neues Spiel."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puede que esté dañada o que aún esté en camino. Espera un poco y vuelve a intentarlo. Si no funciona, inicia el juego en el dispositivo en el que jugaste por última vez y continúa allí con su partida, o empieza una partida nueva en este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elle est peut-être endommagée ou encore en route. Patientez un peu et réessayez. Si cela ne suffit pas, lancez le jeu sur l’appareil où vous avez joué en dernier et continuez-y avec sa sauvegarde, ou commencez une nouvelle partie sur cet appareil."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壊れているか、まだ届いている途中かもしれません。少し待ってからもう一度お試しください。それでも読み込めないときは、最後にプレイしたデバイスでゲームを始めてそのセーブデータで続けるか、このデバイスで新しくゲームを始めてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它可能坏了，也可能还没传完。稍等一会儿再试。如果还是不行，请在你上次玩的那台设备上启动游戏，用那里的存档继续，或者在这台设备上开始新游戏。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它可能已損壞，也可能還沒傳完。稍等一下再試。如果還是不行，請在你上次玩的那部裝置上啟動遊戲，用那裡的存檔繼續，或在這部裝置上開始新遊戲。"
+          }
+        }
+      }
+    },
+    "It may be damaged or still on its way. Wait a little and try again. If that doesn’t help, start the game on the device you played on last and continue with its save there. If you go on from here, you’ll be asked on that device the next time you play there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er ist vielleicht beschädigt oder noch unterwegs. Warte etwas und versuche es erneut. Wenn das nicht hilft, starte das Spiel auf dem Gerät, auf dem du zuletzt gespielt hast, und spiele dort mit dessen Spielstand weiter. Wenn du hier weiterspielst, wirst du beim nächsten Spielen auf jenem Gerät gefragt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puede que esté dañada o que aún esté en camino. Espera un poco y vuelve a intentarlo. Si no funciona, inicia el juego en el dispositivo en el que jugaste por última vez y continúa allí con su partida. Si continúas aquí, se te preguntará en ese dispositivo la próxima vez que juegues allí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elle est peut-être endommagée ou encore en route. Patientez un peu et réessayez. Si cela ne suffit pas, lancez le jeu sur l’appareil où vous avez joué en dernier et continuez-y avec sa sauvegarde. Si vous continuez ici, la question vous sera posée sur cet autre appareil la prochaine fois que vous y jouerez."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壊れているか、まだ届いている途中かもしれません。少し待ってからもう一度お試しください。それでも読み込めないときは、最後にプレイしたデバイスでゲームを始め、そのセーブデータで続けてください。ここで続けると、次にそのデバイスでプレイするときにどちらを続けるか確認します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它可能坏了，也可能还没传完。稍等一会儿再试。如果还是不行，请在你上次玩的那台设备上启动游戏，用那里的存档继续。如果在这里继续玩，下次在那台设备上玩时会再问你。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它可能已損壞，也可能還沒傳完。稍等一下再試。如果還是不行，請在你上次玩的那部裝置上啟動遊戲，用那裡的存檔繼續。如果在這裡繼續玩，下次在那部裝置上玩時會再問你。"
+          }
+        }
+      }
+    },
+    "The Synced Save Can’t Be Read": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der synchronisierte Spielstand ist nicht lesbar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede leer la partida sincronizada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de lire la sauvegarde synchronisée"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同期されたセーブデータを読み込めません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同步的存档读不出来"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取同步的存檔"
           }
         }
       }

@@ -163,11 +163,15 @@ public struct SaveReport: Hashable, Sendable {
     public var local: SaveVersion?
     public var cloud: SaveVersion?
     public var agreed: Digest?
+    /// The cloud has a file for this save, but no save can be read from it: `cloud` is nil then
+    /// although the cloud isn't empty.
+    public var isCloudDamaged: Bool
 
-    public init(local: SaveVersion?, cloud: SaveVersion?, agreed: Digest? = nil) {
+    public init(local: SaveVersion?, cloud: SaveVersion?, agreed: Digest? = nil, isCloudDamaged: Bool = false) {
         self.local = local
         self.cloud = cloud
         self.agreed = agreed
+        self.isCloudDamaged = isCloudDamaged
     }
 }
 

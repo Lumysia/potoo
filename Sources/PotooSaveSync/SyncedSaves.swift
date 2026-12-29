@@ -89,7 +89,7 @@ public struct SyncedSaves: SaveCloud {
         for file in written {
             let data = try files.read(file)
             found.entries += entries(data)
-            if !LineageFile.isWhole(data) { found.damaged.insert(DeviceRef(file.deletingPathExtension().lastPathComponent)) }
+            if !LineageFile.isWhole(data), !LineageFile.isCopy(file, among: written) { found.damaged.insert(DeviceRef(file.deletingPathExtension().lastPathComponent)) }
         }
         return found
     }

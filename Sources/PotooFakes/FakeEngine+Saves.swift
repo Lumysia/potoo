@@ -32,9 +32,12 @@ extension FakeEngineRuntime {
 
     public func saveReport(of title: TitleID, part: SavePart, cloud place: SaveCloudPlace?) async throws(Reason) -> SaveReport {
         let local = local(Self.key(title, part))
-        var stored: SaveVersion?
-        if let owner = place?.owner(of: part) { stored = await cloud?.stored(title, owner: owner)?.version }
-        return SaveReport(local: local?.version, cloud: stored, agreed: replaceable[Self.key(title, part)])
+        var stored: SaveVersion?, isDamaged = false
+        if let cloud, let owner = place?.owner(of: part) {
+            stored = await cloud.stored(title, owner: owner)?.version
+            isDamaged = await cloud.isDamaged(title, owner: owner)
+        }
+        return SaveReport(local: local?.version, cloud: stored, agreed: replaceable[Self.key(title, part)], isCloudDamaged: isDamaged)
     }
 
     public func sendSave(of title: TitleID, part: SavePart, cloud place: SaveCloudPlace) async throws(Reason) -> Bool {

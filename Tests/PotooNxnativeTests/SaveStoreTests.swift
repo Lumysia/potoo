@@ -87,6 +87,27 @@ private struct Shelf {
 }
 
 @Suite(.serialized, .timeLimit(.minutes(1))) struct SaveStoreTests {
+    @Test func aCloudFileNoSaveCanBeReadFromIsReported() throws {
+        let shelf = try Shelf(), mine = SavePart.player(.primary)
+        defer { shelf.remove() }
+        let cloud = try shelf.cloud([.primary: Shelf.ana])
+        try shelf.place("day 1", in: "save")
+        #expect(try !shelf.store.report(of: shelf.title, part: mine, cloud: cloud).isCloudDamaged)
+        #expect(try shelf.store.send(of: shelf.title, part: mine, cloud: cloud))
+        let whole = try shelf.store.report(of: shelf.title, part: mine, cloud: cloud)
+        #expect(whole.cloud != nil && !whole.isCloudDamaged)
+
+        let file = try shelf.store.cloudFile(of: shelf.title, part: mine, in: cloud)
+        try Data(contentsOf: file).dropLast(40).write(to: file)
+        let damaged = try shelf.store.report(of: shelf.title, part: mine, cloud: cloud)
+        #expect(damaged.cloud == nil && damaged.isCloudDamaged)
+        #expect(damaged.local == whole.local)
+
+        try shelf.store.allowSend(of: shelf.title, part: mine, over: nil, in: cloud)
+        #expect(try shelf.store.send(of: shelf.title, part: mine, cloud: cloud))
+        #expect(try shelf.store.report(of: shelf.title, part: mine, cloud: cloud).cloud?.digest == whole.cloud?.digest)
+    }
+
     @Test func aGameWithOnlyADeviceSaveGetsItCopiedAndTheOldOneStays() throws {
         let shelf = try Shelf()
         defer { shelf.remove() }

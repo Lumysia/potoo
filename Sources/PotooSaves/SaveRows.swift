@@ -52,6 +52,14 @@ struct SaveRows: Sendable {
             .map { try Wire.decode(SaveLineageEntry.self, from: $0) }
     }
 
+    func appended(of title: TitleID, part: SavePart, in db: Database) throws -> Set<String> {
+        try String.fetchSet(db, sql: "SELECT id FROM \(SavesTables.lineage) WHERE appended = 1 AND title = ? AND slot = ? AND holder = ?", arguments: [title.rawValue, part.rawValue, holder(of: part)])
+    }
+
+    func appendAgain(_ entry: String, of part: SavePart, in db: Database) throws {
+        try db.execute(sql: "UPDATE \(SavesTables.lineage) SET appended = 0 WHERE id = ? AND holder = ?", arguments: [entry, holder(of: part)])
+    }
+
     func setAppended(_ entry: SaveLineageEntry, in db: Database) throws {
         try db.execute(sql: "UPDATE \(SavesTables.lineage) SET appended = 1 WHERE id = ? AND holder = ?", arguments: [entry.id, holder(of: entry.part)])
     }

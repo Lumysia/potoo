@@ -36,6 +36,15 @@ public enum LineageFile {
         "\(device.rawValue).\(fileExtension)"
     }
 
+    /// Whether a sync tool put this file beside the one it is named after. What can be read in it counts, but nobody writes it, so nobody would mend it.
+    static func isCopy(_ file: URL, among files: [URL]) -> Bool {
+        let folder = file.deletingLastPathComponent().path, name = file.deletingPathExtension().lastPathComponent
+        return files.contains { other in
+            let original = other.deletingPathExtension().lastPathComponent
+            return other.deletingLastPathComponent().path == folder && name.hasPrefix(original) && name != original
+        }
+    }
+
     public static func header() throws(Reason) -> Data {
         try Wire.encode(Header(format: format, version: version)) + Data("\n".utf8)
     }

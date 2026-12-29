@@ -92,6 +92,21 @@ private actor MovingChannel: SaveChannel {
         await #expect(throws: Reason.self) { try await history() }
     }
 
+    @Test(arguments: ["mac (conflicted copy 2026-12-29)", "mac.sync-conflict-20261229-101500-ABCDEFG", "mac 2"])
+    func aSyncToolsCopyOfAHistoryIsReadButNeverCalledDamaged(name: String) async throws {
+        let channel = FolderChannel(), saves = SyncedSaves(over: channel, of: ana)
+        func history() async throws -> SaveLineage { try await saves.lineage(of: title, owner: .person(ana), as: .player(.primary)) }
+        try await saves.append(entry("a", by: "mac"), owner: .person(ana), by: "mac")
+        let folder = channel.root.appendingPathComponent("Saves/0100F00D00010000/lineage", isDirectory: true)
+        let mac = folder.appendingPathComponent("mac.lineage"), copy = folder.appendingPathComponent("\(name).lineage")
+        try (Data(contentsOf: mac) + LineageFile.line(entry("b", by: "mac"), owner: .person(ana)) + Data("half a li".utf8)).write(to: copy)
+        let found = try await history()
+        #expect(found.isWhole)
+        #expect(Set(found.entries.map(\.id)) == ["a", "b"])
+        try FileManager.default.removeItem(at: mac)
+        #expect(try await !history().isWhole)
+    }
+
     @Test func savesFromBeforeTheyWereSeparateAreFoundWhereTheyWere() async throws {
         let channel = FolderChannel(), saves = SyncedSaves(over: channel, of: ana)
         #expect(try await saves.jointSaves(of: title) == nil)

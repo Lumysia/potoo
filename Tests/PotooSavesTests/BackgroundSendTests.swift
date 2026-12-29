@@ -83,6 +83,41 @@ private let mine = SavePart.player(.primary)
         #expect(await pair.stored() == "harvest 3")
     }
 
+    @Test func aCloudSaveThatCannotBeReadIsOnlyReplacedByThePlayer() async throws {
+        let pair = try await Pair(), phone = pair.phone
+        try await pair.playOffline("harvest 3")
+        await pair.cloud.damageSave(of: game.title, owner: .person(FakeScenario.player))
+        await phone.saves.sendWaiting()
+        #expect(await pair.stored() == nil)
+        #expect(try await phone.saves.standing(of: game.title, part: mine, expected: nil).isCloudDamaged)
+
+        let asked = RecordedDecisions(choosing: .local)
+        try await phone.play(asked, saving: "harvest 4")
+        let questions = await asked.questions
+        guard questions.count == 1, case .cloudDamaged(_, let offers) = questions[0] else {
+            Issue.record("the launch asks once: \(questions)")
+            return
+        }
+        #expect(offers.map(\.choice) == [.local])
+        #expect(await pair.stored() == "harvest 4")
+        guard case .ready(let decision) = try await pair.mac.saves.check(game.title, part: mine, expected: nil) else {
+            Issue.record("the other device takes the save that came in its place")
+            return
+        }
+        #expect(decision.choice == .cloud)
+    }
+
+    @Test(arguments: [0, 1]) func aDeviceAddsWhatItsPartOfTheHistoryLost(kept: Int) async throws {
+        let pair = try await Pair(), before = try await pair.mac.lineage()
+        await pair.cloud.loseHistory(of: game.title, by: pair.phone.fake.info.id, keeping: kept)
+        #expect(try await pair.mac.lineage().entries.count < before.entries.count)
+        guard case .ready = try await pair.phone.saves.check(game.title, part: mine, expected: nil) else {
+            Issue.record("the phone has its own part of the history")
+            return
+        }
+        #expect(try await Set(pair.mac.lineage().entries) == Set(before.entries))
+    }
+
     @Test func aSavePlayedOfflineIsNotSentOverWhatAnotherWentBackTo() async throws {
         let pair = try await Pair()
         try await pair.playOffline("harvest 3")

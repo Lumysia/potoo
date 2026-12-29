@@ -42,10 +42,14 @@ struct FolderSaves: SaveCalls {
     func hash(of save: URL) throws(Reason) -> String? { ShelfOfSaves.text(in: save) }
 
     func report(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) throws(Reason) -> SaveReport {
-        var taken: SaveVersion?
-        if let cloud { taken = version(sent(try there(title, part, cloud))) }
+        var taken: SaveVersion?, isDamaged = false
+        if let cloud {
+            let file = try there(title, part, cloud)
+            taken = version(sent(file))
+            isDamaged = taken == nil && FileManager.default.fileExists(atPath: file.path)
+        }
         let agreed = try? String(contentsOf: seen(title, part), encoding: .utf8)
-        return SaveReport(local: version(ShelfOfSaves.text(in: live(title, part))), cloud: taken, agreed: agreed.map { Digest($0) })
+        return SaveReport(local: version(ShelfOfSaves.text(in: live(title, part))), cloud: taken, agreed: agreed.map { Digest($0) }, isCloudDamaged: isDamaged)
     }
 
     func exportLocal(of title: TitleID, part: SavePart, to target: URL) throws(Reason) {

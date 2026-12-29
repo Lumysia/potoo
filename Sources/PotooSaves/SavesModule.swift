@@ -170,7 +170,7 @@ public actor SavesModule: Saves {
             let leftOpen = try await reading(store) { [rows] db in try rows.leftOpen(of: title, part: part, in: db) }
             let heads = history.heads(without: leftOpen, here: [report.local?.digest, report.cloud?.digest])
             guard history.isWhole, !heads.areApart, let tip = heads.first, try await isAppended(title, part) else { return }
-            guard let local = report.local, local.digest == tip.digest, report.cloud?.digest != local.digest else { return }
+            guard !report.isCloudDamaged, let local = report.local, local.digest == tip.digest, report.cloud?.digest != local.digest else { return }
             if let there = report.cloud?.digest, !history.isOnPath(there, to: tip) { return }
             if try await !game.runtime.sendSave(of: title, part: part, cloud: place) {
                 Self.log.problem("send title=\(title.rawValue) part=\(part.rawValue) reason=not-taken")
@@ -209,10 +209,13 @@ public actor SavesModule: Saves {
             switch await cloud.status() {
             case .available:
                 shared = try await cloud.lineage(of: title, owner: owner, as: part)
-                if isConnected, shared.damaged.contains(device), !beyondMending.contains(title) {
+                guard isConnected else { break }
+                if shared.damaged.contains(device), !beyondMending.contains(title) {
                     guard await Self.log.attempt("mend title=\(title.rawValue)", { try await mend(title, in: cloud) }) != nil else { break }
                     shared = try await cloud.lineage(of: title, owner: owner, as: part)
                     if shared.damaged.contains(device) { beyondMending.insert(title) }
+                } else if try await appendLost(of: title, part: part, to: shared) {
+                    shared = try await cloud.lineage(of: title, owner: owner, as: part)
                 }
             case .unavailable(let reason) where isConnected: throw reason
             case .signedOut where isConnected: throw .cloudUnavailable
@@ -228,6 +231,20 @@ public actor SavesModule: Saves {
         try await writing(store) { db in try SavesTables.appendAgain(title, in: db) }
         try await cloud.mend(title, by: device)
         await appendWaiting()
+    }
+
+    /// An older copy of this device's file may have come back, or the whole folder may be new.
+    private func appendLost(of title: TitleID, part: SavePart, to shared: SaveLineage) async throws(Reason) -> Bool {
+        let there = Set(shared.entries.map(\.id))
+        let lost = try await writing(store) { [rows] db in
+            let lost = try rows.appended(of: title, part: part, in: db).subtracting(there)
+            for entry in lost { try rows.appendAgain(entry, of: part, in: db) }
+            return lost.count
+        }
+        guard lost > 0 else { return false }
+        Self.log.problem("history incomplete title=\(title.rawValue) part=\(part.rawValue) entries=\(lost)")
+        await appendWaiting()
+        return true
     }
 
     func knownLineage(of title: TitleID, part: SavePart) async throws(Reason) -> SaveLineage {

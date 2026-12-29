@@ -12,13 +12,16 @@ public enum SaveQuestion: Hashable, Sendable {
     /// arrived or can't be read whole: wait for it, or choose between it and the line of play this
     /// device knows (`heads`).
     case cloudUnknown(heads: [SaveLineageEntry], offers: [SaveOffer])
+    /// What the cloud holds for this save can't be read: it is damaged or hasn't arrived whole. Wait
+    /// for it, or put the save here in its place. `heads` as for `cloudUnknown`.
+    case cloudDamaged(heads: [SaveLineageEntry], offers: [SaveOffer])
     /// `local` is the save here, which playing offline goes on from.
     case cloudUnavailable(Reason, local: SaveVersion?)
 
     /// The copies the player can go on from. With none, only a new game without the cloud is left.
     public var offers: [SaveOffer] {
         switch self {
-        case .fork(_, let offers), .cloudBehind(_, let offers), .cloudUnknown(_, let offers): offers
+        case .fork(_, let offers), .cloudBehind(_, let offers), .cloudUnknown(_, let offers), .cloudDamaged(_, let offers): offers
         case .cloudUnavailable: []
         }
     }
@@ -26,7 +29,7 @@ public enum SaveQuestion: Hashable, Sendable {
     /// The lines of play whose save is on another device only, so an answer can't settle them.
     public var missing: [SaveLineageEntry] {
         switch self {
-        case .fork(let heads, let offers), .cloudUnknown(let heads, let offers):
+        case .fork(let heads, let offers), .cloudUnknown(let heads, let offers), .cloudDamaged(let heads, let offers):
             heads.filter { head in offers.contains { $0.decision.leavesOpen.contains(head.id) } }
         case .cloudBehind(let newest, _): newest.map { [$0] } ?? []
         case .cloudUnavailable: []
@@ -61,19 +64,22 @@ public struct SaveOffer: Hashable, Sendable {
     }
 }
 
-/// Which copy a session starts from, the two copies that were compared, the versions a player's
-/// choice settles, and the heads it leaves open because their save isn't here.
+/// Which copy a session starts from, the two copies that were compared, whether the cloud's couldn't
+/// be read, the versions a player's choice settles, and the heads it leaves open because their save
+/// isn't here.
 public struct SaveDecision: Hashable, Sendable {
     public var choice: SaveChoice
     public var here: Digest?
     public var against: Digest?
+    public var isCloudDamaged: Bool
     public var settles: [String]
     public var leavesOpen: [String]
 
-    public init(choice: SaveChoice, here: Digest? = nil, against: Digest? = nil, settles: [String] = [], leavesOpen: [String] = []) {
+    public init(choice: SaveChoice, here: Digest? = nil, against: Digest? = nil, isCloudDamaged: Bool = false, settles: [String] = [], leavesOpen: [String] = []) {
         self.choice = choice
         self.here = here
         self.against = against
+        self.isCloudDamaged = isCloudDamaged
         self.settles = settles
         self.leavesOpen = leavesOpen
     }
@@ -86,7 +92,7 @@ public struct SaveDecision: Hashable, Sendable {
 
     /// Whether the copies are still the ones this was decided on.
     public func holds(for report: SaveReport) -> Bool {
-        report.local?.digest == here && report.cloud?.digest == against
+        report.local?.digest == here && report.cloud?.digest == against && report.isCloudDamaged == isCloudDamaged
     }
 }
 
@@ -107,8 +113,9 @@ public enum SaveCheck: Hashable, Sendable {
         if let expected, !lineage.knows(expected), local != expected, cloud != expected, !leftOpen.contains(expected.rawValue) {
             var offers = copies.offers
             for index in offers.indices { offers[index].decision.leavesOpen.append(expected.rawValue) }
-            return .ask(.cloudBehind(newest: nil, offers: offers))
+            return .ask(report.isCloudDamaged ? .cloudDamaged(heads: heads, offers: offers) : .cloudBehind(newest: nil, offers: offers))
         }
+        if report.isCloudDamaged { return .ask(.cloudDamaged(heads: heads, offers: copies.offers)) }
         if heads.areApart { return .ask(copies.question) }
         guard let cloud else { return copies.isTip(local) ? copies.ready(.local) : .ask(copies.question) }
         if local == cloud { return copies.isTip(local) ? copies.ready(.local) : .ask(copies.question) }
@@ -151,7 +158,7 @@ private struct ComparedCopies {
 
     private func offer(_ choice: SaveChoice, _ copy: SaveVersion) -> SaveOffer {
         let isOlder = lineage.knows(copy.digest) && !heads.contains { $0.digest == copy.digest }
-        return SaveOffer(copy: copy, isOlder: isOlder, decision: SaveDecision(choice: choice, here: report.local?.digest, against: report.cloud?.digest, settles: settled(by: choice, copy.digest), leavesOpen: missing.map(\.id)))
+        return SaveOffer(copy: copy, isOlder: isOlder, decision: SaveDecision(choice: choice, here: report.local?.digest, against: report.cloud?.digest, isCloudDamaged: report.isCloudDamaged, settles: settled(by: choice, copy.digest), leavesOpen: missing.map(\.id)))
     }
 
     private func settled(by choice: SaveChoice, _ digest: Digest) -> [String] {

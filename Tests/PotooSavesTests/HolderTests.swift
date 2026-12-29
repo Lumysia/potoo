@@ -195,6 +195,18 @@ private extension Station {
         #expect(await online.inCloud(mira) == "mira 9")
     }
 
+    @Test func aPlayerWhoGetsAnIdentityWithAnIslandThatCannotBeReadKeepsTheirs() async throws {
+        let shared = try await Shared(second: nil)
+        try await shared.open(shared.other).day("nobody 1")
+        await shared.scenario.cloud.damageSave(of: game.title, owner: mira)
+        var linked = shared.other
+        linked.person = FakeScenario.player
+        let online = try await shared.open(linked, beside: [shared.first])
+        #expect(try await online.check() == .ask(.cloudDamaged(heads: [], offers: [])))
+        #expect(await online.island() == nil)
+        #expect(try await online.backups() == [FakeDigest.of(Data("nobody 1".utf8))])
+    }
+
     @Test func aNewPlayerStartsWithoutAnyonesIsland() async throws {
         let shared = try await Shared(first: nil)
         try await shared.open(shared.first).day("nobody 1")

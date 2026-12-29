@@ -74,7 +74,7 @@ extension SavesModule {
             let history = try await module.lineage(of: title, part: early, isConnected: place != nil)
             guard !history.forked, let tip = history.heads.first else { return }
             let held = try await game.runtime.saveReport(of: title, part: .device, cloud: place)
-            guard [held.local, held.cloud].compactMap({ $0 }).allSatisfy({ $0.digest == tip.digest }) else { return }
+            guard !held.isCloudDamaged, [held.local, held.cloud].compactMap({ $0 }).allSatisfy({ $0.digest == tip.digest }) else { return }
             let report = try await game.runtime.saveReport(of: title, part: early, cloud: place)
             let folder = module.storage.folder(.temporary).appendingPathComponent("early-\(UUID().uuidString)", isDirectory: true)
             defer { try? FileManager.default.removeItem(at: folder) }
@@ -97,7 +97,7 @@ extension SavesModule {
             let isOffline = try await module.reading(module.store) { db in try SavesTables.isPlayedOffline(title, in: slot, in: db) }
             let history = try await module.lineage(of: title, part: device, isConnected: true)
             let held = try await game.runtime.saveReport(of: title, part: device, cloud: place)
-            let isWithout = history.entries.isEmpty && held.local == nil && held.cloud == nil
+            let isWithout = history.entries.isEmpty && held.local == nil && held.cloud == nil && !held.isCloudDamaged
             let source: SaveRows
             if isOffline {
                 source = SaveRows(of: nil)
