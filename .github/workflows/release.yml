@@ -51,21 +51,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: .github/release/build.sh macOS
-      - name: unlock the certificate
+      - name: sign and pack
         env:
-          CERTIFICATE: ${{ secrets.DEVELOPER_ID_CERTIFICATE }}
-          PASSWORD: ${{ secrets.DEVELOPER_ID_PASSWORD }}
-          PROFILE: ${{ secrets.DEVELOPER_ID_PROFILE }}
-          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
-        run: .github/release/keychain.sh open
-      - name: sign, notarize and pack
-        env:
-          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
-          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+          CERTIFICATE: ${{ secrets.SIGNING_CERTIFICATE }}
+          PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: .github/release/mac.sh
-      - name: forget the certificate
-        if: always()
-        run: .github/release/keychain.sh close
       - run: .github/release/mac-check.sh
       - uses: actions/upload-artifact@v7
         with:

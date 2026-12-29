@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 
+import os
 import re
 import sys
 from pathlib import Path
+from string import Template
 
 root = Path(__file__).parents[2]
 version = sys.argv[1]
@@ -18,4 +20,4 @@ if not summary:
     raise SystemExit(f"::error::CHANGELOG.md says nothing about {version}")
 print(summary)
 print()
-print((root / ".github/release/downloads.md").read_text().strip())
+print(Template((root / ".github/release/downloads.md").read_text().strip()).substitute(repository=os.environ["GITHUB_REPOSITORY"]))

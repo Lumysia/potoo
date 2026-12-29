@@ -1,41 +1,50 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 
-here=$(cd "$(dirname "$0")" && pwd)
-cd "$here/../../out"
-profile=$RUNNER_TEMP/release.provisionprofile
-identity=$(security find-identity -v -p codesigning "$RUNNER_TEMP/release.keychain-db" | awk '/Developer ID Application/ { print $2; exit }')
+cd "$(dirname "$0")/../../out"
+keychain=$RUNNER_TEMP/release.keychain-db
+p12=$RUNNER_TEMP/certificate.p12
+identity=-
 
-sign() { codesign --force --timestamp --options runtime --sign "$identity" "$@"; }
-
-notarize() {
-	local answer id
-	answer=$(xcrun notarytool submit "$1" --key "$RUNNER_TEMP/notary.p8" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" --wait --timeout 60m --output-format json)
-	id=$(plutil -extract id raw - <<< "$answer")
-	if [ "$(plutil -extract status raw - <<< "$answer")" != Accepted ]; then
-		xcrun notarytool log "$id" --key "$RUNNER_TEMP/notary.p8" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID"
-		exit 1
-	fi
+forget() {
+	security delete-keychain "$keychain" 2> /dev/null || true
+	rm -f "$p12"
 }
 
-security cms -D -i "$profile" -o "$RUNNER_TEMP/profile.plist"
-python3 "$here/entitlements.py" mac "$RUNNER_TEMP/profile.plist" > "$RUNNER_TEMP/mac.entitlements"
-cp "$profile" Potoo.app/Contents/embedded.provisionprofile
+unlock() {
+	local lock
+	lock=$(openssl rand -hex 24)
+	base64 --decode <<< "$CERTIFICATE" > "$p12"
+	security create-keychain -p "$lock" "$keychain"
+	security set-keychain-settings -lut 7200 "$keychain"
+	security unlock-keychain -p "$lock" "$keychain"
+	security import "$p12" -k "$keychain" -P "$PASSWORD" -T /usr/bin/codesign > /dev/null
+	security set-key-partition-list -S apple-tool:,apple: -s -k "$lock" "$keychain" > /dev/null
+	security list-keychains -d user -s "$keychain" login.keychain-db
+	identity=$(security find-identity -p codesigning "$keychain" | awk '/"Potoo"/ { print $2; exit }')
+	[ -n "$identity" ]
+}
+
+sign() { codesign --force --timestamp=none --sign "$identity" "$@"; }
+
+trap forget EXIT
+if [ -n "$CERTIFICATE" ]; then
+	unlock
+elif [ "$GITHUB_REF_TYPE" = tag ]; then
+	echo "::error::the certificate that keeps people's permissions across updates is missing"
+	exit 1
+fi
+
+id=$(plutil -extract CFBundleIdentifier raw Potoo.app/Contents/Info.plist)
 xattr -cr Potoo.app
 for framework in Potoo.app/Contents/Frameworks/*; do sign "$framework"; done
-sign --identifier io.github.lumysia.potoo.build-host Potoo.app/Contents/MacOS/nx2potoo
-sign --identifier io.github.lumysia.potoo.session Potoo.app/Contents/MacOS/potoo-session
-sign --entitlements "$RUNNER_TEMP/mac.entitlements" Potoo.app
-codesign --verify --deep --strict Potoo.app
-
-ditto -c -k --keepParent Potoo.app "$RUNNER_TEMP/Potoo.zip"
-notarize "$RUNNER_TEMP/Potoo.zip"
-xcrun stapler staple Potoo.app
+sign --identifier "$id.build-host" Potoo.app/Contents/MacOS/nx2potoo
+sign --identifier "$id.session" Potoo.app/Contents/MacOS/potoo-session
+sign Potoo.app
 
 mkdir -p disk
 ditto Potoo.app disk/Potoo.app
 ln -s /Applications disk/Applications
 hdiutil create -quiet -volname Potoo -srcfolder disk -format ULFO -fs APFS Potoo.dmg
-codesign --force --timestamp --sign "$identity" Potoo.dmg
-notarize Potoo.dmg
-xcrun stapler staple Potoo.dmg
+chmod 644 Potoo.dmg
