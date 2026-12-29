@@ -3,8 +3,16 @@ import SwiftUI
 
 struct AppCommands: Commands {
     @FocusedValue(AppModel.self) private var app
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    #endif
 
     var body: some Commands {
+        #if os(macOS)
+        CommandGroup(after: .appInfo) {
+            Button("Licenses") { openWindow(id: LicensesView.id) }
+        }
+        #endif
         CommandGroup(replacing: .newItem) {
             Button("New Post") { app?.open(.newMoment) }
                 .keyboardShortcut("n")

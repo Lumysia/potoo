@@ -250,6 +250,7 @@ struct SettingsHome: View {
             if let burrow = app.identity.burrow {
                 PageLink("Network") { NetworkView(model: app.network(on: burrow)) }
             }
+            PageLink("Licenses") { LicensesView() }
         }
         .navigationTitle("Settings")
     }
