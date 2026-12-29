@@ -158,6 +158,11 @@ enum SavesTables {
         Set(try Int.fetchAll(db, sql: "SELECT DISTINCT slot FROM \(lineage) WHERE title = ?", arguments: [title.rawValue]).compactMap { SavePart(rawValue: $0)?.kind })
     }
 
+    /// Every player's entries of a game wait for the cloud again: they are all in one file.
+    static func appendAgain(_ title: TitleID, in db: Database) throws {
+        try db.execute(sql: "UPDATE \(lineage) SET appended = 0 WHERE title = ?", arguments: [title.rawValue])
+    }
+
     static func setPlayed(_ title: TitleID, by holder: String, in slot: UserSlot, in db: Database) throws {
         try db.execute(sql: "INSERT OR REPLACE INTO \(played) (title, holder) VALUES (?, ?)", arguments: [title.rawValue, holder])
         guard holder == SaveRows.shared else { return }

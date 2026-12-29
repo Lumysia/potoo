@@ -115,16 +115,28 @@ private let mine = SavePart.player(.primary)
     @Test func nothingIsSentWhileTheHistoryCannotBeReadWhole() async throws {
         let pair = try await Pair(), phone = pair.phone
         try await pair.playOffline("harvest 3")
-        await pair.cloud.damageHistory(of: game.title, true)
+        await pair.cloud.damageHistory(of: game.title, by: pair.mac.fake.info.id)
         await phone.saves.sendWaiting()
         #expect(await pair.stored() == "harvest 2")
         guard case .ask(.cloudUnknown) = try await phone.saves.check(game.title, part: mine, expected: nil) else {
             Issue.record("a launch asks between two saves when part of the history can't be read")
             return
         }
-        await pair.cloud.damageHistory(of: game.title, false)
+        _ = try await pair.mac.saves.check(game.title, part: mine, expected: nil)
         await phone.saves.sendWaiting()
         #expect(await pair.stored() == "harvest 3")
+    }
+
+    @Test func aDeviceWritesItsDamagedPartOfTheHistoryAgain() async throws {
+        let pair = try await Pair(), before = try await pair.mac.lineage()
+        await pair.cloud.damageHistory(of: game.title, by: pair.phone.fake.info.id)
+        let damaged = try await pair.mac.lineage()
+        #expect(!damaged.isWhole && damaged.entries.count == before.entries.count - 1)
+        guard case .ready = try await pair.phone.saves.check(game.title, part: mine, expected: nil) else {
+            Issue.record("the phone has its own part of the history")
+            return
+        }
+        #expect(try await pair.mac.lineage() == before)
     }
 
     @Test func aSaveTheHistoryDoesNotKnowIsNotReplacedThoughThisDeviceLeftItThere() async throws {

@@ -12,7 +12,7 @@ public actor FakeSaveCloud: SaveCloud {
     private var unowned: [TitleID: (save: Data, history: [SaveLineageEntry])] = [:]
     private var heldDevices: Set<DeviceRef> = []
     private var refusedHistory: Set<TitleID> = []
-    private var damagedHistory: Set<TitleID> = []
+    private var damagedHistory: [TitleID: Set<DeviceRef>] = [:]
     private let hub = EventHub<TitleID>()
     public private(set) var downloaded: [TitleID] = []
     private var holdsDownloads = false
@@ -74,11 +74,17 @@ public actor FakeSaveCloud: SaveCloud {
             var entry = entry
             entry.part = part
             return entry
-        }, isWhole: !damagedHistory.contains(title))
+        }, damaged: damagedHistory[title] ?? [])
     }
 
-    public func damageHistory(of title: TitleID, _ damaged: Bool) {
-        if damaged { damagedHistory.insert(title) } else { damagedHistory.remove(title) }
+    /// The last line `device` wrote can't be read any more.
+    public func damageHistory(of title: TitleID, by device: DeviceRef) {
+        damagedHistory[title, default: []].insert(device)
+        for key in lineages.keys where key.hasPrefix("\(title)") { _ = lineages[key]?[device]?.popLast() }
+    }
+
+    public func mend(_ title: TitleID, by device: DeviceRef) async throws(Reason) {
+        damagedHistory[title]?.remove(device)
     }
 
     public func refuseHistory(of title: TitleID, _ refused: Bool) {
@@ -87,7 +93,9 @@ public actor FakeSaveCloud: SaveCloud {
 
     public func append(_ entry: SaveLineageEntry, owner: SaveOwner) async throws(Reason) {
         guard !refusedHistory.contains(entry.title) else { throw .cloudUnavailable }
-        lineages[Self.key(entry.title, owner), default: [:]][entry.device, default: []].append(entry)
+        let key = Self.key(entry.title, owner)
+        guard lineages[key]?[entry.device]?.contains(entry) != true else { return }
+        lineages[key, default: [:]][entry.device, default: []].append(entry)
         hub.send(entry.title)
     }
 

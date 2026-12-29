@@ -46,6 +46,7 @@ public actor SavesModule: Saves {
     let settings: (any SettingsStore)?
     let hub = EventHub<SaveChange>()
     let records: RecordSync
+    private var beyondMending: Set<TitleID> = []
     var peer: String?
     var isOwnPeer: (@Sendable (String) async -> Bool)?
     var listener: Task<Void, Never>?
@@ -205,13 +206,27 @@ public actor SavesModule: Saves {
         var shared = SaveLineage([])
         if let cloud, let owner = try await owner(of: part) {
             switch await cloud.status() {
-            case .available: shared = try await cloud.lineage(of: title, owner: owner, as: part)
+            case .available:
+                shared = try await cloud.lineage(of: title, owner: owner, as: part)
+                if isConnected, shared.damaged.contains(device), !beyondMending.contains(title) {
+                    try await mend(title, in: cloud)
+                    shared = try await cloud.lineage(of: title, owner: owner, as: part)
+                    if shared.damaged.contains(device) { beyondMending.insert(title) }
+                }
             case .unavailable(let reason) where isConnected: throw reason
             case .signedOut where isConnected: throw .cloudUnavailable
             case .signedOut, .unavailable: break
             }
         }
         return try await lineage(of: title, part: part, sharing: shared)
+    }
+
+    /// Writes this device's part of the shared history again from its own table, which has all of it.
+    private func mend(_ title: TitleID, in cloud: any SaveCloud) async throws(Reason) {
+        Self.log.problem("history damaged title=\(title.rawValue)")
+        try await writing(store) { db in try SavesTables.appendAgain(title, in: db) }
+        try await cloud.mend(title, by: device)
+        await appendWaiting()
     }
 
     func knownLineage(of title: TitleID, part: SavePart) async throws(Reason) -> SaveLineage {
@@ -226,7 +241,7 @@ public actor SavesModule: Saves {
     private func lineage(of title: TitleID, part: SavePart, sharing shared: SaveLineage) async throws(Reason) -> SaveLineage {
         let own = try await reading(store) { [rows] db in try rows.entries(of: title, part: part, in: db) }
         var seen: Set<String> = []
-        return SaveLineage((shared.entries + own).filter { seen.insert($0.id).inserted }, isWhole: shared.isWhole)
+        return SaveLineage((shared.entries + own).filter { seen.insert($0.id).inserted }, damaged: shared.damaged)
     }
 
     func owner(of part: SavePart) async throws(Reason) -> SaveOwner? {

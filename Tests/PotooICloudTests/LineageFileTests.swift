@@ -81,6 +81,33 @@ private func entry(_ id: String, _ digest: String, part: SavePart = .player(.pri
         #expect(LineageFile.isWhole(repaired))
     }
 
+    @Test func anAppendCutShortAndMadeAgainLosesNothing() throws {
+        let a = try LineageFile.line(entry("a", "d1"), owner: mira), b = try LineageFile.line(entry("b", "d2"), owner: mira), header = try LineageFile.header(), end = Data("\n".utf8)
+        #expect(LineageFile.isWhole(header + a + b.prefix(20) + end + b))
+        #expect(LineageFile.isWhole(header + b.prefix(20) + end + b.prefix(40) + end + b + a))
+        #expect(!LineageFile.isWhole(header + b.dropLast(8) + end + a))
+        #expect(!LineageFile.isWhole(header + a + b.dropLast(8) + end))
+    }
+
+    @Test func aMendedFileKeepsWhatCanBeRead() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-lineage-\(UUID().uuidString)", isDirectory: true), file = folder.appendingPathComponent("lineage/phone.lineage")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let history = CloudHistory(), header = try LineageFile.header(), end = Data("\n".utf8)
+        let a = try LineageFile.line(entry("a", "d1"), owner: mira), b = try LineageFile.line(entry("b", "d2"), owner: noor), c = try LineageFile.line(entry("c", "d3"), owner: mira)
+        try await history.append(entry("a", "d1"), owner: mira, in: folder)
+        for damaged in [header + a + b.dropLast(8) + end + c, Data("{".utf8) + end + a + c, a + c.dropLast()] {
+            try damaged.write(to: file)
+            #expect(!LineageFile.isWhole(damaged))
+            try await history.mend(in: folder, by: "phone")
+            let mended = try Data(contentsOf: file)
+            #expect(mended == header + a + c)
+        }
+        let newer = Data(#"{"format":"potoo.save-lineage","version":3}"#.utf8) + end + b.dropLast(8)
+        try newer.write(to: file)
+        try await history.mend(in: folder, by: "phone")
+        #expect(try Data(contentsOf: file) == newer)
+    }
+
     @Test func aNewerFormatIsSkippedWhole() throws {
         var file = Data(#"{"format":"potoo.save-lineage","version":99}"#.utf8) + Data("\n".utf8)
         file += try LineageFile.line(entry("a", "d1"), owner: mira)

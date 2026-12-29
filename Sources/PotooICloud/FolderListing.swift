@@ -4,13 +4,12 @@ import PotooInterface
 /// The files of a folder. A folder that isn't there has none; one that can't be read is an error, so nobody takes it for empty.
 enum FolderListing {
     static func files(in folder: URL) throws(Reason) -> [URL] {
-        try listing { try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isRegularFileKey]) }
+        try listing(folder) { try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isRegularFileKey]) }
     }
 
     static func files(under folder: URL) throws(Reason) -> [URL] {
-        try listing {
+        try listing(folder) {
             var failure: (any Error)?
-            _ = try FileManager.default.attributesOfItem(atPath: folder.path)
             let goesOn: (URL, any Error) -> Bool = { _, error in
                 failure = isGone(error) ? failure : error
                 return failure == nil
@@ -22,8 +21,9 @@ enum FolderListing {
         }
     }
 
-    private static func listing(_ list: () throws -> [URL]) throws(Reason) -> [URL] {
+    private static func listing(_ folder: URL, _ list: () throws -> [URL]) throws(Reason) -> [URL] {
         do {
+            guard try FileManager.default.attributesOfItem(atPath: folder.path)[.type] as? FileAttributeType == .typeDirectory else { throw CocoaError(.fileReadUnknown) }
             return try list().filter { file in
                 do {
                     return try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true

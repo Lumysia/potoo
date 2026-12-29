@@ -30,7 +30,14 @@ import Testing
         #expect(try FolderListing.files(in: place.gone).isEmpty)
     }
 
-    @Test func aFolderThatCannotBeReadIsNotTakenForEmpty() throws {
+    @Test func aFileInPlaceOfAFolderIsNotAnEmptyFolder() throws {
+        let place = try Place(), file = place.folder.appendingPathComponent("phone.lineage")
+        defer { place.remove() }
+        #expect(throws: Reason.self) { try FolderListing.files(in: file) }
+        #expect(throws: Reason.self) { try FolderListing.files(under: file) }
+    }
+
+    @Test(.disabled(if: geteuid() == 0, "root reads every folder")) func aFolderThatCannotBeReadIsNotTakenForEmpty() throws {
         let place = try Place()
         defer { place.remove() }
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: place.folder.path)

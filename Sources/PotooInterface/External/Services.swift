@@ -121,6 +121,9 @@ public protocol SaveCloud: Sendable {
     func lineage(of title: TitleID, owner: SaveOwner, as part: SavePart) async throws(Reason) -> SaveLineage
     /// Appends to this device's lineage file in the folder; written locally at once, synced later.
     func append(_ entry: SaveLineageEntry, owner: SaveOwner) async throws(Reason)
+    /// Takes what can't be read out of the lineage file of `device`. Only that device asks for it,
+    /// since it alone can append again what was lost.
+    func mend(_ title: TitleID, by device: DeviceRef) async throws(Reason)
     /// What this cloud holds of a game from before saves were separate, brought to this device;
     /// nil when there is nothing. It is only ever read.
     func jointSaves(of title: TitleID) async throws(Reason) -> JointCloudSaves?

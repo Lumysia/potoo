@@ -81,7 +81,7 @@ public actor ICloudSaveCloud: SaveCloud {
             try CloudFiles.coordinated(reading: file) { url in
                 let data = try Data(contentsOf: url)
                 found.entries += entries(data)
-                if !LineageFile.isWhole(data) { found.isWhole = false }
+                if !LineageFile.isWhole(data) { found.damaged.insert(DeviceRef(file.deletingPathExtension().lastPathComponent)) }
             }
         }
         return found
@@ -89,6 +89,10 @@ public actor ICloudSaveCloud: SaveCloud {
 
     public func append(_ entry: SaveLineageEntry, owner: SaveOwner) async throws(Reason) {
         try await CloudHistory().append(entry, owner: owner, in: try await folder(of: entry.title))
+    }
+
+    public func mend(_ title: TitleID, by device: DeviceRef) async throws(Reason) {
+        try await CloudHistory().mend(in: try await folder(of: title), by: device)
     }
 
     public nonisolated func changes() -> AsyncStream<TitleID> {

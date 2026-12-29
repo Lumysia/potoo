@@ -51,7 +51,7 @@ private func compare(local: String?, cloud: String?, _ entries: [SaveLineageEntr
     case .withTheCloud: cloud
     case .on(let digest): digest
     }
-    return .comparing(SaveReport(local: local.map(version), cloud: cloud.map(version), agreed: agreed.map { Digest($0) }), in: SaveLineage(entries, isWhole: isWhole), leftOpen: leftOpen, expected: expected.map { Digest($0) }, alwaysAsk: alwaysAsk)
+    return .comparing(SaveReport(local: local.map(version), cloud: cloud.map(version), agreed: agreed.map { Digest($0) }), in: SaveLineage(entries, damaged: isWhole ? [] : [mac]), leftOpen: leftOpen, expected: expected.map { Digest($0) }, alwaysAsk: alwaysAsk)
 }
 
 private func decide(local: String?, cloud: String?, _ entries: [SaveLineageEntry], leftOpen: Set<String> = [], expected: String? = nil, alwaysAsk: Bool = false, agreed: Agreed = .withTheCloud, isWhole: Bool = true) -> Check {

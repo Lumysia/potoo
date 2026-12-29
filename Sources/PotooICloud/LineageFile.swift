@@ -69,14 +69,31 @@ public enum LineageFile {
         entries(in: data, named: name(of: owner), as: part)
     }
 
-    /// Whether this Potoo can read every line.
+    /// Leaves only the lines that can be read. A file in a newer format stays as it is.
+    static func mend(_ file: URL) throws {
+        let lines = lines(of: try Data(contentsOf: file))
+        if let header = lines.first.flatMap({ try? Wire.decode(Header.self, from: $0) }), header != Header(format: format, version: version) { return }
+        let kept = lines.filter(isEntry).flatMap { $0 + Data("\n".utf8) }
+        try (header() + kept).write(to: file, options: .atomic)
+    }
+
+    /// Whether this Potoo can read every line. A line that only begins the next one says nothing
+    /// more: an append was cut short there and made again.
     static func isWhole(_ data: Data) -> Bool {
         let lines = lines(of: data)
         switch lines.first.flatMap({ try? Wire.decode(Header.self, from: $0) }) {
-        case Header(format: format, version: version): return lines.dropFirst().allSatisfy(isEntry)
+        case Header(format: format, version: version): return isWhole(lines.dropFirst())
         case Header(format: format, version: jointVersion): return lines.dropFirst().allSatisfy { (try? Wire.decode(SaveLineageEntry.self, from: $0)) != nil }
         default: return false
         }
+    }
+
+    private static func isWhole(_ lines: ArraySlice<Data>) -> Bool {
+        var next = Data()
+        for line in lines.reversed() {
+            if isEntry(line) { next = line } else if !next.starts(with: line) { return false }
+        }
+        return true
     }
 
     private static func isEntry(_ line: Data) -> Bool {
