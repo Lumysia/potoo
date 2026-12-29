@@ -58,6 +58,11 @@ struct PotooApp: App {
         }
         .keyboardShortcut("b", modifiers: [.command, .shift])
         .defaultSize(width: 720, height: 520)
+        Window("Licenses", id: LicensesView.id) {
+            NavigationStack { LicensesView() }
+        }
+        .commandsRemoved()
+        .defaultSize(width: 520, height: 620)
         Settings {
             switch startup {
             case .starting:
