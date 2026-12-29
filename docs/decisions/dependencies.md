@@ -1,6 +1,6 @@
 # Dependencies
 
-- Burrow (github.com/Lumysia/burrow, MPL-2.0), pinned by revision until it tags Swift releases: modules use its interface and read models directly (`BurrowCore`), tests use its in-memory fake (`BurrowFake`).
+- Burrow (github.com/potoo-app/burrow, MPL-2.0), pinned by revision until it tags Swift releases: modules use its interface and read models directly (`BurrowCore`), tests use its in-memory fake (`BurrowFake`).
 - GRDB.swift (MIT) for each module's local SQLite tables, the same store Burrow uses, so the app has one database library; on Linux it builds against the system SQLite, so CI and the devcontainer install `libsqlite3-dev`.
 - nxroomserver (AGPL-3.0-or-later, like this app) is the room server: its `RoomServerKit` product, pinned to a release whose prebuilt `RoomServerFFI.xcframework` the release itself names by checksum, and only on Apple platforms, where the app runs it in process (iOS can't start a helper). Its source is public at the pinned tag, which is what the licence asks of the app's binaries.
 - swift-crypto's `CryptoExtras` (Apache-2.0, the same package as `Crypto`) for the AES modes CryptoKit does not offer, which a console's content archives use, and for the RSA signatures of `PotooSigning`.

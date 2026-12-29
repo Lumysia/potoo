@@ -4,7 +4,7 @@
     {
       "identity" : "burrow",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/Lumysia/burrow.git",
+      "location" : "https://github.com/potoo-app/burrow.git",
       "state" : {
         "revision" : "f1fe2b831181b630a3c49dab277dc6c0727e9bd4"
       }
@@ -21,7 +21,7 @@
     {
       "identity" : "nxroomserver",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/Lumysia/nxroomserver.git",
+      "location" : "https://github.com/potoo-app/nxroomserver.git",
       "state" : {
         "revision" : "e623d1ab855853a75ed9f5a4582cef30d6bf8312",
         "version" : "0.15.5"
