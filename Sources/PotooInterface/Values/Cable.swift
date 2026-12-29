@@ -30,6 +30,12 @@ public struct CableWantList: Codable, Hashable, Sendable {
     public static let fileName = "cable.json"
     /// The app whose container holds the list.
     public static let appBundle = "io.github.lumysia.potoo"
+    /// Whether an installed app is Potoo under the name a sideloading app gave it: AltStore and
+    /// SideStore keep the app's own identifier and add the signer's team after a dot.
+    public static func isRenamedApp(_ bundle: String) -> Bool {
+        bundle.hasPrefix(appBundle + ".")
+    }
+
     /// The installs folder inside an iPhone's or iPad's app container, where the list lives.
     public static let containerFolder = "Library/Application Support/Potoo/installs"
     public static let partName = "cable.part"

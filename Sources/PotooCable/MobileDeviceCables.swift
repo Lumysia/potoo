@@ -126,16 +126,31 @@ final class MobileDeviceCable: CableDevice, @unchecked Sendable {
         try Self.check(api.validatePairing(device), "validate-pairing")
         try Self.check(api.startSession(device), "start-session")
         defer { _ = api.stopSession(device) }
-        var afc: DeviceRef?
-        try Self.check(api.houseArrest(device, CableWantList.appBundle as CFString, nil, &afc), "house-arrest")
-        guard let afc else { throw .mobileDevice("house-arrest", -1) }
-        self.afc = afc
+        afc = try Self.container(of: device, api: api)
         var notifications: DeviceRef?
         if api.startService(device, "com.apple.mobile.notification_proxy" as CFString, nil, &notifications) != 0 {
             notifications = nil
         }
         self.notifications = notifications
         listen()
+    }
+
+    private static func container(of device: DeviceRef, api: MobileDeviceAPI) throws(Reason) -> DeviceRef {
+        var afc: DeviceRef?
+        var code = api.houseArrest(device, CableWantList.appBundle as CFString, nil, &afc)
+        if code != 0, let renamed = installedApps(on: device, api: api).filter(CableWantList.isRenamedApp).min() {
+            code = api.houseArrest(device, renamed as CFString, nil, &afc)
+        }
+        try check(code, "house-arrest")
+        guard let afc else { throw .mobileDevice("house-arrest", -1) }
+        return afc
+    }
+
+    private static func installedApps(on device: DeviceRef, api: MobileDeviceAPI) -> [String] {
+        var apps: Unmanaged<CFDictionary>?
+        let options = ["ReturnAttributes": ["CFBundleIdentifier"]] as CFDictionary
+        guard api.lookUpApps(device, options, &apps) == 0, let apps else { return [] }
+        return (apps.takeRetainedValue() as? [String: Any]).map { Array($0.keys) } ?? []
     }
 
     func changes() -> AsyncStream<Void> { stream.stream }
@@ -273,6 +288,7 @@ struct MobileDeviceAPI: @unchecked Sendable {
     let startSession: @convention(c) (DeviceRef) -> Int32
     let stopSession: @convention(c) (DeviceRef) -> Int32
     let houseArrest: @convention(c) (DeviceRef, CFString, CFDictionary?, UnsafeMutablePointer<DeviceRef?>) -> Int32
+    let lookUpApps: @convention(c) (DeviceRef, CFDictionary?, UnsafeMutablePointer<Unmanaged<CFDictionary>?>) -> Int32
     let startService: @convention(c) (DeviceRef, CFString, CFDictionary?, UnsafeMutablePointer<DeviceRef?>) -> Int32
     let send: @convention(c) (DeviceRef, CFPropertyList, Int) -> Int32
     let receive: @convention(c) (DeviceRef, UnsafeMutablePointer<Unmanaged<CFPropertyList>?>, UnsafeMutablePointer<Int>) -> Int32
@@ -304,6 +320,7 @@ struct MobileDeviceAPI: @unchecked Sendable {
               let startSession: @convention(c) (DeviceRef) -> Int32 = load("AMDeviceStartSession"),
               let stopSession: @convention(c) (DeviceRef) -> Int32 = load("AMDeviceStopSession"),
               let houseArrest: @convention(c) (DeviceRef, CFString, CFDictionary?, UnsafeMutablePointer<DeviceRef?>) -> Int32 = load("AMDeviceCreateHouseArrestService"),
+              let lookUpApps: @convention(c) (DeviceRef, CFDictionary?, UnsafeMutablePointer<Unmanaged<CFDictionary>?>) -> Int32 = load("AMDeviceLookupApplications"),
               let startService: @convention(c) (DeviceRef, CFString, CFDictionary?, UnsafeMutablePointer<DeviceRef?>) -> Int32 = load("AMDeviceSecureStartService"),
               let send: @convention(c) (DeviceRef, CFPropertyList, Int) -> Int32 = load("AMDServiceConnectionSendMessage"),
               let receive: @convention(c) (DeviceRef, UnsafeMutablePointer<Unmanaged<CFPropertyList>?>, UnsafeMutablePointer<Int>) -> Int32 = load("AMDServiceConnectionReceiveMessage"),
@@ -330,6 +347,7 @@ struct MobileDeviceAPI: @unchecked Sendable {
         self.startSession = startSession
         self.stopSession = stopSession
         self.houseArrest = houseArrest
+        self.lookUpApps = lookUpApps
         self.startService = startService
         self.send = send
         self.receive = receive
