@@ -1,30 +1,6 @@
 import BurrowCore
 import Foundation
 
-public enum ShownStatus: Hashable, Sendable {
-    case sending
-    case held
-    case delivered
-    case read
-    case readBy(Int)
-    case readByEveryone
-
-    public init?(_ message: Message) {
-        guard let status = message.status else { return nil }
-        switch status {
-        case .sending: self = .sending
-        case .held: self = .held
-        case .delivered: self = .delivered
-        case .read:
-            guard case .group = message.id.scope else {
-                self = .read
-                return
-            }
-            self = message.receipts.isReadByAll ? .readByEveryone : .readBy(message.receipts.read.count)
-        }
-    }
-}
-
 public struct MessageInfo: Hashable, Sendable {
     public struct Row: Identifiable, Hashable, Sendable {
         public let person: PersonID

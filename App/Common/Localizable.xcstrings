@@ -4671,6 +4671,46 @@
         }
       }
     },
+    "Not received yet. Potoo keeps trying, and it arrives when you’re both online.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht angekommen. Potoo versucht es weiter, und die Anfrage kommt an, sobald ihr beide online seid."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no ha llegado. Potoo lo sigue intentando y llegará cuando los dos tengáis conexión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore reçue. Potoo continue d’essayer, et elle arrivera quand vous serez tous les deux en ligne."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ届いていません。Potooが再試行を続け、お互いがオンラインのときに届きます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方尚未收到。Potoo 会继续尝试，你们同时在线时就会送达。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對方尚未收到。Potoo 會繼續嘗試，你們同時在線上時就會送達。"
+          }
+        }
+      }
+    },
     "Not Sent": {
       "localizations": {
         "de": {
@@ -4747,6 +4787,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "尚未傳送"
+          }
+        }
+      }
+    },
+    "Not sent yet, still trying": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht gesendet, wird weiter versucht"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no enviado, se sigue intentando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore envoyé, nouvel essai en cours"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ送信されていません。再試行中です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未发送，仍在尝试"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未傳送，仍在嘗試"
           }
         }
       }
@@ -5747,6 +5827,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "可以開始了"
+          }
+        }
+      }
+    },
+    "Received, waiting for an answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angekommen, wartet auf Antwort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recibida, a la espera de respuesta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reçue, en attente de réponse"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "届きました。返事を待っています"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方已收到，等待回应"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對方已收到，等待回應"
           }
         }
       }
@@ -20830,47 +20950,6 @@
         }
       }
     },
-    "Held for Delivery": {
-      "comment": "A relay keeps the message until the person is online.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wird für die Zustellung aufbewahrt"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En espera de entrega"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gardé en attente"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "相手がオンラインになるまで保管中"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已代存"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已代為保留"
-          }
-        }
-      }
-    },
     "Hide": {
       "comment": "Button: stop showing this stranger's public room.",
       "localizations": {
@@ -21473,46 +21552,6 @@
         }
       }
     },
-    "Request sent, waiting": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anfrage gesendet, Antwort steht aus"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solicitud enviada, en espera"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Demande envoyée, en attente"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "リクエスト送信済み、返答待ち"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请求已发出，等待对方回应"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已送出邀請，正在等待回應"
-          }
-        }
-      }
-    },
     "Save": {
       "localizations": {
         "de": {
@@ -21629,6 +21668,126 @@
           "stringUnit": {
             "state": "translated",
             "value": "已送出的邀請"
+          }
+        }
+      }
+    },
+    "Sent, arrives when %@ is online": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesendet, kommt an, sobald %@ online ist"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviado, llegará cuando %@ tenga conexión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyé, arrivera quand %@ sera en ligne"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信済み。%@がオンラインになると届きます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已发送，等%@上线后送达"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已傳送，等%@上線後送達"
+          }
+        }
+      }
+    },
+    "Sent, arrives when the others are online": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesendet, kommt an, sobald die anderen online sind"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviado, llegará cuando los demás tengan conexión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyé, arrivera quand les autres seront en ligne"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信済み。ほかのメンバーがオンラインになると届きます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已发送，等其他人上线后送达"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已傳送，等其他人上線後送達"
+          }
+        }
+      }
+    },
+    "Sent, on its way": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesendet, unterwegs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviado, en camino"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyé, en route"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信済み。配信中です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已发送，正在送达"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已傳送，正在送達"
           }
         }
       }
@@ -35258,6 +35417,126 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在傳送…"
+          }
+        }
+      }
+    },
+    "Sends when %@ is online": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gesendet, sobald %@ online ist"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se enviará cuando %@ tenga conexión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sera envoyé quand %@ sera en ligne"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@がオンラインになると送信されます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等%@上线后发送"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等%@上線後傳送"
+          }
+        }
+      }
+    },
+    "Sends when someone in the group is online": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gesendet, sobald jemand aus der Gruppe online ist"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se enviará cuando alguien del grupo tenga conexión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sera envoyé quand quelqu’un du groupe sera en ligne"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グループの誰かがオンラインになると送信されます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等群组里有人上线后发送"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等群組裡有人上線後傳送"
+          }
+        }
+      }
+    },
+    "Sends when you’re back online": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gesendet, sobald du wieder online bist"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se enviará cuando vuelvas a tener conexión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sera envoyé à ton retour en ligne"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンラインに戻ると送信されます"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等你重新联网后发送"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等你重新連線後傳送"
           }
         }
       }
@@ -53741,6 +54020,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Potoo 和遊戲都可以用控制器操作。"
+          }
+        }
+      }
+    },
+    "Potoo can’t reach its servers from this network. Try another network, or turn your VPN on or off.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo erreicht seine Server aus diesem Netzwerk nicht. Versuche es mit einem anderen Netzwerk oder schalte dein VPN ein oder aus."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo no puede conectar con sus servidores desde esta red. Prueba con otra red, o activa o desactiva tu VPN."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo n’arrive pas à joindre ses serveurs depuis ce réseau. Essaie un autre réseau, ou active ou désactive ton VPN."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このネットワークからPotooのサーバに接続できません。別のネットワークを試すか、VPNのオン／オフを切り替えてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 在当前网络下连不上服务器。请换一个网络，或者打开或关闭 VPN 再试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 在目前的網路下連不上伺服器。請換一個網路，或開啟或關閉 VPN 再試。"
           }
         }
       }

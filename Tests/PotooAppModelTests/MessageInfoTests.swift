@@ -27,16 +27,34 @@ struct MessageInfoTests {
     @Test func aGroupSaysHowManyReadUntilEveryoneHas() async throws {
         let f = await sent { fake, _ in group(fake) }
         let ana = f.people[0].id, ben = f.people[1].id
-        #expect(ShownStatus(with(f.message, MessageReceipts(delivered: [ana, ben], awaited: [ana, ben]), delivery: .received)) == .delivered)
-        #expect(ShownStatus(with(f.message, MessageReceipts(read: [ana], delivered: [ana, ben], awaited: [ben]))) == .readBy(1))
-        #expect(ShownStatus(with(f.message, MessageReceipts(read: [ana, ben], delivered: [ana, ben]))) == .readByEveryone)
-        #expect(ShownStatus(with(f.message, MessageReceipts(read: [ana], delivered: [ana, ben], unshared: [ben]))) == .readByEveryone)
+        #expect(ShownStatus(with(f.message, MessageReceipts(delivered: [ana, ben], awaited: [ana, ben]), delivery: .received), directory: f.fake.burrow.friends.directory) == .delivered)
+        #expect(ShownStatus(with(f.message, MessageReceipts(read: [ana], delivered: [ana, ben], awaited: [ben])), directory: f.fake.burrow.friends.directory) == .readBy(1))
+        #expect(ShownStatus(with(f.message, MessageReceipts(read: [ana, ben], delivered: [ana, ben])), directory: f.fake.burrow.friends.directory) == .readByEveryone)
+        #expect(ShownStatus(with(f.message, MessageReceipts(read: [ana], delivered: [ana, ben], unshared: [ben])), directory: f.fake.burrow.friends.directory) == .readByEveryone)
     }
 
     @Test func aPairSaysRead() async throws {
         let f = await sent { _, people in .pair(people[0].id) }
         let ana = f.people[0].id
-        #expect(ShownStatus(with(f.message, MessageReceipts(read: [ana], delivered: [ana]))) == .read)
+        #expect(ShownStatus(with(f.message, MessageReceipts(read: [ana], delivered: [ana])), directory: f.fake.burrow.friends.directory) == .read)
+    }
+
+    @Test func aWaitingMessageSaysWhatMovesItOn() async throws {
+        let f = await sent { _, people in .pair(people.first { !$0.presence.isOnline }!.id) }
+        guard case .pair(let person) = f.message.id.scope else { return }
+        let directory = f.fake.burrow.friends.directory
+        func status(_ delivery: Delivery, after wait: TimeInterval, isOffline: Bool = false) -> ShownStatus? {
+            ShownStatus(with(f.message, MessageReceipts(awaited: [person]), delivery: delivery), directory: directory, isOffline: isOffline, now: f.message.sentAt.addingTimeInterval(wait))
+        }
+        let name = directory.name(of: person)
+        #expect(status(.local, after: 1) == .sending)
+        #expect(status(.local, after: 1, isOffline: true) == .unsent(.internet))
+        #expect(status(.local, after: 60) == .unsent(.person(name)))
+        #expect(status(.held(.ownDevice), after: 60) == .unsent(.person(name)))
+        #expect(status(.held(.mail), after: 1) == .held(.person(name)))
+        let online = try #require(directory.friends.first { $0.presence.isOnline }).id
+        let other = f.fake.receive(.text("Hi"), from: f.fake.me, in: .pair(online))
+        #expect(ShownStatus(with(other, MessageReceipts(), delivery: .local), directory: directory, now: other.sentAt.addingTimeInterval(60)) == .unsent(.nextTry))
     }
 
     @Test func theInfoListsWhoReadInOrderThenWhoHasItThenWhoItWaitsFor() async throws {

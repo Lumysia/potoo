@@ -106,6 +106,7 @@ struct PresenceText: View {
 struct SentRequestRow: View {
     let person: Person
     let lastTried: Date?
+    let isOffline: Bool
 
     var body: some View {
         HStack(spacing: 12) {
@@ -113,7 +114,7 @@ struct SentRequestRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(person.displayName)
                     .font(.headline)
-                Text("Request sent, waiting")
+                state
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 if let lastTried {
@@ -124,5 +125,15 @@ struct SentRequestRow: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private var state: Text {
+        if isOffline {
+            Text("Sends when you’re back online")
+        } else if lastTried != nil {
+            Text("Not received yet. Potoo keeps trying, and it arrives when you’re both online.")
+        } else {
+            Text("Received, waiting for an answer")
+        }
     }
 }
