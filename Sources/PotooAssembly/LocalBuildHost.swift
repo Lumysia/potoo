@@ -150,10 +150,13 @@ actor LocalBuildHost: ThisMacHost {
     }
 
     func activity() async -> HostActivity {
-        guard case .on = await state(),
-              let data = try? Data(contentsOf: Self.activityFolder.appending(path: HostActivity.fileName)),
-              let activity = try? JSONDecoder().decode(HostActivity.self, from: data) else { return HostActivity() }
-        return activity
+        guard case .on = await state() else { return HostActivity() }
+        return Self.storedActivity() ?? HostActivity()
+    }
+
+    private static func storedActivity() -> HostActivity? {
+        guard let data = try? Data(contentsOf: activityFolder.appending(path: HostActivity.fileName)) else { return nil }
+        return try? JSONDecoder().decode(HostActivity.self, from: data)
     }
 
     func activityChanges() async -> AsyncStream<Void> {
@@ -206,14 +209,27 @@ actor LocalBuildHost: ThisMacHost {
         return "\(size.int64Value)-\(modified.timeIntervalSince1970)"
     }
 
+    /// The settings and the program the system isn't running yet, nil when it is or shouldn't.
+    private static func updated() throws(Reason) -> (settings: LocalHostSettings, program: String)? {
+        guard let settings = try LocalHostSettings.stored.read(), let program else { return nil }
+        switch agent.status {
+        case .enabled: return settings.program == program ? nil : (settings, program)
+        case .notRegistered, .notFound: return settings.program == nil ? nil : (settings, program)
+        default: return nil
+        }
+    }
+
+    private static func isBuilding() -> Bool {
+        guard HostRunFile(home: LocalHostSettings.home).isHeld else { return false }
+        return storedActivity()?.isBuilding ?? false
+    }
+
+    /// The old host finishes the builds it runs, since registering the new one stops it.
     static func registerUpdatedProgram() async {
         do {
-            guard let settings = try LocalHostSettings.stored.read(), let program else { return }
-            switch agent.status {
-            case .enabled: guard settings.program != program else { return }
-            case .notRegistered, .notFound: guard settings.program != nil else { return }
-            default: return
-            }
+            guard try updated() != nil else { return }
+            await HostActivity.buildsEnd(signals(in: activityFolder), isBuilding: isBuilding)
+            guard let (settings, program) = try updated() else { return }
             try? await agent.unregister()
             try agent.register()
             try LocalHostSettings.stored.change(from: settings) { $0.program = program }

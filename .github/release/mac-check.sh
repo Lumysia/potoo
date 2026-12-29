@@ -7,6 +7,7 @@ ditto "$RUNNER_TEMP/disk/Potoo.app" "$RUNNER_TEMP/Potoo.app"
 hdiutil detach -quiet "$RUNNER_TEMP/disk"
 app=$RUNNER_TEMP/Potoo.app
 codesign --verify --deep --strict "$app"
+codesign --display --verbose=2 "$app" 2>&1 | grep -x "TeamIdentifier=not set"
 for code in "$app" "$app"/Contents/MacOS/{nx2potoo,potoo-session}; do codesign --display --requirements - "$code"; done
 "$app/Contents/MacOS/nx2potoo" --help > /dev/null
 

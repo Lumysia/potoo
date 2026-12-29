@@ -19,5 +19,7 @@ summary = (short[1] if short else body).strip()
 if not summary:
     raise SystemExit(f"::error::CHANGELOG.md says nothing about {version}")
 print(summary)
+if "--summary" in sys.argv:
+    raise SystemExit
 print()
 print(Template((root / ".github/release/downloads.md").read_text().strip()).substitute(repository=os.environ["GITHUB_REPOSITORY"]))

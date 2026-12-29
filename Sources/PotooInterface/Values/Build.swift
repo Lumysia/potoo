@@ -292,6 +292,16 @@ public struct InstallState: Hashable, Sendable {
             if case .failed = self { false } else { true }
         }
 
+        /// Whether this device is working on it right now, as opposed to waiting for a build or for
+        /// a source to come back.
+        public var isMoving: Bool {
+            switch self {
+            case .downloading(let progress): progress.waiting == nil
+            case .placing: true
+            case .building, .downloadable, .failed: false
+            }
+        }
+
         /// Whether `other` is the same step, only further along or held up: progress on it, not a
         /// change of what is going on. A failure is never progress on another.
         public func isSameStep(as other: Preparation) -> Bool {

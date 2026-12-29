@@ -31,6 +31,7 @@ let package = Package(
         .library(name: "PotooAppModel", targets: ["PotooAppModel"]),
         .library(name: "PotooAssembly", targets: ["PotooAssembly"]),
         .library(name: "PotooSessionProgram", targets: ["PotooSessionProgram"]),
+        .library(name: "PotooUpdates", targets: ["PotooUpdates"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-asn1.git", from: "1.7.6"),
@@ -41,6 +42,7 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
         .package(url: "https://github.com/potoo-app/nxroomserver.git", exact: "0.15.6"),
         .package(url: "https://github.com/weichsel/ZIPFoundation.git", from: "0.9.21"),
+        .package(url: "https://github.com/sparkle-project/Sparkle.git", exact: "2.11.1"),
     ],
     targets: [
         .target(name: "PotooInterface", dependencies: [.product(name: "Crypto", package: "swift-crypto")], swiftSettings: concurrency),
@@ -108,6 +110,8 @@ let package = Package(
         .target(name: "PotooAppModel", dependencies: ["PotooInterface", "PotooSettings", "PotooBurrow", .product(name: "BurrowCore", package: "burrow"), .product(name: "ZIPFoundation", package: "ZIPFoundation")], swiftSettings: appLayer),
         .target(name: "PotooSystem", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .testTarget(name: "PotooSystemTests", dependencies: ["PotooTestSupport", "PotooSystem", "PotooInterface"], swiftSettings: concurrency),
+        .target(name: "PotooUpdates", dependencies: ["PotooInterface", .product(name: "Sparkle", package: "Sparkle", condition: .when(platforms: [.macOS]))], swiftSettings: concurrency),
+        .testTarget(name: "PotooUpdatesTests", dependencies: ["PotooUpdates"], swiftSettings: concurrency),
         .target(name: "PotooTestWorld", dependencies: ["PotooAppModel", "PotooFakes", .product(name: "BurrowFake", package: "burrow"), .product(name: "BurrowCore", package: "burrow")], swiftSettings: appLayer),
         .target(
             name: "PotooAssembly",

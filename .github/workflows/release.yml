@@ -32,6 +32,8 @@ jobs:
         run: python3 .github/release/version.py >> "$GITHUB_OUTPUT"
       - if: github.ref_type == 'tag'
         run: python3 .github/scripts/release-bump-check.py "$GITHUB_REF_NAME"
+      - if: github.ref_type == 'tag'
+        run: python3 .github/release/newer.py "${{ steps.version.outputs.build }}"
       - run: python3 .github/release/notes.py "${{ steps.version.outputs.version }}" > notes.md
       - uses: actions/upload-artifact@v7
         with:
@@ -60,12 +62,34 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: mac
-          path: out/Potoo.dmg
+          path: |
+            out/Potoo.dmg
+            out/Info.plist
           compression-level: 0
       - uses: actions/upload-artifact@v7
         with:
           name: symbols-mac
           path: out/symbols
+
+  feed:
+    name: update feed
+    needs: [check, mac]
+    environment: ${{ github.ref_type == 'tag' && 'updates' || '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: mac
+          path: out
+      - env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+        run: python3 .github/release/appcast.py "${{ needs.check.outputs.tag }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: feed
+          path: out/appcast.xml
 
   ios:
     name: iPhone and iPad app
@@ -94,7 +118,7 @@ jobs:
 
   publish:
     name: publish
-    needs: [check, mac, ios]
+    needs: [check, mac, feed, ios]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -109,7 +133,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: '{notes,mac,ios}'
+          pattern: '{notes,mac,feed,ios}'
           merge-multiple: true
       - uses: actions/attest-build-provenance@v4
         if: github.ref_type == 'tag'
@@ -117,6 +141,6 @@ jobs:
           subject-path: |
             Potoo.dmg
             Potoo.ipa
-      - run: gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Potoo $VERSION" --notes-file notes.md Potoo.dmg Potoo.ipa altstore.json
+      - run: gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Potoo $VERSION" --notes-file notes.md Potoo.dmg Potoo.ipa altstore.json appcast.xml
       - if: github.ref_type == 'tag'
         run: gh release edit "$TAG" --draft=false --latest

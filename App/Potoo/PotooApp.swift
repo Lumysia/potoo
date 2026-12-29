@@ -2,12 +2,18 @@ import PotooAppModel
 import PotooAssembly
 import PotooInterface
 import SwiftUI
+#if os(macOS)
+import PotooUpdates
+#endif
 
 @main
 struct PotooApp: App {
     @State private var startup = Startup.starting
     @State private var waitingLinks: [URL] = []
     @Environment(\.scenePhase) private var scenePhase
+    #if os(macOS)
+    @State private var updates: AppUpdates?
+    #endif
 
     init() {
         NoticeDelegate.shared.install()
@@ -45,9 +51,11 @@ struct PotooApp: App {
                 if case .ready(let players) = startup { players.open(url) } else { waitingLinks.append(url) }
             }
         }
-        .commands { AppCommands(players: players) }
         #if os(macOS)
+        .commands { AppCommands(players: players, updates: updates) }
         .defaultSize(PresentationSize.mainWindow)
+        #else
+        .commands { AppCommands(players: players) }
         #endif
         #if os(macOS)
         Window("Build Host", id: BuildHostWindow.id) {
@@ -68,7 +76,7 @@ struct PotooApp: App {
             case .starting:
                 MacSettingsStarting(failure: nil)
             case .ready(let players):
-                MacSettings(players: players)
+                MacSettings(players: players, updates: updates)
             case .failed(let reason):
                 MacSettingsStarting(failure: reason)
             }
@@ -87,6 +95,9 @@ struct PotooApp: App {
 
     private func start() async {
         guard case .starting = startup else { return }
+        #if os(macOS)
+        if updates == nil { updates = .ofPotoo { players } }
+        #endif
         do throws(Reason) {
             let players = PlayersModel(stacks: try Assembly.live(root: Assembly.defaultRoot, deviceClass: .current, firstPlayerName: String(localized: "Player 1"), pictures: PlayerPictureRenderer()))
             startup = .ready(players)
