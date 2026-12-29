@@ -15,6 +15,8 @@ public final class HandingOver {
     private let notices: Notices
     private let hostPeople: BuildHostPeople
     private var known: [ObjectIdentifier: Set<MessageID>] = [:]
+    private var told: Set<MessageID> = []
+    private var turn = 0
 
     init(identity: IdentityModel, notices: Notices, hostPeople: BuildHostPeople) {
         self.identity = identity
@@ -24,13 +26,21 @@ public final class HandingOver {
 
     func follow() async {
         for await _ in Observations({ self.identity.burrow.map(ObjectIdentifier.init) }) {
-            if let burrow = identity.burrow { _ = await news(on: burrow) }
+            await prepare()
         }
+    }
+
+    /// Notes what already waited, so that only what comes after it counts as new.
+    func prepare() async {
+        if let burrow = identity.burrow { _ = await news(on: burrow) }
     }
 
     /// The app is on screen again, so nothing needs a notification.
     public func comeBack() async {
         isInFront = true
+        turn += 1
+        for player in known.keys { known[player]?.formUnion(told) }
+        told = []
         await notices.withdrawUnsent()
     }
 
@@ -38,17 +48,20 @@ public final class HandingOver {
     /// comes when the system stops the app early.
     public func leave() async {
         isInFront = false
+        turn += 1
         await finish()
     }
 
     /// Hands over what an answer to a notification or the way out left waiting.
     public func finish() async {
         guard let burrow = identity.burrow else { return }
+        let turn = turn
         await tell(await news(on: burrow), after: Self.patience, on: burrow)
         await burrow.handOver()
         let left = await news(on: burrow)
+        guard turn == self.turn else { return }
         await tell(left, after: .zero, on: burrow)
-        if !isInFront { known[ObjectIdentifier(burrow), default: []].formUnion(left) }
+        if turn == self.turn, !isInFront { told = left }
     }
 
     /// The app is quitting; it keeps the player waiting only briefly.
@@ -60,7 +73,7 @@ public final class HandingOver {
         guard !isInFront else { return }
         if messages.isEmpty {
             await notices.withdrawUnsent()
-        } else {
+        } else if !messages.isSubset(of: told) {
             await notices.postUnsent(in: Set(messages.map(\.scope)), after: delay, on: burrow)
             if isInFront { await notices.withdrawUnsent() }
         }
@@ -70,6 +83,7 @@ public final class HandingOver {
         let waiting = await waiting(on: burrow)
         guard let known = known[ObjectIdentifier(burrow)] else {
             self.known = [ObjectIdentifier(burrow): waiting]
+            told = []
             return []
         }
         return waiting.subtracting(known)

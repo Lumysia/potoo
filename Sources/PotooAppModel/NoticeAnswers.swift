@@ -9,6 +9,15 @@ public enum NoticeAnswer: Hashable, Sendable {
     case markRead
     case accept
     case join
+
+    /// Done without opening the app, so what it sends has to leave the device before the app
+    /// stops running again.
+    public var isDoneInBackground: Bool {
+        switch self {
+        case .reply, .markRead, .accept: true
+        case .open, .join: false
+        }
+    }
 }
 
 extension AppModel {
@@ -43,6 +52,7 @@ extension AppModel {
 
     private func act(_ operation: String, _ work: (Burrow) async throws(BurrowError) -> Void) async {
         guard let burrow = identity.burrow else { return }
+        await handingOver.prepare()
         do {
             try await work(burrow)
         } catch {

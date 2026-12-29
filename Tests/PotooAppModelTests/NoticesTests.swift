@@ -136,6 +136,21 @@ struct NoticesTests {
         #expect(await notifier.thread("not-sent") == nil)
     }
 
+    @Test func aReplyThatStartedTheAppIsToldWhenItStaysOnTheDevice() async throws {
+        let device = try await FakeScenario.preview(deviceClass: .iPhone).device
+        let fake = FakeBurrow()
+        let app = AppModel(services: TestWorld.services(on: device, burrow: .ready(fake.burrow)))
+        app.notices.wording = Self.wording
+        let friend = try #require(fake.burrow.friends.directory.friends.first { !$0.isMuted }).id
+        let link = AppRoute.chat(PersonRef(friend)).url
+
+        await app.answer(.reply("On my way"), link: link, action: nil, overGame: false)
+        await app.handingOver.finish()
+        #expect(await device.notifier.thread("not-sent")?.link == link)
+        await app.handingOver.finish()
+        #expect(await device.notifier.thread("not-sent")?.link == link)
+    }
+
     @Test func theSwitchesShowWhatThePlayerAnsweredWhenAsked() async throws {
         let device = try await FakeScenario.preview(deviceClass: .iPhone).device
         await device.notifier.willAnswer(.denied)

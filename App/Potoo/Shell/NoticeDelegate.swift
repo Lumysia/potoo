@@ -36,7 +36,7 @@ final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+        notification.request.content.categoryIdentifier == NoticeKind.unsent.rawValue ? [] : [.banner, .list, .sound]
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
@@ -64,7 +64,7 @@ final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
         #endif
         await app.answer(tap.answer, link: tap.link, action: tap.action, overGame: overGame)
         Task {
-            await app.handingOver.finish()
+            if tap.answer.isDoneInBackground { await app.handingOver.finish() }
             tap.time.end()
         }
     }
