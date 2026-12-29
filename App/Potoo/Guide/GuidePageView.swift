@@ -39,7 +39,7 @@ struct GuidePageView: View {
             if let hosts = guide.parts.hosts { GuideBuildHost(guide: guide, hosts: hosts) }
         case .storage:
             #if os(macOS)
-            GamesLocationSettings(model: players.gamesLocation, moving: players.moving, app: nil)
+            GamesLocationSettings(model: players.gamesLocation, players: players, isInGuide: true)
                 .guideContinues(guide)
             #endif
         case .macNeeds:

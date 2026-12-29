@@ -45,6 +45,24 @@ public struct HostFolders: Hashable, Sendable {
     }
 }
 
+/// What a build host keeps on this Mac, in bytes, for the question asked before removing it.
+public struct HostContents: Hashable, Sendable {
+    /// The engines it builds with and the tools they need, which are fetched again when needed.
+    public var engines: Int64
+    /// Its settings, its online identity and its log.
+    public var settings: Int64
+    /// Its finished builds and the files it made on the way; nil while their drive isn't connected.
+    public var builds: Int64?
+
+    public init(engines: Int64 = 0, settings: Int64 = 0, builds: Int64? = 0) {
+        self.engines = engines
+        self.settings = settings
+        self.builds = builds
+    }
+
+    public var total: Int64 { engines + settings + (builds ?? 0) }
+}
+
 /// Runs a build host beside the app on a Mac: a background service that keeps building and
 /// sending games while the app is closed, and that befriends the app's own person. Its game
 /// folders and builds folder are kept whether it is on or off.
@@ -53,6 +71,12 @@ public protocol ThisMacHost: Sendable {
     func turnOn() async throws(Reason)
     func turnOff() async throws(Reason)
     func restart() async throws(Reason)
+    /// Whether this Mac has ever been a host and still keeps something of it.
+    func isSetUp() async -> Bool
+    func contents() async -> HostContents
+    /// Stops the host, tells the people who used it that it is gone, and deletes what it keeps.
+    /// Its builds go only with `builds`. Game folders are never touched.
+    func remove(builds: Bool) async throws(Reason)
     func started() async -> Date?
     func folders() async -> HostFolders
     /// Adds folders the host reads game files from, with their subfolders. A folder inside one

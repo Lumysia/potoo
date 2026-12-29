@@ -15,7 +15,7 @@ public struct PythonEnvironment: Hashable, Sendable {
     )
 
     public static var usualTools: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Caches/Potoo/engine-tools", directoryHint: .isDirectory)
+        FileManager.default.homeDirectoryForCurrentUser.appending(path: AppBundle.engineToolsFolder, directoryHint: .isDirectory)
     }
 
     private let tools: URL

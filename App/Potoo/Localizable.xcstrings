@@ -9210,6 +9210,46 @@
         }
       }
     },
+    "macOS didn’t start the build host. Restart this Mac, then start the build host again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS hat den Build-Host nicht gestartet. Starte diesen Mac neu und dann den Build-Host noch einmal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS no inició el host de compilación. Reinicia este Mac y vuelve a iniciar el host de compilación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS n’a pas démarré l’hôte de compilation. Redémarrez ce Mac, puis démarrez à nouveau l’hôte de compilation."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOSがビルドホストを起動しませんでした。このMacを再起動してから、ビルドホストをもう一度起動してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 没有启动构建主机。请重新启动这台 Mac，然后再启动构建主机。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 沒有啟動建置主機。請重新啟動這部 Mac，然後再啟動建置主機。"
+          }
+        }
+      }
+    },
     "show your recovery phrase": {
       "comment": "Completes the Mac's “Potoo is trying to …” when it asks for Touch ID or the password.",
       "localizations": {
@@ -54861,6 +54901,891 @@
           "stringUnit": {
             "state": "translated",
             "value": "選擇用什麼方式同步到你的其他裝置。"
+          }
+        }
+      }
+    },
+    "This Mac stops building games and leaves the build hosts of everyone who uses it. Your game files and the games you play on this Mac stay.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Mac erstellt keine Spiele mehr und verschwindet bei allen, die ihn verwenden, aus den Build-Hosts. Deine Spieldateien und die Spiele, die du auf diesem Mac spielst, bleiben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este Mac deja de compilar juegos y desaparece de los hosts de compilación de quienes lo usan. Tus archivos de juego y los juegos con los que juegas en este Mac se conservan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce Mac cesse de compiler des jeux et disparaît des hôtes de compilation de toutes les personnes qui l’utilisent. Vos fichiers de jeu et les jeux auxquels vous jouez sur ce Mac sont conservés."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacはゲームのビルドを停止し、使っている人全員のビルドホストから消えます。ゲームファイルと、このMacで遊ぶゲームは残ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台 Mac 不再构建游戏，也会从所有使用者的构建主机里消失。你的游戏文件和在这台 Mac 上玩的游戏会保留。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這部 Mac 不再建置遊戲，也會從所有使用者的建置主機中消失。你的遊戲檔案和在這部 Mac 上玩的遊戲會保留。"
+          }
+        }
+      }
+    },
+    "Export your saves first if you want to keep them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportiere zuerst deine Spielstände, wenn du sie behalten möchtest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporta antes tus partidas si quieres conservarlas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportez d’abord vos sauvegardes si vous voulez les garder."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セーブデータを残したい場合は、先に書き出してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想保留存档的话，请先导出。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想保留存檔的話，請先輸出。"
+          }
+        }
+      }
+    },
+    "Players, Saves and Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spieler, Spielstände und Einstellungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jugadores, partidas y ajustes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joueurs, sauvegardes et réglages"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレイヤー、セーブデータ、設定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩家、存档和设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩家、存檔與設定"
+          }
+        }
+      }
+    },
+    "remove Potoo’s data from this Mac": {
+      "comment": "Completes the Mac's “Potoo is trying to …” when it asks for Touch ID or the password.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "die Potoo-Daten von diesem Mac zu entfernen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eliminar los datos de Potoo de este Mac"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "supprimer les données de Potoo de ce Mac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacからPotooのデータを削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从这台 Mac 移除 Potoo 的数据"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從這部 Mac 移除 Potoo 的資料"
+          }
+        }
+      }
+    },
+    "Also Delete Finished Builds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auch fertige Builds löschen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar también las compilaciones terminadas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer aussi les versions compilées"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成したビルドも削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同时删除构建结果"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一併刪除建置結果"
+          }
+        }
+      }
+    },
+    "Build Host and Its Builds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build-Host und seine Builds"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host de compilación y sus compilaciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hôte de compilation et ses versions compilées"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルドホストとそのビルド"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机和它的构建结果"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建置主機和它的建置結果"
+          }
+        }
+      }
+    },
+    "Do this before you move Potoo to the Trash. macOS deletes only the app itself and leaves the rest.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mach das, bevor du Potoo in den Papierkorb legst. macOS löscht nur die App selbst und lässt den Rest zurück."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazlo antes de mover Potoo a la papelera. macOS solo elimina la app y deja lo demás."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faites-le avant de placer Potoo dans la corbeille. macOS ne supprime que l’app et laisse le reste."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooをゴミ箱に入れる前に行ってください。macOSはアプリ本体だけを削除し、ほかは残します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把 Potoo 移到废纸篓之前先做这一步。macOS 只会删除 App 本身，其余的都会留下。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將 Potoo 丟到垃圾桶之前先做這一步。macOS 只會刪除 App 本身，其餘的都會留下。"
+          }
+        }
+      }
+    },
+    "Removing Potoo Data…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo-Daten werden entfernt …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminando los datos de Potoo…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suppression des données de Potoo…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooのデータを削除中…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在移除 Potoo 数据…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在移除 Potoo 資料…"
+          }
+        }
+      }
+    },
+    "Remove Potoo Data from This Mac…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo-Daten von diesem Mac entfernen …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar los datos de Potoo de este Mac…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer les données de Potoo de ce Mac…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacからPotooのデータを削除…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从这台 Mac 移除 Potoo 数据…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從這部 Mac 移除 Potoo 資料…"
+          }
+        }
+      }
+    },
+    "The games on “%@” stay, because the drive isn’t connected.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Spiele auf „%@“ bleiben, weil das Laufwerk nicht verbunden ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los juegos de “%@” se conservan porque la unidad no está conectada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les jeux sur « %@ » sont conservés, car le disque n’est pas connecté."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドライブが接続されていないため、“%@”のゲームは残ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”没有连接，上面的游戏会保留。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」未連接，上面的遊戲會保留。"
+          }
+        }
+      }
+    },
+    "Save your recovery phrase first if this Mac is your only device or manages your other devices. Without it, your online identity and your friends can’t be brought back.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichere zuerst deine Wiederherstellungsphrase, wenn dieser Mac dein einziges Gerät ist oder deine anderen Geräte verwaltet. Ohne sie lassen sich deine Online-Identität und deine Freunde nicht zurückholen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda antes tu frase de recuperación si este Mac es tu único dispositivo o administra los demás. Sin ella no podrás recuperar tu identidad en línea ni a tus amigos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notez d’abord votre phrase de récupération si ce Mac est votre seul appareil ou gère vos autres appareils. Sans elle, votre identité en ligne et vos amis ne pourront pas être récupérés."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacが唯一のデバイスの場合や、ほかのデバイスを管理している場合は、先に復元フレーズを保存してください。復元フレーズがないと、オンラインIDとフレンドは元に戻せません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果这台 Mac 是你唯一的设备，或者负责管理你的其他设备，请先存好恢复词。没有它，你的联机身份和好友就找不回来了。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果這部 Mac 是你唯一的裝置，或負責管理你的其他裝置，請先存好復原詞組。沒有它，你的線上身分和好友就找不回來了。"
+          }
+        }
+      }
+    },
+    "Remove and Quit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen und beenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar y salir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer et quitter"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除して終了"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除并退出"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除並結束"
+          }
+        }
+      }
+    },
+    "Remove…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除…"
+          }
+        }
+      }
+    },
+    "Remove Potoo Data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo-Daten entfernen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar los datos de Potoo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer les données de Potoo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooのデータを削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除 Potoo 数据"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除 Potoo 資料"
+          }
+        }
+      }
+    },
+    "%lld jobs aren’t finished and are canceled.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld job isn’t finished and is canceled."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld jobs aren’t finished and are canceled."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Auftrag ist nicht fertig und wird abgebrochen."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Aufträge sind nicht fertig und werden abgebrochen."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld trabajo no ha terminado y se cancela."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld trabajos no han terminado y se cancelan."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld trabajos no han terminado y se cancelan."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tâche n’est pas terminée et est annulée."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tâches ne sont pas terminées et sont annulées."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tâches ne sont pas terminées et sont annulées."
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld件のジョブが未完了のため、キャンセルされます。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "还有 %lld 个任务没完成，会被取消。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "還有 %lld 個工作尚未完成，會被取消。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Engines and Tools": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engines und Werkzeuge"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Motores y herramientas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moteurs et outils"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エンジンとツール"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引擎和工具"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引擎與工具"
+          }
+        }
+      }
+    },
+    "Settings and Identity": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen und Identität"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes e identidad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages et identité"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定とオンラインID"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置和身份"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定與身分"
+          }
+        }
+      }
+    },
+    "Builds you keep are used again if you set up a build host here later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Builds, die du behältst, werden wieder verwendet, wenn du hier später einen Build-Host einrichtest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las compilaciones que conserves se vuelven a usar si más adelante configuras aquí un host de compilación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les versions compilées que vous gardez resservent si vous configurez plus tard un hôte de compilation ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残したビルドは、あとでここにビルドホストを設定したときに再び使われます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果留着，以后在这里重新设置构建主机时会接着用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果保留，之後在這裡重新設定建置主機時會繼續使用。"
+          }
+        }
+      }
+    },
+    "The finished builds stay, because their drive isn’t connected.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die fertigen Builds bleiben, weil ihr Laufwerk nicht verbunden ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las compilaciones terminadas se conservan porque su unidad no está conectada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les versions compilées sont conservées, car leur disque n’est pas connecté."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドライブが接続されていないため、完成したビルドは残ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建结果所在的磁盘没有连接，它们会保留。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建置結果所在的磁碟未連接，它們會保留。"
+          }
+        }
+      }
+    },
+    "Your game files, your screenshots in the Pictures folder, saves you exported or sync with a folder, and anything in iCloud stay.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Spieldateien, deine Screenshots im Ordner „Bilder“, exportierte oder mit einem Ordner synchronisierte Spielstände und alles in iCloud bleiben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se conservan tus archivos de juego, tus capturas en la carpeta Imágenes, las partidas que exportaste o sincronizas con una carpeta y todo lo que haya en iCloud."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos fichiers de jeu, vos captures d’écran du dossier Images, les sauvegardes exportées ou synchronisées avec un dossier et tout ce qui est dans iCloud sont conservés."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームファイル、“ピクチャ”フォルダのスクリーンショット、書き出したセーブデータやフォルダと同期しているセーブデータ、iCloudにあるものは残ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的游戏文件、“图片”文件夹里的截屏、导出过或同步到文件夹的存档，以及 iCloud 里的内容都会保留。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的遊戲檔案、「圖片」檔案夾裡的截圖、輸出過或同步到檔案夾的存檔，以及 iCloud 中的內容都會保留。"
           }
         }
       }

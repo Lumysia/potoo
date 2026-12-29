@@ -13,10 +13,11 @@ public final class PlayersModel {
         case choosing
         case ready(AppModel)
         case movingGames(GamesMoving)
+        case removingData
         case failed(Reason)
     }
 
-    public private(set) var phase = Phase.opening
+    public internal(set) var phase = Phase.opening
     public private(set) var players: [Player] = []
     public private(set) var asksAtLaunch = false
     public var failure: Reason?
@@ -32,14 +33,14 @@ public final class PlayersModel {
     public let gamesLocation: GamesLocationModel
 
     let guides: GuideKeeper
-    private let stacks: any PlayerStacks
+    let stacks: any PlayerStacks
     private var opened: OpenedPlayer?
-    private var opening = false
+    var opening = false
     private var unopened: (player: Player, route: AppRoute?)?
     @ObservationIgnored private var waitingLinks: [URL] = []
     private var mirroring: Task<Void, Never>?
     private var isStartingToJoin = false
-    private var settling: Task<Void, Never>?
+    var settling: Task<Void, Never>?
 
     public init(stacks: any PlayerStacks) {
         self.stacks = stacks
@@ -298,7 +299,7 @@ public final class PlayersModel {
         await stacks.owner.passes(for: purpose) { failure = $0 }
     }
 
-    private func forget(_ burrow: Burrow) async throws(Reason) -> Bool {
+    func forget(_ burrow: Burrow) async throws(Reason) -> Bool {
         do {
             return try await burrow.identity.forgetThisDevice()
         } catch .notAllowed {
@@ -347,7 +348,7 @@ public final class PlayersModel {
         await openPart(player, resuming: route, section: await closePart(keepingDownloads: keepingDownloads))
     }
 
-    private func closePart(keepingDownloads: Bool) async -> AppSection? {
+    func closePart(keepingDownloads: Bool) async -> AppSection? {
         let section = app?.section
         mirroring?.cancel()
         mirroring = nil

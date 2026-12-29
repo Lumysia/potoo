@@ -110,7 +110,23 @@ A setup guide opens the first time you start Potoo and takes you through this st
 2. In Library, choose Add Game and pick one. Preparing it can take from minutes to hours the first time, and you can close the app meanwhile.
 3. Press Play. A controller works best.
 
-To let a friend use your build host, show them the friend code on its page. You allow each person yourself.
+## Build host
+
+A build host turns your dumps into games your devices can download. It is part of Potoo for Mac and runs in the background, also while Potoo is closed. The Mac has to be on and awake while it prepares a game or sends one.
+
+**Set it up.** The setup guide does this, or open Me › Devices and Hosts › Build Hosts › This Mac as a Build Host and click Start. If macOS asks, allow Potoo in System Settings › General › Login Items & Extensions. That page is also where you:
+
+- add or remove the folders with your dumps, and choose where finished builds go. An external drive works, and Apple's APFS format suits it best;
+- choose the version of each engine, and see what the Mac still needs, such as Xcode or your console files;
+- see what it is doing, with Show Jobs and Builds.
+
+**Use a friend's Mac.** Your friend installs Potoo on their Mac and starts the build host the same way. You need nothing but its friend code.
+
+**Let friends use yours.** Send them the friend code from the build host's page. They open Build Hosts › Add Build Host and enter it, and their request appears on your page under People. Nobody gets anything until you click Allow, and you can remove a person again there.
+
+**Stop it.** Stop keeps everything, and Start goes on with the jobs that weren't finished.
+
+**Remove it.** Click Remove on the same page. This deletes the engines and tools Potoo downloaded, the host's settings and its identity, and it leaves the build hosts of the people who use it. Someone who is offline at that moment isn't told and can remove it from their own list. Finished builds stay unless you tick the box to delete them. Your dumps and the games you play on that Mac are never touched, and neither is Xcode.
 
 ## Playing together
 
@@ -147,6 +163,24 @@ You can change the relays and servers under Network in Potoo's settings.
 **A game doesn't start or looks wrong.** Check that Potoo and its engine are up to date, then [open an issue](../../issues) with the game's version, your device and the engine shown on the game's page.
 
 **Where do I get games or keys?** From your own console. Please don't ask for them in the issues.
+
+## Uninstall
+
+### Mac
+
+macOS deletes only the app when you move it to the Trash. Games, saves and the build host's files stay behind, so let Potoo remove them first:
+
+1. Export the saves you want to keep, in Settings › Storage. If this is your only device, make sure you have your recovery phrase.
+2. On the same page, click Remove Potoo Data from This Mac. It shows how much there is, removes the build host too, and quits Potoo.
+3. Move Potoo to the Trash.
+
+Your dumps, saves you exported or sync with a folder, the screenshots in Pictures › Potoo and anything in iCloud stay.
+
+If the app is already gone, install it again and start with step 1.
+
+### iPhone and iPad
+
+Export your saves first, then delete Potoo from the Home Screen. That deletes its games, saves and settings. iOS can keep the key of your online identity after an app is deleted. If you install Potoo again, it deletes that key and starts from the beginning.
 
 ## Building it yourself
 

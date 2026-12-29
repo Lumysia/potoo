@@ -55,6 +55,7 @@ extension Reason {
         case Reason.gamesLocationDisconnected.code: "Connect “\(details["volume"] ?? "")” to play the games kept on it."
         case Reason.gamesLocationInside.code: "Games can’t move into the folder they’re already in."
         case Reason.gamesFolderTaken.code: "“\(details["folder"] ?? "")” already exists and has files in it. Choose another folder."
+        case Reason.hostNotStarted.code: "macOS didn’t start the build host. Restart this Mac, then start the build host again."
         case Reason.buildsFolderInUse.code: "Another build host is using “\(details["folder"] ?? "")”. Stop it, or choose another builds folder."
         case Reason.gamesLocationNoHardLinks.code: "“\(details["volume"] ?? "")” can’t hold games. Its format doesn’t support hard links, which Potoo uses to store each file once. Choose a drive formatted as APFS or Mac OS Extended."
         case Reason.tooManyPlayers.code: "This device already has 8 players, the most it can hold."

@@ -20,6 +20,7 @@ Implementation choices and their reasons, one file per system. The design is in 
 - [Console files, amiibo and cheats](console.md)
 - [Mods](mods.md)
 - [Build service](build-service.md)
+- [Removing the build host and Potoo's data](removal.md)
 - [App and interface](app.md)
 - [App: games, Home, Library and rooms](app-games.md)
 - [App: friends, chats and Activity](app-friends.md)

@@ -41,7 +41,7 @@ public struct MacNativeConfig: Codable, Sendable {
     }
 
     private static var usualHome: String {
-        FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Caches/Potoo/macnative").path
+        FileManager.default.homeDirectoryForCurrentUser.appending(path: AppBundle.macNativeFolder).path
     }
 
     func python(at commit: String) -> String { source?.toolset(at: commit).python.python ?? python }

@@ -138,6 +138,7 @@ extension Reason {
     public static let gamesLocationInside = declare("games-location-inside")
     /// The chosen folder already has a games folder with something in it; `folder` is its path.
     public static let gamesFolderTaken = declare("games-folder-taken")
+    public static let hostNotStarted = declare("host-not-started")
     public static let buildsFolderInUse = declare("builds-folder-in-use")
     /// The drive can't hold the games because its format has no hard links; `volume` names it.
     public static let gamesLocationNoHardLinks = declare("games-location-no-hard-links")

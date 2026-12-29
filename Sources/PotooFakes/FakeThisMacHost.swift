@@ -33,12 +33,40 @@ public actor FakeThisMacHost: ThisMacHost {
         if let refusal { throw refusal }
         current = .on(card: HostCard(person: "fake-host", friendCode: "FAKE-HOST-CODE-0001", name: "Fake build host"))
         startedAt = Date()
+        keeps = keeps ?? HostContents(engines: 3_200_000_000, settings: 4_000_000, builds: 48_000_000_000)
         changed()
     }
 
     public func turnOff() async throws(Reason) {
         current = .off
         startedAt = nil
+        changed()
+    }
+
+    public private(set) var keeps: HostContents?
+    public private(set) var removals: [Bool] = []
+
+    public func keep(_ contents: HostContents?) {
+        keeps = contents
+        changed()
+    }
+
+    public func isSetUp() async -> Bool {
+        keeps != nil
+    }
+
+    public func contents() async -> HostContents {
+        keeps ?? HostContents()
+    }
+
+    public func remove(builds: Bool) async throws(Reason) {
+        if let refusal { throw refusal }
+        removals.append(builds)
+        current = .off
+        startedAt = nil
+        keeps = nil
+        kept.games = []
+        asking = []
         changed()
     }
 

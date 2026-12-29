@@ -53,6 +53,14 @@ struct BuildHostServerTests {
         }
     }
 
+    @Test func aHostThatIsRemovedEndsEveryFriendshipAndRequest() async throws {
+        let asking = fake.requestFriendship(from: Profile(name: "Someone"))
+        #expect(await HostFarewell(burrow: fake.burrow).say() == 2)
+        let directory = fake.burrow.friends.directory
+        #expect(directory.friends.isEmpty && directory.requests.isEmpty)
+        #expect(directory.person(friend)?.relation != .friend && directory.person(asking)?.relation != .requestReceived)
+    }
+
     func serving(_ body: () async throws -> Void) async throws {
         let run = Task { [server] in try await server.run(owner: nil) }
         try await body()

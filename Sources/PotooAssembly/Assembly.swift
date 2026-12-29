@@ -51,13 +51,24 @@ struct DeviceParts: Sendable {
 
 public enum Assembly {
     public static func live(root: URL, deviceClass: DeviceClass, iCloudContainer: String? = nil, firstPlayerName: String, pictures: any PlayerPictures) throws(Reason) -> any PlayerStacks {
+        let cleared = data(root: root).startAfresh()
         let log = LiveLog(folder: caches(root: root).appendingPathComponent("logs", isDirectory: true), subsystem: Bundle.main.bundleIdentifier ?? "potoo")
         Log.send(to: log)
         BurrowLog.send(to: BurrowLines(log: log))
+        if !cleared.isEmpty { Log("startup").note("keychain items of an earlier install cleared: \(cleared.count)") }
         #if os(macOS)
         Task { await LocalBuildHost.registerUpdatedProgram() }
         #endif
         return LiveStacks(device: try device(root: root, deviceClass: deviceClass, iCloudContainer: iCloudContainer, firstPlayerName: firstPlayerName, pictures: pictures))
+    }
+
+    nonisolated static func data(root: URL) -> LiveDeviceData {
+        #if os(macOS)
+        let library: URL? = URL.libraryDirectory
+        #else
+        let library: URL? = nil
+        #endif
+        return LiveDeviceData(root: root, library: library, keychain: KeychainLeftovers(items: SystemKeychainItems(), bundle: Bundle.main.bundleIdentifier ?? AppBundle.identifier))
     }
 
     public static func open(root: URL, deviceClass: DeviceClass, firstPlayerName: String) async throws(Reason) -> OpenedApp {
@@ -126,7 +137,7 @@ public enum Assembly {
         #else
         let isRequired = false
         #endif
-        let signer = DeviceSigner(isRequired: isRequired, app: .running, vault: KeychainVault(service: "game-signing"))
+        let signer = DeviceSigner(isRequired: isRequired, app: .running, vault: KeychainVault(service: KeychainLeftovers.signing))
         do throws(Reason) {
             if try signer.takeDelivered(from: root.appendingPathComponent("Signing", isDirectory: true)) {
                 Log("signing").note("certificate=imported")
@@ -198,6 +209,14 @@ actor LiveStacks: PlayerStacks {
     nonisolated let photos: any PlayerPhotos
     nonisolated let owner: any OwnerCheck
     nonisolated let games: any GamesStorage
+    nonisolated let data: any DeviceData
+    nonisolated var thisMac: (any ThisMacHost)? {
+        #if os(macOS)
+        LocalBuildHost()
+        #else
+        nil
+        #endif
+    }
     private let unfinished: UnfinishedPlayer
     private var running: RunningDevice?
     private var isSettled = false
@@ -209,11 +228,17 @@ actor LiveStacks: PlayerStacks {
         photos = device.system.photos
         owner = device.system.owner
         games = LiveGamesStorage(storage: device.storage)
+        data = Assembly.data(root: device.root)
     }
 
     func open(_ player: Player) async throws(Reason) -> OpenedPlayer {
         if !isSettled {
             isSettled = true
+            do throws(Reason) {
+                try Assembly.data(root: device.root).finish()
+            } catch {
+                Log("startup").problem("removed data kept: \(error.logged)")
+            }
             do throws(Reason) {
                 try await settleUnfinished()
             } catch {
