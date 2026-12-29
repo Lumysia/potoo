@@ -116,6 +116,15 @@ public struct HostActivity: Codable, Hashable, Sendable {
         self.storedBytes = storedBytes
         self.paused = paused
     }
+
+    /// Whether a build is under way that stopping the host would interrupt.
+    public var isBuilding: Bool { jobs.contains { $0.state == .running } }
+
+    /// Returns once `isBuilding` says no, asked now and after each of `changes`.
+    public static func buildsEnd(_ changes: AsyncStream<Void>, isBuilding: () -> Bool) async {
+        guard isBuilding() else { return }
+        for await _ in changes where !isBuilding() { return }
+    }
 }
 
 /// Something the owner tells their host through the app beside it, dropped as a file into the

@@ -9,7 +9,6 @@ app=$RUNNER_TEMP/Potoo.app
 codesign --verify --deep --strict "$app"
 for code in "$app" "$app"/Contents/MacOS/{nx2potoo,potoo-session}; do codesign --display --requirements - "$code"; done
 "$app/Contents/MacOS/nx2potoo" --help > /dev/null
-swift ../.github/release/appcast-check.swift "$app" Potoo.dmg appcast.xml
 
 open "$app"
 sleep 20

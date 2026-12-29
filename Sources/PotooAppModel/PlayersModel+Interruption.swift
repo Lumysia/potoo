@@ -1,15 +1,14 @@
 import PotooInterface
 
 extension PlayersModel {
-    /// Whether quitting Potoo now would cut something off: a game, a room, a download, games on
-    /// their way to another folder, or a build this Mac's own host is making.
+    /// Whether quitting Potoo now would cut something off: a game, a room, a download that moves,
+    /// or games on their way to another folder. A build isn't among them, since this Mac's host
+    /// goes on without the app.
     public func isBusy() async -> Bool {
         if moving != nil { return true }
         guard let app else { return false }
-        if app.downloads.isActive { return true }
+        if app.downloads.isMoving { return true }
         if await app.services.sessions.current() != nil { return true }
-        if await !app.services.rooms.joined().isEmpty { return true }
-        guard let activity = await app.services.thisMac?.activity() else { return false }
-        return activity.paused == nil && activity.jobs.contains(where: \.state.isOpen)
+        return await !app.services.rooms.joined().isEmpty
     }
 }

@@ -9693,42 +9693,42 @@
         }
       }
     },
-    "Updating now stops your game, takes you out of your room and interrupts downloads and builds. Potoo can also wait and update once they’re done.": {
+    "Updating now stops your game, takes you out of your room and interrupts downloads. Potoo can also wait and update once they’re done.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wenn du jetzt aktualisierst, wird dein Spiel beendet, du verlässt deinen Raum, und Downloads und Builds werden unterbrochen. Potoo kann auch warten und danach aktualisieren."
+            "value": "Wenn du jetzt aktualisierst, wird dein Spiel beendet, du verlässt deinen Raum, und Downloads werden unterbrochen. Potoo kann auch warten und danach aktualisieren."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si actualizas ahora, se cierra tu juego, sales de tu sala y se interrumpen las descargas y las compilaciones. Potoo también puede esperar y actualizarse cuando terminen."
+            "value": "Si actualizas ahora, se cierra tu juego, sales de tu sala y se interrumpen las descargas. Potoo también puede esperar y actualizarse cuando terminen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si vous mettez à jour maintenant, votre jeu s’arrête, vous quittez votre salon, et les téléchargements et les préparations sont interrompus. Potoo peut aussi attendre et se mettre à jour ensuite."
+            "value": "Si vous mettez à jour maintenant, votre jeu s’arrête, vous quittez votre salon, et les téléchargements sont interrompus. Potoo peut aussi attendre et se mettre à jour ensuite."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "今アップデートすると、ゲームが終了し、ルームから退出し、ダウンロードとビルドが中断されます。完了を待ってからアップデートすることもできます。"
+            "value": "今アップデートすると、ゲームが終了し、ルームから退出し、ダウンロードが中断されます。完了を待ってからアップデートすることもできます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "现在更新会结束游戏、离开房间，并中断下载和构建。Potoo 也可以等它们完成后再更新。"
+            "value": "现在更新会结束游戏、离开房间，并中断下载。Potoo 也可以等它们完成后再更新。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "現在更新會結束遊戲、離開房間，並中斷下載和建置。Potoo 也可以等它們完成後再更新。"
+            "value": "現在更新會結束遊戲、離開房間，並中斷下載。Potoo 也可以等它們完成後再更新。"
           }
         }
       }

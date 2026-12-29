@@ -70,7 +70,7 @@ The app isn't signed with an Apple developer certificate, so macOS refuses to op
 
 After that Potoo updates itself: it looks for a new version once a day and asks before it installs one. This only works from the Applications folder, not from the opened disk image.
 
-With a paid Apple developer account you can sign the app again with your own team and an iCloud container, or [build it yourself](#building-it-yourself) that way, and your saves sync through iCloud. Potoo reads the container from its signature. Such a copy doesn't update itself, so sign or build each new version again.
+With a paid Apple developer account you can sign the app again with your own team and an iCloud container, or [build it yourself](#building-it-yourself) that way, and your saves sync through iCloud. Potoo reads the container from its signature. Such a copy doesn't update itself, so sign or build each new version again. To send updates to your own copies, put your own `SUFeedURL` and `SUPublicEDKey` into `Info.plist` before you sign; [Sparkle's guide](https://sparkle-project.org/documentation/publishing/) explains the feed, which has to be on https and signed.
 
 If you'd rather not trust a download, [build it yourself](#building-it-yourself).
 

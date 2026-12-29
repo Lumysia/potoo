@@ -45,6 +45,10 @@ public final class DownloadsModel {
         tasks.contains(where: \.isWorking)
     }
 
+    public var isMoving: Bool {
+        tasks.contains(where: \.preparation.isMoving)
+    }
+
     /// How far everything under way is together; nil while there is nothing to tell it from.
     public var fraction: Double? { combined.fraction }
 

@@ -54,6 +54,7 @@ jobs:
               - 'Package.resolved'
               - 'Sources/**'
               - 'Tests/**'
+              - '.github/release/updates.plist'
               - '.github/workflows/ci.yml'
               - '.github/scripts/strings-check.py'
               - '.swift-version'

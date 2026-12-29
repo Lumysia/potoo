@@ -58,6 +58,7 @@ for framework in Potoo.app/Contents/Frameworks/*; do sign "$framework"; done
 sign --identifier "$id.build-host" Potoo.app/Contents/MacOS/nx2potoo
 sign --identifier "$id.session" Potoo.app/Contents/MacOS/potoo-session
 sign Potoo.app
+cp Potoo.app/Contents/Info.plist .
 
 mkdir -p disk
 ditto Potoo.app disk/Potoo.app
