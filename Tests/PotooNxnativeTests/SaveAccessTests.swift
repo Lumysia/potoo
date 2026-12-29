@@ -86,7 +86,7 @@ private actor Done {
         }()
         await saves.untilHeld()
         async let sent: Void = {
-            _ = try await runtime.sendSave(of: title, part: .player(.primary), cloud: SaveCloudPlace(folder: folder, people: [:], device: nil))
+            _ = try await runtime.sendSave(of: title, part: .player(.primary), cloud: SaveCloudPlace(folder: folder, people: [:], device: nil), over: nil)
             await done.add("sent")
         }()
         try await eventually { runtime.saveWork.waiting(for: title) == 1 }

@@ -29,7 +29,7 @@ public actor FakeEngineRuntime: EngineRuntime {
 
     public nonisolated let engine: EngineID
     let device: DeviceRef
-    let cloud: FakeSaveCloud?
+    var clouds: [FakeSaveCloud]
     private(set) var capabilitySet: Set<Capability>
     private var settingDefinitions: [SettingDefinition]
     var saves: [String: StoredSave] = [:]
@@ -58,7 +58,7 @@ public actor FakeEngineRuntime: EngineRuntime {
     public init(engine: EngineID = "fake", device: DeviceRef, cloud: FakeSaveCloud? = nil, capabilities: Set<Capability> = [.onlineRooms, .cloudSaves, .resourceMods, .codeMods, .cheats, .inGameOverlay, .screenshots, .amiibo], settings: [SettingDefinition] = FakeSamples.engineSettings) {
         self.engine = engine
         self.device = device
-        self.cloud = cloud
+        clouds = cloud.map { [$0] } ?? []
         self.capabilitySet = capabilities
         self.settingDefinitions = settings
     }

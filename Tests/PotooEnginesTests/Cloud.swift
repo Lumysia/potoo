@@ -42,7 +42,7 @@ struct Cloud {
         defer { bench.remove() }
         try await bench.put(text, as: part, in: app)
         try await app.store.allowSend(of: Bench.title, part: part, over: digest(part, in: app), damage: nil, in: place)
-        guard try await app.store.sendSave(of: Bench.title, part: part, cloud: place) else { throw Reason.cloudUnavailable }
+        guard try await app.store.sendSave(of: Bench.title, part: part, cloud: place, over: nil) else { throw Reason.cloudUnavailable }
     }
 
     /// The file of the one save here.

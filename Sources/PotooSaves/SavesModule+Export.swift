@@ -4,8 +4,8 @@ import PotooInterface
 extension SavesModule {
     public func titles() async throws(Reason) -> [TitleID] {
         try await firstHolder()
-        let parts = try await reading(store) { [rows] db in try rows.parts(in: db) }
-        return Set(parts.map(\.0)).sorted { $0.rawValue < $1.rawValue }
+        let titles = try await reading(store) { [rows] db in try rows.titlesHere(in: db) }
+        return titles.sorted { $0.rawValue < $1.rawValue }
     }
 
     public func export(_ title: TitleID, playedBy name: String, to folder: URL) async throws(Reason) -> Bool {

@@ -18,7 +18,7 @@ struct SavesView: View {
     var body: some View {
         SettingsForm {
             ForEach(model.saves) { save in
-                SaveSections(save: save, isOnly: model.saves.count == 1, thisDevice: model.thisDevice, holder: model.holder, restore: { restoring = $0 }, delete: { deleting = $0 }, export: { exporting = $0 })
+                SaveSections(save: save, isOnly: model.saves.count == 1, thisDevice: model.thisDevice, sync: app.saveSync, holder: model.holder, restore: { restoring = $0 }, delete: { deleting = $0 }, export: { exporting = $0 })
             }
             Section {
                 SaveExportButton(title: "Export Save…", export: app.export(.game(model.title), name: gameName), failure: $model.failure)
@@ -31,11 +31,16 @@ struct SavesView: View {
             } header: {
                 Text("Export and Import")
             } footer: {
-                #if os(macOS)
-                Text("To import a save from another app or emulator, choose Import Save, drop it here, or put it in the Import folder.")
-                #else
-                Text("To import a save from another app or emulator, choose Import Save, share it to Potoo, or put it in the Potoo › Import folder in the Files app.")
-                #endif
+                VStack(alignment: .leading, spacing: 6) {
+                    #if os(macOS)
+                    Text("To import a save from another app or emulator, choose Import Save, drop it here, or put it in the Import folder.")
+                    #else
+                    Text("To import a save from another app or emulator, choose Import Save, share it to Potoo, or put it in the Potoo › Import folder in the Files app.")
+                    #endif
+                    if app.saveSync?.syncedPlaceName != nil {
+                        Text("If your other devices already have a save, Potoo may ask once which one to keep.")
+                    }
+                }
             }
         }
         .navigationTitle("Saves")
@@ -82,6 +87,7 @@ private struct SaveSections: View {
     let save: SavesModel.Save
     let isOnly: Bool
     let thisDevice: DeviceRef
+    let sync: SaveSyncModel?
     let holder: (SaveLineageEntry?) -> LaunchPrompts.Holder
     let restore: (SaveSnapshot) -> Void
     let delete: (SaveSnapshot) -> Void
@@ -91,7 +97,7 @@ private struct SaveSections: View {
         if save.isLoading || save.standing != nil {
             Section {
                 if let standing = save.standing {
-                    SaveStandingRows(standing: standing, holder: holder)
+                    SaveStandingRows(standing: standing, sync: sync, holder: holder)
                 } else {
                     SaveLoadingRow()
                 }
@@ -103,14 +109,14 @@ private struct SaveSections: View {
         }
         if save.isLoading {
             Section("Latest Save") {
-                SaveCopyLoadingRow(title: "This Device")
-                SaveCopyLoadingRow(title: "iCloud")
+                SaveCopyLoadingRow(title: Text("This Device"))
+                if let place = sync?.syncedPlaceName { SaveCopyLoadingRow(title: Text(verbatim: place)) }
             }
         } else if let standing = save.standing {
             Section("Latest Save") {
-                SaveCopyRow(title: "This Device", version: standing.local, thisDevice: thisDevice)
+                SaveCopyRow(title: Text("This Device"), version: standing.local, thisDevice: thisDevice)
                 if standing.cloud != nil {
-                    SaveCopyRow(title: "iCloud", version: standing.cloudCopy, thisDevice: thisDevice, isDamaged: standing.isCloudDamaged)
+                    SaveCopyRow(title: Text(verbatim: (sync?.choice).placeName), version: standing.cloudCopy, thisDevice: thisDevice, isDamaged: standing.isCloudDamaged)
                 }
                 #if os(macOS)
                 if let folder = standing.folder {
@@ -146,16 +152,17 @@ private struct SaveSections: View {
 
 struct SaveStandingRows: View {
     let standing: SaveStanding
+    let sync: SaveSyncModel?
     let holder: (SaveLineageEntry?) -> LaunchPrompts.Holder
 
     var body: some View {
-        let summary = standing.summary(holder: holder)
+        let place = (sync?.choice).placeName, summary = standing.summary(sync, holder: holder)
         SaveStandingRow(symbol: summary.symbol, title: summary.title, message: summary.message, isWarning: summary.isWarning)
         ForEach(standing.leftOpen, id: \.id) { save in
-            SaveStandingRow(symbol: "clock", title: "Another Save Hasn’t Arrived Yet", message: SaveLineageEntry?.some(save).missingMessage(holder: holder(save)))
+            SaveStandingRow(symbol: "clock", title: "Another Save Hasn’t Arrived Yet", message: SaveLineageEntry?.some(save).missingMessage(holder: holder(save), in: place))
         }
         if standing.isUnknownSaveLeftOpen {
-            SaveStandingRow(symbol: "clock", title: "Another Save Hasn’t Arrived Yet", message: SaveLineageEntry?.none.missingMessage(holder: holder(nil)))
+            SaveStandingRow(symbol: "clock", title: "Another Save Hasn’t Arrived Yet", message: SaveLineageEntry?.none.missingMessage(holder: holder(nil), in: place))
         }
     }
 }
@@ -190,15 +197,15 @@ struct SaveLoadingRow: View {
 }
 
 struct SaveCopyLoadingRow: View {
-    let title: LocalizedStringKey
+    let title: Text
 
     var body: some View {
-        LabeledContent(title) { ProgressView() }
+        LabeledContent { ProgressView() } label: { title }
     }
 }
 
 struct SaveCopyRow: View {
-    let title: LocalizedStringKey
+    let title: Text
     let version: SaveVersion?
     let thisDevice: DeviceRef
     var isDamaged = false
@@ -214,7 +221,7 @@ struct SaveCopyRow: View {
             }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+                title
                 if let device = version?.device {
                     Text(device == thisDevice ? "From This Device" : "From Another Device")
                         .font(.caption)
@@ -260,27 +267,28 @@ private extension SaveStanding {
         var isWarning = false
     }
 
-    func summary(holder: (SaveLineageEntry?) -> LaunchPrompts.Holder) -> Summary {
+    func summary(_ sync: SaveSyncModel?, holder: (SaveLineageEntry?) -> LaunchPrompts.Holder) -> Summary {
+        let place = (sync?.choice).placeName, isFolder = sync?.choice != .iCloud
         switch check {
         case .ask(let question):
-            return Summary(symbol: "exclamationmark.triangle.fill", title: question.title, message: question.message(holder: holder(question.awaited)), isWarning: true)
+            return Summary(symbol: "exclamationmark.triangle.fill", title: question.title(in: place), message: question.message(holder: holder(question.awaited), in: place), isWarning: true)
         case .ready(let decision):
             guard cloud != nil else {
-                return Summary(symbol: "internaldrive", title: "Saves Stay on This Device", message: "This player keeps saves on this device only, so nothing syncs.")
+                return Summary(symbol: "internaldrive", title: "Saves Stay on This Device", message: sync?.whyNothingSyncs ?? "This player keeps saves on this device only, so nothing syncs.")
             }
             switch (local, cloudCopy) {
             case (nil, nil):
-                return Summary(symbol: "icloud", title: "No Save Yet", message: "Your save appears here after you play.")
+                return Summary(symbol: isFolder ? "folder" : "icloud", title: "No Save Yet", message: "Your save appears here after you play.")
             case (let mine?, let theirs?) where mine.digest == theirs.digest:
-                return Summary(symbol: "checkmark.icloud", title: "Up to Date", message: "This device and iCloud have the same save.")
+                return Summary(symbol: isFolder ? "checkmark.circle" : "checkmark.icloud", title: "Up to Date", message: "This device and \(place) have the same save.")
             default:
                 switch (decision.choice, cloudCopy) {
                 case (.cloud, _):
-                    return Summary(symbol: "icloud.and.arrow.down", title: "iCloud Is Ahead", message: "iCloud has newer progress. This device takes it when you play.")
+                    return Summary(symbol: isFolder ? "arrow.down.circle" : "icloud.and.arrow.down", title: "\(place) Is Ahead", message: "\(place) has newer progress. This device takes it when you play.")
                 case (_, nil):
-                    return Summary(symbol: "icloud.and.arrow.up", title: "Not in iCloud Yet", message: "This device’s save goes to iCloud once you play.")
+                    return Summary(symbol: isFolder ? "arrow.up.circle" : "icloud.and.arrow.up", title: "Not in \(place) Yet", message: "This device’s save goes to \(place) once you play.")
                 default:
-                    return Summary(symbol: "icloud.and.arrow.up", title: "This Device Is Ahead", message: "iCloud takes this device’s save once you play.")
+                    return Summary(symbol: isFolder ? "arrow.up.circle" : "icloud.and.arrow.up", title: "This Device Is Ahead", message: "\(place) takes this device’s save once you play.")
                 }
             }
         }

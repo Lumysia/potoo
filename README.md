@@ -116,7 +116,11 @@ Add a friend with a friend code or a link, open a game and choose Play Together.
 
 Each player has their own save for each game. Potoo keeps a backup after each session, and you can import saves from another app or emulator.
 
-Saves stay on the device you play on. iCloud sync only works in a copy you build yourself with a paid Apple developer account, because Apple ties iCloud to the account that signs the app. To move saves or keep a copy, export them: Settings › Saves on an iPhone or iPad, Settings › Storage on a Mac. That makes one file, and Import Save reads it back on any device with Potoo. On an iPhone or iPad, deleting the app deletes its saves, so export them first.
+A player with an online identity can sync saves between devices through a folder. In Settings › Saves on an iPhone or iPad, or Settings › Storage on a Mac, choose Folder and pick the same folder on each device, in iCloud Drive or in any sync app that lets other apps open its folders. When two devices both have new progress, Potoo asks which save to continue and keeps the other as a backup. Until you choose a folder, saves stay on the device you play on.
+
+A copy you build yourself with a paid Apple developer account can also sync through iCloud storage of its own, with nothing to pick. Apple ties that storage to the account that signs the app, so the downloads here don't have it.
+
+To keep a copy of your saves somewhere else, export them in the same place in Settings. That makes one file, and Import Save reads it back on any device with Potoo. On an iPhone or iPad, deleting the app deletes its saves, so export them first.
 
 ## What Potoo connects to
 

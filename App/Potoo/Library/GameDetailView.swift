@@ -314,18 +314,18 @@ struct GameDetailView: View {
 
     @ViewBuilder
     private var savesCard: some View {
-        let saves = model.saves.saves
+        let saves = model.saves.saves, place = app.saveSync?.syncedPlaceName
         ForEach(saves) { save in
             Section(Self.header(of: save, isOnly: saves.count == 1)) {
                 if save.isLoading {
                     SaveLoadingRow()
-                    SaveCopyLoadingRow(title: "This Device")
-                    SaveCopyLoadingRow(title: "iCloud")
+                    SaveCopyLoadingRow(title: Text("This Device"))
+                    if let place { SaveCopyLoadingRow(title: Text(verbatim: place)) }
                 } else if let standing = save.standing {
-                    SaveStandingRows(standing: standing, holder: model.saves.holder)
-                    SaveCopyRow(title: "This Device", version: standing.local, thisDevice: model.saves.thisDevice)
+                    SaveStandingRows(standing: standing, sync: app.saveSync, holder: model.saves.holder)
+                    SaveCopyRow(title: Text("This Device"), version: standing.local, thisDevice: model.saves.thisDevice)
                     if standing.cloud != nil {
-                        SaveCopyRow(title: "iCloud", version: standing.cloudCopy, thisDevice: model.saves.thisDevice, isDamaged: standing.isCloudDamaged)
+                        SaveCopyRow(title: Text(verbatim: (app.saveSync?.choice).placeName), version: standing.cloudCopy, thisDevice: model.saves.thisDevice, isDamaged: standing.isCloudDamaged)
                     }
                 }
                 if save.id == saves.last?.id { savesRow }

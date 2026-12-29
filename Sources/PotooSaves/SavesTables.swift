@@ -19,6 +19,8 @@ enum SavesTables {
     static let played = "saves_played"
     static let playedOffline = "saves_played_offline"
     static let policy = "saves_policy"
+    static let place = "saves_place"
+    static let inICloud = "saves_in_icloud"
     static let outbox = RecordOutbox(module: "saves", kinds: [SavePolicy.self])
 
     /// A device that had the app before it had players has a store of the same name, which nothing
@@ -60,6 +62,10 @@ enum SavesTables {
         migrator.registerMigration("saves.device.v4") { db in
             try db.alter(table: lineage) { table in table.add(column: "person", .text) }
         }
+        migrator.registerMigration("saves.device.v5") { db in
+            try db.create(table: inICloud) { table in table.primaryKey("person", .text) }
+            try db.execute(sql: "INSERT INTO \(inICloud) (person) SELECT DISTINCT person FROM \(lineage) WHERE appended = 1 AND person IS NOT NULL")
+        }
         return migrator
     }
 
@@ -72,6 +78,12 @@ enum SavesTables {
                 table.column("payload", .blob).notNull()
             }
             try outbox.create(in: db)
+        }
+        migrator.registerMigration("saves.v2") { db in
+            try db.create(table: place) { table in
+                table.primaryKey("id", .integer)
+                table.column("payload", .blob).notNull()
+            }
         }
         return migrator
     }
@@ -139,6 +151,23 @@ enum SavesTables {
 
     static func store(_ value: SavePolicy, in db: Database) throws {
         try db.execute(sql: "INSERT OR REPLACE INTO \(policy) (title, payload) VALUES (?, ?)", arguments: [value.title.rawValue, try Wire.encode(value)])
+    }
+
+    static func place(in db: Database) throws -> ChosenPlace? {
+        try Data.fetchOne(db, sql: "SELECT payload FROM \(place)").map { try Wire.decode(ChosenPlace.self, from: $0) }
+    }
+
+    static func setPlace(_ value: ChosenPlace, in db: Database) throws {
+        try db.execute(sql: "INSERT OR REPLACE INTO \(place) (id, payload) VALUES (1, ?)", arguments: [try Wire.encode(value)])
+    }
+
+    /// People whose saves went to iCloud from this device.
+    static func isInICloud(_ person: PersonRef, in db: Database) throws -> Bool {
+        try Bool.fetchOne(db, sql: "SELECT 1 FROM \(inICloud) WHERE person = ?", arguments: [person.rawValue]) ?? false
+    }
+
+    static func setInICloud(_ person: PersonRef, in db: Database) throws {
+        try db.execute(sql: "INSERT OR IGNORE INTO \(inICloud) (person) VALUES (?)", arguments: [person.rawValue])
     }
 
     static func isSeparated(_ title: TitleID, _ player: PlayerID, _ place: JointPlace, in db: Database) throws -> Bool {

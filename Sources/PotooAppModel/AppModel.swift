@@ -25,6 +25,8 @@ public final class AppModel {
     public let services: AppServices
     public let hostPeople: BuildHostPeople
     public let saveImport: SaveImportModel
+    /// Nil for a player without an online identity, whose saves stay on this device.
+    public let saveSync: SaveSyncModel?
     public let appearance: AppearanceModel
     public let gameSigning: GameSigningModel?
     public let notices: Notices
@@ -46,6 +48,7 @@ public final class AppModel {
         followingDownloads = Task { await downloads.follow() }
         play = PlayModel(services: services)
         saveImport = SaveImportModel(services: services)
+        saveSync = services.saveSync.map { SaveSyncModel(sync: $0) }
         appearance = AppearanceModel(settings: services.settings)
         identity = IdentityModel(opened: services.burrow, players: services.players, player: services.player)
         recoveryPhrase = RecoveryPhraseModel(identity: identity, owner: services.system.owner)
@@ -55,6 +58,7 @@ public final class AppModel {
             if let reopen { reopen(route) } else if let route { open(route) }
         }
         Task { [identity] in await identity.showUnsavedRecoveryPhrase() }
+        Task { [saveSync] in await saveSync?.reload() }
     }
 
     public var presented: AppPresentation? {

@@ -10,6 +10,8 @@ public struct AppServices: Sendable {
     public var covers: GameCovers
     public var sessions: any PlaySessions
     public var saves: any Saves
+    /// Nil for a player without an online identity, whose saves stay on this device.
+    public var saveSync: (any SaveSync)?
     public var rooms: any Rooms
     public var records: any GameRecords
     public var workshop: any Workshop
@@ -34,6 +36,7 @@ public struct AppServices: Sendable {
         buildClient: any BuildServiceClient,
         sessions: any PlaySessions,
         saves: any Saves,
+        saveSync: (any SaveSync)?,
         rooms: any Rooms,
         records: any GameRecords,
         workshop: any Workshop,
@@ -58,6 +61,7 @@ public struct AppServices: Sendable {
         covers = GameCovers(client: buildClient, folder: system.storage.folder(.covers))
         self.sessions = sessions
         self.saves = saves
+        self.saveSync = saveSync
         self.rooms = rooms
         self.records = records
         self.workshop = workshop

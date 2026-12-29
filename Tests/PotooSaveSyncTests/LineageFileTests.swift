@@ -73,11 +73,11 @@ private func entry(_ id: String, _ digest: String, part: SavePart = .player(.pri
     @Test func aLineCutShortMakesWayForTheNextEntry() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).lineage")
         defer { try? FileManager.default.removeItem(at: file) }
-        try LineageFile.append(entry("a", "d1"), owner: mira, to: file)
+        try LineageFile.append([entry("a", "d1")], owner: mira, to: file)
         let whole = try Data(contentsOf: file)
         try (whole + LineageFile.line(entry("b", "d2"), owner: mira).prefix(20)).write(to: file)
-        for _ in 1...2 { try LineageFile.append(entry("b", "d2"), owner: mira, to: file) }
-        try LineageFile.append(entry("c", "d3"), owner: mira, to: file)
+        for _ in 1...2 { try LineageFile.append([entry("b", "d2")], owner: mira, to: file) }
+        try LineageFile.append([entry("c", "d3")], owner: mira, to: file)
         let repaired = try Data(contentsOf: file)
         #expect(LineageFile.entries(in: repaired, owner: mira, as: .player(.primary)).map(\.id) == ["a", "b", "c"])
         #expect(LineageFile.isWhole(repaired))
@@ -122,7 +122,7 @@ private func entry(_ id: String, _ digest: String, part: SavePart = .player(.pri
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).lineage")
         defer { try? FileManager.default.removeItem(at: file) }
         try (LineageFile.header() + LineageFile.line(entry("a", "d1"), owner: mira) + LineageFile.line(entry("b", "d2"), owner: mira).dropLast()).write(to: file)
-        try LineageFile.append(entry("c", "d3"), owner: mira, to: file)
+        try LineageFile.append([entry("c", "d3")], owner: mira, to: file)
         let written = try Data(contentsOf: file)
         #expect(LineageFile.entries(in: written, owner: mira, as: .player(.primary)).map(\.id) == ["a", "b", "c"])
         #expect(LineageFile.isWhole(written))

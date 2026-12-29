@@ -27,7 +27,7 @@ public enum TestWorld {
         }
     }
 
-    public static func services(on device: FakeDevice, burrow: Opened = FakeBurrow.open(), player: Player = TestWorld.player, players: (any Players)? = nil) -> AppServices {
+    public static func services(on device: FakeDevice, burrow: Opened = FakeBurrow.open(), player: Player = TestWorld.player, players: (any Players)? = nil, saveSync: (any SaveSync)? = FakeSaveSync()) -> AppServices {
         AppServices(
             library: device.library,
             installer: device.installer,
@@ -35,6 +35,7 @@ public enum TestWorld {
             buildClient: device.client,
             sessions: device.sessions,
             saves: device.saves,
+            saveSync: saveSync,
             rooms: device.rooms,
             records: FakeGameRecords(me: FakeScenario.player),
             workshop: device.workshop,

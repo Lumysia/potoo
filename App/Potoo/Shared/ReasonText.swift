@@ -67,12 +67,14 @@ extension Reason {
         case Reason.stillListed.code: "Signed out here, but your main device still lists this device. Remove it in Devices and Hosts there."
         case Reason.cloudUnavailable.code:
             switch details["step"] {
-            case "download": "iCloud didn’t bring the saves down to this device. Check that it’s online and signed in to iCloud, then try again."
-            case "read": "iCloud didn’t let Potoo read the saves just now. Try again in a moment."
-            case "write": "Potoo couldn’t write to the saves in iCloud just now. Try again in a moment."
+            case "download": "The saves didn’t arrive on this device. Check that it’s online and that iCloud or your sync app is running, then try again."
+            case "read": "Potoo couldn’t read your synced saves just now. Try again in a moment."
+            case "write": "Potoo couldn’t write to your synced saves just now. Try again in a moment."
             case "container": "Potoo’s iCloud folder isn’t there. Check that iCloud Drive is on for Potoo in your Apple Account settings."
-            default: "iCloud isn’t available, so saves stay on this device."
+            case "account": "Check that this device is signed in to iCloud and iCloud Drive is on. Until then, saves stay on this device."
+            default: "Your synced saves can’t be reached right now, so saves stay on this device."
             }
+        case Reason.saveICloudMissing.code: "This copy of Potoo has no iCloud storage of its own, so saves stay on this device. You can choose a folder in iCloud Drive instead."
         case Reason.saveFolderDisconnected.code: "Connect “\(details["volume"] ?? "")” to sync saves with the folder on it."
         case Reason.saveFolderMissing.code: "The folder for your saves isn’t there anymore, or Potoo can’t open it. Put it back, or choose it again."
         case Reason.saveFolderInUse.code: "Potoo keeps its own files in that folder. Choose another one for your saves."
@@ -93,7 +95,7 @@ extension Reason {
         case Reason.modConflict.code: "“\(details["mod"] ?? "")” and “\(details["with"] ?? "")” both replace \(details["file"] ?? ""), so they can’t be on together. Turn one of them off first."
         case Reason.modDoesNotFit.code: "This mod is made for another version of this game."
         case Reason.modPartUnsupported.code: "This mod brings code of its own, which Potoo can’t load yet."
-        case Reason.saveHeldByMod.code: "A mod is still in the middle of something with the save on this device, so the newer one in iCloud isn’t taken now. Play here without syncing?"
+        case Reason.saveHeldByMod.code: "A mod is still in the middle of something with the save on this device, so the newer synced one isn’t taken now. Play here without syncing?"
         case Reason.modNotInRooms.code: "“\(details["mod"] ?? "")” can’t be used in a room. Turn it off to join, or play without the room."
         case Reason.modNameTaken.code: "Another mod named “\(details["mod"] ?? "")” is already on this device. Rename or delete it, then get this one again."
         case Reason.unknownMod.code: "This mod is no longer on this device."

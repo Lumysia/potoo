@@ -62,7 +62,7 @@ public struct OpenedApp: Sendable {
             store: parts.saves,
             player: player,
             device: parts.device.id,
-            cloud: parts.hasICloud ? player.person.map { SyncedSaves(over: ICloudChannel(container: parts.iCloudContainer), of: $0) } : nil,
+            places: player.person.map { places(of: $0, on: parts) },
             people: { [players = parts.players] () async throws(Reason) in
                 let online = try await players.all().compactMap { player in player.person.map { (player.slot, $0) } }
                 return Dictionary(online) { first, _ in first }
@@ -74,6 +74,11 @@ public struct OpenedApp: Sendable {
             storage: parts.storage,
             settings: settings
         )
+    }
+
+    private static func places(of person: PersonRef, on parts: DeviceParts) -> SavePlaces {
+        let iCloud = parts.hasICloud ? SyncedSaves(over: ICloudChannel(container: parts.iCloudContainer), of: person) : nil
+        return SavePlaces(iCloud: iCloud, folders: SaveFolderPicker(of: person, on: parts))
     }
 
     static func eraseSaves(of player: Player, on parts: DeviceParts) async throws(Reason) {
@@ -151,6 +156,7 @@ public struct OpenedApp: Sendable {
             buildClient: running.downloads.clients,
             sessions: sessions,
             saves: saves,
+            saveSync: player.person == nil ? nil : saves,
             rooms: rooms,
             records: records,
             workshop: parts.workshop,
