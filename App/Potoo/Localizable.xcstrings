@@ -53064,6 +53064,46 @@
           }
         }
       }
+    },
+    "Another build host is using “%@”. Stop it, or choose another builds folder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein anderer Build-Host verwendet „%@“. Stoppe ihn oder wähle einen anderen Ordner für die Builds."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro host de compilación está usando “%@”. Detenlo o elige otra carpeta para las compilaciones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un autre hôte de compilation utilise « %@ ». Arrêtez-le ou choisissez un autre dossier pour les compilations."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のビルドホストが“%@”を使用しています。そのホストを停止するか、ビルドの保存先に別のフォルダを選んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一台构建主机正在使用“%@”。请停止它，或为构建结果换一个文件夹。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一部建置主機正在使用「%@」。請停止它，或為建置結果選擇其他檔案夾。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

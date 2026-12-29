@@ -22,4 +22,21 @@ struct HostRunFileTests {
         #expect(again != nil)
         #expect(file.started() == started.addingTimeInterval(60))
     }
+
+    @Test func aBuildsFolderIsHeldByOneHostAtATime() throws {
+        let builds = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: builds, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: builds) }
+        let use = HostRunFile(builds: builds)
+        #expect(!use.isHeld)
+        let home = HostRunFile(home: builds).hold(started: Date())
+        #expect(home != nil && !use.isHeld)
+
+        var hold = use.hold(started: Date())
+        #expect(hold != nil && use.isHeld)
+        #expect(HostRunFile(builds: builds).hold(started: Date()) == nil)
+
+        hold = nil
+        #expect(!use.isHeld && use.hold(started: Date()) != nil)
+    }
 }
