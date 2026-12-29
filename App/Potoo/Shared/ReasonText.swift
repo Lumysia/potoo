@@ -36,7 +36,6 @@ extension Reason {
         case Reason.buildFailed.code: "The build host couldn’t prepare this game."
         case Reason.engineNotSetUp.code: "No engine is ready on this Mac yet, so it can’t build games."
         case Reason.engineVersionMissing.code: "This Mac can’t get version \(details["commit"] ?? "") of the game engine. It keeps trying."
-        case Reason.engineProgramsMissing.code: "This engine needs programs from Homebrew. In Terminal, run brew install \(details["formulas"] ?? ""); the engine goes on by itself."
         case Reason.engineVersionNotOffered.code: "The build host no longer offers that version of the engine. Choose another one."
         case Reason.noEngineForDevice.code: "The build host has no engine that makes this version for this device."
         case Reason.engineNeedsNewerSystem.code: "The build host’s engine needs version \(details["version"] ?? "") or later of this device’s system."

@@ -34,7 +34,7 @@ public actor EngineCheckouts {
     }
 
     public nonisolated func existing(_ commit: String) -> URL? {
-        guard source?.python.isReady != false else { return nil }
+        guard source?.isReady != false else { return nil }
         let checkout = folder.appending(path: commit)
         return FileManager.default.fileExists(atPath: checkout.appending(path: holds).path) ? checkout : nil
     }
@@ -51,7 +51,6 @@ public actor EngineCheckouts {
         do throws(Reason) {
             try await source?.prepare(URL(filePath: repository, directoryHint: .isDirectory), environment: environment)
         } catch {
-            guard error.code != Reason.engineProgramsMissing.code else { throw error }
             throw Reason.engineVersionMissing.with(["commit": commit, "error": error.details["error"] ?? error.description])
         }
         if let checkout = existing(commit) { return checkout }

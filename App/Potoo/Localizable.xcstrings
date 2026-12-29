@@ -49425,46 +49425,6 @@
         }
       }
     },
-    "This engine needs programs from Homebrew. In Terminal, run brew install %@; the engine goes on by itself.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Engine braucht Programme aus Homebrew. Führe im Terminal brew install %@ aus. Danach geht es von selbst weiter."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este motor necesita programas de Homebrew. En Terminal, ejecuta brew install %@ y el motor continuará solo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce moteur a besoin de programmes de Homebrew. Dans Terminal, lancez brew install %@ ; la suite se fait toute seule."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このエンジンにはHomebrewのプログラムが必要です。ターミナルでbrew install %@を実行すると、自動的に続きが始まります。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这个引擎需要 Homebrew 里的程序。请在“终端”里运行 brew install %@，之后会自动继续。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這個引擎需要 Homebrew 裡的程式。請在「終端機」中執行 brew install %@，之後會自動繼續。"
-          }
-        }
-      }
-    },
     "The build host no longer offers that version of the engine. Choose another one.": {
       "localizations": {
         "de": {
