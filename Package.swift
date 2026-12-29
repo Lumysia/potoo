@@ -37,7 +37,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/apple/swift-asn1.git", from: "1.7.6"),
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.2.0"),
-        .package(url: "https://github.com/potoo-app/burrow.git", revision: "a626e2611de0400042a5d3585b6640ccdd4c86e0"),
+        .package(url: "https://github.com/potoo-app/burrow.git", revision: "e4e536555e73e0eb63cafee28b40d3dbc4c4f8fd"),
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.1"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "1.0.3"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
