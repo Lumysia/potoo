@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### In short
+
+The first release of Potoo, for iPhone, iPad and Mac.
+
+- **Your library.** Add a game from your own dump. A Mac you own prepares it once, and all your devices download the result and run it natively.
+- **Friends.** Chat, see what friends are playing, and invite them into a room. Everything is end-to-end encrypted, with no account to make.
+- **Playing together.** Friends in a room play local wireless and online games as if they sat next to each other. One of the players hosts the room.
+- **Saves.** Each player on a device has their own saves with a history to go back to. The Mac app syncs them through iCloud. A sideloaded iPhone or iPad app usually has no iCloud, so its saves stay on that device.
+- **Mods, cheats and amiibo** for the games that can use them.
+
+Potoo is young. Not every game runs, and some run with faults.
+
+### All changes
+
 - Settings on iPhone and iPad, and the Potoo menu on a Mac, have Licenses: every open source project in Potoo with its license text and a link to its source code.
 - A copy of Potoo signed without iCloud, as sideloading with your own certificate usually gives, no longer says iCloud isn't available each time you start a game. Your saves stay on the device, and the game's Saves page says so.
 - A game downloads over the cable to a Potoo installed with AltStore or SideStore too. They install it under a name of their own, and the Mac didn't find it there.

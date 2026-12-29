@@ -1,0 +1,132 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+
+permissions:
+  contents: read
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
+jobs:
+  check:
+    name: version and notes
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      build: ${{ steps.version.outputs.build }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: version
+        run: python3 .github/release/version.py >> "$GITHUB_OUTPUT"
+      - if: github.ref_type == 'tag'
+        run: python3 .github/scripts/release-bump-check.py "$GITHUB_REF_NAME"
+      - run: python3 .github/release/notes.py "${{ steps.version.outputs.version }}" > notes.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notes
+          path: notes.md
+
+  mac:
+    name: Mac app
+    needs: check
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    environment: release
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      BUILD: ${{ needs.check.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: .github/release/build.sh macOS
+      - name: unlock the certificate
+        env:
+          CERTIFICATE: ${{ secrets.DEVELOPER_ID_CERTIFICATE }}
+          PASSWORD: ${{ secrets.DEVELOPER_ID_PASSWORD }}
+          PROFILE: ${{ secrets.DEVELOPER_ID_PROFILE }}
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+        run: .github/release/keychain.sh open
+      - name: sign, notarize and pack
+        env:
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: .github/release/mac.sh
+      - name: forget the certificate
+        if: always()
+        run: .github/release/keychain.sh close
+      - run: .github/release/mac-check.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac
+          path: out/Potoo.dmg
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        with:
+          name: symbols-mac
+          path: out/symbols
+
+  ios:
+    name: iPhone and iPad app
+    needs: check
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      BUILD: ${{ needs.check.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: .github/release/build.sh iOS
+      - run: .github/release/ios.sh
+      - run: python3 .github/release/altstore.py "${{ needs.check.outputs.tag }}" > out/altstore.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios
+          path: |
+            out/Potoo.ipa
+            out/altstore.json
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        with:
+          name: symbols-ios
+          path: out/symbols
+
+  publish:
+    name: publish
+    needs: [check, mac, ios]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.check.outputs.tag }}
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '{notes,mac,ios}'
+          merge-multiple: true
+      - uses: actions/attest-build-provenance@v4
+        if: github.ref_type == 'tag'
+        with:
+          subject-path: |
+            Potoo.dmg
+            Potoo.ipa
+      - run: gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Potoo $VERSION" --notes-file notes.md Potoo.dmg Potoo.ipa altstore.json
+      - if: github.ref_type == 'tag'
+        run: gh release edit "$TAG" --draft=false --latest
