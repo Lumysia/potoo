@@ -16,6 +16,7 @@ extension GuidePage {
         case .consoleFiles: FormIntro(symbol: "externaldrive", title: "Files from Your Console", text: "Game files open only with your own console’s keys.")
         case .gameFolders: FormIntro(symbol: "folder", title: "Your Game Files", text: "Choose the folders that hold your games.")
         case .gameSigning: FormIntro(symbol: "signature", title: "Game Signing", text: "Potoo signs your games with the certificate it was installed with.")
+        case .saves: FormIntro(symbol: "arrow.triangle.2.circlepath", title: "Your Saves", text: "Choose how they get to your other devices.")
         case .firstGame: FormIntro(symbol: "square.and.arrow.down", title: "Your First Game", text: "Choose one. The build host builds it, then it downloads here by itself.")
         case .sharing: FormIntro(symbol: "trophy", title: "Scores", text: "Choose what friends see.")
         case .notifications: FormIntro(symbol: "bell.badge", title: "Notifications", text: nil)

@@ -19,12 +19,13 @@ struct GuideModelTests {
         let mac: FakeThisMacHost?
         let files: FakeSystemFiles
 
-        init(_ player: Player = stranger, on deviceClass: DeviceClass, guide: GuideProgress = GuideProgress(), signing: GameSigningState = GameSigningState(isRequired: false)) async {
+        init(_ player: Player = stranger, on deviceClass: DeviceClass, guide: GuideProgress = GuideProgress(), signing: GameSigningState = GameSigningState(isRequired: false), saveSync: FakeSaveSync = FakeSaveSync()) async {
             let mac = deviceClass == .mac ? FakeThisMacHost() : nil, files = FakeSystemFiles(), signer = FakeGameSigning(signing)
             stacks = TestStacks(players: [player], deviceClass: deviceClass, guide: guide, adjusting: { services in
                 services.thisMac = mac
                 services.systemFiles = files
                 services.gameSigning = signer
+                services.saveSync = saveSync
             })
             self.mac = mac
             self.files = files
@@ -78,6 +79,7 @@ struct GuideModelTests {
         try await device.proceed(to: .macNeeds)
         try await device.proceed(to: .gameFolders)
         await guide.parts.hosts?.thisMac?.addGameFolders([URL(filePath: "/Games", directoryHint: .isDirectory)])
+        try await device.proceed(to: .saves)
         try await device.proceed(to: .firstGame)
         try await device.proceed(to: .sharing)
         try await device.proceed(to: .notifications)
@@ -156,7 +158,7 @@ struct GuideModelTests {
     @Test func whatIsSettledIsPassedOnAFirstRunAndShownWhenAskedFor() async throws {
         let signed = GameSigningState(isRequired: true, certificate: FakeGameSigning.sample)
         let device = await Device(Self.online, on: .iPhone, signing: signed)
-        for page in [GuidePage.sharing, .notifications, .accent, .controller, .ready] {
+        for page in [GuidePage.saves, .sharing, .notifications, .accent, .controller, .ready] {
             try await device.proceed(to: page)
         }
         await (try device.guide()).proceed()
@@ -165,12 +167,39 @@ struct GuideModelTests {
         await device.players.showGuide()
         let replay = try device.guide()
         #expect(replay.isReplay)
-        for page in [GuidePage.you, .buildHost, .gameSigning, .firstGame, .sharing, .notifications, .accent, .controller, .ready] {
+        for page in [GuidePage.you, .buildHost, .gameSigning, .saves, .firstGame, .sharing, .notifications, .accent, .controller, .ready] {
             try await device.proceed(to: page)
         }
         await replay.proceed()
         #expect(device.players.guide == nil)
         #expect(await device.stored() == finished)
+    }
+
+    @Test func whereSavesSyncIsLeftForLaterUntilItIsChosen() async throws {
+        let sync = FakeSaveSync(SaveSyncState(choice: nil, offersICloud: false))
+        let device = await Device(Self.online, on: .iPhone, saveSync: sync)
+        let guide = try device.guide()
+        let model = try #require(guide.parts.app.saveSync)
+        try await device.proceed(to: .saves)
+        await model.reload()
+        #expect(guide.leavesUndone && guide.undone.contains(.saves))
+        #expect(await sync.chosen.isEmpty, "showing the page chooses nothing")
+
+        await sync.hold(true)
+        let choosing = Task { await model.choose(.folder(URL(filePath: "/Saves", directoryHint: .isDirectory))) }
+        try await eventually { model.isWorking }
+        #expect(!guide.leavesUndone, "it is chosen and the saves are being copied")
+        try await device.proceed(to: .sharing)
+        await sync.hold(false)
+        await choosing.value
+        #expect(model.choice == .folder("Saves") && !guide.undone.contains(.saves))
+
+        await sync.set(SaveSyncState(choice: .folder("Saves"), trouble: .saveFolderDisconnected, offersICloud: false))
+        await model.reload()
+        #expect(!guide.undone.contains(.saves), "a drive that isn't connected comes back by itself")
+        await sync.set(SaveSyncState(choice: .iCloud, trouble: .cloudUnavailable.with(["step": "account"]), offersICloud: true))
+        await model.reload()
+        #expect(guide.undone.contains(.saves))
     }
 
     @Test func aDeviceInUseNeverShowsItByItself() async throws {
@@ -189,7 +218,7 @@ struct GuideModelTests {
         let next = await Device(on: .iPhone, guide: stored)
         #expect(try next.guide().path == [.identity])
         let settled = await Device(Self.online, on: .iPhone, guide: stored)
-        #expect(try settled.guide().path == [.sharing], "the page it stopped at means nothing any more")
+        #expect(try settled.guide().path == [.saves], "the page it stopped at means nothing any more")
         let unknown = await Device(on: .iPhone, guide: GuideProgress(page: "a later version's page"))
         #expect(try unknown.guide().page == .welcome)
     }
@@ -215,7 +244,7 @@ struct GuideModelTests {
         let running = Task { await app.run() }
         defer { running.cancel() }
         let notifier = app.services.system.notifier
-        for page in [GuidePage.sharing, .notifications] { try await device.proceed(to: page) }
+        for page in [GuidePage.saves, .sharing, .notifications] { try await device.proceed(to: page) }
         #expect(await notifier.permission() == .undecided)
         try await device.proceed(to: .accent)
         try device.guide().finish()

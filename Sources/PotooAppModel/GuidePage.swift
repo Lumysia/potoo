@@ -14,6 +14,7 @@ public enum GuidePage: String, CaseIterable, Hashable, Sendable {
     case macNeeds
     case gameFolders
     case gameSigning
+    case saves
     case firstGame
     case sharing
     case notifications
@@ -51,6 +52,9 @@ struct GuideFacts: Hashable, Sendable {
     var hasGameFolders = false
     var signingIsRequired = false
     var canSign = false
+    var canSyncSaves = false
+    /// Whether nothing is chosen for where saves are synced, or only a person can put it right.
+    var saveSyncNeedsPerson = false
     var hasGames = false
     var noticesAreDecided = false
     var hasAccent = false
@@ -64,6 +68,7 @@ struct GuideFacts: Hashable, Sendable {
         case .bringIdentity: !isOnline && isBringingIdentity
         case .recoveryPhrase: holdsUnsavedPhrase
         case .buildHost, .sharing: isOnline
+        case .saves: isOnline && canSyncSaves
         case .macNeeds, .consoleFiles, .gameFolders: isBuildHost
         case .gameSigning: signingIsRequired
         case .firstGame: isOnline && hasBuildHost
@@ -84,7 +89,7 @@ struct GuideFacts: Hashable, Sendable {
         case .firstGame: hasGames
         case .notifications: noticesAreDecided
         case .accent: hasAccent
-        case .welcome, .start, .bringIdentity, .identity, .recoveryPhrase, .storage, .sharing, .controller, .ready: false
+        case .welcome, .start, .bringIdentity, .identity, .recoveryPhrase, .storage, .saves, .sharing, .controller, .ready: false
         }
     }
 
@@ -94,6 +99,7 @@ struct GuideFacts: Hashable, Sendable {
         case .identity: !isOnline
         case .buildHost: !hasBuildHost && !hasAskedHost
         case .macNeeds: enginesNeedHelp
+        case .saves: saveSyncNeedsPerson
         case .consoleFiles, .gameFolders, .gameSigning, .firstGame, .notifications: !isSettled(page)
         case .welcome, .start, .bringIdentity, .you, .recoveryPhrase, .storage, .sharing, .accent, .controller, .ready: false
         }

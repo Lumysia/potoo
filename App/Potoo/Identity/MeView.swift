@@ -101,7 +101,7 @@ struct MeView: View {
             } header: {
                 Text("Online Identity")
             } footer: {
-                Text("For friends, rooms and iCloud saves.")
+                Text("For friends, rooms and syncing saves.")
             }
         }
     }
