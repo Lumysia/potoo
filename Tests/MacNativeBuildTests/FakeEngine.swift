@@ -100,16 +100,7 @@ struct FakeEngine {
             say(event='stage', index=2, total=2, name='package', text='')
             say(event='done', ok=True, message='')
         """,
-        "scripts/extract_exefs.py": """
-        import sys
-        from pathlib import Path
-        def main():
-            out = Path(sys.argv[sys.argv.index('--output') + 1])
-            if Path(sys.argv[1]).read_text().startswith('update') != ('--update' in sys.argv):
-                raise ValueError('Expected base game metadata')
-            out.mkdir(parents=True)
-            (out / 'main').write_bytes(bytes(0x40) + bytes(range(16)) + bytes(16) + (b'u' if '--update' in sys.argv else b'b'))
-        """,
+        "scripts/extract_exefs.py": exefs(anyTitle: true),
         "scripts/extract_romfs.py": "def index_romfs(image): return [{'path': '/control.nacp', 'offset': 0, 'size': 4}, {'path': '/icon_AmericanEnglish.dat', 'offset': 4, 'size': 4}]\n",
         "scripts/extract_shared_fonts.py": """
         class Slice:
@@ -118,13 +109,33 @@ struct FakeEngine {
         """,
     ]
 
+    private static func exefs(anyTitle: Bool) -> String {
+        """
+        import argparse
+        from pathlib import Path
+        def main():
+            parser = argparse.ArgumentParser()
+            parser.add_argument('game', type=Path)
+            parser.add_argument('--keys', required=True)
+            parser.add_argument('--update', action='store_true')
+            parser.add_argument('--output', required=True, type=Path)
+            \(anyTitle ? "parser.add_argument('--title-id', required=True)" : "")
+            args = parser.parse_args()
+            if args.game.read_text().startswith('update') != args.update:
+                raise ValueError('Expected base game metadata')
+            args.output.mkdir(parents=True)
+            (args.output / 'main').write_bytes(bytes(0x40) + bytes(range(16)) + bytes(16) + (b'u' if args.update else b'b'))
+        """
+    }
+
     let root = FileManager.default.temporaryDirectory.appending(path: "macnative-\(UUID().uuidString)", directoryHint: .isDirectory)
     let commit: String
     let builder: MacNativeBuilder
 
-    init(xcodes: [Xcode] = []) async throws {
+    init(xcodes: [Xcode] = [], isOlder: Bool = false) async throws {
         let origin = root.appending(path: "origin")
-        for (path, text) in Self.files {
+        let older = ["scripts/extract_exefs.py": Self.exefs(anyTitle: false), "shared/tools/extract_exefs.py": Self.exefs(anyTitle: true)]
+        for (path, text) in Self.files.merging(isOlder ? older : [:], uniquingKeysWith: { $1 }) {
             let file = origin.appending(path: path)
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Data(text.utf8).write(to: file)
