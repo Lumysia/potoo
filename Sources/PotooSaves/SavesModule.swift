@@ -168,7 +168,7 @@ public actor SavesModule: Saves {
             let report = try await game.runtime.saveReport(of: title, part: part, cloud: place)
             let leftOpen = try await reading(store) { [rows] db in try rows.leftOpen(of: title, part: part, in: db) }
             let heads = history.heads(without: leftOpen, here: [report.local?.digest, report.cloud?.digest])
-            guard history.isWhole, !heads.areApart, let tip = heads.first else { return }
+            guard history.isWhole, !heads.areApart, let tip = heads.first, try await isAppended(title, part) else { return }
             guard let local = report.local, local.digest == tip.digest, report.cloud?.digest != local.digest else { return }
             if let there = report.cloud?.digest, !history.isOnPath(there, to: tip) { return }
             if try await !game.runtime.sendSave(of: title, part: part, cloud: place) {
@@ -253,6 +253,10 @@ public actor SavesModule: Saves {
 
     func place(of title: TitleID, in cloud: any SaveCloud) async throws(Reason) -> SaveCloudPlace {
         try await cloud.place(of: title, people: try await people(), device: person)
+    }
+
+    private func isAppended(_ title: TitleID, _ part: SavePart) async throws(Reason) -> Bool {
+        try await !reading(store) { [rows] db in try rows.unappended(in: db) }.contains { $0.title == title && $0.part == part }
     }
 
     func appendWaiting() async {

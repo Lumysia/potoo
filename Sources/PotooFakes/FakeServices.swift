@@ -13,6 +13,7 @@ public actor FakeSaveCloud: SaveCloud {
     private var heldDevices: Set<DeviceRef> = []
     private var refusedHistory: Set<TitleID> = []
     private var refusesMending = false
+    private var refusesEntries = false
     private var damagedHistory: [TitleID: Set<DeviceRef>] = [:]
     private let hub = EventHub<TitleID>()
     public private(set) var downloaded: [TitleID] = []
@@ -93,12 +94,17 @@ public actor FakeSaveCloud: SaveCloud {
         refusesMending = refused
     }
 
+    /// The history can be read but not written.
+    public func refuseEntries(_ refused: Bool) {
+        refusesEntries = refused
+    }
+
     public func refuseHistory(of title: TitleID, _ refused: Bool) {
         if refused { refusedHistory.insert(title) } else { refusedHistory.remove(title) }
     }
 
     public func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef) async throws(Reason) {
-        guard !refusedHistory.contains(entry.title) else { throw .cloudUnavailable }
+        guard !refusesEntries, !refusedHistory.contains(entry.title) else { throw .cloudUnavailable }
         let key = Self.key(entry.title, owner)
         guard lineages[key]?[device]?.contains(entry) != true else { return }
         lineages[key, default: [:]][device, default: []].append(entry)

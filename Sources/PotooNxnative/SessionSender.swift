@@ -145,7 +145,7 @@ package actor SessionSender {
         guard history.playable != nil else { return }
         await turns.take(.everything) {
             await writeEntries()
-            for part in unsent.keys.sorted() { await send(part) }
+            for part in unsent.keys.sorted() where !entries.contains(where: { $0.part == part }) { await send(part) }
         }
     }
 

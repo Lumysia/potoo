@@ -72,6 +72,17 @@ private let mine = SavePart.player(.primary)
         #expect(await pair.stored() == "harvest 3")
     }
 
+    @Test func aSaveIsNotSentBeforeItsHistory() async throws {
+        let pair = try await Pair()
+        try await pair.playOffline("harvest 3")
+        await pair.cloud.refuseEntries(true)
+        await pair.phone.saves.sendWaiting()
+        #expect(await pair.stored() == "harvest 2")
+        await pair.cloud.refuseEntries(false)
+        await pair.phone.saves.sendWaiting()
+        #expect(await pair.stored() == "harvest 3")
+    }
+
     @Test func aSavePlayedOfflineIsNotSentOverWhatAnotherWentBackTo() async throws {
         let pair = try await Pair()
         try await pair.playOffline("harvest 3")

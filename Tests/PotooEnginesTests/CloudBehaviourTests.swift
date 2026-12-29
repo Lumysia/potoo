@@ -142,6 +142,23 @@ import Testing
         #expect(try other.owners() == [LineageFile.name(of: .device(of: "ana"))])
     }
 
+    @Test(arguments: Engine.allCases) func aSaveIsNotSentBeforeItsHistory(_ engine: Engine) async throws {
+        let bench = try Bench(), cloud = try Cloud(), app = bench.app()
+        defer { bench.remove(); cloud.remove() }
+        let history = cloud.folder.appendingPathComponent(LineageFile.folderName)
+        try Data().write(to: history)
+        func play(_ steps: String) async throws {
+            let plan = try bench[engine].plan(steps, saves: SavePlan(starts: [:], cloud: cloud.place, history: SaveHistoryStart(device: "mac", peer: nil, entries: [:])))
+            _ = try await bench[engine].play(plan, on: app[engine])
+        }
+        try await play("frame save:day2 exit:0")
+        #expect(try await cloud.save() == nil)
+        try FileManager.default.removeItem(at: history)
+        try await play("frame save:day3 exit:0")
+        #expect(try await cloud.save() == "day3")
+        #expect(try cloud.owners() == [LineageFile.name(of: .person("ana"))])
+    }
+
     private func plan(_ steps: String, keeping first: SavePart, in cloud: Cloud, _ second: SavePart, in other: Cloud, on engine: Engine, of bench: Bench) throws -> SessionPlan {
         let place = SaveCloudPlace(saves: [first: try #require(cloud.place.saves[first]), second: try #require(other.place.saves[second])])
         return try bench[engine].plan(steps, saves: SavePlan(starts: [:], cloud: place, history: SaveHistoryStart(device: "mac", peer: nil, entries: [:])))
