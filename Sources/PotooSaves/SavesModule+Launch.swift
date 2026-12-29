@@ -138,10 +138,11 @@ extension SavesModule {
         }
         guard let synced else { return .localOnly }
         let sent = Set(decisions.keys).union(synced.people.keys.map(SavePart.player))
-        let entries = try await reading(store) { [rows] db in
-            try Dictionary(uniqueKeysWithValues: sent.compactMap { part in try rows.currentEntry(of: title, part: part, in: db).map { (part, $0) } })
+        let (entries, waiting) = try await reading(store) { [rows] db in
+            let entries = try Dictionary(uniqueKeysWithValues: sent.compactMap { part in try rows.currentEntry(of: title, part: part, in: db).map { (part, $0) } })
+            return (entries, try rows.unappended(in: db).filter { $0.title == title && sent.contains($0.part) })
         }
-        return SavePlan(starts: decisions.mapValues { SaveStart(choice: $0.choice, against: $0.against) }, cloud: synced, history: SaveHistoryStart(device: device, peer: peer, entries: entries))
+        return SavePlan(starts: decisions.mapValues { SaveStart(choice: $0.choice, against: $0.against) }, cloud: synced, history: SaveHistoryStart(device: device, peer: peer, entries: entries, waiting: waiting))
     }
 
     public func keepBeforeMod(_ mod: WorkshopEntryID, of title: TitleID, part: SavePart, build: InstalledBuild) async throws(Reason) {

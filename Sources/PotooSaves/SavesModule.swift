@@ -164,6 +164,7 @@ public actor SavesModule: Saves {
             try await cloud.download(title, at: place)
             try await claimDeviceSave(title, game, cloud, into: place)
             try await separateCloud(title, game, cloud, into: place)
+            await appendWaiting()
             let history = try await lineage(of: title, part: part, isConnected: true)
             let report = try await game.runtime.saveReport(of: title, part: part, cloud: place)
             let leftOpen = try await reading(store) { [rows] db in try rows.leftOpen(of: title, part: part, in: db) }

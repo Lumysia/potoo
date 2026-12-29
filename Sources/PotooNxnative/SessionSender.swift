@@ -26,7 +26,7 @@ package actor SessionSender {
     private let told: AsyncStream<Told>.Continuation
     private var reading: Task<Void, Never>?
     private var history: SessionHistory
-    private var entries: [SaveLineageEntry] = []
+    private var entries: [SaveLineageEntry]
     private var newest: [SavePart: String]
     private var unsent: [SavePart: Waiting]
     private var next: (at: Date, task: Task<Void, Never>)?
@@ -43,6 +43,7 @@ package actor SessionSender {
         (heard, told) = AsyncStream<Told>.makeStream()
         tail = EventsTail(folder.events) { [told] in told.yield(.lines($0)) }
         self.history = SessionHistory(base: facts.commitBase)
+        entries = (sends.history?.waiting ?? []).filter { sends.parts.contains($0.part) }
         newest = sends.history?.entries ?? [:]
         unsent = Dictionary(uniqueKeysWithValues: sends.parts.map { ($0, Waiting(copy: folder.start(of: $0))) }).filter { FileManager.default.fileExists(atPath: $0.value.copy.path) }
     }
@@ -151,9 +152,9 @@ package actor SessionSender {
 
     private func writeEntries() async {
         var unreachable: Set<URL> = []
-        while let (entry, save) = nextEntry(without: unreachable) {
+        while let device = sends.history?.device, let (entry, save) = nextEntry(without: unreachable) {
             do throws(Reason) {
-                try await writer.append(entry, owner: save.owner, by: entry.device, in: save.game)
+                try await writer.append(entry, owner: save.owner, by: device, in: save.game)
                 entries.removeAll { $0.id == entry.id }
             } catch {
                 log.problem("history title=\(facts.title.rawValue) part=\(entry.part.rawValue) reason=\(error.logged)")

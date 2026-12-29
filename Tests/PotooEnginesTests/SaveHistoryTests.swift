@@ -86,6 +86,27 @@ private struct Memory {
         #expect(try await reopened.check(Bench.title, part: mine, expected: nil) == .ready(SaveDecision(choice: .cloud, here: NxnativeStandIn.digest(of: "day3"), against: NxnativeStandIn.digest(of: "day4"))))
     }
 
+    @Test(arguments: Engine.allCases) func theSaveASessionStartsFromIsNotSentBeforeItsHistory(_ engine: Engine) async throws {
+        let mac = try Bench(), cloud = try Cloud(), memory = try Memory(of: "mac"), app = mac.app()
+        defer { mac.remove(); cloud.remove(); memory.remove() }
+        try await mac.put("day2", in: app)
+        let folder = cloud.folder.appendingPathComponent(LineageFile.folderName, isDirectory: true), file = folder.appendingPathComponent("mac.lineage")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("{\"format\":\"potoo.save-lineage\",\"version\":3}\n".utf8).write(to: file)
+        let digest = try NxnativeStandIn.digest(of: "day2"), saves = try memory.saves(engine, of: mac, in: app, to: cloud)
+        func plan() async throws -> SessionPlan {
+            try await mac[engine].plan("frame exit:0", saves: saves.plan(Bench.title, playing: .primary, decisions: [mine: SaveDecision(choice: .local, here: digest)]))
+        }
+        _ = try await mac[engine].play(plan(), on: app[engine])
+        #expect(try await cloud.save() == nil)
+
+        let next = try await plan()
+        try FileManager.default.removeItem(at: file)
+        _ = try await mac[engine].play(next, on: app[engine])
+        #expect(try await cloud.save() == "day2")
+        #expect(LineageFile.entries(in: try Data(contentsOf: file), owner: .person("ana"), as: mine).map(\.digest).contains(digest))
+    }
+
     private func launch(_ steps: String, _ engine: Engine, of bench: Bench, in app: Bench.App, with memory: Memory, _ cloud: Cloud) async throws -> SessionPlan {
         let saves = try memory.saves(engine, of: bench, in: app, to: cloud)
         guard case .ready(let decision) = try await saves.check(Bench.title, part: mine, expected: nil) else { throw Reason.unexpected }
