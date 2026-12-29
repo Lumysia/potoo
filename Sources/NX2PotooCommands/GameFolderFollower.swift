@@ -165,4 +165,16 @@ extension HostPlaces {
         }
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
     }
+
+    func holdOutput(_ report: ReportFile) async -> HostRunHold? {
+        let use = HostRunFile(builds: output)
+        while true {
+            if let hold = use.hold(started: Date()) { return hold }
+            guard use.isHeld else { return use.hold(started: Date()) }
+            if report.write(problem: .buildsFolderInUse.with(["folder": output.path])) {
+                BuildHostServer.log("another build host uses the builds folder; waiting for it to stop")
+            }
+            try? await Task.sleep(for: .seconds(5))
+        }
+    }
 }

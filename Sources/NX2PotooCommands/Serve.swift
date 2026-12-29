@@ -36,7 +36,9 @@ struct Serve: AsyncParsableCommand {
         Log.send(to: StandardErrorLog())
         try FileManager.default.createDirectory(at: places.home, withIntermediateDirectories: true)
         let running = HostRunFile(home: places.home).hold(started: Date())
+        let report = ReportFile(url: places.home.appending(path: HostReport.fileName))
         try await places.waitForOutput()
+        let builds = await places.holdOutput(report)
         let layout = HostLayout(root: places.output)
         let incoming = places.output.appending(path: BuildHostServer.incomingRoot)
         let configuration = BurrowConfiguration(
@@ -67,7 +69,6 @@ struct Serve: AsyncParsableCommand {
         try JSONEncoder().encode(card).write(to: places.home.appending(path: HostCard.fileName), options: .atomic)
         FileHandle.standardError.write(Data("serving as \(card.name), friend code \(card.friendCode)\n".utf8))
         let server = BuildHostServer(service: service, burrow: burrow, incoming: incoming, ownerFile: places.home.appending(path: "burrow/owner.json"))
-        let report = ReportFile(url: places.home.appending(path: HostReport.fileName))
         let follower = Task { [games] in await GameFolderFollower(service: service, server: server, places: places, report: report).run(games) }
         let engineFollower = Task { await EngineFollower(service: service, server: server, places: places, engines: engines, report: report).run() }
         let activity = Task { await ActivityFile(server: server, service: service, home: places.home).run() }
@@ -80,7 +81,7 @@ struct Serve: AsyncParsableCommand {
             Foundation.exit(0)
         }
         defer {
-            withExtendedLifetime(running) {}
+            withExtendedLifetime((running, builds)) {}
             signals.forEach { $0.cancel() }
             applications.cancel()
             follower.cancel()

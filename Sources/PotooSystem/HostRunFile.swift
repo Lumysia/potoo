@@ -14,6 +14,10 @@ public struct HostRunFile: Sendable {
         url = home.appending(path: Self.fileName)
     }
 
+    public init(builds: URL) {
+        url = builds.appending(path: "in-use.json")
+    }
+
     public func hold(started: Date) -> HostRunHold? {
         let descriptor = open(url.path, O_RDWR | O_CREAT | O_CLOEXEC, 0o644)
         guard descriptor >= 0 else { return nil }
@@ -26,15 +30,19 @@ public struct HostRunFile: Sendable {
         return HostRunHold(descriptor: descriptor)
     }
 
-    public func started() -> Date? {
+    public var isHeld: Bool {
         let descriptor = open(url.path, O_RDONLY | O_CLOEXEC)
-        guard descriptor >= 0 else { return nil }
+        guard descriptor >= 0 else { return false }
         defer { close(descriptor) }
         if flock(descriptor, LOCK_SH | LOCK_NB) == 0 {
             flock(descriptor, LOCK_UN)
-            return nil
+            return false
         }
-        guard errno == EWOULDBLOCK, let data = try? Data(contentsOf: url) else { return nil }
+        return errno == EWOULDBLOCK
+    }
+
+    public func started() -> Date? {
+        guard isHeld, let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(Date.self, from: data)
     }
 }
