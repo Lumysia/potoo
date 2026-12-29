@@ -5,8 +5,8 @@ import PotooInterface
 public struct CloudHistory: SaveHistoryWriter {
     public init() {}
 
-    public func append(_ entry: SaveLineageEntry, owner: SaveOwner, in folder: URL) async throws(Reason) {
-        try await writing(Self.file(of: entry.device, in: folder)) { file in
+    public func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef, in folder: URL) async throws(Reason) {
+        try await writing(Self.file(of: device, in: folder)) { file in
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try LineageFile.append(entry, owner: owner, to: file)
         }

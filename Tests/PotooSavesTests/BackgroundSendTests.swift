@@ -139,6 +139,22 @@ private let mine = SavePart.player(.primary)
         #expect(try await pair.mac.lineage() == before)
     }
 
+    @Test func aHistoryThatCannotBeMendedNowIsStillRead() async throws {
+        let pair = try await Pair(), phone = pair.phone
+        try await pair.playOffline("harvest 3")
+        await pair.cloud.damageHistory(of: game.title, by: phone.fake.info.id)
+        await pair.cloud.refuseMending(true)
+        guard case .ask(.cloudUnknown) = try await phone.saves.check(game.title, part: mine, expected: nil) else {
+            Issue.record("a launch asks between two saves when part of the history can't be read")
+            return
+        }
+        await phone.saves.sendWaiting()
+        #expect(await pair.stored() == "harvest 2")
+        await pair.cloud.refuseMending(false)
+        await phone.saves.sendWaiting()
+        #expect(await pair.stored() == "harvest 3")
+    }
+
     @Test func aSaveTheHistoryDoesNotKnowIsNotReplacedThoughThisDeviceLeftItThere() async throws {
         let pair = try await Pair(), cloud = pair.cloud
         for station in [pair.phone, pair.mac] { await cloud.holdLineage(of: station.fake.info.id, true) }

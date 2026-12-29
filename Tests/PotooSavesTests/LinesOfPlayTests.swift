@@ -134,6 +134,19 @@ private extension Station {
         #expect(try await pad.answering(nil).isEmpty)
     }
 
+    @Test func theSavesPageSaysThatASaveTheHistoryDoesNotKnowIsLeftOpen() async throws {
+        let devices = try await Devices(), phone = devices.phone, mac = devices.mac
+        await devices.cloud.holdLineage(of: mac.fake.info.id, true)
+        try await devices.apart([(mac, "mac 2")])
+        try await devices.tell(phone, whatWasPlayedOn: mac)
+        func isShown() async throws -> Bool { try await phone.saves.standing(of: game.title, part: mine, expected: nil).isUnknownSaveLeftOpen }
+        #expect(try await !isShown())
+        #expect(try await phone.answering(.local).count == 1)
+        #expect(try await isShown())
+        await devices.cloud.holdLineage(of: mac.fake.info.id, false)
+        #expect(try await !isShown())
+    }
+
     @Test func threeLinesOfPlayBecomeOneAcrossRestarts() async throws {
         let devices = try await Devices(), phone = devices.phone, mac = devices.mac
         try await devices.pad.answering(nil)
@@ -204,7 +217,7 @@ private extension Station {
         try await phone.answering(.local, saving: "phone 3")
         let heads = try await phone.lineage().heads, ours = try #require(heads.first { $0.digest == FakeDigest.of("phone 3") })
         #expect(heads.count == 2)
-        try await devices.cloud.append(SaveLineageEntry(title: game.title, part: mine, digest: ours.digest, parents: heads.map(\.id), device: pad.fake.info.id, gameBuild: nil, at: Date(), origin: .chosen, source: ours.id), owner: .person(FakeScenario.player))
+        try await devices.cloud.append(SaveLineageEntry(title: game.title, part: mine, digest: ours.digest, parents: heads.map(\.id), device: pad.fake.info.id, gameBuild: nil, at: Date(), origin: .chosen, source: ours.id), owner: .person(FakeScenario.player), by: pad.fake.info.id)
 
         #expect(try await phone.answering(nil).isEmpty)
         #expect(try await phone.saves.standing(of: game.title, part: mine, expected: nil).leftOpen.isEmpty)

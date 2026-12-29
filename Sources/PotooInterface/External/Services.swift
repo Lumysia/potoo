@@ -119,8 +119,9 @@ public protocol SaveCloud: Sendable {
     /// The history of `owner`'s save as merged from every device's lineage file in the folder; it
     /// may arrive later than the save itself. The entries name `part`, the save's place here.
     func lineage(of title: TitleID, owner: SaveOwner, as part: SavePart) async throws(Reason) -> SaveLineage
-    /// Appends to this device's lineage file in the folder; written locally at once, synced later.
-    func append(_ entry: SaveLineageEntry, owner: SaveOwner) async throws(Reason)
+    /// Appends to the lineage file of `device`, which is this one, also when the entry is another
+    /// device's: two devices never write one file. Written locally at once, synced later.
+    func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef) async throws(Reason)
     /// Takes what can't be read out of the lineage file of `device`. Only that device asks for it,
     /// since it alone can append again what was lost.
     func mend(_ title: TitleID, by device: DeviceRef) async throws(Reason)
@@ -137,7 +138,7 @@ public protocol SaveCloud: Sendable {
 /// Writes this device's part of a game's save history. A session's saves are sent while the app may be closed, so it needs no more than the game's cloud folder.
 public protocol SaveHistoryWriter: Sendable {
     /// Adds nothing when the same entry is there already.
-    func append(_ entry: SaveLineageEntry, owner: SaveOwner, in folder: URL) async throws(Reason)
+    func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef, in folder: URL) async throws(Reason)
 }
 
 /// A device's save in the cloud from before it had an owner: its folder, and its history.

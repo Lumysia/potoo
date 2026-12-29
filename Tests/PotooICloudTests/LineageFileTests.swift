@@ -5,6 +5,7 @@ import Testing
 
 private let mira = SaveOwner.person("person-1")
 private let noor = SaveOwner.person("person-2")
+private let phone: DeviceRef = "phone"
 
 private func entry(_ id: String, _ digest: String, part: SavePart = .player(.primary)) -> SaveLineageEntry {
     SaveLineageEntry(id: id, title: "0100f00d00010000", part: part, digest: Digest(digest), parents: [], device: "phone", gameBuild: "build", at: Date(timeIntervalSince1970: 1_800_000_000), origin: .played)
@@ -26,7 +27,7 @@ private func entry(_ id: String, _ digest: String, part: SavePart = .player(.pri
     @Test func anEntryWrittenTwiceIsThereOnce() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-lineage-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        for made in [entry("a", "d1"), entry("b", "d2"), entry("a", "d1")] { try await CloudHistory().append(made, owner: mira, in: folder) }
+        for made in [entry("a", "d1"), entry("b", "d2"), entry("a", "d1")] { try await CloudHistory().append(made, owner: mira, by: made.device, in: folder) }
         let file = try Data(contentsOf: folder.appendingPathComponent("lineage/phone.lineage"))
         #expect(LineageFile.entries(in: file, owner: mira, as: .player(.primary)).map(\.id) == ["a", "b"])
     }
@@ -93,7 +94,7 @@ private func entry(_ id: String, _ digest: String, part: SavePart = .player(.pri
         defer { try? FileManager.default.removeItem(at: folder) }
         let history = CloudHistory(), header = try LineageFile.header(), end = Data("\n".utf8)
         let a = try LineageFile.line(entry("a", "d1"), owner: mira), b = try LineageFile.line(entry("b", "d2"), owner: noor), c = try LineageFile.line(entry("c", "d3"), owner: mira)
-        try await history.append(entry("a", "d1"), owner: mira, in: folder)
+        try await history.append(entry("a", "d1"), owner: mira, by: phone, in: folder)
         for damaged in [header + a + b.dropLast(8) + end + c, Data("{".utf8) + end + a + c, a + c.dropLast()] {
             try damaged.write(to: file)
             #expect(!LineageFile.isWhole(damaged))
@@ -104,7 +105,7 @@ private func entry(_ id: String, _ digest: String, part: SavePart = .player(.pri
         let newer = Data(#"{"format":"potoo.save-lineage","version":3}"#.utf8) + end + b.dropLast(8)
         try newer.write(to: file)
         try await history.mend(in: folder, by: "phone")
-        await #expect(throws: Reason.needsNewerApp) { try await history.append(entry("c", "d3"), owner: mira, in: folder) }
+        await #expect(throws: Reason.needsNewerApp) { try await history.append(entry("c", "d3"), owner: mira, by: phone, in: folder) }
         #expect(try Data(contentsOf: file) == newer)
     }
 

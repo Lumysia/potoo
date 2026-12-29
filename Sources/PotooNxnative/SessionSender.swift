@@ -152,7 +152,7 @@ package actor SessionSender {
     private func writeEntries() async {
         while let entry = entries.first, let owner = sends.cloud.owner(of: entry.part) {
             do throws(Reason) {
-                try await writer.append(entry, owner: owner, in: sends.cloud.folder)
+                try await writer.append(entry, owner: owner, by: entry.device, in: sends.cloud.folder)
             } catch {
                 return log.problem("history title=\(facts.title.rawValue) part=\(entry.part.rawValue) reason=\(error.logged)")
             }

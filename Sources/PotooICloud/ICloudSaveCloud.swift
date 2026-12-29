@@ -87,8 +87,8 @@ public actor ICloudSaveCloud: SaveCloud {
         return found
     }
 
-    public func append(_ entry: SaveLineageEntry, owner: SaveOwner) async throws(Reason) {
-        try await CloudHistory().append(entry, owner: owner, in: try await folder(of: entry.title))
+    public func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef) async throws(Reason) {
+        try await CloudHistory().append(entry, owner: owner, by: device, in: try await folder(of: entry.title))
     }
 
     public func mend(_ title: TitleID, by device: DeviceRef) async throws(Reason) {

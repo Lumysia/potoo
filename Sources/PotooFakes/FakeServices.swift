@@ -12,6 +12,7 @@ public actor FakeSaveCloud: SaveCloud {
     private var unowned: [TitleID: (save: Data, history: [SaveLineageEntry])] = [:]
     private var heldDevices: Set<DeviceRef> = []
     private var refusedHistory: Set<TitleID> = []
+    private var refusesMending = false
     private var damagedHistory: [TitleID: Set<DeviceRef>] = [:]
     private let hub = EventHub<TitleID>()
     public private(set) var downloaded: [TitleID] = []
@@ -84,18 +85,23 @@ public actor FakeSaveCloud: SaveCloud {
     }
 
     public func mend(_ title: TitleID, by device: DeviceRef) async throws(Reason) {
+        guard !refusesMending else { throw .cloudUnavailable }
         damagedHistory[title]?.remove(device)
+    }
+
+    public func refuseMending(_ refused: Bool) {
+        refusesMending = refused
     }
 
     public func refuseHistory(of title: TitleID, _ refused: Bool) {
         if refused { refusedHistory.insert(title) } else { refusedHistory.remove(title) }
     }
 
-    public func append(_ entry: SaveLineageEntry, owner: SaveOwner) async throws(Reason) {
+    public func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef) async throws(Reason) {
         guard !refusedHistory.contains(entry.title) else { throw .cloudUnavailable }
         let key = Self.key(entry.title, owner)
-        guard lineages[key]?[entry.device]?.contains(entry) != true else { return }
-        lineages[key, default: [:]][entry.device, default: []].append(entry)
+        guard lineages[key]?[device]?.contains(entry) != true else { return }
+        lineages[key, default: [:]][device, default: []].append(entry)
         hub.send(entry.title)
     }
 
@@ -114,6 +120,11 @@ public actor FakeSaveCloud: SaveCloud {
 
     public nonisolated func changes() -> AsyncStream<TitleID> {
         hub.subscribe()
+    }
+
+    /// The entries in the file of `device`.
+    public func lineageFile(of device: DeviceRef, _ title: TitleID, owner: SaveOwner) -> [SaveLineageEntry] {
+        lineages[Self.key(title, owner)]?[device] ?? []
     }
 
     public func holdLineage(of device: DeviceRef, _ held: Bool) {

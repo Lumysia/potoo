@@ -9,7 +9,7 @@ extension SavesModule {
 
     public func standing(of title: TitleID, part: SavePart, expected: Digest?) async throws(Reason) -> SaveStanding {
         let compared = try await compare(title, part, expected: expected)
-        return SaveStanding(cloud: compared.cloud, folder: compared.folder, local: compared.report?.local, cloudCopy: compared.folder == nil ? nil : compared.report?.cloud, check: compared.check, leftOpen: compared.leftOpen)
+        return SaveStanding(cloud: compared.cloud, folder: compared.folder, local: compared.report?.local, cloudCopy: compared.folder == nil ? nil : compared.report?.cloud, check: compared.check, leftOpen: compared.leftOpen, isUnknownSaveLeftOpen: compared.isUnknownSaveLeftOpen)
     }
 
     private struct StepTimes {
@@ -29,6 +29,7 @@ extension SavesModule {
         var report: SaveReport?
         var check: SaveCheck
         var leftOpen: [SaveLineageEntry] = []
+        var isUnknownSaveLeftOpen = false
     }
 
     private func unavailable(_ reason: Reason, _ status: SaveCloudStatus, _ title: TitleID, _ part: SavePart, _ game: GameEngine) async -> Comparison {
@@ -98,7 +99,7 @@ extension SavesModule {
         }
         let leftOpen = try await reading(store) { [rows] db in try rows.leftOpen(of: title, part: part, in: db) }
         let check = SaveCheck.comparing(report, in: history, leftOpen: leftOpen, expected: expected, alwaysAsk: alwaysAsk)
-        return Comparison(cloud: status, folder: place.folder, report: report, check: check, leftOpen: history.waiting(among: leftOpen, beside: report))
+        return Comparison(cloud: status, folder: place.folder, report: report, check: check, leftOpen: history.waiting(among: leftOpen, beside: report), isUnknownSaveLeftOpen: history.isUnknownSaveWaiting(among: leftOpen, beside: report))
     }
 
     private struct Start {

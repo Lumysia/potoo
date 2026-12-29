@@ -209,7 +209,7 @@ public actor SavesModule: Saves {
             case .available:
                 shared = try await cloud.lineage(of: title, owner: owner, as: part)
                 if isConnected, shared.damaged.contains(device), !beyondMending.contains(title) {
-                    try await mend(title, in: cloud)
+                    guard await Self.log.attempt("mend title=\(title.rawValue)", { try await mend(title, in: cloud) }) != nil else { break }
                     shared = try await cloud.lineage(of: title, owner: owner, as: part)
                     if shared.damaged.contains(device) { beyondMending.insert(title) }
                 }
@@ -262,7 +262,7 @@ public actor SavesModule: Saves {
         for entry in waiting where !stuck.contains(entry.title) {
             do throws(Reason) {
                 guard let owner = try await owner(of: entry.part) else { continue }
-                try await cloud.append(entry, owner: owner)
+                try await cloud.append(entry, owner: owner, by: device)
             } catch {
                 Self.log.problem("lineage title=\(entry.title.rawValue) reason=\(error.code)")
                 stuck.insert(entry.title)
