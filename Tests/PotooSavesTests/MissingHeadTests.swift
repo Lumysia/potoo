@@ -49,12 +49,11 @@ import Testing
             Issue.record("two lines of play must be asked about")
             return
         }
-        guard case .fork(_, let local, let cloud, _) = question else {
+        guard case .fork(_, let offers) = question else {
             Issue.record("the phone's own line can go on: \(question)")
             return
         }
-        #expect(local?.digest == FakeDigest.of("phone harvest 2"))
-        #expect(cloud == nil)
+        #expect(offers.map(\.copy.digest) == [FakeDigest.of("phone harvest 2")])
     }
 
     @Test func aMissingSaveIsAskedAboutOnceUntilItArrives() async throws {

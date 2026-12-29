@@ -166,7 +166,7 @@ public actor SavesModule: Saves {
             let history = try await lineage(of: title, part: part)
             let report = try await game.runtime.saveReport(of: title, part: part, cloud: place)
             let leftOpen = try await reading(store) { [rows] db in try rows.leftOpen(of: title, part: part, in: db) }
-            let heads = history.heads(without: leftOpen, here: [report.local, report.cloud])
+            let heads = history.heads(without: leftOpen, here: [report.local?.digest, report.cloud?.digest])
             guard !heads.areApart, let tip = heads.first else { return }
             guard let local = report.local, local.digest == tip.digest, report.cloud?.digest != local.digest else { return }
             _ = try await game.runtime.sendSave(of: title, part: part, cloud: place)

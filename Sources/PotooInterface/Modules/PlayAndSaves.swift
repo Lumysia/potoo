@@ -61,105 +61,6 @@ public struct PlayOptions: Hashable, Sendable {
     }
 }
 
-/// A question about saves that only the player can answer before launch.
-public enum SaveQuestion: Hashable, Sendable {
-    /// The save forked: the heads are the lines of play (each says the device it came from), local
-    /// and cloud are the copies this device can offer, either of which may be missing, and
-    /// `against` is the cloud's save, also when it is older and not on offer.
-    case fork(heads: [SaveLineageEntry], local: SaveVersion?, cloud: SaveVersion?, against: Digest?)
-    /// Another device made a newer save than this device and the cloud have: wait for it, or play
-    /// offline. `newest` is the history's entry for that save, nil while the history hasn't
-    /// arrived either; it says which device holds the save and when it was made.
-    case cloudBehind(newest: SaveLineageEntry?, cloud: SaveVersion?)
-    /// The cloud holds a save whose history hasn't arrived yet: wait for it, or choose between it
-    /// and the line of play this device knows (`heads`).
-    case cloudUnknown(heads: [SaveLineageEntry], local: SaveVersion?, cloud: SaveVersion)
-    case cloudUnavailable(Reason)
-
-    /// The lines of play whose save is on another device only, so an answer can't settle them.
-    public var missing: [SaveLineageEntry] {
-        switch self {
-        case .fork(let heads, let local, let cloud, _): Self.missing(heads, from: [local, cloud])
-        case .cloudUnknown(let heads, let local, let cloud): Self.missing(heads, from: [local, cloud])
-        case .cloudBehind, .cloudUnavailable: []
-        }
-    }
-
-    /// The newest save the question says hasn't arrived.
-    public var awaited: SaveLineageEntry? {
-        if case .cloudBehind(let newest, _) = self { newest } else { Self.newest(missing) }
-    }
-
-    /// The question between the copies here for lines of play that went apart. A copy another line
-    /// went on from is only on offer when every line's save is here.
-    public static func between(_ local: SaveVersion?, _ cloud: SaveVersion?, heads: [SaveLineageEntry], in lineage: SaveLineage) -> SaveQuestion {
-        let missing = missing(heads, from: [local, cloud])
-        func offered(_ copy: SaveVersion?) -> SaveVersion? {
-            guard let copy, missing.isEmpty || !lineage.knows(copy.digest) || heads.contains(where: { $0.digest == copy.digest }) else { return nil }
-            return copy
-        }
-        let mine = offered(local), theirs = local?.digest == cloud?.digest ? nil : offered(cloud)
-        guard mine != nil || theirs != nil else { return .cloudBehind(newest: newest(missing), cloud: cloud) }
-        return .fork(heads: heads, local: mine, cloud: theirs, against: cloud?.digest)
-    }
-
-    private static func newest(_ entries: [SaveLineageEntry]) -> SaveLineageEntry? {
-        entries.max { ($0.at, $0.id) < ($1.at, $1.id) }
-    }
-
-    private static func missing(_ heads: [SaveLineageEntry], from copies: [SaveVersion?]) -> [SaveLineageEntry] {
-        let here = Set(copies.compactMap { $0?.digest })
-        return heads.filter { !here.contains($0.digest) }
-    }
-
-    /// The decision an answer makes. Choosing a copy settles the heads whose saves are here and
-    /// leaves the others open; playing offline does neither.
-    public func decision(_ answer: SaveChoice) -> SaveDecision {
-        switch self {
-        case .fork(let heads, let local, let cloud, let against):
-            chosen(answer, answer == .cloud ? cloud?.digest : local?.digest, of: heads, against: against)
-        case .cloudUnknown(let heads, let local, let cloud):
-            chosen(answer, answer == .cloud ? cloud.digest : local?.digest, of: heads, against: cloud.digest)
-        case .cloudBehind(_, let cloud):
-            SaveDecision(choice: answer, against: cloud?.digest)
-        case .cloudUnavailable:
-            SaveDecision(choice: answer)
-        }
-    }
-
-    private func chosen(_ answer: SaveChoice, _ digest: Digest?, of heads: [SaveLineageEntry], against: Digest?) -> SaveDecision {
-        guard answer != .offline else { return SaveDecision(choice: answer, against: against) }
-        let open = missing.map(\.id)
-        let here = heads.filter { !open.contains($0.id) }
-        let settles = here.allSatisfy { $0.digest == digest } ? [] : here.map(\.id)
-        return SaveDecision(choice: answer, against: against, settles: settles, leavesOpen: open)
-    }
-}
-
-/// Which copy a session starts from, the cloud version that was compared, the heads a player's
-/// choice settles, and those it leaves open because their save isn't here. Only a decision that
-/// settles heads records a choice in the lineage.
-public struct SaveDecision: Hashable, Sendable {
-    public var choice: SaveChoice
-    public var against: Digest?
-    public var settles: [String]
-    public var leavesOpen: [String]
-
-    public init(choice: SaveChoice, against: Digest? = nil, settles: [String] = [], leavesOpen: [String] = []) {
-        self.choice = choice
-        self.against = against
-        self.settles = settles
-        self.leavesOpen = leavesOpen
-    }
-}
-
-/// The pre-launch comparison of a save on this device with its cloud copy.
-public enum SaveCheck: Hashable, Sendable {
-    /// No question: launch with this decision, which settles nothing.
-    case ready(SaveDecision)
-    case ask(SaveQuestion)
-}
-
 /// Answers the app layer gives while a launch runs.
 public protocol LaunchDecisions: Sendable {
     /// The player's choice for their own save or the device's, or nil to stop the launch (and
@@ -297,8 +198,11 @@ public struct SaveStanding: Hashable, Sendable {
     public var cloudCopy: SaveVersion?
     /// What a launch does now: goes ahead on this decision, or asks the player.
     public var check: SaveCheck
+    /// Lines of play this device's player went on without, whose save still hasn't arrived.
+    public var leftOpen: [SaveLineageEntry]
 
-    public init(cloud: SaveCloudStatus?, folder: URL?, local: SaveVersion?, cloudCopy: SaveVersion?, check: SaveCheck) {
+    public init(cloud: SaveCloudStatus?, folder: URL?, local: SaveVersion?, cloudCopy: SaveVersion?, check: SaveCheck, leftOpen: [SaveLineageEntry] = []) {
+        self.leftOpen = leftOpen
         self.cloud = cloud
         self.folder = folder
         self.local = local
@@ -323,11 +227,11 @@ public protocol Saves: Sendable {
     /// the state a launch would meet. Writes nothing the check itself doesn't.
     func standing(of title: TitleID, part: SavePart, expected: Digest?) async throws(Reason) -> SaveStanding
     /// Turns the decisions for a session of the player in `slot` into what the engine does.
-    /// Throws `cloudChanged` when a cloud copy is no longer the one its decision was made against,
-    /// before taking anything or recording a choice; the caller checks again. Keeps each copy
+    /// Throws `cloudChanged` when a copy, here or in the cloud, is no longer the one its decision was
+    /// made on, before taking anything or recording a choice; the caller checks again. Keeps each copy
     /// being replaced, local or cloud, as a snapshot, throws `saveHeldByMod` before replacing a
     /// save here that a mod still holds, and records a choice in the lineage when a
-    /// decision settles heads. The player going offline keeps every save here. The other online
+    /// decision settles heads or several heads hold the same bytes. The player going offline keeps every save here. The other online
     /// players' saves are brought up to date when that needs no answer, and stay as they are, out
     /// of this session's sync, when it does.
     func plan(_ title: TitleID, playing slot: UserSlot, decisions: [SavePart: SaveDecision]) async throws(Reason) -> SavePlan

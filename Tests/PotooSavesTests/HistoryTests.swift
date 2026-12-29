@@ -20,13 +20,14 @@ import Testing
         }
         let questions = await asked.questions
         #expect(questions.count == 1)
-        guard case .cloudBehind(let newest, let cloud) = questions.first else {
+        guard case .cloudBehind(let newest, let offers) = questions.first else {
             Issue.record("the Mac started without asking: \(questions)")
             return
         }
         #expect(newest?.digest == b.digest)
         #expect(newest?.device == phone.fake.info.id)
-        #expect(cloud?.digest == a.digest)
+        #expect(offers.map(\.copy.digest) == [a.digest])
+        #expect(offers.map(\.choice) == [.cloud])
         #expect(await mac.fake.engine.localSaveData(of: game.title) == nil)
     }
 

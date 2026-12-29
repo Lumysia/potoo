@@ -18,7 +18,7 @@ struct SavesView: View {
     var body: some View {
         SettingsForm {
             ForEach(model.saves) { save in
-                SaveSections(save: save, isOnly: model.saves.count == 1, thisDevice: model.thisDevice, restore: { restoring = $0 }, delete: { deleting = $0 }, export: { exporting = $0 })
+                SaveSections(save: save, isOnly: model.saves.count == 1, thisDevice: model.thisDevice, holder: model.holder, restore: { restoring = $0 }, delete: { deleting = $0 }, export: { exporting = $0 })
             }
             Section {
                 SaveExportButton(title: "Export Save…", export: app.export(.game(model.title), name: gameName), failure: $model.failure)
@@ -82,6 +82,7 @@ private struct SaveSections: View {
     let save: SavesModel.Save
     let isOnly: Bool
     let thisDevice: DeviceRef
+    let holder: (SaveLineageEntry?) -> LaunchPrompts.Holder
     let restore: (SaveSnapshot) -> Void
     let delete: (SaveSnapshot) -> Void
     let export: (SaveSnapshot) -> Void
@@ -90,7 +91,7 @@ private struct SaveSections: View {
         if save.isLoading || save.standing != nil {
             Section {
                 if let standing = save.standing {
-                    SaveStandingRow(standing: standing)
+                    SaveStandingRows(standing: standing, holder: holder)
                 } else {
                     SaveLoadingRow()
                 }
@@ -143,19 +144,34 @@ private struct SaveSections: View {
     }
 }
 
-struct SaveStandingRow: View {
+struct SaveStandingRows: View {
     let standing: SaveStanding
+    let holder: (SaveLineageEntry?) -> LaunchPrompts.Holder
 
     var body: some View {
-        let summary = standing.summary
+        let summary = standing.summary(holder: holder)
+        SaveStandingRow(symbol: summary.symbol, title: summary.title, message: summary.message, isWarning: summary.isWarning)
+        ForEach(standing.leftOpen, id: \.id) { save in
+            SaveStandingRow(symbol: "clock", title: "Another Save Hasn’t Arrived Yet", message: SaveLineageEntry?.some(save).missingMessage(holder: holder(save)))
+        }
+    }
+}
+
+private struct SaveStandingRow: View {
+    let symbol: String
+    let title: LocalizedStringResource
+    let message: LocalizedStringResource
+    var isWarning = false
+
+    var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 3) {
-                Text(summary.title).font(.headline)
-                Text(summary.message).font(.subheadline).foregroundStyle(.secondary)
+                Text(title).font(.headline)
+                Text(message).font(.subheadline).foregroundStyle(.secondary)
             }
         } icon: {
-            Image(systemName: summary.symbol)
-                .foregroundStyle(summary.isWarning ? AnyShapeStyle(Theme.warning) : AnyShapeStyle(.secondary))
+            Image(systemName: symbol)
+                .foregroundStyle(isWarning ? AnyShapeStyle(Theme.warning) : AnyShapeStyle(.secondary))
         }
     }
 }
@@ -238,10 +254,10 @@ private extension SaveStanding {
         var isWarning = false
     }
 
-    var summary: Summary {
+    func summary(holder: (SaveLineageEntry?) -> LaunchPrompts.Holder) -> Summary {
         switch check {
         case .ask(let question):
-            return Summary(symbol: "exclamationmark.triangle.fill", title: question.title, message: question.message, isWarning: true)
+            return Summary(symbol: "exclamationmark.triangle.fill", title: question.title, message: question.message(holder: holder(question.awaited)), isWarning: true)
         case .ready(let decision):
             guard cloud != nil else {
                 return Summary(symbol: "internaldrive", title: "Saves Stay on This Device", message: "This player keeps saves on this device only, so nothing syncs.")

@@ -28,6 +28,10 @@ public final class SavesModel {
     public var slot: UserSlot { services.slot }
     public var thisDevice: DeviceRef { services.system.device.device.id }
 
+    public func holder(of save: SaveLineageEntry?) -> LaunchPrompts.Holder {
+        LaunchPrompts.Holder(of: save, services: services)
+    }
+
     public func follow() async {
         let changes = services.saves.changes()
         await reload()

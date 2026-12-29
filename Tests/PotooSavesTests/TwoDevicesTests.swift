@@ -37,12 +37,11 @@ import Testing
         try await phone.play(asked, saving: "phone harvest 3")
         let questions = await asked.questions
         #expect(questions.count == 1)
-        guard case .fork(let heads, let local?, let other?, _) = questions.first else {
+        guard case .fork(let heads, let offers) = questions.first else {
             Issue.record("the phone started without asking: \(questions)")
             return
         }
-        #expect(local.digest == a1.digest)
-        #expect(other.digest == b1.digest)
+        #expect(offers.map(\.copy.digest) == [b1.digest, a1.digest])
         #expect(Set(heads.map(\.digest)) == [a1.digest, b1.digest])
 
         let kept = try await phone.saves.snapshots(of: game.title, part: .player(.primary)).first { $0.digest == b1.digest }

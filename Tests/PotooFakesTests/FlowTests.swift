@@ -381,18 +381,18 @@ struct FlowTests {
         try await play(phone) { await $0.commitSave(Data("a1".utf8)) }
         await scenario.cloud.serverKeeps(Data("b1".utf8), version: SaveVersion(digest: b1.digest, modified: b1.at, device: mac.info.id), of: game.title, owner: .person(FakeScenario.player))
         let a1 = SaveVersion(digest: FakeDigest.of(Data("a1".utf8)), modified: Date(), device: phone.info.id)
-        guard case .ask(.cloudUnknown(_, let local, let cloud)) = try await phone.saves.check(game.title, part: .player(.primary), expected: nil) else {
+        guard case .ask(.cloudUnknown(_, let known)) = try await phone.saves.check(game.title, part: .player(.primary), expected: nil) else {
             Issue.record("a cloud save without history must be asked about")
             return
         }
-        #expect(local?.digest == a1.digest && cloud.digest == b1.digest)
+        #expect(known.map(\.copy.digest) == [b1.digest, a1.digest])
         await scenario.cloud.holdLineage(of: mac.info.id, false)
         try await eventually { (try? await scenario.cloud.lineage(of: game.title, owner: .person(FakeScenario.player), as: .player(.primary)))?.knows(b1.digest) == true }
-        guard case .ask(.fork(_, let mine?, let theirs?, _)) = try await phone.saves.check(game.title, part: .player(.primary), expected: nil) else {
+        guard case .ask(.fork(_, let offers)) = try await phone.saves.check(game.title, part: .player(.primary), expected: nil) else {
             Issue.record("two lines of play must be asked about")
             return
         }
-        #expect(mine.digest == a1.digest && theirs.digest == b1.digest)
+        #expect(offers.map(\.copy.digest) == [b1.digest, a1.digest])
         await mac.engine.session(away)?.end(.exited)
         await mac.sessions.waitUntilSettled(away)
 

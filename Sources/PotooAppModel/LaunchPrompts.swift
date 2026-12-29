@@ -13,15 +13,24 @@ public final class LaunchPrompts: LaunchDecisions {
         case thisDevice
         case device(String)
         case unknown
+
+        @MainActor
+        init(of save: SaveLineageEntry?, services: AppServices) {
+            guard let peer = save?.peer, case .ready(let burrow) = services.burrow, let device = burrow.identity.devices.all.first(where: { $0.id.description == peer }) else {
+                self = .unknown
+                return
+            }
+            self = device.isThisDevice ? .thisDevice : .device(device.name)
+        }
     }
 
     public private(set) var current: Prompt?
     public private(set) var holder = Holder.unknown
     private var pendingSave: CheckedContinuation<SaveChoice?, Never>?
     private var pendingWarning: CheckedContinuation<Bool, Never>?
-    private let holderOf: (String) -> Holder
+    private let holderOf: (SaveLineageEntry?) -> Holder
 
-    public init(holderOf: @escaping (String) -> Holder = { _ in .unknown }) {
+    public init(holderOf: @escaping (SaveLineageEntry?) -> Holder = { _ in .unknown }) {
         self.holderOf = holderOf
     }
 
@@ -35,7 +44,7 @@ public final class LaunchPrompts: LaunchDecisions {
 
     private func ask(_ question: SaveQuestion, about save: SaveKind) async -> SaveChoice? {
         dismiss()
-        holder = question.awaited?.peer.map(holderOf) ?? .unknown
+        holder = holderOf(question.awaited)
         current = .save(question, save)
         return await withCheckedContinuation { continuation in
             MainActor.assumeIsolated { pendingSave = continuation }
