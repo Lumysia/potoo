@@ -64,6 +64,10 @@ struct GuidePageView: View {
             if let signing = app.gameSigning {
                 GameSigningView(model: signing).guideContinues(guide)
             }
+        case .saves:
+            if let sync = app.saveSync {
+                SettingsForm { SaveSyncRows(model: sync) }.guideContinues(guide)
+            }
         case .firstGame:
             GuideFirstGame(guide: guide, games: guide.parts.games)
         case .sharing:
