@@ -150,14 +150,23 @@ package actor SessionSender {
     }
 
     private func writeEntries() async {
-        while let entry = entries.first, let owner = sends.cloud.owner(of: entry.part) {
+        var unreachable: Set<URL> = []
+        while let (entry, save) = nextEntry(without: unreachable) {
             do throws(Reason) {
-                try await writer.append(entry, owner: owner, by: entry.device, in: sends.cloud.folder)
+                try await writer.append(entry, owner: save.owner, by: entry.device, in: save.game)
+                entries.removeAll { $0.id == entry.id }
             } catch {
-                return log.problem("history title=\(facts.title.rawValue) part=\(entry.part.rawValue) reason=\(error.logged)")
+                log.problem("history title=\(facts.title.rawValue) part=\(entry.part.rawValue) reason=\(error.logged)")
+                unreachable.insert(save.game)
             }
-            entries.removeFirst()
         }
+    }
+
+    private func nextEntry(without unreachable: Set<URL>) -> (SaveLineageEntry, SaveCloudPlace.Save)? {
+        for entry in entries {
+            if let save = sends.cloud.saves[entry.part], !unreachable.contains(save.game) { return (entry, save) }
+        }
+        return nil
     }
 
     private func send(_ part: SavePart) async {

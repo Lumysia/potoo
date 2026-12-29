@@ -25,7 +25,7 @@ public struct SyncedSaves: SaveCloud {
 
     public func download(_ title: TitleID, at place: SaveCloudPlace) async throws(Reason) {
         var found: [URL] = []
-        for folder in [place.folder, SaveFolders.history(in: place.folder), place.device?.folder].compactMap({ $0 }) { found += try files.files(in: folder) }
+        for folder in Set(place.saves.values.flatMap { [$0.folder, $0.game, SaveFolders.history(in: $0.game)] }) { found += try files.files(in: folder) }
         try await files.bringDown(found)
     }
 

@@ -36,8 +36,8 @@ private struct FolderChannel: SaveChannel {
             "Saves/0100F00D00010000/p_a5473cbf0c8ee48b",
             "Saves/0100F00D00010000/p_a5473cbf0c8ee48b/0100F00D00010000",
         ])
-        #expect(place.folder == channel.root.appendingPathComponent("Saves/0100F00D00010000", isDirectory: true))
-        #expect(place.device?.folder == channel.root.appendingPathComponent("Saves/0100F00D00010000/p_a5473cbf0c8ee48b/0100F00D00010000", isDirectory: true))
+        #expect(place.folder(of: .player(.primary)) == channel.root.appendingPathComponent("Saves/0100F00D00010000", isDirectory: true))
+        #expect(place.folder(of: .device) == channel.root.appendingPathComponent("Saves/0100F00D00010000/p_a5473cbf0c8ee48b/0100F00D00010000", isDirectory: true))
     }
 
     @Test func aHistoryIsWhatEveryDeviceWroteOfOnePerson() async throws {

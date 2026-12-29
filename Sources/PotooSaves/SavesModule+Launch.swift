@@ -90,7 +90,7 @@ extension SavesModule {
         do throws(Reason) {
             history = try await lineage(of: title, part: part, isConnected: true)
         } catch {
-            return Comparison(cloud: status, folder: place.folder, report: report, check: .ask(.cloudUnavailable(error, local: report.local)))
+            return Comparison(cloud: status, folder: place.saves[part]?.game, report: report, check: .ask(.cloudUnavailable(error, local: report.local)))
         }
         steps.ended("history")
         if part == .device {
@@ -99,7 +99,7 @@ extension SavesModule {
         }
         let leftOpen = try await reading(store) { [rows] db in try rows.leftOpen(of: title, part: part, in: db) }
         let check = SaveCheck.comparing(report, in: history, leftOpen: leftOpen, expected: expected, alwaysAsk: alwaysAsk)
-        return Comparison(cloud: status, folder: place.folder, report: report, check: check, leftOpen: history.waiting(among: leftOpen, beside: report), isUnknownSaveLeftOpen: history.isUnknownSaveWaiting(among: leftOpen, beside: report))
+        return Comparison(cloud: status, folder: place.saves[part]?.game, report: report, check: check, leftOpen: history.waiting(among: leftOpen, beside: report), isUnknownSaveLeftOpen: history.isUnknownSaveWaiting(among: leftOpen, beside: report))
     }
 
     private struct Start {
@@ -129,7 +129,7 @@ extension SavesModule {
         for start in starts { try await begin(start, of: title, game.runtime, in: place) }
         var synced = place
         for other in place?.people.keys.sorted() ?? [] where other != slot {
-            if let place, await !bringUp(title, .player(other), game.runtime, in: place) { synced?.people[other] = nil }
+            if let place, await !bringUp(title, .player(other), game.runtime, in: place) { synced?.saves[.player(other)] = nil }
         }
         await noteWhatIsHere(title, except: Set(decisions.keys), game.runtime)
         if keepsDevice {

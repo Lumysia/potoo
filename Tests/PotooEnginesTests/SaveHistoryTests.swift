@@ -17,14 +17,14 @@ private struct FolderCloud: SaveCloud {
     func status() async -> SaveCloudStatus { .available(account: "ana") }
     func place(of title: TitleID, people: [UserSlot: PersonRef], device: PersonRef?) async throws(Reason) -> SaveCloudPlace { cloud.place }
     func download(_ title: TitleID, at place: SaveCloudPlace) async throws(Reason) {}
-    func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef) async throws(Reason) { try await HistoryWriter(ICloudFiles()).append(entry, owner: owner, by: device, in: cloud.place.folder) }
-    func mend(_ title: TitleID, by device: DeviceRef) async throws(Reason) { try await HistoryWriter(ICloudFiles()).mend(in: cloud.place.folder, by: device) }
+    func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef) async throws(Reason) { try await HistoryWriter(ICloudFiles()).append(entry, owner: owner, by: device, in: cloud.folder) }
+    func mend(_ title: TitleID, by device: DeviceRef) async throws(Reason) { try await HistoryWriter(ICloudFiles()).mend(in: cloud.folder, by: device) }
     func jointSaves(of title: TitleID) async throws(Reason) -> JointCloudSaves? { nil }
     func unownedDeviceSave(of title: TitleID) async throws(Reason) -> UnownedCloudSave? { nil }
     func changes() -> AsyncStream<TitleID> { AsyncStream { $0.finish() } }
 
     func lineage(of title: TitleID, owner: SaveOwner, as part: SavePart) async throws(Reason) -> SaveLineage {
-        let folder = cloud.place.folder.appendingPathComponent(LineageFile.folderName, isDirectory: true)
+        let folder = cloud.folder.appendingPathComponent(LineageFile.folderName, isDirectory: true)
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         return SaveLineage(files.compactMap { try? Data(contentsOf: $0) }.flatMap { LineageFile.entries(in: $0, owner: owner, as: part) })
     }
