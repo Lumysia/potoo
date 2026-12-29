@@ -22,13 +22,22 @@ public struct GameSigningState: Hashable, Sendable {
     public var certificate: SigningCertificate?
     /// Why the certificate can't sign games now, nil when it can or there is none.
     public var problem: Reason?
+    /// The memory the system gives this copy of the app beyond the usual, as its signature says.
+    public var memory: Set<MemoryAllowance>
 
-    public init(isRequired: Bool, app: SigningCertificate? = nil, certificate: SigningCertificate? = nil, problem: Reason? = nil) {
+    public init(isRequired: Bool, app: SigningCertificate? = nil, certificate: SigningCertificate? = nil, problem: Reason? = nil, memory: Set<MemoryAllowance> = Set(MemoryAllowance.allCases)) {
         self.isRequired = isRequired
         self.app = app
         self.certificate = certificate
         self.problem = problem
+        self.memory = memory
     }
+}
+
+/// What a signature can allow an app on iPhone and iPad beyond the usual memory. Big games need it.
+public enum MemoryAllowance: String, CaseIterable, Hashable, Sendable {
+    case increasedLimit = "com.apple.developer.kernel.increased-memory-limit"
+    case extendedAddressing = "com.apple.developer.kernel.extended-virtual-addressing"
 }
 
 /// The identity this device signs downloaded games with: the certificate the app itself was

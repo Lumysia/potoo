@@ -14,6 +14,9 @@ struct GameSigningView: View {
             certificate
             if let locked = model.locked { LockedCertificate(file: locked, model: model) }
             add
+            #if os(iOS)
+            GameMemory(allowed: model.state.memory)
+            #endif
             if let app = model.state.app, model.state.certificate != app {
                 Section {
                     CertificateRows(certificate: app)
@@ -111,6 +114,33 @@ struct GameSigningView: View {
     }
     #endif
 }
+
+#if os(iOS)
+/// What this copy's signature lets big games have, which the tool that installed it decided.
+private struct GameMemory: View {
+    let allowed: Set<MemoryAllowance>
+
+    var body: some View {
+        Section {
+            LabeledContent(String("Increased Memory Limit")) { value(.increasedLimit) }
+            LabeledContent(String("Extended Virtual Addressing")) { value(.extendedAddressing) }
+        } header: {
+            Text("Memory for Big Games")
+        } footer: {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("A free Apple ID is enough for most games. The largest ones need Increased Memory Limit, and a few need a paid developer account.")
+                if !allowed.contains(.increasedLimit) {
+                    Text("This copy of Potoo was installed without Increased Memory Limit. AltStore 2.3 or later and iloader keep it when they install Potoo.")
+                }
+            }
+        }
+    }
+
+    private func value(_ allowance: MemoryAllowance) -> Text {
+        allowed.contains(allowance) ? Text("Allowed") : Text("Not Allowed")
+    }
+}
+#endif
 
 struct GameSigningSheet: View {
     let model: GameSigningModel

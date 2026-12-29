@@ -29,6 +29,8 @@ public final class AppModel {
     public let gameSigning: GameSigningModel?
     public let notices: Notices
     public var reopen: ((AppRoute?) -> Void)?
+    /// Whether the setup guide is on screen, which shows what would be presented here itself.
+    public var isGuided: () -> Bool = { false }
     @ObservationIgnored private var attachmentStores: [ObjectIdentifier: AttachmentStore] = [:]
     @ObservationIgnored private var playingFriends: [ObjectIdentifier: FriendsPlaying] = [:]
     private let followingDownloads: Task<Void, Never>
@@ -56,6 +58,7 @@ public final class AppModel {
     }
 
     public var presented: AppPresentation? {
+        if isGuided() { return nil }
         if let panel = play.panel { return .play(panel) }
         if identity.step != nil, opened != .me { return .identity }
         return opened

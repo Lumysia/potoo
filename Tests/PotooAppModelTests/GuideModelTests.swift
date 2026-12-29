@@ -1,0 +1,234 @@
+import BurrowCore
+import Foundation
+import PotooFakes
+import PotooInterface
+import PotooTestSupport
+import PotooTestWorld
+import Testing
+@testable import PotooAppModel
+
+@Suite(.timeLimit(.minutes(1)))
+struct GuideModelTests {
+    static let stranger = Player(id: "stranger", name: "Player 1", avatar: PlayerAvatar(animal: "cat", color: "blue"), added: Date(timeIntervalSince1970: 1))
+    static let online = PlayersModelTests.noor
+
+    @MainActor
+    private struct Device {
+        let stacks: TestStacks
+        let players: PlayersModel
+        let mac: FakeThisMacHost?
+        let files: FakeSystemFiles
+
+        init(_ player: Player = stranger, on deviceClass: DeviceClass, guide: GuideProgress = GuideProgress(), signing: GameSigningState = GameSigningState(isRequired: false)) async {
+            let mac = deviceClass == .mac ? FakeThisMacHost() : nil, files = FakeSystemFiles(), signer = FakeGameSigning(signing)
+            stacks = TestStacks(players: [player], deviceClass: deviceClass, guide: guide, adjusting: { services in
+                services.thisMac = mac
+                services.systemFiles = files
+                services.gameSigning = signer
+            })
+            self.mac = mac
+            self.files = files
+            players = PlayersModel(stacks: stacks)
+            await players.start()
+        }
+
+        func guide() throws -> GuideModel { try #require(players.guide) }
+
+        func proceed(to page: GuidePage, _ location: SourceLocation = #_sourceLocation) async throws {
+            let guide = try guide()
+            await guide.proceed()
+            #expect(guide.page == page, sourceLocation: location)
+        }
+
+        func goOnline() async throws {
+            let identity = try guide().parts.app.identity
+            await identity.create(name: "Robin", deviceName: "Test Device")
+            try await eventually { try guide().page == .recoveryPhrase }
+            #expect(try !guide().canGoBack)
+            await identity.confirmRecoveryPhraseSaved()
+            try await eventually { try guide().page != .recoveryPhrase && players.app != nil }
+        }
+
+        func stored() async -> GuideProgress {
+            await players.guides.saved()
+            return await stacks.players.guide()
+        }
+    }
+
+    @Test func aStrangerOnAMacComesFromWelcomeToTheGamesOfTheirOwnMac() async throws {
+        let device = await Device(on: .mac)
+        let guide = try device.guide()
+        #expect(guide.page == .welcome && guide.fraction == 0)
+        try await device.proceed(to: .start)
+        try await device.proceed(to: .you)
+        try await device.proceed(to: .identity)
+        #expect(guide.leavesUndone)
+        try await device.goOnline()
+        #expect(guide === device.players.guide, "the guide stays while the player is opened again")
+        #expect(guide.parts.app === device.players.app)
+        #expect(guide.path == [.you, .buildHost], "what was for an offline player is off the way back")
+        #expect(guide.leavesUndone)
+
+        await guide.parts.hosts?.thisMac?.turnOn()
+        #expect(!guide.leavesUndone)
+        try await device.proceed(to: .storage)
+        try await device.proceed(to: .macNeeds)
+        try await device.proceed(to: .consoleFiles)
+        try await device.files.importKeys(from: URL(filePath: "/prod.keys"))
+        try await device.files.importSystemData(from: URL(filePath: "/system"))
+        try await device.proceed(to: .gameFolders)
+        await guide.parts.hosts?.thisMac?.addGameFolders([URL(filePath: "/Games", directoryHint: .isDirectory)])
+        try await device.proceed(to: .firstGame)
+        try await device.proceed(to: .sharing)
+        try await device.proceed(to: .notifications)
+        await guide.parts.notifications.askPermission()
+        try await device.proceed(to: .ready)
+        #expect(guide.fraction == 1)
+        #expect(guide.undone == [.macNeeds, .firstGame])
+        await guide.proceed()
+        #expect(device.players.guide == nil)
+        #expect(await device.stored() == GuideProgress(standing: .finished))
+    }
+
+    @Test func somebodyWhoStaysOfflineIsOnlyAskedWhatWorksOffline() async throws {
+        let device = await Device(on: .iPhone)
+        for page in [GuidePage.start, .you, .identity, .notifications, .accent, .controller, .ready] {
+            try await device.proceed(to: page)
+        }
+        #expect(try device.guide().undone == [.identity, .notifications])
+        await (try device.guide()).proceed()
+        #expect(await device.stored() == GuideProgress(standing: .finished, asksForNotices: false))
+    }
+
+    @Test func anIdentityFromAnotherDeviceBringsItsNameAndItsMac() async throws {
+        let device = await Device(on: .iPad)
+        let guide = try device.guide()
+        try await device.proceed(to: .start)
+        guide.bringIdentity()
+        #expect(guide.page == .bringIdentity && guide.parts.app.identity.step == .choose)
+        #expect(guide.path == [.start, .bringIdentity])
+        guide.goBack(to: [.start])
+        #expect(guide.page == .start && guide.parts.app.identity.step == nil)
+
+        guide.bringIdentity(recovering: true)
+        #expect(guide.parts.app.identity.step == .recover)
+        guide.bringingFailed()
+        #expect(guide.page == .bringIdentity, "a wrong phrase is corrected where it was typed")
+        guide.goBack(to: [.start])
+
+        guide.bringIdentity()
+        let linking = Task { await guide.parts.app.identity.link(deviceName: "Test iPad") }
+        try await eventually { guide.parts.app.identity.step != .choose }
+        while guide.parts.app.identity.burrow == nil {
+            if case .compareWords(_, confirmed: false) = guide.parts.app.identity.step { await guide.parts.app.identity.confirmWords(match: true) }
+            await Task.yield()
+        }
+        await linking.value
+        try await eventually { guide.page == .buildHost }
+        #expect(guide.path == [.buildHost])
+    }
+
+    @Test func whatIsSettledIsPassedOnAFirstRunAndShownWhenAskedFor() async throws {
+        let signed = GameSigningState(isRequired: true, certificate: FakeGameSigning.sample)
+        let device = await Device(Self.online, on: .iPhone, signing: signed)
+        for page in [GuidePage.sharing, .notifications, .accent, .controller, .ready] {
+            try await device.proceed(to: page)
+        }
+        await (try device.guide()).proceed()
+        let finished = await device.stored()
+
+        await device.players.showGuide()
+        let replay = try device.guide()
+        #expect(replay.isReplay)
+        for page in [GuidePage.you, .buildHost, .gameSigning, .firstGame, .sharing, .notifications, .accent, .controller, .ready] {
+            try await device.proceed(to: page)
+        }
+        await replay.proceed()
+        #expect(device.players.guide == nil)
+        #expect(await device.stored() == finished)
+    }
+
+    @Test func aDeviceInUseNeverShowsItByItself() async throws {
+        let device = await Device(Self.online, on: .iPhone, guide: .inUse)
+        #expect(device.players.guide == nil && !device.players.guideWaits)
+        await device.players.reopen(resuming: nil)
+        #expect(device.players.guide == nil)
+    }
+
+    @Test func itGoesOnWhereTheAppWasQuit() async throws {
+        let first = await Device(on: .iPhone)
+        for page in [GuidePage.start, .you, .identity] { try await first.proceed(to: page) }
+        let stored = await first.stored()
+        #expect(stored == GuideProgress(page: "identity"))
+
+        let next = await Device(on: .iPhone, guide: stored)
+        #expect(try next.guide().path == [.identity])
+        let settled = await Device(Self.online, on: .iPhone, guide: stored)
+        #expect(try settled.guide().path == [.sharing], "the page it stopped at means nothing any more")
+        let unknown = await Device(on: .iPhone, guide: GuideProgress(page: "a later version's page"))
+        #expect(try unknown.guide().page == .welcome)
+    }
+
+    @Test func leftForLaterItWaitsWithoutComingBackByItself() async throws {
+        let device = await Device(on: .iPhone)
+        for page in [GuidePage.start, .you] { try await device.proceed(to: page) }
+        try device.guide().finishLater()
+        #expect(device.players.guide == nil && device.players.guideWaits)
+        let stored = await device.stored()
+        #expect(stored == GuideProgress(standing: .later, page: "you"))
+
+        let next = await Device(on: .iPhone, guide: stored)
+        #expect(next.players.guide == nil && next.players.guideWaits)
+        await next.players.showGuide(continuing: true)
+        #expect(try next.guide().path == [.you] && !next.guide().isReplay)
+        #expect(!next.players.guideWaits)
+    }
+
+    @Test func theAppAsksForNotificationsOnlyOnceTheGuideIsOver() async throws {
+        let device = await Device(Self.online, on: .iPhone)
+        let app = try #require(device.players.app)
+        let running = Task { await app.run() }
+        defer { running.cancel() }
+        let notifier = app.services.system.notifier
+        for page in [GuidePage.sharing, .notifications] { try await device.proceed(to: page) }
+        #expect(await notifier.permission() == .undecided)
+        try await device.proceed(to: .accent)
+        try device.guide().finish()
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(await notifier.permission() == .undecided, "passed the question, so nobody asks again")
+
+        let other = await Device(Self.online, on: .iPhone)
+        let otherApp = try #require(other.players.app)
+        let otherRunning = Task { await otherApp.run() }
+        defer { otherRunning.cancel() }
+        try other.guide().finishLater()
+        try await eventually { await otherApp.services.system.notifier.permission() == .allowed }
+    }
+
+    @Test func linksWaitOrGoToTheirPage() async throws {
+        let device = await Device(Self.online, on: .iPhone)
+        let guide = try device.guide(), app = try #require(device.players.app)
+        let game = FakeSamples.lanternValley.title
+        device.players.open(AppRoute.game(game).url)
+        device.players.open(AppRoute.addBuildHost(FriendCode("FAKE-HOST-CODE-0001")).url)
+        #expect(app.paths[.library] == nil && app.presented == nil)
+        try await device.proceed(to: .buildHost)
+        #expect(guide.hostCode != nil)
+        guide.finish()
+        #expect(app.paths[.library] == [.game(game)])
+    }
+
+    @Test func movingTheGamesLeavesTheGuideOnItsPage() async throws {
+        let device = await Device(on: .mac)
+        for page in [GuidePage.start, .you, .identity, .storage] { try await device.proceed(to: page) }
+        await device.players.reopen(resuming: nil)
+        let guide = try device.guide()
+        #expect(guide.page == .storage && guide.parts.app === device.players.app)
+    }
+
+    @Test(arguments: DeviceClass.allCases) func theProgressOnlyGrows(on device: DeviceClass) {
+        let order = GuidePage.order(on: device)
+        #expect(order.first == .welcome && order.last == .ready && !order.contains(.bringIdentity))
+        #expect(order.contains(.storage) == (device == .mac) && order.contains(.accent) == (device != .mac))
+    }
+}

@@ -7,17 +7,7 @@ struct IdentitySheet: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                switch model.step {
-                case .choose, nil: ChooseIdentityView(model: model)
-                case .saveRecoveryPhrase(let words): RecoveryPhraseView(words: words, model: model)
-                case .showLinkCode(let qr, let shortCode): LinkCodeView(qr: qr, shortCode: shortCode)
-                case .compareWords(let words, let confirmed): CompareWordsView(words: words, confirmed: confirmed, model: model)
-                case .waitingForKeeper(let keeper): WaitingForKeeperView(keeper: keeper)
-                case .catchingUp: CatchingUpView()
-                case .recover: RecoverView(model: model)
-                }
-            }
+            IdentitySteps(model: model) { ChooseIdentityView(model: model) }
             .toolbar {
                 if model.step.allowsCancel {
                     ToolbarItem(placement: .cancellationAction) {
@@ -30,11 +20,43 @@ struct IdentitySheet: View {
         }
         .interactiveDismissDisabled()
         .controllerCommands { $0 == .back && !(model.step.allowsCancel && model.canCancel) }
-        .question(model.failure.map { ChoiceList.failure(Text($0.message)) }, style: .alert) { model.failure = nil }
-        .question(model.conflict.map(Self.conflict), style: .alert) { model.conflict = nil }
+        .identityAlerts(model)
     }
+}
 
-    private static func conflict(_ player: Player) -> ChoiceList {
+/// The page of the step an identity's setup is at.
+struct IdentitySteps<Choose: View>: View {
+    let model: IdentityModel
+    @ViewBuilder let choose: () -> Choose
+
+    var body: some View {
+        switch model.step {
+        case .choose, nil: choose()
+        case .saveRecoveryPhrase(let words): RecoveryPhraseView(words: words, model: model)
+        case .showLinkCode(let qr, let shortCode): LinkCodeView(qr: qr, shortCode: shortCode)
+        case .compareWords(let words, let confirmed): CompareWordsView(words: words, confirmed: confirmed, model: model)
+        case .waitingForKeeper(let keeper): WaitingForKeeperView(keeper: keeper)
+        case .catchingUp: CatchingUpView()
+        case .recover: RecoverView(model: model)
+        }
+    }
+}
+
+extension View {
+    func identityAlerts(_ model: IdentityModel, closed: @escaping () -> Void = {}) -> some View {
+        question(model.failure.map { ChoiceList.failure(Text($0.message)) }, style: .alert) {
+            model.failure = nil
+            closed()
+        }
+        .question(model.conflict.map(ChoiceList.conflict), style: .alert) {
+            model.conflict = nil
+            closed()
+        }
+    }
+}
+
+private extension ChoiceList {
+    static func conflict(_ player: Player) -> ChoiceList {
         ChoiceList(id: "conflict-\(player.id)", title: Text("Already Used Here"), message: Text("\(player.name) already plays with this identity on this device. Switch to \(player.name) to use it."), choices: [], startsOnCancel: true, cancelTitle: Text("OK"))
     }
 }

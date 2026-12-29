@@ -45,7 +45,7 @@ struct PotooApp: App {
                 if case .ready(let players) = startup { players.open(url) } else { waitingLinks.append(url) }
             }
         }
-        .commands { AppCommands() }
+        .commands { AppCommands(players: players) }
         #if os(macOS)
         .defaultSize(PresentationSize.mainWindow)
         #endif
@@ -81,6 +81,10 @@ struct PotooApp: App {
     /// is new in every build.
     private static let mainWindow = "main"
 
+    private var players: PlayersModel? {
+        if case .ready(let players) = startup { players } else { nil }
+    }
+
     private func start() async {
         guard case .starting = startup else { return }
         do throws(Reason) {
@@ -101,6 +105,17 @@ struct PlayersRoot: View {
     let players: PlayersModel
 
     var body: some View {
+        page
+            .setupGuide(players)
+            .task(id: players.app.map(ObjectIdentifier.init)) {
+                guard let app = players.app else { return }
+                NoticeDelegate.shared.serve(app)
+                await app.run()
+            }
+    }
+
+    @ViewBuilder
+    private var page: some View {
         switch players.phase {
         case .opening:
             OpeningView()
@@ -111,10 +126,6 @@ struct PlayersRoot: View {
         case .ready(let app):
             RootView(model: app)
                 .id(ObjectIdentifier(app))
-                .task {
-                    NoticeDelegate.shared.serve(app)
-                    await app.run()
-                }
                 .saveImports(app.saveImport)
                 .appModels(app, players: players)
                 .playerSwitching(players, isInFront: app.presented != .me)

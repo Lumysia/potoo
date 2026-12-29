@@ -20,6 +20,25 @@ import Testing
         #expect(await players.asksAtLaunch() == false)
     }
 
+    @Test func aNewDeviceStartsWithTheGuideAndRemembersHowFarItCame() async throws {
+        let players = try module()
+        #expect(await players.guide() == GuideProgress())
+        let later = GuideProgress(standing: .later, page: "identity", asksForNotices: false)
+        try await players.setGuide(later)
+        #expect(await (try module()).guide() == later)
+    }
+
+    @Test func aDeviceFromBeforeTheGuideNeverStartsIt() async throws {
+        let before = try module()
+        let players = try await before.all()
+        try await database.write { db in
+            try db.execute(sql: "DELETE FROM grdb_migrations WHERE identifier = 'players.v2'")
+        }
+        let updated = try module()
+        #expect(await updated.guide() == .inUse)
+        #expect(try await updated.all() == players)
+    }
+
     @Test func playersThatCantBeReadAreAnErrorAndNotNobody() async throws {
         let players = try module()
         try await database.write { db in try db.execute(sql: "ALTER TABLE players RENAME TO moved") }

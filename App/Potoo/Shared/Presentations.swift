@@ -136,12 +136,14 @@ private extension View {
         #if os(iOS)
         return environment(\.presentationLevel, ObjectIdentifier(presenter))
             .environment(\.isInTab, false)
+            .environment(\.formIntro, nil)
             .background {
                 PresentationWatcher(presenter: presenter, level: level, closesOnTouchesOutside: closesOnTouchesOutside, dismissed: dismissed, leaves: leaves)
             }
         #else
         return environment(\.presentationLevel, ObjectIdentifier(presenter))
             .environment(\.isInTab, false)
+            .environment(\.formIntro, nil)
         #endif
     }
 }

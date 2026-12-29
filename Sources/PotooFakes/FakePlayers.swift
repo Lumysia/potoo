@@ -5,12 +5,14 @@ public actor FakePlayers: Players {
     private var players: [Player]
     private var activeID: PlayerID
     private var asks = false
+    private var progress: GuideProgress
     private let hub = EventHub<PlayersChange>()
 
-    public init(_ players: [Player] = [Player(name: "Player 1", avatar: PlayerAvatar.next(after: []))]) {
+    public init(_ players: [Player] = [Player(name: "Player 1", avatar: PlayerAvatar.next(after: []))], guide: GuideProgress = .inUse) {
         precondition(!players.isEmpty)
         self.players = players
         activeID = players[0].id
+        progress = guide
     }
 
     public func all() -> [Player] { players }
@@ -66,6 +68,12 @@ public actor FakePlayers: Players {
     public func setAsksAtLaunch(_ asks: Bool) {
         self.asks = asks
         hub.send(.players)
+    }
+
+    public func guide() -> GuideProgress { progress }
+
+    public func setGuide(_ progress: GuideProgress) {
+        self.progress = progress
     }
 
     public nonisolated func changes() -> AsyncStream<PlayersChange> { hub.subscribe() }

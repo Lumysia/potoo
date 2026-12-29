@@ -9,7 +9,6 @@ struct PlayerEditor: View {
     @State private var name: String
     @State private var avatar: PlayerAvatar
     @State private var chosenPhotos: [PlayerPhoto] = []
-    @State private var isPhotoRejected = false
     @State private var isConfirmingRemoval = false
 
     init(players: PlayersModel, editing: Player?) {
@@ -24,35 +23,7 @@ struct PlayerEditor: View {
     var body: some View {
         NavigationStack {
             SettingsForm {
-                Section {
-                    PlayerAvatarView(avatar: avatar, size: 96)
-                        .clipShape(.circle)
-                        .frame(maxWidth: .infinity)
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                }
-                Section {
-                    LabeledContent("Name") {
-                        TextField("Name", text: $name)
-                            .labelsHidden()
-                            .multilineTextAlignment(.trailing)
-                            .submitLabel(.done)
-                            .controllerField()
-                    }
-                }
-                Section {
-                    PhotoChooser { image in await choosePhoto(image) }
-                    if avatar.photo != nil {
-                        Button("Remove Photo", role: .destructive) { avatar.photo = nil }
-                            .controllerFocus { avatar.photo = nil }
-                    }
-                }
-                Section("Animal") {
-                    AvatarAnimalPicker(avatar: $avatar)
-                }
-                Section("Color") {
-                    AvatarColorPicker(avatar: $avatar)
-                }
+                PlayerFields(players: players, name: $name, avatar: $avatar, chosenPhotos: $chosenPhotos)
                 if editing != nil, players.players.count > 1 {
                     Section {
                         Button("Remove Player", role: .destructive) { isConfirmingRemoval = true }
@@ -75,9 +46,6 @@ struct PlayerEditor: View {
                         .disabled(keptName == nil)
                 }
             }
-            .question(isPresented: $isPhotoRejected, style: .alert) {
-                ChoiceList(id: "photo-rejected", title: Text("Couldn’t Use This Photo"), message: Text("Choose another photo."), choices: [], startsOnCancel: true, cancelTitle: Text("OK"))
-            }
             .question(isPresented: $isConfirmingRemoval) {
                 ChoiceList(id: "remove-player", title: Text("Remove \(editing?.name ?? "")?"), message: Text("Their saves, games and settings on this device are deleted."), choices: [
                     Choice(id: "remove", title: Text("Remove Player"), role: .destructive) { Task { await remove() } },
@@ -89,15 +57,6 @@ struct PlayerEditor: View {
         .onDisappear {
             for photo in chosenPhotos { players.discardPhoto(photo) }
         }
-    }
-
-    private func choosePhoto(_ image: Data?) async {
-        guard let image, let photo = await players.choosePhoto(image) else {
-            isPhotoRejected = true
-            return
-        }
-        chosenPhotos.append(photo)
-        avatar.photo = photo
     }
 
     private func remove() async {
@@ -114,6 +73,61 @@ struct PlayerEditor: View {
             await players.add(name: keptName, avatar: avatar) != nil
         }
         if isSaved { dismiss() }
+    }
+}
+
+/// A player's name and picture, as sections of a form.
+struct PlayerFields: View {
+    let players: PlayersModel
+    @Binding var name: String
+    @Binding var avatar: PlayerAvatar
+    /// The photos picked here; whoever shows the form lets go of the ones that weren't kept.
+    @Binding var chosenPhotos: [PlayerPhoto]
+    var prompt: String?
+    @State private var isPhotoRejected = false
+
+    var body: some View {
+        Section {
+            PlayerAvatarView(avatar: avatar, size: 96)
+                .clipShape(.circle)
+                .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+        }
+        Section {
+            LabeledContent("Name") {
+                TextField("Name", text: $name, prompt: prompt.map { Text(verbatim: $0) })
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .submitLabel(.done)
+                    .controllerField()
+            }
+        }
+        Section {
+            PhotoChooser { image in await choosePhoto(image) }
+                .question(isPresented: $isPhotoRejected, style: .alert) {
+                    ChoiceList(id: "photo-rejected", title: Text("Couldn’t Use This Photo"), message: Text("Choose another photo."), choices: [], startsOnCancel: true, cancelTitle: Text("OK"))
+                }
+            if avatar.photo != nil {
+                Button("Remove Photo", role: .destructive) { avatar.photo = nil }
+                    .controllerFocus { avatar.photo = nil }
+            }
+        }
+        Section("Animal") {
+            AvatarAnimalPicker(avatar: $avatar)
+        }
+        Section("Color") {
+            AvatarColorPicker(avatar: $avatar)
+        }
+    }
+
+    private func choosePhoto(_ image: Data?) async {
+        guard let image, let photo = await players.choosePhoto(image) else {
+            isPhotoRejected = true
+            return
+        }
+        chosenPhotos.append(photo)
+        avatar.photo = photo
     }
 }
 

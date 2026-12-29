@@ -232,6 +232,7 @@ struct MeSheet: View {
 
 struct SettingsHome: View {
     let app: AppModel
+    @Environment(PlayersModel.self) private var players: PlayersModel?
 
     var body: some View {
         SettingsForm {
@@ -255,6 +256,10 @@ struct SettingsHome: View {
                 PageLink("Network") { NetworkView(model: app.network(on: burrow)) }
             }
             PageLink("Licenses") { LicensesView() }
+            if let players {
+                AsyncButton("Show Setup Guide") { await players.showGuide() }
+                    .controllerFocus()
+            }
         }
         .navigationTitle("Settings")
     }

@@ -19,6 +19,10 @@ enum PlayersTables {
                 table.column("value", .text).notNull()
             }
         }
+        migrator.registerMigration("players.v2") { db in
+            guard try !all(db).isEmpty else { return }
+            try setGuide(.inUse, db)
+        }
         return migrator
     }
 
@@ -52,6 +56,15 @@ enum PlayersTables {
 
     static func setAsksAtLaunch(_ asks: Bool, _ db: Database) throws {
         try setValue(asks ? "1" : "0", for: "asks-at-launch", db)
+    }
+
+    static func guide(_ db: Database) throws -> GuideProgress {
+        guard let kept = try value("guide", db) else { return GuideProgress() }
+        return try Wire.decode(GuideProgress.self, from: Data(kept.utf8))
+    }
+
+    static func setGuide(_ progress: GuideProgress, _ db: Database) throws {
+        try setValue(String(decoding: try Wire.encode(progress), as: UTF8.self), for: "guide", db)
     }
 
     private static func value(_ key: String, _ db: Database) throws -> String? {

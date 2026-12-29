@@ -123,7 +123,7 @@ private enum AddDevicePage: Hashable {
     case scan
 }
 
-private struct AddDeviceSheet: View {
+struct AddDeviceSheet: View {
     let model: DevicesModel
     @Environment(\.dismiss) private var dismiss
     @State private var path: [AddDevicePage] = []

@@ -93,6 +93,14 @@ public actor PlayersModule: Players {
         hub.send(.players)
     }
 
+    public func guide() async -> GuideProgress {
+        (try? await database.read(PlayersTables.guide)) ?? .inUse
+    }
+
+    public func setGuide(_ progress: GuideProgress) async throws(Reason) {
+        try await write { db in try PlayersTables.setGuide(progress, db) }
+    }
+
     public nonisolated func changes() -> AsyncStream<PlayersChange> { hub.subscribe() }
 
     private func update(_ player: PlayerID, _ change: @escaping @Sendable (inout Player, [Player]) throws(Reason) -> Void) async throws(Reason) {

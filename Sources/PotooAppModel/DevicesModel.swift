@@ -12,7 +12,7 @@ public struct DeviceEntry: Identifiable, Hashable, Sendable {
 }
 
 @Observable
-public final class DevicesModel: BurrowActing {
+public final class DevicesModel: BurrowActing, Identifiable {
     public enum Adding: Hashable, Sendable {
         case compare([String], confirmed: Bool)
         case waiting

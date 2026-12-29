@@ -23,10 +23,15 @@ public final class PlayersModel {
     public var awaitingRoomExit: Player?
     /// The online identity being set up for a player to add, beside the open one.
     public private(set) var joining: IdentityModel?
+    /// The setup guide while it is on screen.
+    public var guide: GuideModel? { guides.guide }
+    /// Whether the player left the guide for later.
+    public var guideWaits: Bool { guides.progress?.standing == .later }
 
     public let pictures: Pictures
     public let gamesLocation: GamesLocationModel
 
+    let guides: GuideKeeper
     private let stacks: any PlayerStacks
     private var opened: OpenedPlayer?
     private var opening = false
@@ -40,6 +45,8 @@ public final class PlayersModel {
         self.stacks = stacks
         pictures = Pictures(photos: stacks.photos)
         gamesLocation = GamesLocationModel(storage: stacks.games)
+        guides = GuideKeeper(players: stacks.players)
+        guides.ended = { [weak self] in self?.openWaitingLinks() }
         gamesLocation.move = { [weak self] folder in await self?.moveGames(to: folder) }
     }
 
@@ -57,11 +64,13 @@ public final class PlayersModel {
     }
 
     public func open(_ url: URL) {
-        guard let app else {
+        if let guide {
+            if !guide.take(url) { waitingLinks.append(url) }
+        } else if let app {
+            app.open(url)
+        } else {
             waitingLinks.append(url)
-            return
         }
-        app.open(url)
     }
 
     public func start(resuming route: AppRoute? = nil) async {
@@ -366,24 +375,39 @@ public final class PlayersModel {
             unopened = nil
             let app = AppModel(services: opened.services)
             app.reopen = { [weak self] route in Task { await self?.reopen(resuming: route) } }
+            app.isGuided = { [weak self] in self?.guide != nil }
+            app.notices.mayAsk = { [weak self] in await self?.guides.mayAskForNotices() ?? false }
             if let section { app.section = section }
             await app.appearance.reload()
             await refresh()
+            await guides.opened(app)
             phase = .ready(app)
             if case .ready(let burrow) = opened.services.burrow {
                 pictures.burrow = burrow
                 mirrorProfile(of: burrow, for: player.id)
             }
             if let route { app.open(route) }
-            let links = waitingLinks
-            waitingLinks = []
-            links.forEach(app.open)
+            openWaitingLinks()
         } catch {
             Self.startup.problem("player's part not opened: \(error)")
             unopened = (player, route)
             phase = .failed(error)
             await refresh()
         }
+    }
+
+    /// Shows the setup guide to a player who asks for it: from its beginning with every page, or
+    /// where they left it.
+    public func showGuide(continuing: Bool = false) async {
+        guard let app else { return }
+        await guides.show(app, continuing: continuing)
+        openWaitingLinks()
+    }
+
+    private func openWaitingLinks() {
+        let links = waitingLinks
+        waitingLinks = []
+        links.forEach(open)
     }
 
     /// Whether a player is online is what their Burrow says; the player list, which their saves and

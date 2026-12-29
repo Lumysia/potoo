@@ -79,6 +79,19 @@ private struct SettingSections: View {
     }
 }
 
+/// Some of the app's settings by themselves, as rows of a form.
+struct SettingRows: View {
+    let settings: [SettingID]
+    let model: SettingsModel
+
+    var body: some View {
+        let rows = model.page.map { ($0.sections + $0.more).flatMap(\.rows) } ?? []
+        ForEach(rows.filter { settings.contains($0.definition.id) }, id: \.definition.id) { row in
+            SettingRow(row: row, model: model)
+        }
+    }
+}
+
 private struct SettingRow: View {
     let row: SettingsPage.Row
     let model: SettingsModel

@@ -82,6 +82,9 @@ public final class IdentityModel: Identifiable {
 
     public var isOnline: Bool { burrow != nil }
 
+    /// Whether the identity belongs to a player's part of the app that is opened again once it is done.
+    var isBeingSetUp: Bool { setup != nil }
+
     /// Whether this adds a player instead of giving the open one an identity.
     public var addsPlayer: Bool { newcomer != nil }
 

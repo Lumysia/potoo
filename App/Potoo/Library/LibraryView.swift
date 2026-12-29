@@ -234,6 +234,7 @@ private struct UnreadableLibrary: View {
 
 struct NoGamesYet: View {
     @Environment(AppModel.self) private var app
+    @Environment(PlayersModel.self) private var players: PlayersModel?
 
     var body: some View {
         ContentUnavailableView {
@@ -244,6 +245,10 @@ struct NoGamesYet: View {
             Button("Add Game", action: add)
                 .buttonStyle(.borderedProminent)
                 .controllerFocus(isDefault: true, shape: .capsule, action: add)
+            if let players, players.guideWaits {
+                AsyncButton("Continue Setup") { await players.showGuide(continuing: true) }
+                    .controllerFocus(shape: .capsule)
+            }
         }
         .controllerFocusGroup()
     }
