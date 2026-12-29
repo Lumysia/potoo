@@ -67,6 +67,12 @@ public final class GuideModel: Identifiable {
     /// Whether going on now leaves this page's step for later.
     public var leavesUndone: Bool { facts.leavesUndone(page) }
 
+    /// Whether this Mac builds games but has no engine to build a first one with.
+    public var lacksEngine: Bool {
+        guard let mac = parts.hosts?.thisMac, mac.isOn else { return false }
+        return !mac.engines.contains { $0.current != nil }
+    }
+
     /// The steps that were passed and can be done from the last page.
     public var undone: [GuidePage] {
         order.filter { facts.applies($0) && facts.leavesUndone($0) }
