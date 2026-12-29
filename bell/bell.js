@@ -2,8 +2,8 @@ const texts = {
   en: {
     installTitle: "Hear from friends when Potoo is closed",
     installWhy: "Your iPhone can only ring this page once it is on your Home Screen.",
-    installShare: "Tap Share.",
-    installAdd: "Choose Add to Home Screen and leave Open as Web App on.",
+    installShare: "Tap the button beside the address, then Share. In some layouts Share is already in view.",
+    installAdd: "Scroll down, choose Add to Home Screen and leave Open as Web App on.",
     installOpen: "Open Potoo Bell from your Home Screen.",
     oldTitle: "This device needs an update",
     oldWhy: "Potoo Bell needs iOS or iPadOS 18.4 or later.",
@@ -21,8 +21,8 @@ const texts = {
   zh: {
     installTitle: "Potoo 关着也能收到朋友的消息",
     installWhy: "把这个页面添加到主屏幕后，iPhone 才能收到它的通知。",
-    installShare: "轻点“共享”。",
-    installAdd: "选取“添加到主屏幕”，保持“作为网页 App 打开”开启。",
+    installShare: "轻点地址旁边的按钮，再轻点“共享”。有些布局里能直接看到“共享”。",
+    installAdd: "向下滑动，选取“添加到主屏幕”，保持“作为网页 App 打开”开启。",
     installOpen: "从主屏幕打开 Potoo Bell。",
     oldTitle: "这台设备需要更新",
     oldWhy: "Potoo Bell 需要 iOS 或 iPadOS 18.4 或更高版本。",
