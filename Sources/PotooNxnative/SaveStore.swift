@@ -78,10 +78,11 @@ struct SaveStore: Sendable {
         }
     }
 
-    func send(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool {
+    func send(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, over known: Digest?) throws(Reason) -> Bool {
         let live = try folder(of: title, part: part)
         guard let folder = cloud.folder(of: part) else { return true }
-        let allowed = AgreedSave.damage(beside: live, with: try cloudFile(of: title, part: part, in: cloud).lastPathComponent)
+        let file = try cloudFile(of: title, part: part, in: cloud), allowed = AgreedSave.damage(beside: live, with: file.lastPathComponent)
+        if known != nil || AgreedSave.isElsewhere(beside: live, than: file) { try allowSend(of: title, part: part, over: known, damage: allowed, in: cloud) }
         guard Self.naming(cloud.people, replacing: allowed, { save_sync_send_user(live.path, title.rawValue, folder.path, part.engineNumber) == 1 }) else { return false }
         let sent = try report(of: title, part: part, cloud: cloud)
         return sent.local?.digest == sent.cloud?.digest

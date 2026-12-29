@@ -25,9 +25,9 @@ extension NxnativeRuntime {
         try await workingOnSave(of: title) { () throws(Reason) in try saves.exportLocal(of: title, part: part, to: folder) }
     }
 
-    public func sendSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) async throws(Reason) -> Bool {
+    public func sendSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool {
         let saves = saves
-        return try await workingOnSave(of: title) { () throws(Reason) in try saves.send(of: title, part: part, cloud: cloud) }
+        return try await workingOnSave(of: title) { () throws(Reason) in try saves.send(of: title, part: part, cloud: cloud, over: known) }
     }
 
     public func snapshotSave(of title: TitleID, part: SavePart, commit: Int, to folder: URL) async throws(Reason) {
@@ -109,6 +109,11 @@ extension NxnativeRuntime {
     public func claimDeviceSave(of title: TitleID, from folder: URL, into cloud: SaveCloudPlace) async throws(Reason) {
         let saves = saves
         try await offThePool { () throws(Reason) in try saves.claimDevice(title, from: folder, into: cloud) }
+    }
+
+    public func bringSave(of title: TitleID, part: SavePart, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool {
+        let saves = saves
+        return try await offThePool { () throws(Reason) in try saves.bring(title, part: part, from: old, to: new, over: known) }
     }
 
     var saveHash: (URL) -> String? {

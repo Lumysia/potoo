@@ -62,9 +62,11 @@ public protocol EngineRuntime: Sendable {
     /// Sends a save on this device to its copy in `cloud` when no session ends to do it:
     /// one a restore or a conversion put in place. It follows the rules of `start`: only the cloud
     /// version the engine last saw is replaced, in one cloud operation, and a session's
-    /// provisional save is never sent. Returns whether the cloud holds the save afterwards; false
-    /// leaves it for the next start. `busy` while a session of the game runs.
-    func sendSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) async throws(Reason) -> Bool
+    /// provisional save is never sent. Where the engine has synced this save with another place
+    /// until now, the version it replaces is `known`, which the save follows; nil when the cloud has
+    /// none. Returns whether the cloud holds the save afterwards; false leaves it for the next
+    /// start. `busy` while a session of the game runs.
+    func sendSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool
 
     /// Copies one commit of a save into `folder`, also while a session runs, so a
     /// later commit landing meanwhile can't be filed under this one. `notFound` once the engine
@@ -110,6 +112,11 @@ public protocol EngineRuntime: Sendable {
     /// Copies the device's save in `folder`, from before it had an owner, to the device's place in
     /// `cloud`. Nothing is written over a save already there, and the old one is never changed.
     func claimDeviceSave(of title: TitleID, from folder: URL, into cloud: SaveCloudPlace) async throws(Reason)
+
+    /// Copies the save `old` holds to `new`, never changing `old` or the save on this device. It
+    /// replaces the version `known`, or takes an empty place when that is nil. Returns false and
+    /// writes nothing when `new` holds something else.
+    func bringSave(of title: TitleID, part: SavePart, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool
 
     /// The game saves in `source`, a folder of files brought from elsewhere, each staged in a new
     /// folder inside `staging` as `restoreSave` takes it. Only a save's committed copy is taken,

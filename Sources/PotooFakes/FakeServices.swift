@@ -21,7 +21,22 @@ public actor FakeSaveCloud: SaveCloud {
     private var holdsDownloads = false
     private var heldDownloads: [CheckedContinuation<Void, Never>] = []
 
-    public init() {}
+    public nonisolated let name: String
+
+    /// Clouds a player changes between need names of their own.
+    public init(name: String = "fake-cloud") {
+        self.name = name
+    }
+
+    private nonisolated func folder(of title: TitleID) -> URL { URL(fileURLWithPath: "/\(name)/\(title)") }
+
+    nonisolated func holds(_ place: SaveCloudPlace) -> Bool { place.saves.values.contains { $0.folder.path.hasPrefix("/\(name)/") } }
+
+    public func titles() async throws(Reason) -> Set<TitleID> {
+        guard case .available = state else { throw .cloudUnavailable }
+        let keys = Set(saves.keys).union(damagedSaves.keys).union(lineages.keys)
+        return Set(keys.map { TitleID(String($0.prefix { $0 != "/" })) }).union(unowned.keys)
+    }
 
     public func status() async -> SaveCloudStatus { isLost ? .unavailable(.offline) : state }
 
@@ -36,13 +51,13 @@ public actor FakeSaveCloud: SaveCloud {
 
     public func place(of title: TitleID, people: [UserSlot: PersonRef], device: PersonRef?) async throws(Reason) -> SaveCloudPlace {
         guard case .available = state else { throw .cloudUnavailable }
-        let folder = URL(fileURLWithPath: "/fake-cloud/\(title)")
+        let folder = folder(of: title)
         return SaveCloudPlace(folder: folder, people: people, device: device.map { SaveCloudPlace.Device(owner: $0, folder: folder.appendingPathComponent("\($0)")) })
     }
 
     public func unownedDeviceSave(of title: TitleID) async throws(Reason) -> UnownedCloudSave? {
         guard case .available = state else { throw .cloudUnavailable }
-        return unowned[title].map { UnownedCloudSave(folder: URL(fileURLWithPath: "/fake-cloud/\(title)"), history: $0.history) }
+        return unowned[title].map { UnownedCloudSave(folder: folder(of: title), history: $0.history) }
     }
 
     public func setUnownedDevice(_ data: Data, of title: TitleID, history: [SaveLineageEntry]) {
@@ -110,12 +125,13 @@ public actor FakeSaveCloud: SaveCloud {
         if refused { refusedHistory.insert(title) } else { refusedHistory.remove(title) }
     }
 
-    public func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef) async throws(Reason) {
-        guard !refusesEntries, !refusedHistory.contains(entry.title) else { throw .cloudUnavailable }
-        let key = Self.key(entry.title, owner)
-        guard lineages[key]?[device]?.contains(entry) != true else { return }
-        lineages[key, default: [:]][device, default: []].append(entry)
-        hub.send(entry.title)
+    public func append(_ entries: [SaveLineageEntry], of title: TitleID, owner: SaveOwner, by device: DeviceRef) async throws(Reason) {
+        guard !refusesEntries, !refusedHistory.contains(title) else { throw .cloudUnavailable }
+        let key = Self.key(title, owner), known = lineages[key]?[device] ?? []
+        let new = entries.filter { !known.contains($0) }
+        guard !new.isEmpty else { return }
+        lineages[key] = (lineages[key] ?? [:]).merging([device: known + new]) { $1 }
+        hub.send(title)
     }
 
     public func jointSaves(of title: TitleID) async throws(Reason) -> JointCloudSaves? {

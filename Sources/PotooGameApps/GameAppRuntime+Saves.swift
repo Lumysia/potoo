@@ -17,9 +17,9 @@ extension GameAppRuntime {
         try await saves.exportLocalSave(of: title, part: part, to: folder)
     }
 
-    public func sendSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) async throws(Reason) -> Bool {
+    public func sendSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool {
         try refuseWhilePlayed(title)
-        return try await saves.sendSave(of: title, part: part, cloud: cloud)
+        return try await saves.sendSave(of: title, part: part, cloud: cloud, over: known)
     }
 
     public func restoreSave(of title: TitleID, part: SavePart, from folder: URL) async throws(Reason) -> SaveVersion {
@@ -58,6 +58,10 @@ extension GameAppRuntime {
 
     public func claimDeviceSave(of title: TitleID, from folder: URL, into cloud: SaveCloudPlace) async throws(Reason) {
         try await saves.claimDeviceSave(of: title, from: folder, into: cloud)
+    }
+
+    public func bringSave(of title: TitleID, part: SavePart, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool {
+        try await saves.bringSave(of: title, part: part, from: old, to: new, over: known)
     }
 
     public func layOutSaves(_ copies: SaveCopies, in folder: URL) async throws(Reason) {

@@ -72,18 +72,59 @@ extension SaveStore {
     }
 
     func claimDevice(_ title: TitleID, from folder: URL, into cloud: SaveCloudPlace) throws(Reason) {
-        let work = places.caches.appendingPathComponent("claiming-\(UUID().uuidString)", isDirectory: true)
+        try inWork { work throws(Reason) in
+            let bundle = work.appendingPathComponent(Self.deviceBundle)
+            guard try fetch(folder.appendingPathComponent(Self.deviceBundle), to: bundle) != nil else { return }
+            var nothing = ss_cloud_id()
+            _ = try store(bundle, at: try cloudFile(of: title, part: .device, in: cloud), over: &nothing)
+        }
+    }
+
+    func bring(_ title: TitleID, part: SavePart, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) throws(Reason) -> Bool {
+        try inWork { work throws(Reason) in
+            let bundle = work.appendingPathComponent("brought.dmsync"), replaced = work.appendingPathComponent("replaced.dmsync")
+            let target = try cloudFile(of: title, part: part, in: new)
+            guard try fetch(try cloudFile(of: title, part: part, in: old), to: bundle) != nil, try digest(ofBundle: bundle) != nil else { throw Reason.cloudChanged }
+            var there = try fetch(target, to: replaced)
+            guard try there.map({ _ throws(Reason) in try digest(ofBundle: replaced) }) ?? nil == known else { return false }
+            if there == nil { there = ss_cloud_id() }
+            return try store(bundle, at: target, over: &there!)
+        }
+    }
+
+    private func inWork<Value>(_ body: (URL) throws(Reason) -> Value) throws(Reason) -> Value {
+        let work = places.caches.appendingPathComponent("carrying-\(UUID().uuidString)", isDirectory: true)
         try create(work)
         defer { try? FileManager.default.removeItem(at: work) }
-        let bundle = work.appendingPathComponent(Self.deviceBundle)
-        switch front_save_sync_fetch(folder.appendingPathComponent(Self.deviceBundle).path, bundle.path, nil) {
-        case 1: break
-        case 0: return
+        return try body(work)
+    }
+
+    /// Nil when the cloud has no such file.
+    private func fetch(_ file: URL, to copy: URL) throws(Reason) -> ss_cloud_id? {
+        var found = ss_cloud_id()
+        return switch front_save_sync_fetch(file.path, copy.path, &found) {
+        case 1: found
+        case 0: nil
         default: throw Reason.cloudUnavailable
         }
-        var nothing = ss_cloud_id()
-        let target = try cloudFile(of: title, part: .device, in: cloud)
-        guard front_save_sync_store(bundle.path, target.path, &nothing) != Int32(SS_STORE_ERR) else { throw Reason.cloudUnavailable }
+    }
+
+    /// Whether `bundle` is in the cloud now; not when what was there has changed since it was read.
+    private func store(_ bundle: URL, at target: URL, over there: inout ss_cloud_id) throws(Reason) -> Bool {
+        switch front_save_sync_store(bundle.path, target.path, &there) {
+        case Int32(SS_STORE_OK): true
+        case Int32(SS_STORE_ERR): throw Reason.cloudUnavailable.with(["step": "write"])
+        default: false
+        }
+    }
+
+    private func digest(ofBundle bundle: URL) throws(Reason) -> Digest? {
+        var meta = ss_meta()
+        return switch ss_read(bundle.path, nil, &meta) {
+        case Int32(SS_READ_OK): Self.digest(meta)
+        case Int32(SS_READ_MALFORMED): throw Reason.damagedFile.with(["save": "cloud"])
+        default: throw Reason.cloudUnavailable
+        }
     }
 
     private func settled(_ live: URL) throws(Reason) -> [String: URL]? {

@@ -103,13 +103,24 @@ public enum SaveCloudStatus: Hashable, Sendable {
     case available
     case signedOut
     case unavailable(Reason)
+
+    /// Why saves can't be synced now.
+    public var trouble: Reason? {
+        switch self {
+        case .available: nil
+        case .signedOut: .cloudUnavailable.with(["step": "account"])
+        case .unavailable(let reason): reason
+        }
+    }
 }
 
-/// The cloud store for saves (iCloud on Apple devices): an account and a folder per game.
+/// The place a player's saves sync with, iCloud or a folder of theirs: a folder per game.
 /// The engine's own save sync reads and writes the files and reports on them; this protocol
 /// never looks inside, so no engine's file names or formats reach it.
 public protocol SaveCloud: Sendable {
     func status() async -> SaveCloudStatus
+    /// The games it holds anything of.
+    func titles() async throws(Reason) -> Set<TitleID>
     /// The folders the engine syncs a game's saves with: one for the players' own, and one of
     /// `device`'s for the device's, which a player without an identity has none of.
     func place(of title: TitleID, people: [UserSlot: PersonRef], device: PersonRef?) async throws(Reason) -> SaveCloudPlace
@@ -118,9 +129,10 @@ public protocol SaveCloud: Sendable {
     /// The history of `owner`'s save as merged from every device's lineage file in the folder; it
     /// may arrive later than the save itself. The entries name `part`, the save's place here.
     func lineage(of title: TitleID, owner: SaveOwner, as part: SavePart) async throws(Reason) -> SaveLineage
-    /// Appends to the lineage file of `device`, which is this one, also when the entry is another
-    /// device's: two devices never write one file. Written locally at once, synced later.
-    func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef) async throws(Reason)
+    /// Appends to the lineage file of `device`, which is this one, also when the entries are another
+    /// device's: two devices never write one file. Written locally at once, synced later. Those that
+    /// are there already aren't added again.
+    func append(_ entries: [SaveLineageEntry], of title: TitleID, owner: SaveOwner, by device: DeviceRef) async throws(Reason)
     /// Takes what can't be read out of the lineage file of `device`. Only that device asks for it,
     /// since it alone can append again what was lost.
     func mend(_ title: TitleID, by device: DeviceRef) async throws(Reason)
@@ -132,6 +144,12 @@ public protocol SaveCloud: Sendable {
     func unownedDeviceSave(of title: TitleID) async throws(Reason) -> UnownedCloudSave?
     /// Games whose cloud folder changed.
     func changes() -> AsyncStream<TitleID>
+}
+
+extension SaveCloud {
+    public func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef) async throws(Reason) {
+        try await append([entry], of: entry.title, owner: owner, by: device)
+    }
 }
 
 /// Writes this device's part of a game's save history. A session's saves are sent while the app may be closed, so it needs no more than the game's cloud folder.

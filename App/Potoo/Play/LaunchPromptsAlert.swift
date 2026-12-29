@@ -18,9 +18,10 @@ extension View {
 private struct LaunchPromptsAsker: ViewModifier {
     let prompts: LaunchPrompts
     let inFront: Bool
+    @Environment(AppModel.self) private var app: AppModel?
 
     func body(content: Content) -> some View {
-        content.question(inFront ? prompts.current?.question(prompts) : nil, style: .alert) { prompts.dismiss() }
+        content.question(inFront ? prompts.current?.question(prompts, in: (app?.saveSync?.choice).placeName) : nil, style: .alert) { prompts.dismiss() }
     }
 }
 
@@ -30,10 +31,10 @@ private struct SaveButton {
 }
 
 private extension LaunchPrompts.Prompt {
-    func question(_ prompts: LaunchPrompts) -> ChoiceList {
+    func question(_ prompts: LaunchPrompts, in place: String) -> ChoiceList {
         switch self {
         case .save(let question, _):
-            let choices = question.buttons.enumerated().map { index, button in
+            let choices = question.buttons(in: place).enumerated().map { index, button in
                 Choice(id: String(describing: button.choice), title: Text(button.label), isDefault: question.prefersFirstButton && index == 0) { prompts.choose(button.choice) }
             }
             let cancel: Text = switch question.cancelStyle {
@@ -41,16 +42,16 @@ private extension LaunchPrompts.Prompt {
             case .cancel: Text("Cancel")
             case .notNow: Text("Not Now")
             }
-            return ChoiceList(id: "launch-save", title: Text(title), message: Text(message(holder: prompts.holder)), choices: choices, startsOnCancel: !question.prefersFirstButton, cancelTitle: cancel)
+            return ChoiceList(id: "launch-save", title: Text(title(in: place)), message: Text(message(holder: prompts.holder, in: place)), choices: choices, startsOnCancel: !question.prefersFirstButton, cancelTitle: cancel)
         case .warning(let reason):
             let goOn = Choice(id: "go-on", title: Text(reason.goOnLabel)) { prompts.decide(true) }
-            return ChoiceList(id: "launch-warning", title: Text(title), message: Text(message(holder: prompts.holder)), choices: [goOn], startsOnCancel: true)
+            return ChoiceList(id: "launch-warning", title: Text(title(in: place)), message: Text(message(holder: prompts.holder, in: place)), choices: [goOn], startsOnCancel: true)
         }
     }
 
-    var title: LocalizedStringResource {
+    func title(in place: String) -> LocalizedStringResource {
         switch self {
-        case .save(let question, _): question.title
+        case .save(let question, _): question.title(in: place)
         case .warning(let reason):
             switch reason.code {
             case Reason.cheatsUnreadable.code: "Play Without Cheats?"
@@ -61,9 +62,9 @@ private extension LaunchPrompts.Prompt {
         }
     }
 
-    func message(holder: LaunchPrompts.Holder) -> LocalizedStringResource {
+    func message(holder: LaunchPrompts.Holder, in place: String) -> LocalizedStringResource {
         switch self {
-        case .save(let question, let kind): question.message(holder: holder, about: kind)
+        case .save(let question, let kind): question.message(holder: holder, in: place, about: kind)
         case .warning(let reason) where reason.code != Reason.playingElsewhere.code: reason.message
         case .warning(let reason): "\(reason.message) Both devices’ progress is kept, and you choose which to continue next time."
         }
@@ -77,16 +78,16 @@ private extension Reason {
 }
 
 private extension SaveQuestion {
-    var buttons: [SaveButton] {
+    func buttons(in place: String) -> [SaveButton] {
         if case .cloudUnavailable(_, .some) = self { return [SaveButton(choice: .offline, label: "Play with This Device’s Save")] }
         guard !offers.isEmpty else { return [SaveButton(choice: .offline, label: "Start a New Game")] }
-        return offers.map { offer in SaveButton(choice: offer.choice, label: Self.label(offer.choice, isOlder: offer.isOlder || isBehind)) }
+        return offers.map { offer in SaveButton(choice: offer.choice, label: Self.label(offer.choice, isOlder: offer.isOlder || isBehind, in: place)) }
     }
 
-    private static func label(_ choice: SaveChoice, isOlder: Bool) -> LocalizedStringResource {
+    private static func label(_ choice: SaveChoice, isOlder: Bool, in place: String) -> LocalizedStringResource {
         switch (choice, isOlder) {
-        case (.cloud, false): "Use the iCloud Save"
-        case (.cloud, true): "Use the Older iCloud Save"
+        case (.cloud, false): "Use the Save in \(place)"
+        case (.cloud, true): "Use the Older Save in \(place)"
         case (_, false): "Use This Device’s Save"
         case (_, true): "Use This Device’s Older Save"
         }

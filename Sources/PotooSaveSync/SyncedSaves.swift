@@ -15,6 +15,11 @@ public struct SyncedSaves: SaveCloud {
 
     public func status() async -> SaveCloudStatus { await channel.status() }
 
+    public func titles() async throws(Reason) -> Set<TitleID> {
+        let folders = try await folders()
+        return folders.titles(of: try files.files(under: folders.saves))
+    }
+
     public func place(of title: TitleID, people: [UserSlot: PersonRef], device owner: PersonRef?) async throws(Reason) -> SaveCloudPlace {
         let folders = try await folders(), folder = folders.players(of: title)
         try files.create(folder)
@@ -50,8 +55,9 @@ public struct SyncedSaves: SaveCloud {
         return JointCloudSaves(folder: folder, history: try await history(in: folder, LineageFile.jointEntries).entries)
     }
 
-    public func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef) async throws(Reason) {
-        try await HistoryWriter(files).append(entry, owner: owner, by: device, in: try await players(of: entry.title))
+    public func append(_ entries: [SaveLineageEntry], of title: TitleID, owner: SaveOwner, by device: DeviceRef) async throws(Reason) {
+        guard !entries.isEmpty else { return }
+        try await HistoryWriter(files).append(entries, owner: owner, by: device, in: try await players(of: title))
     }
 
     public func mend(_ title: TitleID, by device: DeviceRef) async throws(Reason) {

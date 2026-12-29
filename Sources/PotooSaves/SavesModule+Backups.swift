@@ -66,12 +66,12 @@ extension SavesModule {
         return version
     }
 
-    func takeEarlyImport(of title: TitleID, _ game: GameEngine, from place: SaveCloudPlace?) async throws(Reason) {
+    func takeEarlyImport(of title: TitleID, _ game: GameEngine, from cloud: (any SaveCloud)?, _ place: SaveCloudPlace?) async throws(Reason) {
         guard let build = game.build, await game.runtime.saveKinds(of: build) == [.device] else { return }
         try await once("\(title.rawValue)/early") { module async throws(Reason) in
             let early = SavePart.player(module.slot)
-            guard try await module.lineage(of: title, part: .device, isConnected: place != nil).entries.isEmpty else { return }
-            let history = try await module.lineage(of: title, part: early, isConnected: place != nil)
+            guard try await module.lineage(of: title, part: .device, connectedTo: cloud).entries.isEmpty else { return }
+            let history = try await module.lineage(of: title, part: early, connectedTo: cloud)
             guard !history.forked, let tip = history.heads.first else { return }
             let held = try await game.runtime.saveReport(of: title, part: .device, cloud: place)
             guard !held.isCloudDamaged, [held.local, held.cloud].compactMap({ $0 }).allSatisfy({ $0.digest == tip.digest }) else { return }
@@ -91,11 +91,11 @@ extension SavesModule {
         }
     }
 
-    func bringAlong(_ title: TitleID, _ game: GameEngine, from place: SaveCloudPlace) async throws(Reason) {
+    func bringAlong(_ title: TitleID, _ game: GameEngine, from cloud: any SaveCloud, _ place: SaveCloudPlace) async throws(Reason) {
         try await once("\(title.rawValue)/along") { module async throws(Reason) in
             let slot = module.slot, device = SavePart.device
             let isOffline = try await module.reading(module.store) { db in try SavesTables.isPlayedOffline(title, in: slot, in: db) }
-            let history = try await module.lineage(of: title, part: device, isConnected: true)
+            let history = try await module.lineage(of: title, part: device, connectedTo: cloud)
             let held = try await game.runtime.saveReport(of: title, part: device, cloud: place)
             let isWithout = history.entries.isEmpty && held.local == nil && held.cloud == nil && !held.isCloudDamaged
             let source: SaveRows

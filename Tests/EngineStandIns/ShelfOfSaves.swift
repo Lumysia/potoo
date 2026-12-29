@@ -61,7 +61,7 @@ package final class ShelfOfSaves: SharedSaves {
         return SaveVersion(digest: Digest(text), modified: .distantPast)
     }
 
-    package func sendSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) async throws(Reason) -> Bool {
+    package func sendSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool {
         send(here[part], as: part)
     }
 
@@ -103,5 +103,6 @@ package final class ShelfOfSaves: SharedSaves {
     package func separateCopy(_ folder: URL, kinds: Set<SaveKind>, into target: URL) async throws(Reason) -> JointSave? { nil }
     package func separateCloudSave(of title: TitleID, kinds: Set<SaveKind>, from folder: URL, slot: UserSlot, into cloud: SaveCloudPlace) async throws(Reason) -> JointSave? { nil }
     package func claimDeviceSave(of title: TitleID, from folder: URL, into cloud: SaveCloudPlace) async throws(Reason) {}
+    package func bringSave(of title: TitleID, part: SavePart, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool { false }
     package func adoptDeviceIdentity(_ identity: String) async throws(Reason) {}
 }

@@ -33,20 +33,20 @@ extension FakeEngineRuntime {
     public func saveReport(of title: TitleID, part: SavePart, cloud place: SaveCloudPlace?) async throws(Reason) -> SaveReport {
         let local = local(Self.key(title, part))
         var stored: SaveVersion?, damage: Digest?
-        if let cloud, let owner = place?.owner(of: part) {
+        if let cloud = cloud(place), let owner = place?.owner(of: part) {
             stored = await cloud.stored(title, owner: owner)?.version
             damage = await cloud.damage(of: title, owner: owner)
         }
         return SaveReport(local: local?.version, cloud: stored, agreed: base(Self.key(title, part), part, in: place)?.digest, cloudDamage: damage)
     }
 
-    public func sendSave(of title: TitleID, part: SavePart, cloud place: SaveCloudPlace) async throws(Reason) -> Bool {
+    public func sendSave(of title: TitleID, part: SavePart, cloud place: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool {
         let key = Self.key(title, part)
         try await whileNotRunning(title)
-        guard let owner = place.owner(of: part), let cloud, provisional[key] == nil, let save = saves[key] else { return true }
-        let base = base(key, part, in: place)
-        guard base?.digest != save.version.digest else { return await cloud.stored(title, owner: owner)?.version.digest == save.version.digest }
-        guard await cloud.replace(title, owner: owner, ifCurrent: base?.digest, damage: base?.damage, with: save.data, version: save.version) else { return false }
+        guard let owner = place.owner(of: part), let cloud = cloud(place), provisional[key] == nil, let save = saves[key] else { return true }
+        let base = base(key, part, in: place) ?? SyncBase(save: place.saves[part], digest: known)
+        guard base.digest != save.version.digest else { return await cloud.stored(title, owner: owner)?.version.digest == save.version.digest }
+        guard await cloud.replace(title, owner: owner, ifCurrent: base.digest, damage: base.damage, with: save.data, version: save.version) else { return false }
         bases[key] = SyncBase(save: place.saves[part], digest: save.version.digest)
         pending.remove(key)
         return true
@@ -59,7 +59,7 @@ extension FakeEngineRuntime {
 
     public func exportCloudSave(of title: TitleID, part: SavePart, cloud place: SaveCloudPlace, expecting digest: Digest, to folder: URL) async throws(Reason) {
         try await cloudExport?()
-        guard let owner = place.owner(of: part), let stored = await cloud?.stored(title, owner: owner) else { throw .notFound }
+        guard let owner = place.owner(of: part), let stored = await cloud(place)?.stored(title, owner: owner) else { throw .notFound }
         guard stored.version.digest == digest else { throw .cloudChanged }
         try Self.write(stored.data, to: folder)
     }
@@ -147,7 +147,7 @@ extension FakeEngineRuntime {
     }
 
     public func separateCloudSave(of build: InstalledBuild, from folder: URL, slot: UserSlot, into place: SaveCloudPlace) async throws(Reason) -> JointSave? {
-        guard let cloud, let held = await cloud.jointSave(of: build.title) else { return nil }
+        guard let cloud = cloud(place), let held = await cloud.jointSave(of: build.title) else { return nil }
         let joint = held.joint(modified: Date(), device: nil)
         for (kind, data) in held.parts {
             guard let owner = place.owner(of: SavePart(kind, of: slot)), let version = joint.parts[kind] else { continue }
@@ -157,8 +157,22 @@ extension FakeEngineRuntime {
     }
 
     public func claimDeviceSave(of title: TitleID, from folder: URL, into place: SaveCloudPlace) async throws(Reason) {
-        guard let cloud, let held = await cloud.unownedDevice(of: title), let owner = place.owner(of: .device) else { return }
+        guard let cloud = cloud(place), let held = await cloud.unownedDevice(of: title), let owner = place.owner(of: .device) else { return }
         _ = await cloud.replace(title, owner: owner, ifCurrent: nil, with: held, version: SaveVersion(digest: FakeDigest.of(held), modified: Date()))
+    }
+
+    public func bringSave(of title: TitleID, part: SavePart, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool {
+        guard let owner = old.owner(of: part), let save = await cloud(old)?.stored(title, owner: owner) else { throw .cloudChanged }
+        return await cloud(new)?.replace(title, owner: owner, ifCurrent: known, with: save.data, version: save.version) ?? false
+    }
+
+    /// Another cloud a player here can change to.
+    public func use(_ cloud: FakeSaveCloud) {
+        clouds.append(cloud)
+    }
+
+    private func cloud(_ place: SaveCloudPlace?) -> FakeSaveCloud? {
+        place.flatMap { place in clouds.first { $0.holds(place) } }
     }
 
     public func onCloudExport(_ act: (@Sendable () async throws(Reason) -> Void)?) {
@@ -180,7 +194,7 @@ extension FakeEngineRuntime {
 
     func beginSaves(_ plan: SessionPlan) async throws(Reason) {
         let title = plan.build.title
-        if let place = plan.saves.cloud, let cloud {
+        if let place = plan.saves.cloud, let cloud = cloud(place) {
             for (part, start) in plan.saves.starts where start.choice != .offline {
                 guard let owner = place.owner(of: part) else { continue }
                 guard await cloud.stored(title, owner: owner)?.version.digest == start.against, await cloud.damage(of: title, owner: owner) == start.cloudDamage else { throw .cloudChanged }
@@ -194,7 +208,7 @@ extension FakeEngineRuntime {
             let key = Self.key(title, part)
             bases[key] = SyncBase(save: plan.saves.cloud?.saves[part], digest: start.against, damage: start.cloudDamage)
             if start.choice == .local, saves[key]?.version.digest != start.against { pending.insert(key) }
-            guard start.choice == .cloud, let owner = plan.saves.cloud?.owner(of: part), let stored = await cloud?.stored(title, owner: owner) else { continue }
+            guard start.choice == .cloud, let owner = plan.saves.cloud?.owner(of: part), let stored = await cloud(plan.saves.cloud)?.stored(title, owner: owner) else { continue }
             saves[key] = StoredSave(version: stored.version, data: stored.data, commits: saves[key]?.commits ?? 0)
             pending.remove(key)
         }
@@ -227,7 +241,7 @@ extension FakeEngineRuntime {
 
     private func uploadPending(_ plan: SessionPlan) async {
         let title = plan.build.title
-        guard let place = plan.saves.cloud, let cloud else { return }
+        guard let place = plan.saves.cloud, let cloud = cloud(place) else { return }
         let parts = kinds(of: title) == [.device] ? [SavePart.device] : UserSlot.allCases.map(SavePart.player)
         for part in parts where plan.saves.starts[part]?.choice != .offline {
             let key = Self.key(title, part)

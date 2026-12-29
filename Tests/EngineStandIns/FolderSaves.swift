@@ -77,8 +77,9 @@ struct FolderSaves: SaveCalls {
         try ShelfOfSaves.write(text, to: target)
     }
 
-    func send(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool {
-        try send(live(title, part), of: title, part: part, cloud: cloud)
+    func send(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, over known: Digest?) throws(Reason) -> Bool {
+        if known != nil { try allowSend(of: title, part: part, over: known, damage: nil, in: cloud) }
+        return try send(live(title, part), of: title, part: part, cloud: cloud)
     }
 
     func send(copy: URL, of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool {
@@ -119,4 +120,5 @@ struct FolderSaves: SaveCalls {
     func tryOut(_ folder: URL) throws(Reason) {}
 
     func claimDevice(_ title: TitleID, from folder: URL, into cloud: SaveCloudPlace) throws(Reason) {}
+    func bring(_ title: TitleID, part: SavePart, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) throws(Reason) -> Bool { throw Reason.unsupported }
 }

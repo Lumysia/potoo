@@ -5,7 +5,7 @@ import PotooInterface
 import Testing
 @testable import PotooNxnative
 
-private struct Shelf {
+struct Shelf {
     static let ana = PersonRef("ana"), bo = PersonRef("bo")
 
     let root: URL
@@ -93,7 +93,7 @@ private struct Shelf {
         let cloud = try shelf.cloud([.primary: Shelf.ana])
         try shelf.place("day 1", in: "save")
         #expect(try !shelf.store.report(of: shelf.title, part: mine, cloud: cloud).isCloudDamaged)
-        #expect(try shelf.store.send(of: shelf.title, part: mine, cloud: cloud))
+        #expect(try shelf.store.send(of: shelf.title, part: mine, cloud: cloud, over: nil))
         let whole = try shelf.store.report(of: shelf.title, part: mine, cloud: cloud)
         #expect(whole.cloud != nil && !whole.isCloudDamaged)
 
@@ -105,7 +105,7 @@ private struct Shelf {
 
         let agreed = try #require(damaged.cloudDamage), copy = try shelf.backup("day 2"), later = try shelf.backup("day 3")
         func sent(_ copy: URL) throws -> [Bool] {
-            try [shelf.store.send(of: shelf.title, part: mine, cloud: cloud), shelf.store.send(copy: copy, of: shelf.title, part: mine, cloud: cloud)]
+            try [shelf.store.send(of: shelf.title, part: mine, cloud: cloud, over: nil), shelf.store.send(copy: copy, of: shelf.title, part: mine, cloud: cloud)]
         }
         try shelf.store.allowSend(of: shelf.title, part: mine, over: nil, damage: nil, in: cloud)
         let half = try Data(contentsOf: file)
@@ -317,9 +317,9 @@ private struct Shelf {
         let cloud = try shelf.cloud([.primary: Shelf.ana])
         _ = try shelf.store.separateCloud(shelf.title, kinds: [.device], from: shelf.oldCloud, slot: .primary, into: cloud)
         _ = try shelf.store.separate(shelf.title, kinds: [.device])
-        #expect(try shelf.store.send(of: shelf.title, part: .device, cloud: cloud))
+        #expect(try shelf.store.send(of: shelf.title, part: .device, cloud: cloud, over: nil))
         try shelf.place("island, a week on", in: "save_device")
-        #expect(try shelf.store.send(of: shelf.title, part: .device, cloud: cloud))
+        #expect(try shelf.store.send(of: shelf.title, part: .device, cloud: cloud, over: nil))
         let newer = try #require(try shelf.store.report(of: shelf.title, part: .device, cloud: cloud).cloud)
         _ = try shelf.store.separateCloud(shelf.title, kinds: [.device], from: shelf.oldCloud, slot: .primary, into: cloud)
         #expect(try shelf.store.report(of: shelf.title, part: .device, cloud: cloud).cloud?.digest == newer.digest)
@@ -330,7 +330,7 @@ private struct Shelf {
         defer { shelf.remove() }
         let part = SavePart.device, unowned = SaveCloudPlace(folder: shelf.oldCloud, people: [:], device: SaveCloudPlace.Device(owner: Shelf.ana, folder: shelf.oldCloud))
         try shelf.place("island", in: "save_device")
-        #expect(try shelf.store.send(of: shelf.title, part: part, cloud: unowned))
+        #expect(try shelf.store.send(of: shelf.title, part: part, cloud: unowned, over: nil))
         let file = shelf.oldCloud.appendingPathComponent("device.dmsync"), old = try Data(contentsOf: file)
         let ana = try shelf.cloud([.primary: Shelf.ana]), bo = try shelf.cloud([.primary: Shelf.bo])
         try shelf.store.claimDevice(shelf.title, from: shelf.oldCloud, into: ana)
@@ -340,7 +340,7 @@ private struct Shelf {
 
         try shelf.place("island, a week on", in: "save_device")
         try shelf.store.allowSend(of: shelf.title, part: part, over: claimed.cloud?.digest, damage: nil, in: ana)
-        #expect(try shelf.store.send(of: shelf.title, part: part, cloud: ana))
+        #expect(try shelf.store.send(of: shelf.title, part: part, cloud: ana, over: nil))
         let newer = try #require(try shelf.store.report(of: shelf.title, part: part, cloud: ana).cloud)
         #expect(newer.digest != claimed.cloud?.digest)
         try shelf.store.claimDevice(shelf.title, from: shelf.oldCloud, into: ana)
@@ -356,14 +356,14 @@ private struct Shelf {
         try shelf.place("ana's", in: "save_device", size: "7")
         #expect(try store.holdsDevice(title, for: Shelf.ana, first: Shelf.ana))
         try store.allowSend(of: title, part: part, over: nil, damage: nil, in: ana)
-        #expect(try store.send(of: title, part: part, cloud: ana))
+        #expect(try store.send(of: title, part: part, cloud: ana, over: nil))
 
         #expect(try !store.holdsDevice(title, for: Shelf.bo, first: Shelf.ana))
         try store.holdDevice(title, for: Shelf.bo, first: Shelf.ana)
         #expect(try store.report(of: title, part: part, cloud: bo).local == nil)
         #expect(try store.report(of: title, part: part, cloud: bo).cloud == nil)
         try shelf.place("bo's", in: "save_device")
-        #expect(try store.send(of: title, part: part, cloud: bo))
+        #expect(try store.send(of: title, part: part, cloud: bo, over: nil))
 
         try store.holdDevice(title, for: Shelf.ana, first: Shelf.ana)
         #expect(shelf.text("save_device") == "ana's")
@@ -371,7 +371,7 @@ private struct Shelf {
         let back = try store.report(of: title, part: part, cloud: ana)
         #expect(back.local != nil && back.local?.digest == back.cloud?.digest)
         try shelf.place("ana's next", in: "save_device")
-        #expect(try store.send(of: title, part: part, cloud: ana))
+        #expect(try store.send(of: title, part: part, cloud: ana, over: nil))
         try store.holdDevice(title, for: Shelf.bo, first: Shelf.ana)
         let other = try store.report(of: title, part: part, cloud: bo)
         #expect(shelf.text("save_device") == "bo's")
@@ -396,7 +396,7 @@ private struct Shelf {
         let second = UserSlot.allCases[1], cloud = try shelf.cloud([.primary: Shelf.ana, second: Shelf.bo])
         try shelf.place("ana's", in: "save")
         try shelf.place("bo's", in: "save_user2")
-        for part in [SavePart.player(.primary), .player(second)] { #expect(try shelf.store.send(of: shelf.title, part: part, cloud: cloud)) }
+        for part in [SavePart.player(.primary), .player(second)] { #expect(try shelf.store.send(of: shelf.title, part: part, cloud: cloud, over: nil)) }
         for (part, folder, text) in [(SavePart.player(.primary), "save", "ana's"), (.player(second), "save_user2", "bo's")] {
             let copy = shelf.root.appendingPathComponent("copy-\(folder)", isDirectory: true)
             let digest = try #require(try shelf.store.report(of: shelf.title, part: part, cloud: cloud).cloud).digest
@@ -415,12 +415,12 @@ private struct Shelf {
         func report() throws -> SaveReport { try shelf.store.report(of: shelf.title, part: part, cloud: cloud) }
         try shelf.place("day 1", in: "save")
         #expect(try report().agreed == nil)
-        #expect(try shelf.store.send(of: shelf.title, part: part, cloud: cloud))
+        #expect(try shelf.store.send(of: shelf.title, part: part, cloud: cloud, over: nil))
         let first = try Data(contentsOf: file), older = try report()
         #expect(older.agreed != nil && older.agreed == older.cloud?.digest)
         try shelf.place("day 2", in: "save")
         #expect(try report().agreed == older.agreed)
-        #expect(try shelf.store.send(of: shelf.title, part: part, cloud: cloud))
+        #expect(try shelf.store.send(of: shelf.title, part: part, cloud: cloud, over: nil))
         let newer = try report()
         #expect(newer.agreed == newer.local?.digest && newer.agreed != older.agreed)
 
@@ -428,7 +428,7 @@ private struct Shelf {
         let note = try Data(contentsOf: shelf.titleFolder.appendingPathComponent("save.sync"))
         for text in ["day 2", "day 3"] {
             try shelf.place(text, in: "save")
-            #expect(try !shelf.store.send(of: shelf.title, part: part, cloud: cloud))
+            #expect(try !shelf.store.send(of: shelf.title, part: part, cloud: cloud, over: nil))
             #expect(try report().cloud?.digest == older.cloud?.digest)
             #expect(try report().agreed == newer.agreed)
         }
@@ -441,9 +441,9 @@ private struct Shelf {
         defer { shelf.remove() }
         let part = SavePart.player(.primary), cloud = try shelf.cloud([.primary: Shelf.ana]), file = try shelf.store.cloudFile(of: shelf.title, part: part, in: cloud)
         try shelf.place("day 1", in: "save")
-        #expect(try shelf.store.send(of: shelf.title, part: part, cloud: cloud))
+        #expect(try shelf.store.send(of: shelf.title, part: part, cloud: cloud, over: nil))
         try FileManager.default.removeItem(at: file)
-        #expect(try !shelf.store.send(of: shelf.title, part: part, cloud: cloud))
+        #expect(try !shelf.store.send(of: shelf.title, part: part, cloud: cloud, over: nil))
         #expect(!FileManager.default.fileExists(atPath: file.path))
     }
 
@@ -454,7 +454,7 @@ private struct Shelf {
         try shelf.place("day 1", in: part == .device ? "save_device" : "save")
         try shelf.store.exportLocal(of: shelf.title, part: part, to: copy)
         try FileManager.default.removeItem(at: shelf.root.appendingPathComponent("cloud"))
-        #expect(throws: Reason.self) { try shelf.store.send(of: shelf.title, part: part, cloud: cloud) }
+        #expect(throws: Reason.self) { try shelf.store.send(of: shelf.title, part: part, cloud: cloud, over: nil) }
         #expect(throws: Reason.self) { try shelf.store.send(copy: copy, of: shelf.title, part: part, cloud: cloud) }
         #expect(throws: Reason.self) { try shelf.store.report(of: shelf.title, part: part, cloud: cloud) }
         #expect(!FileManager.default.fileExists(atPath: shelf.root.appendingPathComponent("cloud").path))

@@ -151,6 +151,12 @@ struct SaveRows: Sendable {
         }
     }
 
+    /// Without the games of which this device only knows what other devices played.
+    func titlesHere(in db: Database) throws -> Set<TitleID> {
+        let known = try parts(in: db)
+        return Set(try known.filter { try currentEntry(of: $0.0, part: $0.1, in: db) != nil }.map(\.0))
+    }
+
     func snapshots(of title: TitleID, part: SavePart, in db: Database) throws -> [Row] {
         try Row.fetchAll(db, sql: "SELECT * FROM \(SavesTables.snapshot) WHERE title = ? AND slot = ? AND holder = ? ORDER BY commitNumber, id", arguments: [title.rawValue, part.rawValue, holder(of: part)])
     }

@@ -9,7 +9,7 @@ The first release of Potoo, for iPhone, iPad and Mac.
 - **Your library.** Add a game from your own dump. A Mac you own prepares it once, and all your devices download the result and run it natively.
 - **Friends.** Chat, see what friends are playing, and invite them into a room. Chats and rooms are end-to-end encrypted, with no account to make.
 - **Playing together.** Friends in a room play local wireless and online games as if they sat next to each other. One of the players hosts the room.
-- **Saves.** Each player on a device has their own saves with a history to go back to. They stay on that device, and you can export them to a file and import them on another one.
+- **Saves.** Each player on a device has their own saves with a history to go back to. They sync between your devices through a folder you pick, in iCloud Drive or a sync app, or stay on one device, and you can export them to a file.
 - **Mods, cheats and amiibo** for the games that can use them.
 
 Potoo is young. Not every game runs, and some run with faults.
@@ -20,6 +20,7 @@ Potoo is young. Not every game runs, and some run with faults.
 - A setup guide opens the first time Potoo starts, on Mac, iPhone and iPad. It goes one step at a time through your name and picture, an online identity, the Mac that builds your games, what that Mac needs, game signing and your first game, then sharing, notifications and looks. Every step can be left for later, and the last page lists what is still to do. Settings on iPhone and iPad, and the Potoo menu on a Mac, have Show Setup Guide. If you already use Potoo, it doesn't open by itself.
 - On iPhone and iPad, Game Signing says whether this copy of Potoo may use the extra memory the biggest games need, and which installers keep it.
 - Saves can leave Potoo. A game's Saves page exports its save or one backup, and Settings › Saves on iPhone and iPad (Potoo › Settings › Storage on a Mac) exports all of them, as one .zip that Import Save reads back here or on another device.
+- Saves can sync through a folder you pick, so a copy of Potoo without iCloud of its own keeps your saves the same on all your devices too. In Settings › Saves on iPhone and iPad (Potoo › Settings › Storage on a Mac), choose Folder and pick the same one on each device: in iCloud Drive, or in a sync app such as Syncthing or Dropbox if it lets other apps open its folders. You can also keep saves on this device only. Changing the place copies your saves there with their history and leaves the old copies where they are.
 - Settings on iPhone and iPad, and the Potoo menu on a Mac, have Licenses: every open source project in Potoo with its license text and a link to its source code.
 - A copy of Potoo signed without iCloud, as sideloading with your own certificate usually gives, no longer says iCloud isn't available each time you start a game. Your saves stay on the device, and the game's Saves page says so.
 - A game downloads over the cable to a Potoo installed with AltStore or SideStore too. They install it under a name of their own, and the Mac didn't find it there.
