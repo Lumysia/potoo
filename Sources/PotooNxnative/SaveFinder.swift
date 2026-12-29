@@ -24,6 +24,7 @@ struct SaveFinder {
     }
 
     private static let skipped = ["-backups", ".work", "pso_archive", ".replaced-", ".rollback-", ".restoring", ".pending"]
+    static let deviceSuffix = "_device"
     private static let accountType: UInt8 = 1
     private static let deviceType: UInt8 = 3
 
@@ -43,8 +44,8 @@ struct SaveFinder {
     private func nxnative(in source: URL, of title: TitleID?) -> [Candidate] {
         let folders = folders(in: source)
         let consoles = Set(folders.compactMap(DeviceUID.stored))
-        let console = consoles.count == 1 ? consoles.first : nil
-        return folders.filter(Self.isNxnativeBase).flatMap { base -> [Candidate] in
+        return Self.nxnativeBases(folders).flatMap { base -> [Candidate] in
+            let console = DeviceUID.stored(in: Self.root(of: base)) ?? (consoles.count == 1 ? consoles.first : nil)
             let named = Self.titleNamed(by: base) ?? title
             let nicknames = UsersRegistry.names(of: base)
             let parent = base.deletingLastPathComponent()
@@ -53,8 +54,8 @@ struct SaveFinder {
             for name in Self.names(in: parent) where name.hasPrefix(prefix) {
                 if let slot = Int(name.dropFirst(prefix.count)), slot > 1 { slots.append((slot, parent.appendingPathComponent(name, isDirectory: true))) }
             }
-            let device = URL(fileURLWithPath: base.path + "_device", isDirectory: true)
-            let players = slots.sorted { $0.0 < $1.0 }.map { slot, folder in Candidate(title: named, source: .nxnative, player: nicknames[slot], consoleUser: slot == 1 ? console : nil, part: Self.part(folder)) }
+            let device = URL(fileURLWithPath: base.path + Self.deviceSuffix, isDirectory: true)
+            let players = slots.filter { Self.hasEntries($0.1) }.sorted { $0.0 < $1.0 }.map { slot, folder in Candidate(title: named, source: .nxnative, player: nicknames[slot], consoleUser: slot == 1 ? console : nil, part: Self.part(folder)) }
             return players + (Self.hasEntries(device) ? [Candidate(title: named, source: .nxnative, kind: .device, consoleUser: console, part: Self.part(device))] : [])
         }
     }
@@ -63,12 +64,34 @@ struct SaveFinder {
         Part(folder: folder, size: SaveCopy.piece(".size", of: folder))
     }
 
+    private static func nxnativeBases(_ folders: [URL]) -> [URL] {
+        let alone = folders.compactMap { folder -> URL? in
+            guard isInSave(folder), hasEntries(folder), let title = deviceBase(folder.lastPathComponent) else { return nil }
+            let base = folder.deletingLastPathComponent().appendingPathComponent(title, isDirectory: true)
+            return exists(base) ? nil : base
+        }
+        return folders.filter(isNxnativeBase) + alone
+    }
+
+    private static func deviceBase(_ name: String) -> String? {
+        guard name.hasSuffix(deviceSuffix) else { return nil }
+        let title = String(name.dropLast(deviceSuffix.count))
+        return isTitleID(title) ? title : nil
+    }
+
+    private static func root(of base: URL) -> URL {
+        (isInSave(base) ? base.deletingLastPathComponent() : base).deletingLastPathComponent()
+    }
+
+    private static func isInSave(_ folder: URL) -> Bool {
+        folder.deletingLastPathComponent().lastPathComponent == SaveCopy.name
+    }
+
     private static func isNxnativeBase(_ folder: URL) -> Bool {
         let name = folder.lastPathComponent
-        let parent = folder.deletingLastPathComponent().lastPathComponent
-        guard name == "save" || (isTitleID(name) && parent == "save") else { return false }
+        guard name == SaveCopy.name || (isTitleID(name) && isInSave(folder)) else { return false }
         let children = names(in: folder)
-        return hasEntries(folder) && !children.contains { $0.hasPrefix("ExtraData") || isTitleID($0) }
+        return hasEntries(folder) && !children.contains { $0.hasPrefix("ExtraData") || isTitleID($0) || deviceBase($0) != nil }
     }
 
     private func ryujinx(in source: URL) -> [Candidate] {

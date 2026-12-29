@@ -118,9 +118,7 @@ public actor FakeEngineRuntime: EngineRuntime {
 
     public func findSaves(in source: URL, of title: TitleID?, staging: URL) async throws(Reason) -> [FoundSave] {
         let manager = FileManager.default
-        let candidates = manager.fileExists(atPath: source.appendingPathComponent("save").path)
-            ? [source]
-            : ((try? manager.contentsOfDirectory(at: source, includingPropertiesForKeys: nil)) ?? []).sorted { $0.path < $1.path }
+        let candidates = Self.saveFolders(in: source)
         var found: [FoundSave] = []
         for folder in candidates {
             guard let data = Self.contents(of: folder.appendingPathComponent("save")) else { continue }
@@ -131,11 +129,36 @@ public actor FakeEngineRuntime: EngineRuntime {
             } catch {
                 throw Reason(error)
             }
-            let name = folder.lastPathComponent
+            let isDevice = folder.lastPathComponent.hasSuffix(Self.deviceSuffix)
+            let name = String(folder.lastPathComponent.dropLast(isDevice ? Self.deviceSuffix.count : 0))
             let named = name.count == 16 && name.allSatisfy(\.isHexDigit) ? TitleID(name) : nil
-            found.append(FoundSave(title: named ?? title, source: .files, player: nil, digest: FakeDigest.of(data), saved: Date(), bytes: Int64(data.count), folder: staged))
+            let player = manager.contents(atPath: folder.appendingPathComponent("player").path).map { String(decoding: $0, as: UTF8.self) }
+            found.append(FoundSave(title: named ?? title, source: .files, player: player, kind: isDevice ? .device : .player, digest: FakeDigest.of(data), saved: Date(), bytes: Int64(data.count), folder: staged))
         }
         return found
+    }
+
+    private static let deviceSuffix = "-device"
+
+    private static func saveFolders(in source: URL, depth: Int = 3) -> [URL] {
+        let manager = FileManager.default
+        if manager.fileExists(atPath: source.appendingPathComponent("save").path) { return [source] }
+        guard depth > 0 else { return [] }
+        let inside = (try? manager.contentsOfDirectory(at: source, includingPropertiesForKeys: nil)) ?? []
+        return inside.sorted { $0.path < $1.path }.flatMap { saveFolders(in: $0, depth: depth - 1) }
+    }
+
+    public func layOutSaves(_ copies: SaveCopies, in folder: URL) async throws(Reason) {
+        do {
+            for (kind, copy) in copies.folders {
+                let target = folder.appendingPathComponent(copies.title.rawValue + (kind == .device ? Self.deviceSuffix : ""), isDirectory: true)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try FileManager.default.copyItem(at: copy, to: target)
+                try Data(copies.player.utf8).write(to: target.appendingPathComponent("player"))
+            }
+        } catch {
+            throw Reason(error)
+        }
     }
 
     static func contents(of save: URL) -> Data? {

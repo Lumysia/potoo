@@ -74,6 +74,11 @@ extension NxnativeRuntime {
         }
     }
 
+    public func layOutSaves(_ copies: SaveCopies, in folder: URL) async throws(Reason) {
+        let places = places
+        try await offThePool { () throws(Reason) in try SaveLayout.write(copies, device: DeviceUID.device(places), in: folder) }
+    }
+
     public func separateSaves(of build: InstalledBuild) async throws(Reason) -> JointSave? {
         try await separateSaves(of: build.title, kinds: await saveKinds(of: build))
     }

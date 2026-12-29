@@ -52,9 +52,13 @@ enum DeviceUID {
     }
 
     static func adopt(_ identity: String, places: NxnativePlaces) throws(Reason) {
+        try store(identity, in: places.root)
+    }
+
+    static func store(_ identity: String, in folder: URL) throws(Reason) {
         do {
-            try FileManager.default.createDirectory(at: places.root, withIntermediateDirectories: true)
-            try Data(identity.utf8).write(to: places.root.appendingPathComponent(fileName), options: .atomic)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data(identity.utf8).write(to: folder.appendingPathComponent(fileName), options: .atomic)
         } catch {
             throw Reason(error)
         }
