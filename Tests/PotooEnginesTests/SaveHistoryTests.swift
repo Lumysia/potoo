@@ -14,7 +14,7 @@ import Testing
 private struct FolderCloud: SaveCloud {
     let cloud: Cloud
 
-    func status() async -> SaveCloudStatus { .available(account: "ana") }
+    func status() async -> SaveCloudStatus { .available }
     func place(of title: TitleID, people: [UserSlot: PersonRef], device: PersonRef?) async throws(Reason) -> SaveCloudPlace { cloud.place }
     func download(_ title: TitleID, at place: SaveCloudPlace) async throws(Reason) {}
     func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef) async throws(Reason) { try await HistoryWriter(ICloudFiles()).append(entry, owner: owner, by: device, in: cloud.folder) }

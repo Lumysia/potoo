@@ -259,7 +259,7 @@ struct FlowTests {
         let first = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
         await scenario.cloud.setStatus(.unavailable(.offline))
         let commit = try #require(await phone.engine.session(first)?.commitSave(Data("pending".utf8)))
-        await scenario.cloud.setStatus(.available(account: "fake-account"))
+        await scenario.cloud.setStatus(.available)
         await phone.engine.session(first)?.end(.exited)
         await phone.sessions.waitUntilSettled(first)
         #expect(await scenario.cloud.stored(game.title, owner: .person(FakeScenario.player)) == nil)
@@ -376,7 +376,7 @@ struct FlowTests {
         await scenario.cloud.holdLineage(of: mac.info.id, true)
         let away = try await mac.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: .offline))
         let b1 = try #require(await mac.engine.session(away)?.commitSave(Data("b1".utf8)))
-        await scenario.cloud.setStatus(.available(account: "fake-account"))
+        await scenario.cloud.setStatus(.available)
 
         try await play(phone) { await $0.commitSave(Data("a1".utf8)) }
         await scenario.cloud.serverKeeps(Data("b1".utf8), version: SaveVersion(digest: b1.digest, modified: b1.at, device: mac.info.id), of: game.title, owner: .person(FakeScenario.player))
@@ -442,7 +442,7 @@ struct FlowTests {
         await phone.engine.session(offline)?.commitSave(Data("offline progress".utf8))
         await phone.engine.session(offline)?.end(.exited)
         await phone.sessions.waitUntilSettled(offline)
-        await scenario.cloud.setStatus(.available(account: "fake-account"))
+        await scenario.cloud.setStatus(.available)
 
         await #expect(throws: Reason.cancelled) {
             try await mac.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: nil))
@@ -456,7 +456,7 @@ struct FlowTests {
     func modsAndWorkshop() async throws {
         let scenario = try await FakeScenario.standard()
         let phone = scenario.device
-        let author = try await FakeDevice.make(world: scenario.world, person: FakeScenario.friend, deviceClass: .mac, cloud: FakeSaveCloud(account: "friend"), hosts: [scenario.host])
+        let author = try await FakeDevice.make(world: scenario.world, person: FakeScenario.friend, deviceClass: .mac, cloud: FakeSaveCloud(), hosts: [scenario.host])
         let files = author.storage.folder(.temporary)
         try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
         try Data("night textures".utf8).write(to: files.appendingPathComponent("night.pak"))
@@ -498,7 +498,7 @@ struct FlowTests {
 
 func installedFriend(_ scenario: FakeScenario, deviceClass: DeviceClass = .mac) async throws -> FakeDevice {
     let game = FakeSamples.lanternValley
-    let friend = try await FakeDevice.make(world: scenario.world, person: FakeScenario.friend, deviceClass: deviceClass, cloud: FakeSaveCloud(account: "friend"), hosts: [scenario.host])
+    let friend = try await FakeDevice.make(world: scenario.world, person: FakeScenario.friend, deviceClass: deviceClass, cloud: FakeSaveCloud(), hosts: [scenario.host])
     try await friend.install(game, like: scenario.device)
     return friend
 }

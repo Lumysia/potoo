@@ -207,7 +207,7 @@ import Testing
 
         await scenario.cloud.setStatus(.unavailable(.cloudUnavailable))
         try await phone.saves.restore(older)
-        await scenario.cloud.setStatus(.available(account: "fake-account"))
+        await scenario.cloud.setStatus(.available)
         #expect(await scenario.cloud.stored(game.title, owner: .person(FakeScenario.player))?.data == Data("harvest B".utf8))
 
         let before = await scenario.cloud.downloaded.count

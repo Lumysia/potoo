@@ -156,7 +156,7 @@ extension Station {
         try await duo.knows(peers: [])
         await scenario.cloud.setStatus(.signedOut)
         try await duo.play(RecordedDecisions(choosing: .offline), saving: "noor 1")
-        await scenario.cloud.setStatus(.available(account: "fake-account"))
+        await scenario.cloud.setStatus(.available)
         await OldIsland(days: ["day 1", "noor 1"], writer: "tablet", peer: "tablet-peer").leave(in: scenario.cloud)
 
         let asked = RecordedDecisions(choosing: nil)

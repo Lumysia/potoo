@@ -21,7 +21,7 @@ struct PairedGameRoomTests {
 
         static func make(playerIDs: [String] = ["A", "B"], friendIDs: [String] = ["A", "B"], playerVersion: String = "4.0.0", friendVersion: String = "4.0.0") async throws -> Pair {
             let base = try await FakeScenario.standard()
-            let friend = try await FakeDevice.make(world: base.world, person: FakeScenario.friend, deviceClass: .mac, cloud: FakeSaveCloud(account: "friend"), hosts: [base.host])
+            let friend = try await FakeDevice.make(world: base.world, person: FakeScenario.friend, deviceClass: .mac, cloud: FakeSaveCloud(), hosts: [base.host])
             try await friend.library.add(theirs, from: FakeScenario.hostPerson)
             try await friend.library.choose(PlayChoice(title: theirs.title, host: FakeScenario.hostPerson, base: theirs.base, update: theirs.versions.last?.update, chosen: Date()))
             try await friend.installer.prepare(theirs.title, on: nil)

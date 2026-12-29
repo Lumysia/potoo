@@ -467,5 +467,15 @@ private struct Shelf {
         #expect(shelf.text("save") == nil && !FileManager.default.fileExists(atPath: shelf.titleFolder.appendingPathComponent("save.size").path))
         #expect(shelf.text("save_user2") == "save_user2" && shelf.text("save_device") == "save_device")
     }
+
+    @Test func aFolderIsTriedOutWithoutLeavingAnything() throws {
+        let shelf = try Shelf(), folder = shelf.root.appendingPathComponent("picked", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try shelf.store.tryOut(folder)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path) }
+        #expect { try shelf.store.tryOut(folder) } throws: { ($0 as? Reason)?.code == Reason.saveFolderUnfit.code }
+    }
 }
 #endif

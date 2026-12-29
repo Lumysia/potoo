@@ -29,7 +29,7 @@ import Testing
         await cloud.setStatus(.unavailable(.offline))
         let b1 = try #require(try await mac.play(RecordedDecisions(choosing: .offline), saving: "mac harvest 2"))
         let a1 = try #require(try await phone.play(RecordedDecisions(choosing: .offline), saving: "phone harvest 2"))
-        await cloud.setStatus(.available(account: "fake-account"))
+        await cloud.setStatus(.available)
         _ = try await mac.saves.check(game.title, part: .player(.primary), expected: nil)
         await cloud.serverKeeps(Data("mac harvest 2".utf8), version: SaveVersion(digest: b1.digest, modified: b1.at, device: mac.fake.info.id), of: game.title, owner: .person(FakeScenario.player))
 
@@ -63,7 +63,7 @@ import Testing
         try await phone.play(RecordedDecisions(choosing: .offline), saving: "phone harvest 2")
         let first = try #require(try await phone.snapshots().first { $0.digest == FakeDigest.of("harvest 1") })
         try await phone.saves.restore(first)
-        await cloud.setStatus(.available(account: "fake-account"))
+        await cloud.setStatus(.available)
         await cloud.holdLineage(of: phone.fake.info.id, false)
 
         guard case .ask(.fork(_, let offers)) = try await phone.saves.check(game.title, part: .player(.primary), expected: nil) else {
@@ -86,7 +86,7 @@ import Testing
         await cloud.setStatus(.unavailable(.offline))
         let b1 = try #require(try await mac.play(RecordedDecisions(choosing: .offline), saving: "mac harvest 2"))
         try await phone.play(RecordedDecisions(choosing: .offline), saving: "phone harvest 2")
-        await cloud.setStatus(.available(account: "fake-account"))
+        await cloud.setStatus(.available)
         _ = try await mac.saves.check(game.title, part: .player(.primary), expected: nil)
         await cloud.serverKeeps(Data("mac harvest 2".utf8), version: SaveVersion(digest: b1.digest, modified: b1.at, device: mac.fake.info.id), of: game.title, owner: .person(FakeScenario.player))
         try await phone.play(RecordedDecisions(choosing: .local), saving: "phone harvest 3")
