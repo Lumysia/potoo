@@ -110,6 +110,27 @@ struct EngineSourceTests {
         #expect(try bench.asked() == ["create", "venv", "create"])
     }
 
+    @Test func aLibraryNobodyPublishesIsCompiledOnceFromItsSource() async throws {
+        let bench = try await Bench()
+        defer { try? FileManager.default.removeItem(at: bench.root) }
+        let source = try await Bench.release("part.c", in: bench.root, "")
+        let compiler = bench.root.appending(path: "compiler.sh")
+        try Data("""
+        echo "compile $@" >> "\(bench.log.path)"
+        while [ "$1" != -o ]; do shift; done
+        echo made > "$2"
+        """.utf8).write(to: compiler)
+        let programs = EnginePrograms(engine: "test", packages: [], libraries: [CompiledLibrary(name: "libpart", source: source, folders: ["bin"], flags: ["-DOLD"])], tools: bench.tools, micromamba: bench.uv)
+        let library = URL(filePath: try #require(programs.adding(to: bench.environment).variables["DYLD_FALLBACK_LIBRARY_PATH"]?.split(separator: ":").first.map(String.init))).appending(path: "libpart.dylib")
+        #expect(!programs.isReady)
+        try await programs.prepare(bench.environment)
+        #expect(programs.isReady && !FileManager.default.fileExists(atPath: library.path))
+        for _ in 1...2 { try await programs.compile(with: ["/bin/sh", compiler.path], environment: bench.environment) }
+        #expect(FileManager.default.fileExists(atPath: library.path))
+        let compiled = try String(contentsOf: bench.log, encoding: .utf8).split(separator: "\n").filter { $0.hasPrefix("compile") }
+        #expect(compiled.count == 1 && compiled[0].contains("-DOLD") && compiled[0].hasSuffix("bin/part.c"))
+    }
+
     @Test func aDownloadThatIsNotTheReleasedOneIsRefused() async throws {
         let bench = try await Bench()
         defer { try? FileManager.default.removeItem(at: bench.root) }

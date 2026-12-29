@@ -16,6 +16,22 @@ extension NXNativeConfig {
         isInFolder: true
     )
 
+    /// VFS3 archives hold frames of zstd 0.4, which every published build leaves out.
+    static let zstd = CompiledLibrary(
+        name: "libzstd",
+        source: FetchedTool(
+            name: "zstd-source",
+            download: Download(
+                url: "https://github.com/facebook/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz",
+                sha256: "sha256:2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8"
+            ),
+            program: "lib/zstd.h",
+            isInFolder: true
+        ),
+        folders: ["lib/common", "lib/compress", "lib/decompress", "lib/dictBuilder", "lib/legacy"],
+        flags: ["-DZSTD_LEGACY_SUPPORT=4", "-DZSTD_DISABLE_ASM"]
+    )
+
     public static func recipe(keys: String, root: URL) -> NXNativeConfig {
         let python = PythonEnvironment(engine: NXNativeBuilder.id, version: "3.13", packages: [
             "backports.zstd==1.8.1", "capstone==5.0.9", "fonttools==4.69.1", "lz4==4.4.5", "nsz==5.0.0", "zbic==1.0.1.post1",
@@ -27,7 +43,7 @@ extension NXNativeConfig {
             Download(url: "\(condaForge)/lzo-2.10-h74c22ad_1003.conda", sha256: "sha256:95d5f16bfa62ff50980a5e0329920bb2b5ec66d0e0d6c87954603713c3519ece"),
             Download(url: "\(condaForge)/spirv-tools-2026.5-h0f53146_0.conda", sha256: "sha256:8bdc6e63fb1cdeeafb327717919bf9c5438ca2529f173672c99fb0b008f3f7d1"),
             Download(url: "\(condaForge)/zstd-1.6.0-hc9dc16f_0.conda", sha256: "sha256:b16003e36dbfc224fc06e0e789e70a8d17e97872d5b0f2dae9092d3a5394a875"),
-        ], releases: [xcodegen])
+        ], releases: [xcodegen], libraries: [zstd])
         return NXNativeConfig(
             repository: root.appending(path: "nxnative/repository").path,
             python: python.python,
