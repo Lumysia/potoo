@@ -10,6 +10,10 @@ public struct NXNativeConfig: Codable, Sendable {
     public var path: String
     public var source: EngineSource?
 
+    private enum CodingKeys: String, CodingKey {
+        case repository, python, keys, path
+    }
+
     public init(repository: String, python: String, keys: String, path: String = "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", source: EngineSource? = nil) {
         self.repository = repository
         self.python = python
@@ -18,9 +22,11 @@ public struct NXNativeConfig: Codable, Sendable {
         self.source = source
     }
 
-    func environment(with developer: String? = nil) -> ToolEnvironment {
+    func python(at commit: String) -> String { source?.toolset(at: commit).python.python ?? python }
+
+    func environment(at commit: String, with developer: String? = nil) -> ToolEnvironment {
         let environment = ToolEnvironment(path: path, variables: developer.map { ["DEVELOPER_DIR": $0] } ?? [:])
-        return source?.programs?.adding(to: environment) ?? environment
+        return source?.toolset(at: commit).programs?.adding(to: environment) ?? environment
     }
 
     public static func read(_ file: URL) throws(Reason) -> NXNativeConfig {

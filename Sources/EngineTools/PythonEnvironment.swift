@@ -3,7 +3,7 @@ import PotooBuildHost
 import PotooInterface
 
 /// No folder in its path may have a space in its name, which some engines' tools can't take.
-public struct PythonEnvironment: Codable, Hashable, Sendable {
+public struct PythonEnvironment: Hashable, Sendable {
     public static let uv = FetchedTool(
         name: "uv",
         download: Download(
@@ -18,11 +18,6 @@ public struct PythonEnvironment: Codable, Hashable, Sendable {
         FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Caches/Potoo/engine-tools", directoryHint: .isDirectory)
     }
 
-    private struct Made: Codable, Hashable {
-        var version: String
-        var packages: [String]
-    }
-
     private let tools: URL
     private let folder: URL
     private let version: String
@@ -31,7 +26,7 @@ public struct PythonEnvironment: Codable, Hashable, Sendable {
 
     public init(engine: EngineID, version: String, packages: [String] = [], tools: URL = Self.usualTools, uv: FetchedTool = Self.uv) {
         self.tools = tools
-        folder = tools.appending(path: engine.rawValue, directoryHint: .isDirectory)
+        folder = tools.appending(path: "\(engine.rawValue)-python-\(EngineToolset.mark([version] + packages))", directoryHint: .isDirectory)
         self.version = version
         self.packages = packages
         self.uv = uv
@@ -39,12 +34,7 @@ public struct PythonEnvironment: Codable, Hashable, Sendable {
 
     public var python: String { folder.appending(path: "bin/python3").path }
 
-    public var isReady: Bool {
-        FileManager.default.fileExists(atPath: python) && (try? made.read()) == wanted
-    }
-
-    private var made: StoredFile<Made> { StoredFile(folder.appending(path: "potoo.json")) }
-    private var wanted: Made { Made(version: version, packages: packages) }
+    public var isReady: Bool { FileManager.default.fileExists(atPath: python) && EngineToolset.isWhole(folder) }
 
     public func prepare(path: String) async throws(Reason) {
         guard !isReady else { return }
@@ -57,8 +47,16 @@ public struct PythonEnvironment: Codable, Hashable, Sendable {
         try FileCloner.remove(folder)
         _ = try await Tool.output(program, ["venv", "--quiet", "--managed-python", "--python", version, folder.path], environment: environment)
         if !packages.isEmpty {
-            _ = try await Tool.output(program, ["pip", "install", "--quiet", "--python", python] + packages, environment: environment)
+            let list = folder.appending(path: "requirements.txt")
+            do {
+                try Data(packages.joined(separator: "\n").utf8).write(to: list)
+            } catch {
+                throw Reason(error)
+            }
+            _ = try await Tool.output(program, ["pip", "install", "--quiet", "--require-hashes", "--python", python, "--requirement", list.path], environment: environment)
         }
-        try made.write(wanted)
+        try EngineToolset.markWhole(folder)
     }
+
+    func remove() throws(Reason) { try FileCloner.remove(folder) }
 }

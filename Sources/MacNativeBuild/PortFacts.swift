@@ -24,6 +24,7 @@ struct PortFacts {
 
     let config: MacNativeConfig
     let checkout: URL
+    let python: String
     var developer: String?
 
     func ports() async throws(Reason) -> [String: Port] {
@@ -57,7 +58,7 @@ struct PortFacts {
     }
 
     private func run(_ script: String, _ arguments: [String]) async throws(Reason) -> String {
-        try await Tool.output(config.python, ["-B", "-c", Self.start, Self.ownPython + script] + arguments, in: checkout, environment: config.environment(with: developer))
+        try await Tool.output(python, ["-B", "-c", Self.start, Self.ownPython + script] + arguments, in: checkout, environment: config.environment(with: developer))
     }
 
     private func ask<Answer: Decodable>(_ arguments: [String]) async throws(Reason) -> Answer {
@@ -126,7 +127,7 @@ struct PortFacts {
             if versions is not None and not versions:
                 continue
             answer[title] = {"game": game, "dataFolder": folder, "versions": None if versions is None else sorted(versions - {0}),
-                             "buildsAlone": game in classify.WITHOUT_UPDATE or versions == {0}}
+                             "buildsAlone": game in getattr(classify, "WITHOUT_UPDATE", ("totk", "wonder", "kirby", "dread", "tmnt")) or versions == {0}}
         return answer
 
 

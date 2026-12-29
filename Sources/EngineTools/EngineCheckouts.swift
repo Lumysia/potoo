@@ -34,7 +34,7 @@ public actor EngineCheckouts {
     }
 
     public nonisolated func existing(_ commit: String) -> URL? {
-        guard source?.isReady != false else { return nil }
+        guard source?.toolset(at: commit).isReady != false else { return nil }
         let checkout = folder.appending(path: commit)
         return FileManager.default.fileExists(atPath: checkout.appending(path: holds).path) ? checkout : nil
     }
@@ -49,7 +49,7 @@ public actor EngineCheckouts {
         if let checkout = existing(commit) { return checkout }
         let checkout = folder.appending(path: commit)
         do throws(Reason) {
-            try await source?.prepare(URL(filePath: repository, directoryHint: .isDirectory), environment: environment)
+            try await source?.prepare(commit, URL(filePath: repository, directoryHint: .isDirectory), environment: environment)
         } catch {
             throw Reason.engineVersionMissing.with(["commit": commit, "error": error.details["error"] ?? error.description])
         }

@@ -58,7 +58,7 @@ struct EngineSourceTests {
         }
 
         func checkouts(_ python: PythonEnvironment, programs: EnginePrograms? = nil) -> EngineCheckouts {
-            let source = EngineSource(origin: root.appending(path: "origin").absoluteString, python: python, programs: programs)
+            let source = EngineSource(origin: root.appending(path: "origin").absoluteString, toolset: EngineToolset(python: python, programs: programs))
             return EngineCheckouts(repository: root.appending(path: "clone").path, folder: root.appending(path: "engines"), holds: "scripts", environment: environment, source: source)
         }
 

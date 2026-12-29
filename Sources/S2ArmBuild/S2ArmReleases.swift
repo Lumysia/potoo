@@ -53,8 +53,6 @@ actor S2ArmReleases {
         try manager.createDirectory(at: unpacked.deletingLastPathComponent(), withIntermediateDirectories: true, reason: "engine")
         try await release.fetch(to: image, environment: S2ArmConfig.environment)
         try await unpack(image, unpacked)
-        let made = S2ArmApp(url: unpacked)
-        guard try made.commit() == commit else { throw Reason.malformed.with(["commit": commit]) }
         try FileCloner.move(unpacked, to: place)
         try FileCloner.remove(unpacked.deletingLastPathComponent())
         try FileCloner.remove(image)
@@ -97,24 +95,12 @@ actor S2ArmReleases {
 struct S2ArmApp: Sendable {
     let url: URL
 
-    private struct Engine: Decodable {
-        var commit: String
-    }
-
     var resources: URL { url.appending(path: "Contents/Resources", directoryHint: .isDirectory) }
     var engine: URL { resources.appending(path: "Engine", directoryHint: .isDirectory) }
     var runtime: URL { resources.appending(path: "Runtime", directoryHint: .isDirectory) }
     var reader: URL { engine.appending(path: "Binaries/Reader/nx_unpack") }
     var script: URL { engine.appending(path: "pack/oneclick/oneclick.sh") }
     var host: URL { engine.appending(path: "Binaries/S2ArmGame.app", directoryHint: .isDirectory) }
-
-    func commit() throws(Reason) -> String {
-        do {
-            return try JSONDecoder().decode(Engine.self, from: Data(contentsOf: engine.appending(path: "engine.json"))).commit
-        } catch {
-            throw Reason(error)
-        }
-    }
 
     func environment(developer: String?, work: URL) -> ToolEnvironment {
         let python = runtime.appending(path: "python/bin/python3").path, host = host.appending(path: "Contents/MacOS/s2arm-host").path

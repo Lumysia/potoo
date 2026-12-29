@@ -104,7 +104,7 @@ public struct MacNativeBuilder: EngineBuilder {
 
     func facts(at commit: String, with developer: String? = nil) async throws(Reason) -> PortFacts {
         try config.prepareHome()
-        return PortFacts(config: config, checkout: try await checkouts.checkout(commit), developer: developer)
+        return PortFacts(config: config, checkout: try await checkouts.checkout(commit), python: config.python(at: commit), developer: developer)
     }
 }
 

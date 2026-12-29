@@ -33,7 +33,7 @@ extension MacNativeBuilder {
         } catch {
             throw EngineFailure(step: "prepare", logTail: [], reason: error)
         }
-        let run = try await ScriptRun.run(python: config.python, arguments: ["-B", "-m", "tools.builder_jobs", "build", request.path, "--history", job.workFolder.appending(path: "history").path], in: checkout, environment: config.environment(with: job.toolchain.developer), progress: MacNativeProgress(), events: events)
+        let run = try await ScriptRun.run(python: facts.python, arguments: ["-B", "-m", "tools.builder_jobs", "build", request.path, "--history", job.workFolder.appending(path: "history").path], in: checkout, environment: config.environment(with: job.toolchain.developer), progress: MacNativeProgress(), events: events)
         do throws(Reason) {
             let files = [plan.update, plan.base].compactMap { $0 }
             guard let code = files.first else { throw Reason.notFound.with(["file": "base"]) }

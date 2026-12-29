@@ -56,6 +56,7 @@ struct HostEngineRow: View {
     }
 
     private var progress: Text? {
+        if canBuild, engine.setting != .off, engine.engine.versions.isEmpty, engine.engine.problem == nil { return Text("Looking up the newest version…") }
         guard canBuild, engine.isBehind, let chosen = engine.chosen else { return nil }
         guard let current = engine.current else { return engine.engine.problem == nil ? Text("Getting \(chosen.name)…") : nil }
         return Text("Builds with \(current.name) until \(chosen.name) is here.")

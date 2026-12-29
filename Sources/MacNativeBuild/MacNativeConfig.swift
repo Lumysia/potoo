@@ -14,6 +14,10 @@ public struct MacNativeConfig: Codable, Sendable {
     public var path: String
     public var source: EngineSource?
 
+    private enum CodingKeys: String, CodingKey {
+        case repository, python, keys, firmware, home, path
+    }
+
     public init(repository: String, python: String, keys: String, firmware: String? = nil, home: String? = nil, path: String = "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", source: EngineSource? = nil) {
         self.repository = repository
         self.python = python
@@ -32,14 +36,15 @@ public struct MacNativeConfig: Codable, Sendable {
             keys: try container.decode(String.self, forKey: .keys),
             firmware: try container.decodeIfPresent(String.self, forKey: .firmware),
             home: try container.decodeIfPresent(String.self, forKey: .home),
-            path: try container.decode(String.self, forKey: .path),
-            source: try container.decodeIfPresent(EngineSource.self, forKey: .source)
+            path: try container.decode(String.self, forKey: .path)
         )
     }
 
     private static var usualHome: String {
         FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Caches/Potoo/macnative").path
     }
+
+    func python(at commit: String) -> String { source?.toolset(at: commit).python.python ?? python }
 
     func environment(with developer: String? = nil) -> ToolEnvironment {
         var variables = ["HOME": home, "MNG_LANG": "en"]
