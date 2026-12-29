@@ -87,6 +87,10 @@ package final class ShelfOfSaves: SharedSaves {
     package func lastCommit(of title: TitleID) async throws(Reason) -> Int { shelf.withLock { $0.commit } }
     package func recordCommit(_ number: Int, of title: TitleID) async throws(Reason) { shelf.withLock { $0.commit = max($0.commit, number) } }
     package func eraseSave(of title: TitleID, part: SavePart) async throws(Reason) { shelf.withLock { $0.here[part] = nil } }
+    package func layOutSaves(_ copies: SaveCopies, in folder: URL) async throws(Reason) {
+        throw .unsupported
+    }
+
     package func findSaves(in source: URL, of title: TitleID?, staging: URL) async throws(Reason) -> [FoundSave] { [] }
     package func holdDeviceSave(of title: TitleID, for person: PersonRef?, first: PersonRef?) async throws(Reason) {
         shelf.withLock { shelf in

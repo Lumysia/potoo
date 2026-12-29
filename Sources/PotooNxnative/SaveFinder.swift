@@ -66,11 +66,17 @@ struct SaveFinder {
 
     private static func nxnativeBases(_ folders: [URL]) -> [URL] {
         let alone = folders.compactMap { folder -> URL? in
-            guard folder.path.hasSuffix(deviceSuffix), hasEntries(folder) else { return nil }
-            let base = URL(fileURLWithPath: String(folder.path.dropLast(deviceSuffix.count)), isDirectory: true)
-            return !exists(base) && isTitleID(base.lastPathComponent) && isInSave(base) ? base : nil
+            guard isInSave(folder), hasEntries(folder), let title = deviceBase(folder.lastPathComponent) else { return nil }
+            let base = folder.deletingLastPathComponent().appendingPathComponent(title, isDirectory: true)
+            return exists(base) ? nil : base
         }
         return folders.filter(isNxnativeBase) + alone
+    }
+
+    private static func deviceBase(_ name: String) -> String? {
+        guard name.hasSuffix(deviceSuffix) else { return nil }
+        let title = String(name.dropLast(deviceSuffix.count))
+        return isTitleID(title) ? title : nil
     }
 
     private static func root(of base: URL) -> URL {
@@ -85,7 +91,7 @@ struct SaveFinder {
         let name = folder.lastPathComponent
         guard name == SaveCopy.name || (isTitleID(name) && isInSave(folder)) else { return false }
         let children = names(in: folder)
-        return hasEntries(folder) && !children.contains { $0.hasPrefix("ExtraData") || isTitleID($0) }
+        return hasEntries(folder) && !children.contains { $0.hasPrefix("ExtraData") || isTitleID($0) || deviceBase($0) != nil }
     }
 
     private func ryujinx(in source: URL) -> [Candidate] {
