@@ -18,9 +18,11 @@ public enum UpdateOffer: Sendable {
         self = if feed == nil { .none } else if team != nil, key == Self.releaseKey { .signedAgain } else { .feed }
     }
 
+    #if os(macOS)
     public static let running = UpdateOffer(
         feed: Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String,
         key: Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String,
         team: AppSignature.running.team
     )
+    #endif
 }
