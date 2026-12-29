@@ -81,11 +81,10 @@ private func entry(_ id: String, _ digest: String, part: SavePart = .player(.pri
         #expect(LineageFile.isWhole(repaired))
     }
 
-    @Test func anAppendCutShortAndMadeAgainLosesNothing() throws {
+    @Test func aDamagedLineIsNeverTakenForTheOneAfterIt() throws {
         let a = try LineageFile.line(entry("a", "d1"), owner: mira), b = try LineageFile.line(entry("b", "d2"), owner: mira), header = try LineageFile.header(), end = Data("\n".utf8)
-        #expect(LineageFile.isWhole(header + a + b.prefix(20) + end + b))
-        #expect(LineageFile.isWhole(header + b.prefix(20) + end + b.prefix(40) + end + b + a))
-        #expect(!LineageFile.isWhole(header + b.dropLast(8) + end + a))
+        for length in [1, 20, b.count - 8] { #expect(!LineageFile.isWhole(header + a.prefix(length) + end + b)) }
+        #expect(!LineageFile.isWhole(header + a + b.prefix(20) + end + b))
         #expect(!LineageFile.isWhole(header + a + b.dropLast(8) + end))
     }
 
@@ -105,6 +104,7 @@ private func entry(_ id: String, _ digest: String, part: SavePart = .player(.pri
         let newer = Data(#"{"format":"potoo.save-lineage","version":3}"#.utf8) + end + b.dropLast(8)
         try newer.write(to: file)
         try await history.mend(in: folder, by: "phone")
+        await #expect(throws: Reason.needsNewerApp) { try await history.append(entry("c", "d3"), owner: mira, in: folder) }
         #expect(try Data(contentsOf: file) == newer)
     }
 

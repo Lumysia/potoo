@@ -51,6 +51,7 @@ public enum LineageFile {
             let handle = try FileHandle(forUpdating: file)
             defer { try? handle.close() }
             let written = try handle.readToEnd() ?? Data()
+            guard !isInAnotherFormat(written) else { throw Reason.needsNewerApp }
             guard written.range(of: line) == nil else { return }
             let end = written.lastIndex(of: UInt8(ascii: "\n")).map { $0 + 1 } ?? 0
             let tail = Data(written[end...])
@@ -71,29 +72,25 @@ public enum LineageFile {
 
     /// Leaves only the lines that can be read. A file in a newer format stays as it is.
     static func mend(_ file: URL) throws {
-        let lines = lines(of: try Data(contentsOf: file))
-        if let header = lines.first.flatMap({ try? Wire.decode(Header.self, from: $0) }), header != Header(format: format, version: version) { return }
-        let kept = lines.filter(isEntry).flatMap { $0 + Data("\n".utf8) }
+        let written = try Data(contentsOf: file)
+        guard !isInAnotherFormat(written) else { return }
+        let kept = lines(of: written).filter(isEntry).flatMap { $0 + Data("\n".utf8) }
         try (header() + kept).write(to: file, options: .atomic)
     }
 
-    /// Whether this Potoo can read every line. A line that only begins the next one says nothing
-    /// more: an append was cut short there and made again.
+    private static func isInAnotherFormat(_ data: Data) -> Bool {
+        guard let first = lines(of: data).first, let header = try? Wire.decode(Header.self, from: first) else { return false }
+        return header != Header(format: format, version: version)
+    }
+
+    /// Whether this Potoo can read every line.
     static func isWhole(_ data: Data) -> Bool {
         let lines = lines(of: data)
         switch lines.first.flatMap({ try? Wire.decode(Header.self, from: $0) }) {
-        case Header(format: format, version: version): return isWhole(lines.dropFirst())
+        case Header(format: format, version: version): return lines.dropFirst().allSatisfy(isEntry)
         case Header(format: format, version: jointVersion): return lines.dropFirst().allSatisfy { (try? Wire.decode(SaveLineageEntry.self, from: $0)) != nil }
         default: return false
         }
-    }
-
-    private static func isWhole(_ lines: ArraySlice<Data>) -> Bool {
-        var next = Data()
-        for line in lines.reversed() {
-            if isEntry(line) { next = line } else if !next.starts(with: line) { return false }
-        }
-        return true
     }
 
     private static func isEntry(_ line: Data) -> Bool {
