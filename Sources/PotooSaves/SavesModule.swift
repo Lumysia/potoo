@@ -169,7 +169,9 @@ public actor SavesModule: Saves {
             let report = try await game.runtime.saveReport(of: title, part: part, cloud: place)
             let leftOpen = try await reading(store) { [rows] db in try rows.leftOpen(of: title, part: part, in: db) }
             let heads = history.heads(without: leftOpen, here: [report.local?.digest, report.cloud?.digest])
-            guard history.isWhole, !heads.areApart, let tip = heads.first, try await isAppended(title, part) else { return }
+            guard history.isWhole, !heads.areApart, let tip = heads.first else { return }
+            let people = place.people
+            guard try await reading(store, { [rows] db in try rows.isAppended(tip, for: people, in: db) }) else { return }
             guard !report.isCloudDamaged, let local = report.local, local.digest == tip.digest, report.cloud?.digest != local.digest else { return }
             if let there = report.cloud?.digest, !history.isOnPath(there, to: tip) { return }
             if try await !game.runtime.sendSave(of: title, part: part, cloud: place) {
@@ -268,37 +270,29 @@ public actor SavesModule: Saves {
     }
 
     func owner(of part: SavePart) async throws(Reason) -> SaveOwner? {
-        switch part {
-        case .player(let slot): try await people()[slot].map(SaveOwner.person)
-        case .device: person.map(SaveOwner.device)
-        }
+        rows.owner(of: part, among: try await people())
     }
 
     func place(of title: TitleID, in cloud: any SaveCloud) async throws(Reason) -> SaveCloudPlace {
         try await cloud.place(of: title, people: try await people(), device: person)
     }
 
-    private func isAppended(_ title: TitleID, _ part: SavePart) async throws(Reason) -> Bool {
-        try await !reading(store) { [rows] db in try rows.unappended(in: db) }.contains { $0.title == title && $0.part == part }
-    }
-
     func appendWaiting() async {
         guard let cloud, case .available = await cloud.status() else { return }
-        let waiting = await Self.log.attempt("read-unappended") { try await reading(store) { [rows] db in try rows.unappended(in: db) } } ?? []
+        guard let people = await Self.log.attempt("read-people", { try await people() }) else { return }
+        let waiting = await Self.log.attempt("read-unappended") { try await reading(store) { [rows] db in try rows.unappended(for: people, in: db) } } ?? []
         var stuck: Set<TitleID> = []
         for entry in waiting where !stuck.contains(entry.title) {
-            let whose: PersonRef
+            guard let owner = rows.owner(of: entry.part, among: people) else { continue }
             do throws(Reason) {
-                guard let owner = try await owner(of: entry.part) else { continue }
                 try await cloud.append(entry, owner: owner, by: device)
-                whose = owner.whose
             } catch {
                 Self.log.problem("lineage title=\(entry.title.rawValue) reason=\(error.code)")
                 stuck.insert(entry.title)
                 continue
             }
             await Self.log.attempt("mark-appended") {
-                try await writing(store) { [rows] db in try rows.setAppended(entry.id, of: entry.part, for: whose, in: db) }
+                try await writing(store) { [rows] db in try rows.setAppended(entry.id, of: entry.part, for: owner.whose, in: db) }
             }
         }
     }

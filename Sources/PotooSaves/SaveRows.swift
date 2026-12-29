@@ -47,9 +47,28 @@ struct SaveRows: Sendable {
             .map { try Wire.decode(SaveLineageEntry.self, from: $0) }
     }
 
-    func unappended(in db: Database) throws -> [SaveLineageEntry] {
-        try Data.fetchAll(db, sql: "SELECT entry FROM \(SavesTables.lineage) WHERE appended = 0 AND holder = CASE slot WHEN ? THEN ? ELSE ? END", arguments: [SavePart.device.rawValue, holder, Self.shared])
-            .map { try Wire.decode(SaveLineageEntry.self, from: $0) }
+    /// The entries still to be sent. One that already went to the history of somebody else, who had
+    /// this slot before, is theirs and stays out of it.
+    func unappended(for people: [UserSlot: PersonRef], in db: Database) throws -> [SaveLineageEntry] {
+        try Row.fetchAll(db, sql: "SELECT entry, person FROM \(SavesTables.lineage) WHERE appended = 0 AND holder = CASE slot WHEN ? THEN ? ELSE ? END", arguments: [SavePart.device.rawValue, holder, Self.shared])
+            .compactMap { row in
+                let entry = try Wire.decode(SaveLineageEntry.self, from: row["entry"] as Data), whose = row["person"] as String?
+                return whose == nil || whose == owner(of: entry.part, among: people)?.whose.rawValue ? entry : nil
+            }
+    }
+
+    func owner(of part: SavePart, among people: [UserSlot: PersonRef]) -> SaveOwner? {
+        switch part {
+        case .player(let slot): people[slot].map(SaveOwner.person)
+        case .device: person.map(SaveOwner.device)
+        }
+    }
+
+    /// Whether the history of the save's owner has all of it, up to `tip`, that this device knows.
+    func isAppended(_ tip: SaveLineageEntry, for people: [UserSlot: PersonRef], in db: Database) throws -> Bool {
+        guard try !unappended(for: people, in: db).contains(where: { $0.title == tip.title && $0.part == tip.part }) else { return false }
+        let whose = try String.fetchOne(db, sql: "SELECT person FROM \(SavesTables.lineage) WHERE id = ? AND holder = ?", arguments: [tip.id, holder(of: tip.part)])
+        return whose == nil || whose == owner(of: tip.part, among: people)?.whose.rawValue
     }
 
     /// The entries sent to the cloud, with whose history each went to; an app from before that was

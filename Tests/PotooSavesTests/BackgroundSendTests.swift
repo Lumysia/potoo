@@ -123,6 +123,37 @@ SaveLineageEntry(id: id, title: game.title, part: mine, digest: Digest(id), pare
         #expect(try await pair.cloud.lineage(of: game.title, owner: .person(other), as: mine).entries.map(\.id) == ["theirs"])
     }
 
+    @Test func whatOnePersonsHistoryStillWaitsForStaysOutOfAnothers() async throws {
+        let pair = try await Pair(), other: PersonRef = "noor", device = pair.phone.fake.info.id
+        var noor = Station.mira
+        noor.person = other
+        await pair.cloud.loseHistory(of: game.title, by: device)
+        await pair.cloud.refuseEntries(true)
+        _ = try await pair.phone.saves.check(game.title, part: mine, expected: nil)
+        #expect(try await pair.phone.deviceDatabase.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM saves_lineage WHERE appended = 0") } != 0)
+        await pair.cloud.refuseEntries(false)
+        let phone = try pair.phone.linked(to: noor)
+        await phone.saves.appendWaiting()
+        try await phone.play()
+        #expect(try await pair.cloud.lineage(of: game.title, owner: .person(other), as: mine).entries.isEmpty)
+        try await pair.phone.linked(to: pair.phone.player).saves.appendWaiting()
+        #expect(await !pair.cloud.lineageFile(of: device, game.title, owner: .person(try #require(pair.phone.player.person))).isEmpty)
+    }
+
+    @Test func aSaveFromOnePersonsHistoryIsNotSentToAnotherInTheBackground() async throws {
+        let pair = try await Pair(), other: PersonRef = "noor"
+        var noor = Station.mira
+        noor.person = other
+        let there = try #require(await pair.cloud.stored(game.title, owner: .person(FakeScenario.player)))
+        await pair.cloud.serverKeeps(there.data, version: there.version, of: game.title, owner: .person(other))
+        try await pair.playOffline("harvest 3")
+        await pair.phone.saves.appendWaiting()
+        await (try pair.phone.linked(to: noor)).saves.sendWaiting()
+        #expect(await pair.cloud.stored(game.title, owner: .person(other))?.version == there.version)
+        await pair.phone.saves.sendWaiting()
+        #expect(await pair.stored() == "harvest 3")
+    }
+
     @Test func whoseHistoryAnEntryWentToIsNotedWhenItIsFoundThere() async throws {
         let pair = try await Pair(), phone = pair.phone, before = try await pair.mac.lineage()
         try await phone.deviceDatabase.write { db in try db.execute(sql: "UPDATE saves_lineage SET person = NULL") }

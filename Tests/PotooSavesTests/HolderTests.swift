@@ -285,8 +285,8 @@ private extension Station {
                 #expect(try other.entries(of: game.title, part: entry.part, in: db).isEmpty == isDevice)
                 #expect(try other.snapshots(of: game.title, part: entry.part, in: db).isEmpty == isDevice)
             }
-            #expect(try first.unappended(in: db).count == 3)
-            #expect(try other.unappended(in: db).count == 2)
+            #expect(try first.unappended(for: [:], in: db).count == 3)
+            #expect(try other.unappended(for: [:], in: db).count == 2)
         }
     }
 }

@@ -66,9 +66,9 @@ import Testing
         }
         await scenario.cloud.refuseHistory(of: game.title, true)
         await phone.saves.appendWaiting()
-        #expect(try await phone.deviceDatabase.read { db in try SaveRows(of: phone.player.person).unappended(in: db) }.map(\.id) == ["refused"])
+        #expect(try await phone.deviceDatabase.read { db in try SaveRows(of: phone.player.person).unappended(for: [:], in: db) }.map(\.id) == ["refused"])
         await scenario.cloud.refuseHistory(of: game.title, false)
         await phone.saves.appendWaiting()
-        #expect(try await phone.deviceDatabase.read { db in try SaveRows(of: phone.player.person).unappended(in: db) }.isEmpty)
+        #expect(try await phone.deviceDatabase.read { db in try SaveRows(of: phone.player.person).unappended(for: [:], in: db) }.isEmpty)
     }
 }
