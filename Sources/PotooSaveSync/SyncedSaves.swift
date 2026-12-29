@@ -16,9 +16,10 @@ public struct SyncedSaves: SaveCloud {
     public func status() async -> SaveCloudStatus { await channel.status() }
 
     public func place(of title: TitleID, people: [UserSlot: PersonRef], device owner: PersonRef?) async throws(Reason) -> SaveCloudPlace {
-        let folder = try await players(of: title)
+        let folders = try await folders(), folder = folders.players(of: title)
+        try files.create(folder)
         guard let owner else { return SaveCloudPlace(folder: folder, people: people, device: nil) }
-        let device = try await folders().device(of: owner, title)
+        let device = folders.device(of: owner, title)
         try files.create(device)
         return SaveCloudPlace(folder: folder, people: people, device: SaveCloudPlace.Device(owner: owner, folder: device))
     }

@@ -17,6 +17,20 @@ private struct FolderChannel: SaveChannel {
     func tree() throws -> [String] { try FileManager.default.subpathsOfDirectory(atPath: root.path).sorted() }
 }
 
+private actor MovingChannel: SaveChannel {
+    let shared = TemporaryFolder("moving")
+    nonisolated let files: any ChannelFiles = PlainFiles()
+    private var asked = 0
+
+    func status() async -> SaveCloudStatus { .available(account: "ana") }
+    nonisolated func changes() -> AsyncStream<[URL]> { AsyncStream { $0.finish() } }
+
+    func folder() async throws(Reason) -> URL {
+        asked += 1
+        return shared.url.appendingPathComponent("root-\(asked)", isDirectory: true)
+    }
+}
+
 @Suite struct SyncedSavesTests {
     private let title: TitleID = "0100F00D00010000", ana: PersonRef = "person-1", noor: PersonRef = "person-2"
 
@@ -38,6 +52,13 @@ private struct FolderChannel: SaveChannel {
         ])
         #expect(place.folder(of: .player(.primary)) == channel.root.appendingPathComponent("Saves/0100F00D00010000", isDirectory: true))
         #expect(place.folder(of: .device) == channel.root.appendingPathComponent("Saves/0100F00D00010000/p_a5473cbf0c8ee48b/0100F00D00010000", isDirectory: true))
+    }
+
+    @Test func everySaveOfAPlaceIsInOneFolderThoughTheChannelMoves() async throws {
+        let place = try await SyncedSaves(over: MovingChannel(), of: ana).place(of: title, people: [.primary: ana], device: ana)
+        let players = try #require(place.saves[.player(.primary)]), device = try #require(place.saves[.device])
+        #expect(device.game == players.game)
+        #expect(device.folder.path.hasPrefix(players.folder.path))
     }
 
     @Test func aHistoryIsWhatEveryDeviceWroteOfOnePerson() async throws {
