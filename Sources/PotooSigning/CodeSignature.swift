@@ -71,6 +71,11 @@ struct CodeSignature {
         return SignedMessage.certificates(in: Data(message))
     }
 
+    var entitlements: [String: Any]? {
+        guard let content = self[.entitlements]?.dropFirst(8) else { return nil }
+        return (try? PropertyListSerialization.propertyList(from: Data(content), format: nil)) as? [String: Any]
+    }
+
     func seals(_ content: Data, as slot: Slot) -> Bool {
         guard let hashes = directory.bigEndian(at: 16), let special = directory.bigEndian(at: 24), slot.rawValue <= special else { return false }
         return directory.part(Int(hashes) - Int(slot.rawValue) * CodeDirectory.hashSize, CodeDirectory.hashSize) == Data(SHA256.hash(data: content))
