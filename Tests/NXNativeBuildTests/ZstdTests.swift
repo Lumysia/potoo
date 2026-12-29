@@ -14,7 +14,7 @@ struct ZstdTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let environment = ToolEnvironment(path: "/usr/bin:/bin")
         try await NXNativeConfig.zstd.source.prepare(in: root, environment: environment)
-        try await NXNativeConfig.zstd.compile(in: root, with: ["/usr/bin/env", "cc"], environment: environment)
+        try await NXNativeConfig.zstd.compile(in: root, with: ["/usr/bin/env", "clang"], environment: environment)
 
         let library = NXNativeConfig.zstd.folder(in: root).appending(path: "libzstd.dylib")
         let symbol = try #require(dlsym(try #require(dlopen(library.path, RTLD_NOW)), "ZSTDv04_decompress"))
