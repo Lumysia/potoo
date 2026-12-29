@@ -94,6 +94,7 @@ actor BuildClients: BuildServiceClient {
     private func close(_ side: Side) async {
         side.pipelines?.cancel()
         await side.client.disconnect()
+        await side.burrow?.handOver(within: .seconds(3))
         await side.burrow?.close()
     }
 

@@ -23,6 +23,7 @@ extension NoticeKind {
     private var title: LocalizedText {
         switch self {
         case .message: "Messages"
+        case .unsent: "Messages not sent yet"
         case .invitation: "Invitations to play"
         case .friendRequest: "Friend requests"
         case .friendAccepted: "Accepted friend requests"

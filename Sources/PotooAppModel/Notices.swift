@@ -24,6 +24,7 @@ public enum GameNotice: Hashable, Sendable {
 
 public enum Notice: Sendable {
     case message(Message, chat: ChatTitle, sender: PersonName?)
+    case unsent(ChatTitle?)
     case invitation(RoomPass, chat: ChatTitle, sender: PersonName)
     case friendRequest(PersonName)
     case friendAccepted(PersonName)
@@ -33,6 +34,7 @@ public enum Notice: Sendable {
     public var kind: NoticeKind {
         switch self {
         case .message: .message
+        case .unsent: .unsent
         case .invitation: .invitation
         case .friendRequest: .friendRequest
         case .friendAccepted: .friendAccepted
@@ -140,6 +142,16 @@ public final class Notices {
         }
     }
 
+    /// Says that messages in `scopes` are still only on this device, in the one notification for that.
+    func postUnsent(in scopes: Set<Scope>, after delay: Duration, on burrow: Burrow) async {
+        let scope = scopes.count == 1 ? scopes.first : nil
+        await post(.unsent(scope.map(burrow.conversations.list.title(of:))), thread: Self.unsentThread, link: scope.flatMap { AppRoute(chat: $0)?.url }, after: delay)
+    }
+
+    func withdrawUnsent() async {
+        await notifier.withdraw(Self.unsentThread)
+    }
+
     private func followRead(on burrow: Burrow) async {
         var known: [Scope: Int] = [:]
         for await unread in Observations({ burrow.conversations.list.summaries.mapValues(\.unread) }) {
@@ -188,10 +200,10 @@ public final class Notices {
         }
     }
 
-    private func post(_ notice: Notice, thread: String, link: URL?, action: URL? = nil) async {
+    private func post(_ notice: Notice, thread: String, link: URL?, action: URL? = nil, after delay: Duration = .zero) async {
         guard let wording, await isOn(notice.kind) else { return }
         let text = wording(notice)
-        await notifier.post(AppNotification(thread: thread, kind: notice.kind, title: text.title, subtitle: text.subtitle, body: text.body, link: link, action: action))
+        await notifier.post(AppNotification(thread: thread, kind: notice.kind, title: text.title, subtitle: text.subtitle, body: text.body, link: link, action: action, delay: delay))
         Self.log.note("posted kind=\(notice.kind.rawValue)")
     }
 
@@ -203,6 +215,8 @@ public final class Notices {
         guard case .app(let payload) = message.content, payload.kind.rawValue == RoomInvite.descriptor.name else { return nil }
         return (try? RoomInvite.decoded(from: payload.bytes, version: payload.version))?.pass
     }
+
+    static let unsentThread = "not-sent"
 
     static func thread(of scope: Scope) -> String {
         switch scope {

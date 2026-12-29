@@ -6,7 +6,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/potoo-app/burrow.git",
       "state" : {
-        "revision" : "9a434d5f74321fa83bf86afbe589df19df6dcdf7"
+        "revision" : "0f20cddb4eb0012c62b955fc32dfabd6dd1148e0"
       }
     },
     {

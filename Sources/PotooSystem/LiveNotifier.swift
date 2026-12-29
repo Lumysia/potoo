@@ -22,7 +22,8 @@ public struct LiveNotifier: Notifier {
         content.categoryIdentifier = notification.kind.rawValue
         content.sound = notification.kind == .roomChat ? nil : .default
         content.userInfo = [Self.linkKey: notification.link?.absoluteString, Self.actionKey: notification.action?.absoluteString].compactMapValues { $0 }
-        try? await center.add(UNNotificationRequest(identifier: notification.thread, content: content, trigger: nil))
+        let trigger = notification.delay > .zero ? UNTimeIntervalNotificationTrigger(timeInterval: notification.delay / .seconds(1), repeats: false) : nil
+        try? await center.add(UNNotificationRequest(identifier: notification.thread, content: content, trigger: trigger))
     }
 
     public func withdraw(_ thread: String) async {

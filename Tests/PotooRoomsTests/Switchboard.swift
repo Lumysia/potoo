@@ -167,6 +167,10 @@ final class TestHostedRoom: BurrowCore.FriendRoom, PublicRoomHost {
         depart(guest, as: .removed)
     }
 
+    func joinVoice() async throws(BurrowError) -> any VoiceLine { throw .notAllowed }
+    func setVoiceAllowed(_ isAllowed: Bool) async {}
+    func silence(_ member: PeerDevice, _ isSilenced: Bool) async {}
+
     func close() async {
         let guests = state.withLock { $0.guests.keys }
         for guest in guests { depart(guest, as: .closed) }
@@ -196,6 +200,7 @@ final class TestJoinedRoom: JoinedRoom {
     func send(_ message: Data, to recipient: RoomRecipient) async throws(ChannelError) { room.route(message, from: me, to: recipient, datagram: false) }
     func sendDatagram(_ datagram: Data, to recipient: RoomRecipient) throws(ChannelError) { room.route(datagram, from: me, to: recipient, datagram: true) }
     func block(_ member: PeerDevice) async { mailbox.blocked.withLock { _ = $0.insert(member) } }
+    func joinVoice() async throws(BurrowError) -> any VoiceLine { throw .notAllowed }
     func leave() async { room.depart(me, as: .left) }
 
     func end(_ reason: RoomEnd) {
