@@ -3,7 +3,7 @@
 {
 "license": "AGPL-3.0",
 "name": "Potoo",
-"source": "https://github.com/Lumysia/potoo",
+"source": "https://github.com/potoo-app/potoo",
 "texts": [
 0
 ]
@@ -19,7 +19,7 @@
 {
 "license": "MPL-2.0",
 "name": "burrow",
-"source": "https://github.com/Lumysia/burrow",
+"source": "https://github.com/potoo-app/burrow",
 "texts": [
 2
 ],
@@ -37,7 +37,7 @@
 {
 "license": "AGPL-3.0",
 "name": "nxroomserver",
-"source": "https://github.com/Lumysia/nxroomserver",
+"source": "https://github.com/potoo-app/nxroomserver",
 "texts": [
 0
 ],

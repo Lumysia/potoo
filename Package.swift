@@ -35,11 +35,11 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/apple/swift-asn1.git", from: "1.7.6"),
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.2.0"),
-        .package(url: "https://github.com/Lumysia/burrow.git", revision: "f1fe2b831181b630a3c49dab277dc6c0727e9bd4"),
+        .package(url: "https://github.com/potoo-app/burrow.git", revision: "9a434d5f74321fa83bf86afbe589df19df6dcdf7"),
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.1"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "1.0.3"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
-        .package(url: "https://github.com/Lumysia/nxroomserver.git", exact: "0.15.5"),
+        .package(url: "https://github.com/potoo-app/nxroomserver.git", exact: "0.15.5"),
         .package(url: "https://github.com/weichsel/ZIPFoundation.git", from: "0.9.21"),
     ],
     targets: [

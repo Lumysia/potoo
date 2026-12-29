@@ -48,7 +48,7 @@ extension NXNativeConfig {
             repository: root.appending(path: "nxnative/repository").path,
             python: python.python,
             keys: keys,
-            source: EngineSource(origin: "https://github.com/Lumysia/nxnative.git", python: python, programs: programs)
+            source: EngineSource(origin: "https://github.com/potoo-app/nxnative.git", python: python, programs: programs)
         )
     }
 }

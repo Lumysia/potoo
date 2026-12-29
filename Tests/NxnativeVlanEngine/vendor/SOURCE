@@ -1,4 +1,4 @@
-Lumysia/nxnative 73a3c0fcb7a177ff01aadf2e09d9a9880cd4652f
+potoo-app/nxnative 73a3c0fcb7a177ff01aadf2e09d9a9880cd4652f
 dm/host/net_vlan.h net_vlan.h
 dm/host/hle_net_vlan.c hle_net_vlan.c
 dm/host/session_end.h session_end.h
