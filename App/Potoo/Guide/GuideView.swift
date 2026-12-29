@@ -45,7 +45,7 @@ private struct GuideView: View {
     let players: PlayersModel
 
     var body: some View {
-        NavigationStack(path: Binding(get: { guide.path }, set: guide.goBack)) {
+        NavigationStack(path: Binding(get: { guide.path }, set: { guide.goBack(to: $0) })) {
             GuidePageView(page: .welcome, guide: guide, players: players)
                 .controllerCommands { $0 == .back }
                 .navigationDestination(for: GuidePage.self) { page in
