@@ -4,6 +4,7 @@ import SwiftUI
 /// tall as its first page whatever is pushed on it.
 enum PresentationSize {
     static let width: CGFloat = 520
+    static let guideWidth: CGFloat = 600
     static let popoverWidth: CGFloat = 360
     static let maximumHeight: CGFloat = 640
     static let sheetMaximumHeight: CGFloat = 720
@@ -14,9 +15,9 @@ enum PresentationSize {
 }
 
 extension View {
-    func sheetSize() -> some View {
+    func sheetSize(width: CGFloat = PresentationSize.width) -> some View {
         #if os(macOS)
-        fitsPage(width: PresentationSize.width, maximumHeight: PresentationSize.sheetMaximumHeight)
+        fitsPage(width: width, maximumHeight: PresentationSize.sheetMaximumHeight)
             .inputLayer()
         #else
         presentationSizing(.form)

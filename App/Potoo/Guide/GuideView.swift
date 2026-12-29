@@ -24,7 +24,7 @@ private struct SetupGuide: ViewModifier {
         #if os(macOS)
         content.presentsSheet(item: Binding(get: { shown }, set: { if $0 == nil { shown?.finishLater() } })) { guide in
             GuideView(guide: guide, players: players)
-                .sheetSize()
+                .sheetSize(width: PresentationSize.guideWidth)
         }
         #else
         if let shown {
@@ -96,7 +96,7 @@ private struct GuideButtons: ViewModifier {
         #if os(macOS)
         content.toolbar {
             if let other {
-                ToolbarItem(placement: main == nil ? .confirmationAction : .automatic) { button(other) }
+                ToolbarItem(placement: .cancellationAction) { button(other) }
             }
             if let main {
                 ToolbarItem(placement: .confirmationAction) { button(main).defaultButton() }
@@ -165,7 +165,7 @@ private struct GuideBar: ViewModifier {
 
     private static var leaving: ToolbarItemPlacement {
         #if os(macOS)
-        .cancellationAction
+        .automatic
         #else
         .topBarTrailing
         #endif

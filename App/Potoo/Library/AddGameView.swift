@@ -64,7 +64,8 @@ struct AddGameView: View {
 /// The games of the build hosts, a section for each, with the page that installs one.
 struct GameShelves: View {
     let model: AddGameModel
-    let added: () -> Void
+    /// Called once a game was added; without it the game's page closes.
+    var added: (() -> Void)?
 
     var body: some View {
         ForEach(model.shelves) { shelf in
@@ -97,9 +98,21 @@ struct GameShelves: View {
     private func installPage(_ title: TitleID, on host: PersonRef) -> some View {
         let sources = model.sources(of: title, first: host)
         if !sources.isEmpty {
-            InstallPlanView(sources: sources) { plan in
-                if await model.add(plan) { added() }
-            }
+            InstallPage(sources: sources, model: model, added: added)
+        }
+    }
+}
+
+private struct InstallPage: View {
+    let sources: [GameSource]
+    let model: AddGameModel
+    let added: (() -> Void)?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        InstallPlanView(sources: sources) { plan in
+            guard await model.add(plan) else { return }
+            if let added { added() } else { dismiss() }
         }
     }
 }

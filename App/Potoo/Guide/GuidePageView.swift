@@ -213,7 +213,7 @@ private struct GuideFirstGame: View {
 
     var body: some View {
         SettingsForm {
-            GameShelves(model: games) { Task { await guide.proceed() } }
+            GameShelves(model: games)
         }
         .failureAlert(Binding(get: { games.failure }, set: { games.failure = $0 }))
         .guideContinues(guide)
