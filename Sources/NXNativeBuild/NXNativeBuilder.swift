@@ -54,9 +54,11 @@ public struct NXNativeBuilder: EngineBuilder {
 
     private func xcode(at commit: String) async throws(Reason) -> Xcode {
         let tools = try await checkout(commit).appending(path: "dm/gfx/tools").path
-        return try await xcodes.pick(for: commit) { [config] xcode async throws(Reason) in
+        let xcode = try await xcodes.pick(for: commit) { [config] xcode async throws(Reason) in
             try .read(try await Tool.output(config.python, ["-B", "-c", Self.verdict, tools], environment: config.environment(with: xcode.developer)))
         }
+        await Log("nxnative-build").attempt("compile-libraries") { try await config.source?.programs?.compile(environment: config.environment(with: xcode.developer)) }
+        return xcode
     }
 
     private static let verdict = """

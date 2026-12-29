@@ -24,7 +24,7 @@ public struct FetchedTool: Codable, Hashable, Sendable {
     }
 
     @discardableResult
-    func prepare(in tools: URL, environment: ToolEnvironment) async throws(Reason) -> String {
+    public func prepare(in tools: URL, environment: ToolEnvironment) async throws(Reason) -> String {
         let program = program(in: tools).path
         guard !isReady(in: tools) else { return program }
         let archive = tools.appending(path: "\(name).download"), unpacked = tools.appending(path: "\(name).unpacked", directoryHint: .isDirectory)
@@ -38,7 +38,7 @@ public struct FetchedTool: Codable, Hashable, Sendable {
         return program
     }
 
-    private func folder(in tools: URL) -> URL {
+    func folder(in tools: URL) -> URL {
         tools.appending(path: "\(name)-\(download.sha256.rawValue.suffix(12))", directoryHint: .isDirectory)
     }
 }

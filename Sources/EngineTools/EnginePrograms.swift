@@ -18,32 +18,35 @@ public struct EnginePrograms: Codable, Hashable, Sendable {
     private let folder: URL
     private let packages: [Download]
     private let releases: [FetchedTool]
+    private let libraries: [CompiledLibrary]
     private let micromamba: FetchedTool
 
-    public init(engine: EngineID, packages: [Download], releases: [FetchedTool] = [], tools: URL = PythonEnvironment.usualTools, micromamba: FetchedTool = Self.micromamba) {
+    public init(engine: EngineID, packages: [Download], releases: [FetchedTool] = [], libraries: [CompiledLibrary] = [], tools: URL = PythonEnvironment.usualTools, micromamba: FetchedTool = Self.micromamba) {
         self.tools = tools
         folder = tools.appending(path: "\(engine.rawValue)-programs", directoryHint: .isDirectory)
         self.packages = packages
         self.releases = releases
+        self.libraries = libraries
         self.micromamba = micromamba
     }
 
     public var isReady: Bool {
-        (try? made.read()) == packages && releases.allSatisfy { $0.isReady(in: tools) }
+        (try? made.read()) == packages && (releases + libraries.map(\.source)).allSatisfy { $0.isReady(in: tools) }
     }
 
     private var made: StoredFile<[Download]> { StoredFile(folder.appending(path: "potoo.json")) }
 
     public func adding(to environment: ToolEnvironment) -> ToolEnvironment {
         let folders = [folder.appending(path: "bin").path] + releases.map { $0.program(in: tools).deletingLastPathComponent().path }
+        let loaded = libraries.map { $0.folder(in: tools) } + [folder.appending(path: "lib")]
         return ToolEnvironment(
             path: (folders + [environment.path]).joined(separator: ":"),
-            variables: environment.variables.merging(["DYLD_FALLBACK_LIBRARY_PATH": "\(folder.appending(path: "lib").path):/usr/local/lib:/usr/lib"]) { $1 }
+            variables: environment.variables.merging(["DYLD_FALLBACK_LIBRARY_PATH": (loaded.map(\.path) + ["/usr/local/lib", "/usr/lib"]).joined(separator: ":")]) { $1 }
         )
     }
 
     public func prepare(_ environment: ToolEnvironment) async throws(Reason) {
-        for release in releases { try await release.prepare(in: tools, environment: environment) }
+        for release in releases + libraries.map(\.source) { try await release.prepare(in: tools, environment: environment) }
         guard (try? made.read()) != packages else { return }
         let own = tools.appending(path: "micromamba", directoryHint: .isDirectory), list = own.appending(path: "packages.txt")
         try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true, reason: "engine-tools")
@@ -58,5 +61,10 @@ public struct EnginePrograms: Codable, Hashable, Sendable {
         _ = try await Tool.output(program, ["create", "--yes", "--quiet", "--no-rc", "--platform", "osx-arm64", "--prefix", folder.path, "--file", list.path], environment: inItsOwnHome)
         try made.write(packages)
         try FileCloner.remove(own)
+    }
+
+    /// Compiles what is still missing of the libraries; `environment` names the Xcode to use.
+    public func compile(with compiler: [String] = ["/usr/bin/xcrun", "clang"], environment: ToolEnvironment) async throws(Reason) {
+        for library in libraries { try await library.compile(in: tools, with: compiler, environment: environment) }
     }
 }
