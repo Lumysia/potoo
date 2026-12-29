@@ -73,6 +73,10 @@ extension Reason {
             case "container": "Potoo’s iCloud folder isn’t there. Check that iCloud Drive is on for Potoo in your Apple Account settings."
             default: "iCloud isn’t available, so saves stay on this device."
             }
+        case Reason.saveFolderDisconnected.code: "Connect “\(details["volume"] ?? "")” to sync saves with the folder on it."
+        case Reason.saveFolderMissing.code: "The folder for your saves isn’t there anymore, or Potoo can’t open it. Put it back, or choose it again."
+        case Reason.saveFolderInUse.code: "Potoo keeps its own files in that folder. Choose another one for your saves."
+        case Reason.saveFolderUnfit.code: "Saves can’t be kept safely in that folder. Choose another one, such as a folder in iCloud Drive."
         case Reason.notConsoleKeys.code: "That file isn’t a console keys file."
         case Reason.consoleKeysNeeded.code: "Import your console keys first."
         case Reason.consoleKeysTooOld.code: "This system software is newer than your console keys. Import newer keys, then try again."
