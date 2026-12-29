@@ -24,7 +24,7 @@ private struct LaunchPromptsAsker: ViewModifier {
     }
 }
 
-private struct SaveOffer {
+private struct SaveButton {
     var choice: SaveChoice
     var label: LocalizedStringResource
 }
@@ -33,15 +33,15 @@ private extension LaunchPrompts.Prompt {
     func question(_ prompts: LaunchPrompts) -> ChoiceList {
         switch self {
         case .save(let question, _):
-            let choices = question.offers.enumerated().map { index, offer in
-                Choice(id: String(describing: offer.choice), title: Text(offer.label), isDefault: question.prefersFirstOffer && index == 0) { prompts.choose(offer.choice) }
+            let choices = question.buttons.enumerated().map { index, button in
+                Choice(id: String(describing: button.choice), title: Text(button.label), isDefault: question.prefersFirstButton && index == 0) { prompts.choose(button.choice) }
             }
             let cancel: Text = switch question.cancelStyle {
             case .wait: Text("Wait")
             case .cancel: Text("Cancel")
             case .notNow: Text("Not Now")
             }
-            return ChoiceList(id: "launch-save", title: Text(title), message: Text(message(holder: prompts.holder)), choices: choices, startsOnCancel: !question.prefersFirstOffer, cancelTitle: cancel)
+            return ChoiceList(id: "launch-save", title: Text(title), message: Text(message(holder: prompts.holder)), choices: choices, startsOnCancel: !question.prefersFirstButton, cancelTitle: cancel)
         case .warning(let reason):
             let goOn = Choice(id: "go-on", title: Text(reason.goOnLabel)) { prompts.decide(true) }
             return ChoiceList(id: "launch-warning", title: Text(title), message: Text(message(holder: prompts.holder)), choices: [goOn], startsOnCancel: true)
@@ -77,24 +77,23 @@ private extension Reason {
 }
 
 private extension SaveQuestion {
-    var offers: [SaveOffer] {
-        switch self {
-        case .fork(_, let local, let cloud):
-            Self.copies(local: local != nil, cloud: cloud != nil)
-        case .cloudUnknown(_, let local, _):
-            Self.copies(local: local != nil, cloud: true)
-        case .cloudBehind:
-            [SaveOffer(choice: .offline, label: "Play Offline with This Device’s Save")]
-        case .cloudUnavailable:
-            [SaveOffer(choice: .offline, label: "Play with This Device’s Save")]
+    var buttons: [SaveButton] {
+        if case .cloudUnavailable(_, .some) = self { return [SaveButton(choice: .offline, label: "Play with This Device’s Save")] }
+        guard !offers.isEmpty else { return [SaveButton(choice: .offline, label: "Start a New Game")] }
+        return offers.map { offer in SaveButton(choice: offer.choice, label: Self.label(offer.choice, isOlder: offer.isOlder || isBehind)) }
+    }
+
+    private static func label(_ choice: SaveChoice, isOlder: Bool) -> LocalizedStringResource {
+        switch (choice, isOlder) {
+        case (.cloud, false): "Use the iCloud Save"
+        case (.cloud, true): "Use the Older iCloud Save"
+        case (_, false): "Use This Device’s Save"
+        case (_, true): "Use This Device’s Older Save"
         }
     }
 
-    static func copies(local: Bool, cloud: Bool) -> [SaveOffer] {
-        var offers: [SaveOffer] = []
-        if cloud { offers.append(SaveOffer(choice: .cloud, label: "Use the iCloud Save")) }
-        if local { offers.append(SaveOffer(choice: .local, label: "Use This Device’s Save")) }
-        return offers
+    private var isBehind: Bool {
+        if case .cloudBehind = self { true } else { false }
     }
 
     enum CancelStyle { case wait, cancel, notNow }
@@ -103,11 +102,11 @@ private extension SaveQuestion {
         switch self {
         case .cloudBehind, .cloudUnknown: .wait
         case .cloudUnavailable: .cancel
-        case .fork: .notNow
+        case .fork: missing.isEmpty ? .notNow : .wait
         }
     }
 
-    var prefersFirstOffer: Bool {
+    var prefersFirstButton: Bool {
         if case .cloudUnavailable = self { true } else { false }
     }
 }

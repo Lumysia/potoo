@@ -112,7 +112,7 @@ extension Reason {
         case Reason.notFound.code: "It isn’t there anymore."
         case Reason.tooLarge.code: "That’s too large to send."
         case Reason.invalidName.code: "Enter a name that isn’t empty or too long."
-        case Reason.cloudChanged.code: "The save in iCloud just changed. Try again."
+        case Reason.cloudChanged.code: "Your save just changed. Try again."
         case Reason.settingValueInvalid.code: "This setting can’t take that value."
         case Reason.hostPlaying.code: "Someone is playing a game on the build host’s Mac. Your game goes on by itself when they finish."
         case Reason.busy.code: "Something else is still in progress. Try again in a moment."

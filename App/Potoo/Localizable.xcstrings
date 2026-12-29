@@ -24556,46 +24556,6 @@
         }
       }
     },
-    "Play Offline with This Device’s Save": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Offline mit dem Spielstand dieses Geräts spielen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jugar sin conexión con la partida de este dispositivo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jouer hors ligne avec la sauvegarde de cet appareil"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このデバイスのセーブデータでオフラインプレイ"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用这台设备的存档离线玩"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用這部裝置的存檔離線玩"
-          }
-        }
-      }
-    },
     "Play Time": {
       "localizations": {
         "de": {
@@ -38827,122 +38787,42 @@
         }
       }
     },
-    "%@ has newer progress (%@) that hasn’t reached iCloud yet. Open Potoo on %@ so it can send it, then try again. Playing offline uses this device’s save, and you choose between the two next time.": {
+    "Another Save Hasn’t Arrived Yet": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "„%1$@“ hat einen neueren Fortschritt (%2$@), der noch nicht in iCloud angekommen ist. Öffne Potoo auf „%3$@“, damit er gesendet wird, und versuche es dann erneut. Wenn du offline spielst, wird der Spielstand dieses Geräts verwendet, und beim nächsten Mal wählst du zwischen beiden."
+            "value": "Ein anderer Spielstand ist noch nicht angekommen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ tiene un progreso más reciente (%2$@) que aún no ha llegado a iCloud. Abre Potoo en %3$@ para que lo envíe y vuelve a intentarlo. Si juegas sin conexión se usa la partida de este dispositivo, y la próxima vez eliges entre las dos."
+            "value": "Otra partida guardada aún no ha llegado"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ a une progression plus récente (%2$@) qui n’est pas encore arrivée dans iCloud. Ouvrez Potoo sur %3$@ pour qu’il l’envoie, puis réessayez. Jouer hors ligne utilise la sauvegarde de cet appareil, et vous choisirez entre les deux la prochaine fois."
+            "value": "Une autre sauvegarde n’est pas encore arrivée"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%1$@”に、まだiCloudに届いていない新しい進行状況(%2$@)があります。“%3$@”でPotooを開いて送信してから、もう一度お試しください。オフラインでプレイするとこのデバイスのセーブデータが使われ、次回どちらを続けるか選びます。"
+            "value": "別のセーブデータがまだ届いていません"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ 上有更新的进度（%2$@），还没传到 iCloud。请在 %3$@ 上打开 Potoo 让它传上来，然后再试一次。离线玩会用这台设备的存档，下次再从两份里选。"
+            "value": "另一份存档还没到"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "「%1$@」有較新的進度（%2$@），還沒有傳到 iCloud。請在「%3$@」上打開 Potoo 讓它傳送，然後再試一次。離線玩會使用這部裝置的存檔，下次再從兩者中選擇。"
-          }
-        }
-      }
-    },
-    "The newest save was made on this device (%@), but it isn’t here any more and iCloud doesn’t have it. Playing offline uses the save this device has, and you choose between the two next time.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der neueste Spielstand entstand auf diesem Gerät (%@), ist hier aber nicht mehr vorhanden und auch nicht in iCloud. Wenn du offline spielst, wird der Spielstand verwendet, den dieses Gerät hat, und beim nächsten Mal wählst du zwischen beiden."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La partida más reciente se guardó en este dispositivo (%@), pero ya no está aquí e iCloud no la tiene. Si juegas sin conexión se usa la partida que hay en este dispositivo, y la próxima vez eliges entre las dos."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La sauvegarde la plus récente a été faite sur cet appareil (%@), mais elle n’y est plus et iCloud ne l’a pas. Jouer hors ligne utilise la sauvegarde présente sur cet appareil, et vous choisirez entre les deux la prochaine fois."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最新のセーブデータはこのデバイスで作られましたが(%@)、もうここにはなく、iCloudにもありません。オフラインでプレイするとこのデバイスにあるセーブデータが使われ、次回どちらを続けるか選びます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最新的存档是在这台设备上存的（%@），但现在这里没有了，iCloud 里也没有。离线玩会用这台设备现有的存档，下次再从两份里选。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最新的存檔是在這部裝置上建立的（%@），但這裡已經沒有了，iCloud 也沒有。離線玩會使用這部裝置現有的存檔，下次再從兩者中選擇。"
-          }
-        }
-      }
-    },
-    "Another of your devices has newer progress that hasn’t reached iCloud yet. Open Potoo on it so it can send it, then try again. Playing offline uses this device’s save, and you choose between the two next time.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein anderes deiner Geräte hat einen neueren Fortschritt, der noch nicht in iCloud angekommen ist. Öffne dort Potoo, damit er gesendet wird, und versuche es dann erneut. Wenn du offline spielst, wird der Spielstand dieses Geräts verwendet, und beim nächsten Mal wählst du zwischen beiden."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otro de tus dispositivos tiene un progreso más reciente que aún no ha llegado a iCloud. Abre Potoo en él para que lo envíe y vuelve a intentarlo. Si juegas sin conexión se usa la partida de este dispositivo, y la próxima vez eliges entre las dos."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un autre de vos appareils a une progression plus récente qui n’est pas encore arrivée dans iCloud. Ouvrez-y Potoo pour qu’il l’envoie, puis réessayez. Jouer hors ligne utilise la sauvegarde de cet appareil, et vous choisirez entre les deux la prochaine fois."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "別のデバイスに、まだiCloudに届いていない新しい進行状況があります。そのデバイスでPotooを開いて送信してから、もう一度お試しください。オフラインでプレイするとこのデバイスのセーブデータが使われ、次回どちらを続けるか選びます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的另一台设备上有更新的进度，还没传到 iCloud。请在那台设备上打开 Potoo 让它传上来，然后再试一次。离线玩会用这台设备的存档，下次再从两份里选。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的另一部裝置有較新的進度，還沒有傳到 iCloud。請在該裝置上打開 Potoo 讓它傳送，然後再試一次。離線玩會使用這部裝置的存檔，下次再從兩者中選擇。"
+            "value": "另一份存檔尚未送達"
           }
         }
       }
@@ -47653,46 +47533,6 @@
         }
       }
     },
-    "The save in iCloud just changed. Try again.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Spielstand in iCloud hat sich gerade geändert. Versuche es noch einmal."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La partida guardada en iCloud acaba de cambiar. Vuelve a intentarlo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La sauvegarde dans iCloud vient de changer. Réessayez."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloudのセーブデータがたった今変わりました。もう一度お試しください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud 中的存档刚刚有变化，请再试一次。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud 中的存檔剛剛有變動，請再試一次。"
-          }
-        }
-      }
-    },
     "This setting can’t take that value.": {
       "localizations": {
         "de": {
@@ -53101,6 +52941,446 @@
           "stringUnit": {
             "state": "translated",
             "value": "未允許"
+          }
+        }
+      }
+    },
+    "%@ has progress of its own (%@) that hasn’t reached iCloud yet. If you go on without it, you’ll be asked on %@ the next time you play there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%1$@“ hat einen eigenen Fortschritt (%2$@), der noch nicht in iCloud angekommen ist. Wenn du ohne ihn weiterspielst, wirst du beim nächsten Spielen auf „%3$@“ gefragt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ tiene un progreso propio (%2$@) que aún no ha llegado a iCloud. Si continúas sin él, se te preguntará en %3$@ la próxima vez que juegues allí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ a sa propre progression (%2$@), qui n’est pas encore arrivée dans iCloud. Si vous continuez sans elle, la question vous sera posée sur %3$@ la prochaine fois que vous y jouerez."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@”に、まだiCloudに届いていない別の進行状況(%2$@)があります。それなしで続けると、次に“%3$@”でプレイするときにどちらを続けるか確認します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 上有另一份进度（%2$@），还没传到 iCloud。如果先不管它继续玩，下次在 %3$@ 上玩时会再问你。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%1$@」有另一份進度（%2$@），還沒有傳到 iCloud。如果先不管它繼續玩，下次在「%3$@」上玩時會再問你。"
+          }
+        }
+      }
+    },
+    "Another of your devices has progress of its own that hasn’t reached iCloud yet. If you go on without it, you’ll be asked on that device the next time you play there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein anderes deiner Geräte hat einen eigenen Fortschritt, der noch nicht in iCloud angekommen ist. Wenn du ohne ihn weiterspielst, wirst du beim nächsten Spielen auf jenem Gerät gefragt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro de tus dispositivos tiene un progreso propio que aún no ha llegado a iCloud. Si continúas sin él, se te preguntará en ese dispositivo la próxima vez que juegues allí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un autre de vos appareils a sa propre progression, qui n’est pas encore arrivée dans iCloud. Si vous continuez sans elle, la question vous sera posée sur cet autre appareil la prochaine fois que vous y jouerez."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のデバイスに、まだiCloudに届いていない別の進行状況があります。それなしで続けると、次にそのデバイスでプレイするときにどちらを続けるか確認します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的另一台设备上有另一份进度，还没传到 iCloud。如果先不管它继续玩，下次在那台设备上玩时会再问你。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的另一部裝置有另一份進度，還沒有傳到 iCloud。如果先不管它繼續玩，下次在那部裝置上玩時會再問你。"
+          }
+        }
+      }
+    },
+    "A save made on this device (%@) isn’t here any more and iCloud doesn’t have it. If you go on without it, you’ll be asked again if it turns up.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Spielstand, der auf diesem Gerät entstand (%@), ist hier nicht mehr vorhanden und auch nicht in iCloud. Wenn du ohne ihn weiterspielst, wirst du noch einmal gefragt, falls er wieder auftaucht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una partida guardada en este dispositivo (%@) ya no está aquí e iCloud no la tiene. Si continúas sin ella, se te volverá a preguntar si aparece."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une sauvegarde faite sur cet appareil (%@) n’y est plus et iCloud ne l’a pas. Si vous continuez sans elle, la question vous sera posée de nouveau si elle réapparaît."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスで作られたセーブデータ(%@)はもうここになく、iCloudにもありません。それなしで続けても、見つかったときにもう一度確認します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这台设备上存的一份存档（%@）现在这里没有了，iCloud 里也没有。如果先不管它继续玩，它再出现时会再问你。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在這部裝置上建立的一份存檔（%@）這裡已經沒有了，iCloud 也沒有。如果先不管它繼續玩，它再出現時會再問你。"
+          }
+        }
+      }
+    },
+    "%@ has newer progress (%@) that hasn’t reached iCloud yet. Open Potoo on %@ so it can send it, then try again. If you go on without it, you’ll be asked on %@ the next time you play there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%1$@“ hat einen neueren Fortschritt (%2$@), der noch nicht in iCloud angekommen ist. Öffne Potoo auf „%3$@“, damit er gesendet wird, und versuche es dann erneut. Wenn du ohne ihn weiterspielst, wirst du beim nächsten Spielen auf „%4$@“ gefragt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ tiene un progreso más reciente (%2$@) que aún no ha llegado a iCloud. Abre Potoo en %3$@ para que lo envíe y vuelve a intentarlo. Si continúas sin él, se te preguntará en %4$@ la próxima vez que juegues allí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ a une progression plus récente (%2$@) qui n’est pas encore arrivée dans iCloud. Ouvrez Potoo sur %3$@ pour qu’il l’envoie, puis réessayez. Si vous continuez sans elle, la question vous sera posée sur %4$@ la prochaine fois que vous y jouerez."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@”に、まだiCloudに届いていない新しい進行状況(%2$@)があります。“%3$@”でPotooを開いて送信してから、もう一度お試しください。それなしで続けると、次に“%4$@”でプレイするときにどちらを続けるか確認します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 上有更新的进度（%2$@），还没传到 iCloud。请在 %3$@ 上打开 Potoo 让它传上来，然后再试一次。如果先不管它继续玩，下次在 %4$@ 上玩时会再问你。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%1$@」有較新的進度（%2$@），還沒有傳到 iCloud。請在「%3$@」上打開 Potoo 讓它傳送，然後再試一次。如果先不管它繼續玩，下次在「%4$@」上玩時會再問你。"
+          }
+        }
+      }
+    },
+    "Another of your devices has newer progress that hasn’t reached iCloud yet. Open Potoo on it so it can send it, then try again. If you go on without it, you’ll be asked on that device the next time you play there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein anderes deiner Geräte hat einen neueren Fortschritt, der noch nicht in iCloud angekommen ist. Öffne dort Potoo, damit er gesendet wird, und versuche es dann erneut. Wenn du ohne ihn weiterspielst, wirst du beim nächsten Spielen auf jenem Gerät gefragt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro de tus dispositivos tiene un progreso más reciente que aún no ha llegado a iCloud. Abre Potoo en él para que lo envíe y vuelve a intentarlo. Si continúas sin él, se te preguntará en ese dispositivo la próxima vez que juegues allí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un autre de vos appareils a une progression plus récente qui n’est pas encore arrivée dans iCloud. Ouvrez-y Potoo pour qu’il l’envoie, puis réessayez. Si vous continuez sans elle, la question vous sera posée sur cet autre appareil la prochaine fois que vous y jouerez."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のデバイスに、まだiCloudに届いていない新しい進行状況があります。そのデバイスでPotooを開いて送信してから、もう一度お試しください。それなしで続けると、次にそのデバイスでプレイするときにどちらを続けるか確認します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的另一台设备上有更新的进度，还没传到 iCloud。请在那台设备上打开 Potoo 让它传上来，然后再试一次。如果先不管它继续玩，下次在那台设备上玩时会再问你。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的另一部裝置有較新的進度，還沒有傳到 iCloud。請在該裝置上打開 Potoo 讓它傳送，然後再試一次。如果先不管它繼續玩，下次在那部裝置上玩時會再問你。"
+          }
+        }
+      }
+    },
+    "The newest save was made on this device (%@), but it isn’t here any more and iCloud doesn’t have it. If you go on without it, you’ll be asked again if it turns up.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der neueste Spielstand entstand auf diesem Gerät (%@), ist hier aber nicht mehr vorhanden und auch nicht in iCloud. Wenn du ohne ihn weiterspielst, wirst du noch einmal gefragt, falls er wieder auftaucht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La partida más reciente se guardó en este dispositivo (%@), pero ya no está aquí e iCloud no la tiene. Si continúas sin ella, se te volverá a preguntar si aparece."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sauvegarde la plus récente a été faite sur cet appareil (%@), mais elle n’y est plus et iCloud ne l’a pas. Si vous continuez sans elle, la question vous sera posée de nouveau si elle réapparaît."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新のセーブデータはこのデバイスで作られましたが(%@)、もうここにはなく、iCloudにもありません。それなしで続けても、見つかったときにもう一度確認します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新的存档是在这台设备上存的（%@），但现在这里没有了，iCloud 里也没有。如果先不管它继续玩，它再出现时会再问你。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新的存檔是在這部裝置上建立的（%@），但這裡已經沒有了，iCloud 也沒有。如果先不管它繼續玩，它再出現時會再問你。"
+          }
+        }
+      }
+    },
+    "%@ The save you don’t continue is kept as a backup.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Der Spielstand, den du nicht fortsetzt, bleibt als Backup erhalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ La partida que no continúes se conserva como copia de seguridad."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ La sauvegarde que vous ne continuez pas est gardée en copie de sauvegarde."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 続けないほうのセーブデータはバックアップとして残ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@没有继续的那份会留作备份。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 沒有繼續的那份會留作備份。"
+          }
+        }
+      }
+    },
+    "Use the Older iCloud Save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Älteren iCloud-Spielstand verwenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar la partida anterior de iCloud"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser l’ancienne sauvegarde iCloud"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloudの古いセーブデータを使う"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 iCloud 里较旧的存档"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 iCloud 較舊的存檔"
+          }
+        }
+      }
+    },
+    "Use This Device’s Older Save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Älteren Spielstand dieses Geräts verwenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar la partida anterior de este dispositivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser l’ancienne sauvegarde de cet appareil"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスの古いセーブデータを使う"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用这台设备较旧的存档"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用這部裝置較舊的存檔"
+          }
+        }
+      }
+    },
+    "Start a New Game": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Spiel beginnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar una partida nueva"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencer une nouvelle partie"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しくゲームを始める"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始新游戏"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始新遊戲"
+          }
+        }
+      }
+    },
+    "Your save just changed. Try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Spielstand hat sich gerade geändert. Versuche es noch einmal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu partida guardada acaba de cambiar. Vuelve a intentarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre sauvegarde vient de changer. Réessayez."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セーブデータがたった今変わりました。もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的存档刚刚有变化，请再试一次。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的存檔剛剛有變動，請再試一次。"
           }
         }
       }

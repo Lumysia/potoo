@@ -81,7 +81,7 @@ private struct Memory {
         let known = try await reopened.lineage(of: Bench.title, part: mine)
         #expect(known.entries.count == sent.entries.count, "the app adds nothing to what was written while it was closed")
         #expect(try known.heads.map(\.digest) == [NxnativeStandIn.digest(of: "day4")])
-        #expect(try await reopened.check(Bench.title, part: mine, expected: nil) == .ready(SaveDecision(choice: .cloud, against: NxnativeStandIn.digest(of: "day4"))))
+        #expect(try await reopened.check(Bench.title, part: mine, expected: nil) == .ready(SaveDecision(choice: .cloud, here: NxnativeStandIn.digest(of: "day3"), against: NxnativeStandIn.digest(of: "day4"))))
     }
 
     private func launch(_ steps: String, _ engine: Engine, of bench: Bench, in app: Bench.App, with memory: Memory, _ cloud: Cloud) async throws -> SessionPlan {

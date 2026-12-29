@@ -130,7 +130,7 @@ extension SaveQuestion {
         case .fork: "fork"
         case .cloudBehind: "cloud-behind"
         case .cloudUnknown: "cloud-unknown"
-        case .cloudUnavailable(let reason): "cloud-unavailable(\(reason.code))"
+        case .cloudUnavailable(let reason, _): "cloud-unavailable(\(reason.code))"
         }
     }
 }

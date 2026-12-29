@@ -32,7 +32,12 @@ import Testing
         await #expect(throws: Reason.cloudUnavailable) { try await phone.lineage() }
         let decisions = RecordedDecisions(choosing: .offline)
         let b = try #require(try await phone.play(decisions, saving: "harvest B"))
-        #expect(await decisions.questions == [.cloudUnavailable(.cloudUnavailable)])
+        let questions = await decisions.questions
+        guard case .cloudUnavailable(.cloudUnavailable, let local) = questions.first, questions.count == 1 else {
+            Issue.record("the history must be missed: \(questions)")
+            return
+        }
+        #expect(local?.digest == FakeDigest.of("harvest A"))
         await scenario.cloud.refuseHistory(of: game.title, false)
         #expect(try await phone.lineage().heads.map(\.digest) == [b.digest])
     }

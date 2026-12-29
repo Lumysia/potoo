@@ -322,7 +322,7 @@ struct GameDetailView: View {
                     SaveCopyLoadingRow(title: "This Device")
                     SaveCopyLoadingRow(title: "iCloud")
                 } else if let standing = save.standing {
-                    SaveStandingRow(standing: standing)
+                    SaveStandingRows(standing: standing, holder: model.saves.holder)
                     SaveCopyRow(title: "This Device", version: standing.local, thisDevice: model.saves.thisDevice)
                     if standing.cloud != nil {
                         SaveCopyRow(title: "iCloud", version: standing.cloudCopy, thisDevice: model.saves.thisDevice)

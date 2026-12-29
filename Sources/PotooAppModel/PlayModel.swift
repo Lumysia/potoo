@@ -50,10 +50,7 @@ public final class PlayModel {
 
     public init(services: AppServices) {
         self.services = services
-        prompts = LaunchPrompts { peer in
-            guard case .ready(let burrow) = services.burrow, let device = burrow.identity.devices.all.first(where: { $0.id.description == peer }) else { return .unknown }
-            return device.isThisDevice ? .thisDevice : .device(device.name)
-        }
+        prompts = LaunchPrompts { .init(of: $0, services: services) }
     }
 
     public func action(for title: TitleID) async -> PlayAction {

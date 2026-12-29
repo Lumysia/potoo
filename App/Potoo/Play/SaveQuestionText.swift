@@ -5,15 +5,12 @@ import SwiftUI
 extension SaveQuestion {
     var title: LocalizedStringResource {
         switch self {
+        case .fork where !missing.isEmpty: "Another Save Hasn’t Arrived Yet"
         case .fork: "Which Save Do You Want to Continue?"
         case .cloudBehind: "Your Latest Save Hasn’t Arrived Yet"
         case .cloudUnknown: "iCloud Has a Save This Device Doesn’t Know Yet"
         case .cloudUnavailable: "iCloud Isn’t Available"
         }
-    }
-
-    var message: LocalizedStringResource {
-        message(holder: .unknown)
     }
 
     func message(holder: LaunchPrompts.Holder, about kind: SaveKind) -> LocalizedStringResource {
@@ -25,22 +22,34 @@ extension SaveQuestion {
 
     func message(holder: LaunchPrompts.Holder) -> LocalizedStringResource {
         switch self {
-        case .fork: "This device and iCloud both have progress the other doesn’t. The save you don’t choose is kept as a backup."
-        case .cloudBehind(let newest, _): Self.waiting(for: newest, held: holder)
+        case .fork: missing.isEmpty ? "This device and iCloud both have progress the other doesn’t. The save you don’t choose is kept as a backup." : keepingBackup(awaited.missingMessage(holder: holder))
+        case .cloudBehind(let newest, _): keepingBackup(newest.behindMessage(holder: holder))
         case .cloudUnknown: "Its history hasn’t reached this device yet. Wait for it, or choose which save to continue; the other one is kept as a backup."
-        case .cloudUnavailable(let reason): "\(reason.message)"
+        case .cloudUnavailable(let reason, _): "\(reason.message)"
         }
     }
 
-    private static func waiting(for newest: SaveLineageEntry?, held: LaunchPrompts.Holder) -> LocalizedStringResource {
-        let when = newest?.at.formatted(date: .abbreviated, time: .shortened) ?? ""
-        switch held {
-        case .device(let name):
-            return "\(name) has newer progress (\(when)) that hasn’t reached iCloud yet. Open Potoo on \(name) so it can send it, then try again. Playing offline uses this device’s save, and you choose between the two next time."
-        case .thisDevice:
-            return "The newest save was made on this device (\(when)), but it isn’t here any more and iCloud doesn’t have it. Playing offline uses the save this device has, and you choose between the two next time."
-        case .unknown:
-            return "Another of your devices has newer progress that hasn’t reached iCloud yet. Open Potoo on it so it can send it, then try again. Playing offline uses this device’s save, and you choose between the two next time."
+    private func keepingBackup(_ message: LocalizedStringResource) -> LocalizedStringResource {
+        offers.contains(where: \.decision.replacesACopy) ? "\(message) The save you don’t continue is kept as a backup." : message
+    }
+}
+
+extension SaveLineageEntry? {
+    var when: String { self?.at.formatted(date: .abbreviated, time: .shortened) ?? "" }
+
+    func missingMessage(holder: LaunchPrompts.Holder) -> LocalizedStringResource {
+        switch holder {
+        case .device(let name): "\(name) has progress of its own (\(when)) that hasn’t reached iCloud yet. If you go on without it, you’ll be asked on \(name) the next time you play there."
+        case .thisDevice: "A save made on this device (\(when)) isn’t here any more and iCloud doesn’t have it. If you go on without it, you’ll be asked again if it turns up."
+        case .unknown: "Another of your devices has progress of its own that hasn’t reached iCloud yet. If you go on without it, you’ll be asked on that device the next time you play there."
+        }
+    }
+
+    fileprivate func behindMessage(holder: LaunchPrompts.Holder) -> LocalizedStringResource {
+        switch holder {
+        case .device(let name): "\(name) has newer progress (\(when)) that hasn’t reached iCloud yet. Open Potoo on \(name) so it can send it, then try again. If you go on without it, you’ll be asked on \(name) the next time you play there."
+        case .thisDevice: "The newest save was made on this device (\(when)), but it isn’t here any more and iCloud doesn’t have it. If you go on without it, you’ll be asked again if it turns up."
+        case .unknown: "Another of your devices has newer progress that hasn’t reached iCloud yet. Open Potoo on it so it can send it, then try again. If you go on without it, you’ll be asked on that device the next time you play there."
         }
     }
 }

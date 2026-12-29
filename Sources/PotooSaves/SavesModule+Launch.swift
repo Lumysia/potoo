@@ -9,13 +9,7 @@ extension SavesModule {
 
     public func standing(of title: TitleID, part: SavePart, expected: Digest?) async throws(Reason) -> SaveStanding {
         let compared = try await compare(title, part, expected: expected)
-        let report: SaveReport?
-        if let known = compared.report {
-            report = known
-        } else {
-            report = await Self.log.attempt("read-local title=\(title.rawValue)") { try await engine(title).runtime.saveReport(of: title, part: part, cloud: nil) }
-        }
-        return SaveStanding(cloud: compared.cloud, folder: compared.folder, local: report?.local, cloudCopy: compared.folder == nil ? nil : report?.cloud, check: compared.check)
+        return SaveStanding(cloud: compared.cloud, folder: compared.folder, local: compared.report?.local, cloudCopy: compared.folder == nil ? nil : compared.report?.cloud, check: compared.check, leftOpen: compared.leftOpen)
     }
 
     private struct StepTimes {
@@ -34,6 +28,16 @@ extension SavesModule {
         var folder: URL?
         var report: SaveReport?
         var check: SaveCheck
+        var leftOpen: [SaveLineageEntry] = []
+    }
+
+    private func unavailable(_ reason: Reason, _ status: SaveCloudStatus, _ title: TitleID, _ part: SavePart, _ game: GameEngine) async -> Comparison {
+        let report = await readLocal(title, part, game)
+        return Comparison(cloud: status, report: report, check: .ask(.cloudUnavailable(reason, local: report?.local)))
+    }
+
+    private func readLocal(_ title: TitleID, _ part: SavePart, _ game: GameEngine) async -> SaveReport? {
+        await Self.log.attempt("read-local title=\(title.rawValue)") { try await game.runtime.saveReport(of: title, part: part, cloud: nil) }
     }
 
     private func compare(_ title: TitleID, _ part: SavePart, expected: Digest?) async throws(Reason) -> Comparison {
@@ -43,7 +47,7 @@ extension SavesModule {
         steps.ended("ready")
         guard let cloud, try await owner(of: part) != nil else {
             if part == .device { try await takeEarlyImport(of: title, game, from: nil) }
-            return Comparison(check: .ready(SaveDecision(choice: .offline)))
+            return Comparison(report: await readLocal(title, part, game), check: .ready(SaveDecision(choice: .offline)))
         }
         let status = await cloud.status()
         switch status {
@@ -53,8 +57,8 @@ extension SavesModule {
         }
         switch status {
         case .available: break
-        case .signedOut: return Comparison(cloud: status, check: .ask(.cloudUnavailable(.cloudUnavailable)))
-        case .unavailable(let reason): return Comparison(cloud: status, check: .ask(.cloudUnavailable(reason)))
+        case .signedOut: return await unavailable(.cloudUnavailable, status, title, part, game)
+        case .unavailable(let reason): return await unavailable(reason, status, title, part, game)
         }
         let place: SaveCloudPlace
         do throws(Reason) {
@@ -74,7 +78,7 @@ extension SavesModule {
         } catch {
             steps.ended("failed")
             Self.log.problem("step=compare title=\(title.rawValue) part=\(part.rawValue) reason=\(error.logged)")
-            return Comparison(cloud: status, check: .ask(.cloudUnavailable(error)))
+            return await unavailable(error, status, title, part, game)
         }
         await appendWaiting()
         steps.ended("append")
@@ -85,15 +89,16 @@ extension SavesModule {
         do throws(Reason) {
             history = try await lineage(of: title, part: part)
         } catch {
-            return Comparison(cloud: status, folder: place.folder, report: report, check: .ask(.cloudUnavailable(error)))
+            return Comparison(cloud: status, folder: place.folder, report: report, check: .ask(.cloudUnavailable(error, local: report.local)))
         }
         steps.ended("history")
         if part == .device {
             let digests = Set(history.entries.map(\.digest))
             await Self.log.attempt("take-set-aside title=\(title.rawValue)") { try await writing(store) { [rows] db in try rows.takeSetAside(of: title, in: digests, in: db) } }
         }
-        let check = SaveRule.check(local: report.local, cloud: report.cloud, lineage: history, expected: expected, alwaysAsk: alwaysAsk)
-        return Comparison(cloud: status, folder: place.folder, report: report, check: check)
+        let leftOpen = try await reading(store) { [rows] db in try rows.leftOpen(of: title, part: part, in: db) }
+        let check = SaveCheck.comparing(report, in: history, leftOpen: leftOpen, expected: expected, alwaysAsk: alwaysAsk)
+        return Comparison(cloud: status, folder: place.folder, report: report, check: check, leftOpen: history.waiting(among: leftOpen, beside: report))
     }
 
     private struct Start {
@@ -114,7 +119,7 @@ extension SavesModule {
         for (part, decision) in decisions.sorted(by: { $0.key < $1.key }) {
             let syncing = place != nil && decision.choice != .offline
             let report = try await game.runtime.saveReport(of: title, part: part, cloud: syncing ? place : nil)
-            if syncing, report.cloud?.digest != decision.against { throw .cloudChanged }
+            if syncing, !decision.holds(for: report) { throw .cloudChanged }
             if syncing, decision.choice == .cloud, let here = report.local?.digest, let taken = report.cloud?.digest, taken != here,
                await game.runtime.holdsSave(of: title, slot: slot) { throw .saveHeldByMod }
             let history = syncing ? try await lineage(of: title, part: part) : try await knownLineage(of: title, part: part)
@@ -217,17 +222,12 @@ extension SavesModule {
     }
 
     private func record(_ decision: SaveDecision, chosen: Digest?, of title: TitleID, part: SavePart, history: SaveLineage) async throws(Reason) {
-        let start = chosen.flatMap { history.version(of: $0) }
-        var written: SaveLineageEntry?
-        if let chosen, !decision.settles.isEmpty || start == nil {
-            let picked = history.entries.first { decision.settles.contains($0.id) && $0.digest == chosen } ?? start
-            written = SaveLineageEntry(title: title, part: part, digest: chosen, parents: decision.settles, device: device, peer: peer, gameBuild: picked?.gameBuild, at: Date(), origin: .chosen, source: picked?.id)
-        }
-        let entry = written
-        let current = written ?? start
-        try await writing(store) { [rows] db in
-            if let entry { try rows.insert(entry, in: db) }
-            if let current { try rows.setCurrent(current, in: db) } else { try rows.clearCurrent(of: title, part: part, in: db) }
+        try await writing(store) { [rows, device, peer] db in
+            let current = try rows.currentEntry(of: title, part: part, in: db)
+            try rows.leaveOpen(decision.leavesOpen, of: title, part: part, in: db)
+            guard let chosen else { return try rows.clearCurrent(of: title, part: part, in: db) }
+            let start = history.start(taking: chosen, by: decision, current: current, of: title, part: part, device: device, peer: peer)
+            if start.isNew { try rows.insert(start.entry, in: db) } else { try rows.setCurrent(start.entry, in: db) }
         }
         await appendWaiting()
     }

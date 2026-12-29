@@ -35,6 +35,30 @@ struct SaveLineageTests {
         #expect(twoTakers.source(of: twoTakers.entries[0]) == nil, "two takings of the same unknown bytes don't vouch for each other")
     }
 
+    @Test func contentTakenWithoutItsHistoryNeverSettlesALaterRestoreOfIt() {
+        let entries = [
+            entry("p1", "h1", []), entry("p2", "h2", ["p1"]), entry("p3", "h1", ["p2"], origin: .restored, source: "p1"),
+            entry("m0", "h1", [], origin: .chosen), entry("m1", "m2", ["m0"]),
+        ]
+        let lineage = SaveLineage(entries)
+        #expect(lineage.source(of: entries[3])?.id == "p1")
+        #expect(lineage.heads.map(\.id) == ["m1", "p3"])
+        let unnamed = SaveLineage([entry("p1", "h1", []), entry("p2", "h2", ["p1"]), entry("p3", "h1", ["p2"], origin: .restored)])
+        #expect(unnamed.heads.map(\.id) == ["p3"])
+        var early = entries[0]
+        early.at = .distantFuture
+        #expect(SaveLineage([early] + entries.dropFirst()).source(of: entries[3])?.id == "p1")
+    }
+
+    @Test func entriesThatEachTookWhatTheOtherMadeStillHaveAHead() {
+        let entries = [entry("a", "x", [], origin: .chosen), entry("b", "y", ["a"]), entry("c", "y", [], origin: .chosen), entry("d", "x", ["c"])]
+        for order in [entries, entries.reversed(), [entries[2], entries[0], entries[3], entries[1]]] {
+            let lineage = SaveLineage(order)
+            #expect(!lineage.heads.isEmpty)
+            #expect(lineage.heads == SaveLineage(entries).heads)
+        }
+    }
+
     @Test func thePlayButtonDecidesInOnePlace() {
         let title: TitleID = "0100aaaa00010000"
         #expect(PlayAction.decide(title, launch: .unavailable(.notInstalled), capabilities: [.onlineRooms], onlineIdentity: "p") == .unavailable(.notInstalled))

@@ -155,8 +155,8 @@ extension SavesModule {
         }
         let put = try await runtime.restoreSave(of: title, part: part, from: snapshot.location)
         try await writing(store) { [device, peer, rows] db in
-            let parent = try rows.currentEntry(of: title, part: part, in: db)
-            try rows.insert(SaveLineageEntry(title: title, part: part, digest: put.digest, parents: parent.map { [$0] } ?? [], device: device, peer: peer, gameBuild: gameBuild, at: Date(), origin: origin, source: source), in: db)
+            let parents = history.parents(replacing: report.local?.digest, current: try rows.currentEntry(of: title, part: part, in: db))
+            try rows.insert(SaveLineageEntry(title: title, part: part, digest: put.digest, parents: parents, device: device, peer: peer, gameBuild: gameBuild, at: Date(), origin: origin, source: source), in: db)
         }
         await appendWaiting()
         await trim(title, part)

@@ -61,57 +61,6 @@ public struct PlayOptions: Hashable, Sendable {
     }
 }
 
-/// A question about saves that only the player can answer before launch.
-public enum SaveQuestion: Hashable, Sendable {
-    /// The save forked: the heads are the lines of play (each says the device it came from), and
-    /// local and cloud are the copies this device can offer, either of which may be missing.
-    case fork(heads: [SaveLineageEntry], local: SaveVersion?, cloud: SaveVersion?)
-    /// Another device made a newer save than this device and the cloud have: wait for it, or play
-    /// offline. `newest` is the history's entry for that save, nil while the history hasn't
-    /// arrived either; it says which device holds the save and when it was made.
-    case cloudBehind(newest: SaveLineageEntry?, cloud: SaveVersion?)
-    /// The cloud holds a save whose history hasn't arrived yet: wait for it, or choose between it
-    /// and the line of play this device knows (`heads`).
-    case cloudUnknown(heads: [SaveLineageEntry], local: SaveVersion?, cloud: SaveVersion)
-    case cloudUnavailable(Reason)
-
-    /// The decision an answer makes. Choosing a copy settles the heads the player was shown;
-    /// playing offline settles nothing.
-    public func decision(_ answer: SaveChoice) -> SaveDecision {
-        switch self {
-        case .fork(let heads, _, let cloud):
-            SaveDecision(choice: answer, against: cloud?.digest, settles: answer == .offline ? [] : heads.map(\.id))
-        case .cloudUnknown(let heads, _, let cloud):
-            SaveDecision(choice: answer, against: cloud.digest, settles: answer == .offline ? [] : heads.map(\.id))
-        case .cloudBehind(_, let cloud):
-            SaveDecision(choice: answer, against: cloud?.digest)
-        case .cloudUnavailable:
-            SaveDecision(choice: answer)
-        }
-    }
-}
-
-/// Which copy a session starts from, the cloud version that was compared, and the heads a
-/// player's choice settles. Only a decision that settles heads records a choice in the lineage.
-public struct SaveDecision: Hashable, Sendable {
-    public var choice: SaveChoice
-    public var against: Digest?
-    public var settles: [String]
-
-    public init(choice: SaveChoice, against: Digest? = nil, settles: [String] = []) {
-        self.choice = choice
-        self.against = against
-        self.settles = settles
-    }
-}
-
-/// The pre-launch comparison of a save on this device with its cloud copy.
-public enum SaveCheck: Hashable, Sendable {
-    /// No question: launch with this decision, which settles nothing.
-    case ready(SaveDecision)
-    case ask(SaveQuestion)
-}
-
 /// Answers the app layer gives while a launch runs.
 public protocol LaunchDecisions: Sendable {
     /// The player's choice for their own save or the device's, or nil to stop the launch (and
@@ -249,8 +198,11 @@ public struct SaveStanding: Hashable, Sendable {
     public var cloudCopy: SaveVersion?
     /// What a launch does now: goes ahead on this decision, or asks the player.
     public var check: SaveCheck
+    /// Lines of play this device's player went on without, whose save still hasn't arrived.
+    public var leftOpen: [SaveLineageEntry]
 
-    public init(cloud: SaveCloudStatus?, folder: URL?, local: SaveVersion?, cloudCopy: SaveVersion?, check: SaveCheck) {
+    public init(cloud: SaveCloudStatus?, folder: URL?, local: SaveVersion?, cloudCopy: SaveVersion?, check: SaveCheck, leftOpen: [SaveLineageEntry] = []) {
+        self.leftOpen = leftOpen
         self.cloud = cloud
         self.folder = folder
         self.local = local
@@ -275,11 +227,11 @@ public protocol Saves: Sendable {
     /// the state a launch would meet. Writes nothing the check itself doesn't.
     func standing(of title: TitleID, part: SavePart, expected: Digest?) async throws(Reason) -> SaveStanding
     /// Turns the decisions for a session of the player in `slot` into what the engine does.
-    /// Throws `cloudChanged` when a cloud copy is no longer the one its decision was made against,
-    /// before taking anything or recording a choice; the caller checks again. Keeps each copy
+    /// Throws `cloudChanged` when a copy, here or in the cloud, is no longer the one its decision was
+    /// made on, before taking anything or recording a choice; the caller checks again. Keeps each copy
     /// being replaced, local or cloud, as a snapshot, throws `saveHeldByMod` before replacing a
     /// save here that a mod still holds, and records a choice in the lineage when a
-    /// decision settles heads. The player going offline keeps every save here. The other online
+    /// decision settles heads or several heads hold the same bytes. The player going offline keeps every save here. The other online
     /// players' saves are brought up to date when that needs no answer, and stay as they are, out
     /// of this session's sync, when it does.
     func plan(_ title: TitleID, playing slot: UserSlot, decisions: [SavePart: SaveDecision]) async throws(Reason) -> SavePlan
