@@ -7,7 +7,7 @@
 The first release of Potoo, for iPhone, iPad and Mac.
 
 - **Your library.** Add a game from your own dump. A Mac you own prepares it once, and all your devices download the result and run it natively.
-- **Friends.** Chat, see what friends are playing, and invite them into a room. Everything is end-to-end encrypted, with no account to make.
+- **Friends.** Chat, see what friends are playing, and invite them into a room. Chats and rooms are end-to-end encrypted, with no account to make.
 - **Playing together.** Friends in a room play local wireless and online games as if they sat next to each other. One of the players hosts the room.
 - **Saves.** Each player on a device has their own saves with a history to go back to. They stay on that device, and you can export them to a file and import them on another one.
 - **Mods, cheats and amiibo** for the games that can use them.
