@@ -1,4 +1,5 @@
 import Foundation
+import PotooInterface
 
 public struct Snapshot: Sendable {
     public let root: URL
@@ -147,12 +148,12 @@ public enum SnapshotLayout {
       3. On the Mac: potoo-convert write <snapshot> --person <id> --old-device <the Mac's id>
       4. For an iPhone or iPad, with Potoo installed and quit on it, pull its Potoo folder, write, push back:
            xcrun devicectl device copy from --device <udid> --domain-type appDataContainer \
-             --domain-identifier io.github.lumysia.potoo --source "Library/Application Support/Potoo" --destination <folder>
+             --domain-identifier \(AppBundle.identifier) --source "\(AppBundle.dataFolder)" --destination <folder>
            potoo-convert write <snapshot> --person <id> --old-device <its id> --root <folder> --device-class iPhone
            then copy back only Databases/play.sqlite, Databases/saves.sqlite, Databases/settings.sqlite, snapshots/,
            Engine/device-uid and, per game, Engine/titles/<TITLE ID>/{save,save_device,save.size,save_device.size}
            (those that exist) with
-           "xcrun devicectl device copy to" (same domain, --destination under Library/Application Support/Potoo).
+           "xcrun devicectl device copy to" (same domain, --destination under \(AppBundle.dataFolder)).
          The person's own device is the one to write: their play history syncs from there under their identity.
       5. Open Potoo on each device: the first launch of each game uploads the converted save as its first commit.
     """

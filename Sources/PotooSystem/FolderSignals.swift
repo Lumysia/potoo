@@ -6,7 +6,7 @@ import PotooInterface
 public final class FolderSignals: @unchecked Sendable {
     private let changes: AsyncStream<Void>
     private let continuation: AsyncStream<Void>.Continuation
-    private let queue = DispatchQueue(label: "io.github.lumysia.potoo.folder-signals")
+    private let queue = DispatchQueue(label: AppBundle.identifier + ".folder-signals")
     private var watches: [PathWatch] = []
     private var events: FSEventStreamRef?
 

@@ -22,7 +22,7 @@ private final class FolderTreeWatch: @unchecked Sendable {
     private let depth: Int
     private let limit: Int
     private let changed: @Sendable () -> Void
-    private let queue = DispatchQueue(label: "io.github.lumysia.potoo.folder-tree")
+    private let queue = DispatchQueue(label: AppBundle.identifier + ".folder-tree")
     private var watches: [String: PathWatch] = [:]
     private var isCancelled = false
 

@@ -8,7 +8,7 @@ import PotooSystem
 import ServiceManagement
 
 actor LocalBuildHost: ThisMacHost {
-    static let agentPlist = "io.github.lumysia.potoo.build-host.plist"
+    static let agentPlist = AppBundle.identifier + ".build-host.plist"
     private static let log = Log("build-host")
 
     var burrow: Burrow?

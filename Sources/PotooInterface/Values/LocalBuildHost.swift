@@ -47,7 +47,7 @@ public struct LocalHostSettings: Codable, Hashable, Sendable {
 
     /// The Potoo app's own folder on this Mac.
     public static var appFolder: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Potoo", isDirectory: true)
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(AppBundle.identifier, isDirectory: true)
     }
 
     /// What the host is whatever it builds: these settings, its engine setups, who it is in

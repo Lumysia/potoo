@@ -18,7 +18,7 @@ private final class FolderWatch: Sendable {
         var isCancelled = false
     }
 
-    private let queue = DispatchQueue(label: "io.github.lumysia.potoo.cable-watch")
+    private let queue = DispatchQueue(label: AppBundle.identifier + ".cable-watch")
     private let folder: URL
     private let wake: @Sendable () -> Void
     private let watched = Mutex(Watched())
