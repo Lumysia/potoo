@@ -10,8 +10,8 @@ public enum GuidePage: String, CaseIterable, Hashable, Sendable {
     case recoveryPhrase
     case buildHost
     case storage
-    case macNeeds
     case consoleFiles
+    case macNeeds
     case gameFolders
     case gameSigning
     case firstGame

@@ -213,6 +213,9 @@ private struct GuideFirstGame: View {
 
     var body: some View {
         SettingsForm {
+            #if os(macOS)
+            if guide.lacksEngine, let mac = guide.parts.hosts?.thisMac { ThisMacEngines(model: mac) }
+            #endif
             GameShelves(model: games)
         }
         .failureAlert(Binding(get: { games.failure }, set: { games.failure = $0 }))
