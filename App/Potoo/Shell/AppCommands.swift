@@ -1,16 +1,24 @@
 import PotooAppModel
 import SwiftUI
+#if os(macOS)
+import PotooUpdates
+#endif
 
 struct AppCommands: Commands {
     @FocusedValue(AppModel.self) private var app
     let players: PlayersModel?
     #if os(macOS)
+    let updates: AppUpdates?
     @Environment(\.openWindow) private var openWindow
     #endif
 
     var body: some Commands {
         #if os(macOS)
         CommandGroup(after: .appInfo) {
+            if let updates {
+                Button("Check for Updates…") { updates.check() }
+                    .disabled(!updates.canCheck)
+            }
             Button("Licenses") { openWindow(id: LicensesView.id) }
         }
         CommandGroup(after: .appSettings) {

@@ -1,10 +1,12 @@
 #if os(macOS)
 import PotooAppModel
 import PotooInterface
+import PotooUpdates
 import SwiftUI
 
 struct MacSettings: View {
     let players: PlayersModel
+    let updates: AppUpdates?
     @State private var shown = Pane.games
 
     var body: some View {
@@ -62,6 +64,11 @@ struct MacSettings: View {
                     }
                 }
             }
+            if let updates {
+                Tab("Updates", systemImage: "arrow.down.circle", value: Pane.updates) {
+                    pane { UpdatesSettings(updates: updates) }
+                }
+            }
         }
         .controllerPanes($shown, in: panes)
         .choicePanelHost()
@@ -70,12 +77,14 @@ struct MacSettings: View {
     }
 
     private var panes: [Pane] {
-        guard let app = players.app else { return [.games, .appearance, .notifications, .storage] }
         var panes: [Pane] = [.games, .appearance, .notifications, .storage]
-        if app.systemFiles() != nil { panes.append(.console) }
-        if app.gameSigning != nil { panes.append(.signing) }
-        if app.amiibo() != nil { panes.append(.amiibo) }
-        if app.identity.burrow != nil { panes.append(.network) }
+        if let app = players.app {
+            if app.systemFiles() != nil { panes.append(.console) }
+            if app.gameSigning != nil { panes.append(.signing) }
+            if app.amiibo() != nil { panes.append(.amiibo) }
+            if app.identity.burrow != nil { panes.append(.network) }
+        }
+        if updates != nil { panes.append(.updates) }
         return panes
     }
 
@@ -87,7 +96,7 @@ struct MacSettings: View {
     }
 
     private enum Pane: Hashable {
-        case games, appearance, notifications, storage, console, signing, amiibo, network
+        case games, appearance, notifications, storage, console, signing, amiibo, network, updates
     }
 }
 

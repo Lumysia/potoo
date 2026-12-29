@@ -18,6 +18,7 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 | `Sources/PotooGameApps`, `PotooMacNative`, `PotooS2Arm` | Engines for Mac whose games are apps of their own: one runtime that starts them and plays the saves `PotooNxnative` keeps, and what each of MacNativeGames and S2Arm needs of it |
 | `Sources/PotooSessionProgram`, `App/SessionTool` | The program Potoo starts with each of those games, which keeps and sends its saves while Potoo is closed |
 | `Sources/PotooRoomServer` | The online server a room's host runs inside the app |
+| `Sources/PotooUpdates` | The Mac app's own updates |
 | `Sources/PotooBurrow`, `PotooICloud`, `PotooSystem` | What modules share to use Burrow, iCloud, and the system (storage, notifications, controllers, logs) |
 | `Sources/PotooBuildClient`, `PotooBuildFolder` | A device's side of building: over Burrow, and from a plain folder |
 | `Sources/PotooBuildHost`, `PotooHostBurrow`, `PotooCable`, `EngineTools`, `NXNativeBuild`, `MacNativeBuild`, `S2ArmBuild`, `NX2PotooCommands`, `nx2potoo` | The build host: its queue and store, its side of Burrow, the cable to a device, each engine's builder and what they share, and the command line tool the Mac app carries |

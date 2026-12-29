@@ -56,11 +56,17 @@ jobs:
           CERTIFICATE: ${{ secrets.SIGNING_CERTIFICATE }}
           PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: .github/release/mac.sh
+      - name: sign the update
+        env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+        run: python3 .github/release/appcast.py "${{ needs.check.outputs.tag }}"
       - run: .github/release/mac-check.sh
       - uses: actions/upload-artifact@v7
         with:
           name: mac
-          path: out/Potoo.dmg
+          path: |
+            out/Potoo.dmg
+            out/appcast.xml
           compression-level: 0
       - uses: actions/upload-artifact@v7
         with:
@@ -117,6 +123,6 @@ jobs:
           subject-path: |
             Potoo.dmg
             Potoo.ipa
-      - run: gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Potoo $VERSION" --notes-file notes.md Potoo.dmg Potoo.ipa altstore.json
+      - run: gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Potoo $VERSION" --notes-file notes.md Potoo.dmg Potoo.ipa altstore.json appcast.xml
       - if: github.ref_type == 'tag'
         run: gh release edit "$TAG" --draft=false --latest

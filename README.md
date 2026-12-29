@@ -68,6 +68,8 @@ The app isn't signed with an Apple developer certificate, so macOS refuses to op
 2. Open System Settings › Privacy & Security, scroll down to the line about Potoo and click Open Anyway.
 3. Confirm with your password or Touch ID.
 
+After that Potoo updates itself: it looks for a new version once a day and asks before it installs one. This only works from the Applications folder, not from the opened disk image.
+
 If you'd rather not trust a download, [build it yourself](#building-it-yourself).
 
 ### iPhone and iPad

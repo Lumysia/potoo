@@ -28,6 +28,20 @@ unlock() {
 
 sign() { codesign --force --timestamp=none --sign "$identity" "$@"; }
 
+name_feed() {
+	/usr/libexec/PlistBuddy \
+		-c "Merge ../.github/release/updates.plist" \
+		-c "Add :SUFeedURL string $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/latest/download/appcast.xml" \
+		Potoo.app/Contents/Info.plist
+}
+
+sign_updater() {
+	local sparkle=Potoo.app/Contents/Frameworks/Sparkle.framework
+	rm -rf "$sparkle/XPCServices" "$sparkle/Versions/B/XPCServices"
+	sign "$sparkle/Versions/B/Autoupdate"
+	sign "$sparkle/Versions/B/Updater.app"
+}
+
 trap forget EXIT
 if [ -n "$CERTIFICATE" ]; then
 	unlock
@@ -38,6 +52,8 @@ fi
 
 id=$(plutil -extract CFBundleIdentifier raw Potoo.app/Contents/Info.plist)
 xattr -cr Potoo.app
+name_feed
+sign_updater
 for framework in Potoo.app/Contents/Frameworks/*; do sign "$framework"; done
 sign --identifier "$id.build-host" Potoo.app/Contents/MacOS/nx2potoo
 sign --identifier "$id.session" Potoo.app/Contents/MacOS/potoo-session

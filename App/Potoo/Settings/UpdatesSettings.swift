@@ -1,0 +1,34 @@
+#if os(macOS)
+import PotooUpdates
+import SwiftUI
+
+struct UpdatesSettings: View {
+    let updates: AppUpdates
+
+    var body: some View {
+        SettingsForm {
+            Section {
+                LabeledContent("Version") { Text(verbatim: Self.version) }
+                LabeledContent("Last Checked") {
+                    if let date = updates.lastCheck {
+                        Text(date, format: .relative(presentation: .named))
+                    } else {
+                        Text("Never")
+                    }
+                }
+                Button("Check for Updates…") { updates.check() }
+                    .controllerFocus { updates.check() }
+                    .disabled(!updates.canCheck)
+            }
+            Section {
+                Toggle("Check for Updates Automatically", isOn: Binding(get: { updates.checksByItself }, set: updates.setChecksByItself))
+                Toggle("Install Updates Automatically", isOn: Binding(get: { updates.installsByItself }, set: updates.setInstallsByItself))
+                    .disabled(!updates.checksByItself)
+            }
+        }
+        .navigationTitle("Updates")
+    }
+
+    private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+}
+#endif
