@@ -31,6 +31,7 @@ public final class AppModel {
     public let gameSigning: GameSigningModel?
     public let notices: Notices
     public let handingOver: HandingOver
+    public let connection: Connection
     public var reopen: ((AppRoute?) -> Void)?
     /// Whether the setup guide is on screen, which shows what would be presented here itself.
     public var isGuided: () -> Bool = { false }
@@ -55,6 +56,7 @@ public final class AppModel {
         recoveryPhrase = RecoveryPhraseModel(identity: identity, owner: services.system.owner)
         notices = Notices(identity: identity, library: library, play: play, services: services)
         handingOver = HandingOver(identity: identity, notices: notices, hostPeople: hostPeople)
+        connection = Connection(device: services.system.device)
         identity.onFinish { [weak self] route in
             guard let self else { return }
             if let reopen { reopen(route) } else if let route { open(route) }
@@ -235,7 +237,8 @@ public final class AppModel {
         async let alerts: Void = notices.follow()
         async let mods: Void = services.followMods()
         async let unsent: Void = handingOver.follow()
-        _ = await (library, overlay, now, imports, appearance, earlierPosts, alerts, mods, unsent)
+        async let connection: Void = connection.follow()
+        _ = await (library, overlay, now, imports, appearance, earlierPosts, alerts, mods, unsent, connection)
     }
 
     public func detail(of title: TitleID) -> GameDetailModel {
@@ -251,7 +254,7 @@ public final class AppModel {
     }
 
     public func friends(on burrow: Burrow) -> FriendsModel {
-        FriendsModel(burrow: burrow, services: services, attachments: attachments(on: burrow), playing: playing(on: burrow), hosts: hostPeople)
+        FriendsModel(burrow: burrow, services: services, attachments: attachments(on: burrow), playing: playing(on: burrow), hosts: hostPeople, connection: connection)
     }
 
     public func profile(of person: PersonRef, on burrow: Burrow) -> FriendProfileModel {

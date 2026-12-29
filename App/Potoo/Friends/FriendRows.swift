@@ -106,6 +106,7 @@ struct PresenceText: View {
 struct SentRequestRow: View {
     let person: Person
     let lastTried: Date?
+    let isUndelivered: Bool
     let isOffline: Bool
 
     var body: some View {
@@ -128,12 +129,12 @@ struct SentRequestRow: View {
     }
 
     private var state: Text {
-        if isOffline {
-            Text("Sends when you’re back online")
-        } else if lastTried != nil {
-            Text("Not received yet. Potoo keeps trying, and it arrives when you’re both online.")
-        } else {
+        if !isUndelivered {
             Text("Received, waiting for an answer")
+        } else if isOffline {
+            Text("Sends when you’re back online")
+        } else {
+            Text("Not received yet. Potoo keeps trying, and it arrives when you’re both online.")
         }
     }
 }

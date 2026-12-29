@@ -57,6 +57,16 @@ struct MessageInfoTests {
         #expect(ShownStatus(with(other, MessageReceipts(), delivery: .local), directory: directory, now: other.sentAt.addingTimeInterval(60)) == .unsent(.nextTry))
     }
 
+    @Test func theNetworkIsCheckedOnlyWhileAMessageWaitsOnAnOnlineDevice() async throws {
+        let f = await sent { _, people in .pair(people[0].id) }
+        let directory = f.fake.burrow.friends.directory
+        let waiting = with(f.message, MessageReceipts(), delivery: .local)
+        #expect(ShownStatus.isWorthChecking(waiting, directory: directory, isOffline: false))
+        #expect(!ShownStatus.isWorthChecking(waiting, directory: directory, isOffline: true))
+        #expect(!ShownStatus.isWorthChecking(with(f.message, MessageReceipts(delivered: [f.people[0].id]), delivery: .received), directory: directory, isOffline: false))
+        #expect(!ShownStatus.isWorthChecking(nil, directory: directory, isOffline: false))
+    }
+
     @Test func theInfoListsWhoReadInOrderThenWhoHasItThenWhoItWaitsFor() async throws {
         let f = await sent { fake, _ in group(fake) }
         let directory = f.fake.burrow.friends.directory

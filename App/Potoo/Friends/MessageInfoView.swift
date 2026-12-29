@@ -18,6 +18,10 @@ struct MessageInfoView: View {
 
     private var message: Message? { view.messages.first { $0.id == id } }
 
+    private var isWorthChecking: Bool {
+        ShownStatus.isWorthChecking(message, directory: friends.burrow.friends.directory, isOffline: friends.isOffline)
+    }
+
     var body: some View {
         NavigationStack {
             SettingsForm {
@@ -33,7 +37,7 @@ struct MessageInfoView: View {
                         }
                         .accessibilityElement(children: .combine)
                     }
-                    if isBlocked, !friends.isOffline {
+                    if isBlocked, isWorthChecking {
                         Section {
                             Label("Potoo can’t reach its servers from this network. Try another network, or turn your VPN on or off.", systemImage: "wifi.exclamationmark")
                         }
@@ -58,9 +62,11 @@ struct MessageInfoView: View {
                 FriendProfilePage(person: PersonRef(person))
                     .controllerBack()
             }
-            .task {
-                guard let message, ShownStatus(message, directory: friends.burrow.friends.directory)?.isWaiting == true else { return }
-                isBlocked = await friends.burrow.network.check().isBlocked
+            .task(id: isWorthChecking) {
+                isBlocked = false
+                guard isWorthChecking else { return }
+                let report = await friends.burrow.network.check()
+                if !Task.isCancelled { isBlocked = report.isBlocked }
             }
             .onChange(of: message == nil) { _, gone in
                 if gone { dismiss() }

@@ -107,8 +107,8 @@ struct FriendsModelTests {
         let device = try #require(services.system.device as? FakeDeviceStatus)
         let app = AppModel(services: services)
         let model = app.friends(on: try #require(app.identity.burrow))
-        let following = Task { await model.follow() }
-        defer { following.cancel() }
+        let running = Task { await app.run() }
+        defer { running.cancel() }
         device.setOnline(false)
         try await eventually { model.isOffline }
         device.setOnline(true)

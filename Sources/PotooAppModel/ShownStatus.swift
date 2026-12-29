@@ -46,7 +46,14 @@ public enum ShownStatus: Hashable, Sendable {
         }
     }
 
-    public var isWaiting: Bool {
+    /// Whether checking the network can say why `message` is still here.
+    @MainActor
+    public static func isWorthChecking(_ message: Message?, directory: FriendDirectory, isOffline: Bool) -> Bool {
+        guard !isOffline, let message else { return false }
+        return ShownStatus(message, directory: directory)?.isWaiting == true
+    }
+
+    var isWaiting: Bool {
         switch self {
         case .sending, .unsent, .held: true
         case .delivered, .read, .readBy, .readByEveryone: false
