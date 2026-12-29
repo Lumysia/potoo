@@ -80,13 +80,13 @@ extension SaveStore {
         }
     }
 
-    func bring(_ title: TitleID, part: SavePart, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) throws(Reason) -> Bool {
+    func bring(_ digest: Digest, of title: TitleID, part: SavePart, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) throws(Reason) -> Bool {
         try inWork { work throws(Reason) in
             let bundle = work.appendingPathComponent("brought.dmsync"), replaced = work.appendingPathComponent("replaced.dmsync")
             let target = try cloudFile(of: title, part: part, in: new)
-            guard try fetch(try cloudFile(of: title, part: part, in: old), to: bundle) != nil, try digest(ofBundle: bundle) != nil else { throw Reason.cloudChanged }
+            guard try fetch(try cloudFile(of: title, part: part, in: old), to: bundle) != nil, try self.digest(ofBundle: bundle) == digest else { throw Reason.cloudChanged }
             var there = try fetch(target, to: replaced)
-            guard try there.map({ _ throws(Reason) in try digest(ofBundle: replaced) }) ?? nil == known else { return false }
+            guard try there.map({ _ throws(Reason) in try self.digest(ofBundle: replaced) }) ?? nil == known else { return false }
             if there == nil { there = ss_cloud_id() }
             return try store(bundle, at: target, over: &there!)
         }

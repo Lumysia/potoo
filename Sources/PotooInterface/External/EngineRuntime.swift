@@ -113,10 +113,10 @@ public protocol EngineRuntime: Sendable {
     /// `cloud`. Nothing is written over a save already there, and the old one is never changed.
     func claimDeviceSave(of title: TitleID, from folder: URL, into cloud: SaveCloudPlace) async throws(Reason)
 
-    /// Copies the save `old` holds to `new`, never changing `old` or the save on this device. It
-    /// replaces the version `known`, or takes an empty place when that is nil. Returns false and
-    /// writes nothing when `new` holds something else.
-    func bringSave(of title: TitleID, part: SavePart, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool
+    /// Copies the save `digest` from `old` to `new`, never changing `old` or the save on this
+    /// device. It replaces the version `known`, or takes an empty place when that is nil. Returns
+    /// false when `new` holds something else, and throws when `old` does; neither writes anything.
+    func bringSave(_ digest: Digest, of title: TitleID, part: SavePart, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool
 
     /// The game saves in `source`, a folder of files brought from elsewhere, each staged in a new
     /// folder inside `staging` as `restoreSave` takes it. Only a save's committed copy is taken,

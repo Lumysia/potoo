@@ -161,8 +161,8 @@ extension FakeEngineRuntime {
         _ = await cloud.replace(title, owner: owner, ifCurrent: nil, with: held, version: SaveVersion(digest: FakeDigest.of(held), modified: Date()))
     }
 
-    public func bringSave(of title: TitleID, part: SavePart, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool {
-        guard let owner = old.owner(of: part), let save = await cloud(old)?.stored(title, owner: owner) else { throw .cloudChanged }
+    public func bringSave(_ digest: Digest, of title: TitleID, part: SavePart, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool {
+        guard let owner = old.owner(of: part), let save = await cloud(old)?.stored(title, owner: owner), save.version.digest == digest else { throw .cloudChanged }
         return await cloud(new)?.replace(title, owner: owner, ifCurrent: known, with: save.data, version: save.version) ?? false
     }
 

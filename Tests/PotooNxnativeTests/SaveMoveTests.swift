@@ -33,8 +33,8 @@ private struct TwoPlaces {
         return try #require(try digest(in: place))
     }
 
-    func bring(from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) throws -> Bool {
-        try shelf.store.bring(shelf.title, part: Self.mine, from: old, to: new, over: known)
+    func bring(_ digest: Digest, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) throws -> Bool {
+        try shelf.store.bring(digest, of: shelf.title, part: Self.mine, from: old, to: new, over: known)
     }
 }
 
@@ -44,7 +44,7 @@ private struct TwoPlaces {
         defer { places.shelf.remove() }
         let day1 = try places.play("day 1", sendingTo: places.old)
         let before = try places.shelf.contents(of: places.shelf.oldCloud)
-        #expect(try places.bring(from: places.old, to: places.new, over: nil))
+        #expect(try places.bring(day1, from: places.old, to: places.new, over: nil))
         #expect(try places.digest(in: places.new) == day1)
         #expect(try places.shelf.contents(of: places.shelf.oldCloud) == before)
         #expect(try places.shelf.contents(of: places.shelf.store.places.caches).keys.filter { $0.hasPrefix("carrying-") }.isEmpty)
@@ -55,10 +55,11 @@ private struct TwoPlaces {
         defer { places.shelf.remove() }
         let day1 = try places.play("day 1", sendingTo: places.new)
         let day2 = try places.play("day 2", sendingTo: places.old)
-        #expect(try !places.bring(from: places.old, to: places.new, over: nil))
-        #expect(try !places.bring(from: places.old, to: places.new, over: day2))
+        #expect(throws: Reason.cloudChanged) { try places.bring(day1, from: places.old, to: places.new, over: day1) }
+        #expect(try !places.bring(day2, from: places.old, to: places.new, over: nil))
+        #expect(try !places.bring(day2, from: places.old, to: places.new, over: day2))
         #expect(try places.digest(in: places.new) == day1)
-        #expect(try places.bring(from: places.old, to: places.new, over: day1))
+        #expect(try places.bring(day2, from: places.old, to: places.new, over: day1))
         #expect(try places.digest(in: places.new) == day2)
     }
 
@@ -66,18 +67,18 @@ private struct TwoPlaces {
         let places = try TwoPlaces()
         defer { places.shelf.remove() }
         _ = try places.play("day 1", sendingTo: places.new)
-        _ = try places.play("day 2", sendingTo: places.old)
+        let day2 = try places.play("day 2", sendingTo: places.old)
         func damage(_ place: SaveCloudPlace) throws -> (URL, Data) {
             let file = try places.shelf.store.cloudFile(of: places.shelf.title, part: TwoPlaces.mine, in: place), whole = try Data(contentsOf: file)
             try whole.dropLast(40).write(to: file)
             return (file, whole)
         }
         let (there, whole) = try damage(places.new)
-        #expect(throws: Reason.damagedFile.with(["save": "cloud"])) { try places.bring(from: places.old, to: places.new, over: nil) }
+        #expect(throws: Reason.damagedFile.with(["save": "cloud"])) { try places.bring(day2, from: places.old, to: places.new, over: nil) }
         #expect(try Data(contentsOf: there) == whole.dropLast(40))
         try whole.write(to: there)
         _ = try damage(places.old)
-        #expect(throws: Reason.damagedFile.with(["save": "cloud"])) { try places.bring(from: places.old, to: places.new, over: nil) }
+        #expect(throws: Reason.damagedFile.with(["save": "cloud"])) { try places.bring(day2, from: places.old, to: places.new, over: nil) }
         #expect(try Data(contentsOf: there) == whole)
     }
 
@@ -85,7 +86,7 @@ private struct TwoPlaces {
         let places = try TwoPlaces(), shelf = places.shelf
         defer { shelf.remove() }
         let day1 = try places.play("day 1", sendingTo: places.old)
-        #expect(try places.bring(from: places.old, to: places.new, over: nil))
+        #expect(try places.bring(day1, from: places.old, to: places.new, over: nil))
         let day2 = try places.play("day 2", sendingTo: places.new)
         #expect(day2 != day1)
         #expect(try places.digest(in: places.old) == day1)

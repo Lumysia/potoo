@@ -195,6 +195,85 @@ private struct Setup {
         #expect(await setup.save(in: setup.shared) == "day5")
     }
 
+    @Test func aSaveSomebodyWentBackToInTheNewPlaceStays() async throws {
+        let setup = try await Setup(), phone = setup.phone, pad = try await setup.device(.iPad)
+        try await phone.play(saving: "a")
+        try await phone.play(saving: "b")
+        try await phone.saves.choose(Setup.folder)
+        try await phone.saves.restore(try #require(try await phone.snapshots().first { $0.digest == FakeDigest.of(Data("a".utf8)) }))
+        await phone.saves.sendWaiting()
+        #expect(await setup.save(in: setup.shared) == "a")
+
+        try await pad.saves.choose(Setup.folder)
+        #expect(await setup.save(in: setup.shared) == "a")
+        #expect(await setup.save(in: setup.iCloud) == "b")
+        let decisions = RecordedDecisions(choosing: nil)
+        try await phone.play(decisions)
+        #expect(await decisions.questions.isEmpty)
+    }
+
+    @Test func aSaveSomebodyWentBackToInTheOldPlaceIsOffered() async throws {
+        let setup = try await Setup(), phone = setup.phone, mac = try await setup.device(), pad = try await setup.device(.iPad)
+        try await phone.play(saving: "a")
+        try await phone.play(saving: "b")
+        try await mac.saves.choose(Setup.folder)
+        try await mac.play(saving: "c")
+        try await phone.saves.restore(try #require(try await phone.snapshots().first { $0.digest == FakeDigest.of(Data("a".utf8)) }))
+        await phone.saves.sendWaiting()
+
+        try await pad.saves.choose(Setup.folder)
+        #expect(await setup.save(in: setup.shared) == "c")
+        #expect(await pad.fake.engine.localSaveData(of: game.title) == Data("a".utf8))
+        let decisions = RecordedDecisions(choosing: .local)
+        try await pad.play(decisions)
+        #expect(await decisions.questions.count == 1)
+        #expect(await setup.save(in: setup.shared) == "a")
+    }
+
+    @Test func aSaveSomebodyWentBackToIsKeptBesideNewerProgressHere() async throws {
+        let setup = try await Setup(), phone = setup.phone, mac = try await setup.device(withICloud: false), pad = try await setup.device(.iPad)
+        try await phone.play(saving: "a")
+        try await phone.play(saving: "b")
+        try await mac.saves.choose(Setup.folder)
+        try await mac.play(saving: "elsewhere")
+        try await pad.play()
+        await setup.iCloud.setStatus(.signedOut)
+        try await pad.play(saving: "c")
+        await setup.iCloud.setStatus(.available)
+        try await phone.saves.restore(try #require(try await phone.snapshots().first { $0.digest == FakeDigest.of(Data("a".utf8)) }))
+        await phone.saves.sendWaiting()
+        #expect(await setup.save(in: setup.iCloud) == "a")
+
+        try await pad.saves.choose(Setup.folder)
+        #expect(await pad.fake.engine.localSaveData(of: game.title) == Data("c".utf8))
+        #expect(await setup.save(in: setup.shared) == "elsewhere")
+        #expect(try await pad.snapshots().map(\.digest).contains(FakeDigest.of(Data("a".utf8))))
+    }
+
+    @Test func aSaveMadeElsewhereDuringTheMoveNeverComesWithoutItsHistory() async throws {
+        let setup = try await Setup(), mac = try await setup.device(), pad = try await setup.device(.iPad)
+        try await setup.phone.play(saving: "a")
+        await setup.iCloud.afterReadingHistory { _ = try? await mac.play(RecordedDecisions(choosing: nil), saving: "b") }
+        await #expect(throws: Reason.cloudChanged) { try await pad.saves.choose(Setup.folder) }
+        #expect(await setup.save(in: setup.iCloud) == "b")
+        #expect(await setup.save(in: setup.shared) == nil)
+        #expect(await pad.saves.state().choice == .iCloud)
+        try await pad.saves.choose(Setup.folder)
+        #expect(await setup.save(in: setup.shared) == "b")
+        #expect(try await setup.shared.lineage(of: game.title, owner: Setup.me, as: Setup.mine).knows(FakeDigest.of(Data("b".utf8))))
+    }
+
+    @Test func whatOtherDevicesPlayedIsRememberedWhileSavesStayHere() async throws {
+        let setup = try await Setup(), phone = setup.phone, mac = try await setup.device()
+        try await phone.play(saving: "a")
+        try await mac.play(saving: "b")
+        try await phone.play(RecordedDecisions(choosing: nil), saving: "c")
+        try await phone.saves.choose(.thisDevice)
+        try await phone.saves.choose(Setup.folder)
+        #expect(await setup.save(in: setup.shared) == "c")
+        #expect(try await phone.lineage().heads.count == 1)
+    }
+
     @Test func aSaveWhoseHistoryCameFirstIsNotReplaced() async throws {
         let setup = try await Setup(), phone = setup.phone
         try await phone.play(saving: "day2")

@@ -111,9 +111,9 @@ extension NxnativeRuntime {
         try await offThePool { () throws(Reason) in try saves.claimDevice(title, from: folder, into: cloud) }
     }
 
-    public func bringSave(of title: TitleID, part: SavePart, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool {
+    public func bringSave(_ digest: Digest, of title: TitleID, part: SavePart, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool {
         let saves = saves
-        return try await offThePool { () throws(Reason) in try saves.bring(title, part: part, from: old, to: new, over: known) }
+        return try await offThePool { () throws(Reason) in try saves.bring(digest, of: title, part: part, from: old, to: new, over: known) }
     }
 
     var saveHash: (URL) -> String? {

@@ -34,6 +34,8 @@ extension SavesModule: SaveSync {
         if let next {
             if let trouble = await next.status().trouble { throw trouble }
             if let old, !(current.isICloud && place == .iCloud), await old.status().trouble == nil { try await bring(from: old, to: next) }
+        } else if let old {
+            await Self.log.attempt("remember-history") { try await rememberHistory(in: old) }
         }
         try await writing(database) { db in try SavesTables.setPlace(place, in: db) }
         current.set(place, next)
@@ -81,6 +83,7 @@ extension SavesModule: SaveSync {
         }
     }
 
+    /// Each history is read after its save: an entry goes ahead of the save it is about.
     private func bring(_ title: TitleID, from old: any SaveCloud, to new: any SaveCloud) async throws(Reason) {
         let game: GameEngine
         do throws(Reason) {
@@ -100,7 +103,6 @@ extension SavesModule: SaveSync {
         }
         for part in [SavePart.player(slot), .device] {
             guard let owner = from.owner(of: part) else { continue }
-            let history = try await old.lineage(of: title, owner: owner, as: part)
             let report: SaveReport
             do throws(Reason) {
                 report = try await game.runtime.saveReport(of: title, part: part, cloud: from)
@@ -112,6 +114,7 @@ extension SavesModule: SaveSync {
                 if report.isCloudDamaged { Self.log.problem("bring title=\(title.rawValue) part=\(part.rawValue) reason=damaged-there") }
                 continue
             }
+            let history = try await old.lineage(of: title, owner: owner, as: part)
             try await bring(Brought(title: title, part: part, owner: owner, save: save, history: history), game, from: from, to: new)
         }
     }
@@ -133,7 +136,7 @@ extension SavesModule: SaveSync {
         let report = try await game.runtime.saveReport(of: title, part: part, cloud: into)
         switch brought.compared(with: report, there) {
         case .older:
-            guard try await game.runtime.bringSave(of: title, part: part, from: from, to: into, over: report.cloud?.digest) else { throw .cloudChanged }
+            guard try await game.runtime.bringSave(save.digest, of: title, part: part, from: from, to: into, over: report.cloud?.digest) else { throw .cloudChanged }
             guard try await game.runtime.saveReport(of: title, part: part, cloud: into).cloud?.digest == save.digest else { throw .cloudUnavailable.with(["step": "write"]) }
         case .sameOrNewer: break
         case .apart: try await keepHere(brought, game, from: from)
@@ -144,11 +147,23 @@ extension SavesModule: SaveSync {
     private func carryHistory(_ brought: Brought, missingIn there: SaveLineage, to new: any SaveCloud) async throws(Reason) {
         let known = Set(there.entries.map(\.id)), entries = brought.history.entries, part = brought.part, person = brought.owner.whose
         try await new.append(entries.filter { !known.contains($0.id) }, of: brought.title, owner: brought.owner, by: device)
+        try await remember(entries, of: part, for: person)
+    }
+
+    private func remember(_ entries: [SaveLineageEntry], of part: SavePart, for person: PersonRef) async throws(Reason) {
         try await writing(store) { [rows] db in
             for entry in entries {
                 try rows.record(entry, kept: true, in: db)
                 try rows.setAppended(entry.id, of: part, for: person, in: db)
             }
+        }
+    }
+
+    /// Without what other devices added to it, this device's saves from before and after theirs would look like two lines of play the next time saves sync.
+    private func rememberHistory(in old: any SaveCloud) async throws(Reason) {
+        for (title, part) in try await reading(store, { [rows] db in try rows.parts(in: db) }) {
+            guard let owner = try await owner(of: part) else { continue }
+            try await remember(try await old.lineage(of: title, owner: owner, as: part).entries, of: part, for: owner.whose)
         }
     }
 
@@ -158,8 +173,8 @@ extension SavesModule: SaveSync {
         _ = await bringUp(title, part, game.runtime, in: from)
         let history = try await knownLineage(of: title, part: part)
         let here = try await game.runtime.saveReport(of: title, part: part, cloud: nil).local.flatMap { history.version(of: $0.digest) }
-        if let here, history.isOnPath(save.digest, to: here) { return }
         let known = history.version(of: save.digest)
+        if let here, let known, history.isAncestor(known, of: here) { return }
         try await keep(.replaced, of: title, part: part, digest: save.digest, gameBuild: known?.gameBuild, entry: known?.id) { target throws(Reason) in
             try await game.runtime.exportCloudSave(of: title, part: part, cloud: from, expecting: save.digest, to: target)
         }
@@ -181,12 +196,13 @@ private extension SavesModule.Brought {
         let known = Set(history.entries.map(\.id)), others = there.entries.filter { !known.contains($0.id) }
         let combined = SaveLineage(history.entries + others)
         let mine = combined.version(of: save.digest)
-        func isOlder(_ digest: Digest) -> Bool { mine.map { combined.isOnPath(digest, to: $0) } ?? false }
+        func isOlder(_ entry: SaveLineageEntry) -> Bool { mine.map { combined.isAncestor(entry, of: $0) } ?? false }
         if let held = report.cloud?.digest {
-            if isOlder(held), others.map(\.digest).allSatisfy(isOlder) { return .older }
-            return combined.version(of: held).map { combined.isOnPath(save.digest, to: $0) } ?? false ? .sameOrNewer : .apart
+            guard let mine, let held = combined.version(of: held) else { return .apart }
+            if isOlder(held), others.allSatisfy(isOlder) { return .older }
+            return combined.isAncestor(mine, of: held) ? .sameOrNewer : .apart
         }
-        return others.map(\.digest).allSatisfy(isOlder) ? .older : .apart
+        return others.allSatisfy(isOlder) ? .older : .apart
     }
 }
 

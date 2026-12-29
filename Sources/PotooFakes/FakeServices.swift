@@ -13,6 +13,7 @@ public actor FakeSaveCloud: SaveCloud {
     private var heldDevices: Set<DeviceRef> = []
     private var refusedHistory: Set<TitleID> = []
     private var refusesMending = false
+    private var afterHistory: (@Sendable () async -> Void)?
     private var refusesEntries = false
     private var damagedHistory: [TitleID: Set<DeviceRef>] = [:]
     private var damagedSaves: [String: Digest] = [:]
@@ -86,6 +87,10 @@ public actor FakeSaveCloud: SaveCloud {
     public func lineage(of title: TitleID, owner: SaveOwner, as part: SavePart) async throws(Reason) -> SaveLineage {
         guard case .available = state, !refusedHistory.contains(title) else { throw .cloudUnavailable }
         let files = lineages[Self.key(title, owner)] ?? [:]
+        if let act = afterHistory {
+            afterHistory = nil
+            await act()
+        }
         return SaveLineage(files.filter { !heldDevices.contains($0.key) }.sorted { $0.key < $1.key }.flatMap(\.value).map { entry in
             var entry = entry
             entry.part = part
@@ -154,6 +159,11 @@ public actor FakeSaveCloud: SaveCloud {
     /// The entries in the file of `device`.
     public func lineageFile(of device: DeviceRef, _ title: TitleID, owner: SaveOwner) -> [SaveLineageEntry] {
         lineages[Self.key(title, owner)]?[device] ?? []
+    }
+
+    /// Something that happens once, right after a history was read.
+    public func afterReadingHistory(_ act: @escaping @Sendable () async -> Void) {
+        afterHistory = act
     }
 
     public func holdLineage(of device: DeviceRef, _ held: Bool) {
