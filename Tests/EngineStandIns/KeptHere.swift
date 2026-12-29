@@ -2,13 +2,14 @@ import Foundation
 import PotooICloud
 import PotooInterface
 import PotooNxnative
+import PotooSaveSync
 
 /// Looks after a game in the test's own process, over saves only that process has.
 package struct KeptHere: SessionKeeper {
     private let keeping: SessionKeeping
 
     package init(_ games: any FollowedGames, saves: any SharedSaves) {
-        keeping = SessionKeeping(games, saves: saves, history: CloudHistory())
+        keeping = SessionKeeping(games, saves: saves, history: HistoryWriter(ICloudFiles()))
     }
 
     package func start(_ folder: SessionFolder, of engine: EngineID, held: FileHandle) async throws(Reason) {

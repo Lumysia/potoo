@@ -9,6 +9,7 @@ public actor ICloudSharedFiles: SharedFiles {
 
     private let container: String?
     private let local: URL
+    private let files = ICloudFiles()
 
     public init(container: String?, local: URL) {
         self.container = container
@@ -17,7 +18,7 @@ public actor ICloudSharedFiles: SharedFiles {
 
     public func folder(_ name: String) async throws(Reason) -> URL {
         let (folder, isShared) = try await place(name)
-        if isShared, await !CloudFiles.bringHere((try? FolderListing.files(under: folder)) ?? [], patience: Self.readingPatience) {
+        if isShared, await !files.bringHere((try? files.files(under: folder)) ?? [], patience: Self.readingPatience) {
             Self.log.problem("folder=\(name) phase=read-without-every-file")
         }
         return folder
@@ -25,13 +26,13 @@ public actor ICloudSharedFiles: SharedFiles {
 
     public func folderToChange(_ name: String) async throws(Reason) -> URL {
         let (folder, isShared) = try await place(name)
-        if isShared { try await CloudFiles.bringDown(FolderListing.files(under: folder)) }
+        if isShared { try await files.bringDown(try files.files(under: folder)) }
         return folder
     }
 
     private func place(_ name: String) async throws(Reason) -> (folder: URL, isShared: Bool) {
         let here = local.appendingPathComponent(name, isDirectory: true)
-        guard let documents = await CloudFiles.documents(in: container) else {
+        guard let documents = await ICloudFiles.documents(in: container) else {
             do {
                 try FileManager.default.createDirectory(at: here, withIntermediateDirectories: true)
             } catch {
@@ -41,9 +42,7 @@ public actor ICloudSharedFiles: SharedFiles {
         }
         let folder = documents.appendingPathComponent(Self.folderName, isDirectory: true).appendingPathComponent(name, isDirectory: true)
         if !FileManager.default.fileExists(atPath: folder.path) {
-            try CloudFiles.coordinated(writing: folder) { url in
-                try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-            }
+            try files.create(folder)
         }
         SharedFolder.moveIn(here, to: folder) { file, target in
             try FileManager.default.setUbiquitous(true, itemAt: file, destinationURL: target)

@@ -17,6 +17,7 @@ import PotooS2Arm
 #endif
 import PotooNxnative
 import PotooPlayers
+import PotooSaveSync
 import PotooSigning
 import PotooSystem
 import PotooWorkshop
@@ -78,7 +79,7 @@ public enum Assembly {
         let engine = NxnativeRuntime(places: places, signer: signer, keeper: keeper)
         let engines = [nxnative(engine)] + apps(beside: engine, places: places, keeper: keeper)
         #else
-        let engine = NxnativeRuntime(places: places, signer: signer, history: CloudHistory())
+        let engine = NxnativeRuntime(places: places, signer: signer, history: HistoryWriter(ICloudFiles()))
         let engines = [nxnative(engine)]
         #endif
         let workshopKinds = try Registry(WorkshopKind.standard)

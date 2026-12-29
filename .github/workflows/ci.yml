@@ -75,6 +75,7 @@ jobs:
               - 'Sources/PotooLoopback/**'
               - 'Sources/PotooNxnative/**'
               - 'Sources/PotooRoomServer/**'
+              - 'Sources/PotooSaveSync/**'
               - 'Sources/PotooSettings/**'
               - 'Sources/PotooSystem/**'
               - '.github/workflows/ci.yml'

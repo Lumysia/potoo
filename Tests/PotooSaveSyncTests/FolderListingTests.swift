@@ -1,7 +1,7 @@
 import Foundation
 import PotooInterface
 import Testing
-@testable import PotooICloud
+import PotooSaveSync
 
 @Suite struct FolderListingTests {
     private struct Place {
@@ -23,26 +23,26 @@ import Testing
     @Test func aFolderIsListedAndOneThatIsNotThereIsEmpty() throws {
         let place = try Place()
         defer { place.remove() }
-        #expect(try FolderListing.files(under: place.root).map(\.lastPathComponent) == ["phone.lineage"])
-        #expect(try FolderListing.files(in: place.folder).map(\.lastPathComponent) == ["phone.lineage"])
-        #expect(try FolderListing.files(in: place.root).isEmpty)
-        #expect(try FolderListing.files(under: place.gone).isEmpty)
-        #expect(try FolderListing.files(in: place.gone).isEmpty)
+        #expect(try PlainFiles().files(under: place.root).map(\.lastPathComponent) == ["phone.lineage"])
+        #expect(try PlainFiles().files(in: place.folder).map(\.lastPathComponent) == ["phone.lineage"])
+        #expect(try PlainFiles().files(in: place.root).isEmpty)
+        #expect(try PlainFiles().files(under: place.gone).isEmpty)
+        #expect(try PlainFiles().files(in: place.gone).isEmpty)
     }
 
     @Test func aFileInPlaceOfAFolderIsNotAnEmptyFolder() throws {
         let place = try Place(), file = place.folder.appendingPathComponent("phone.lineage")
         defer { place.remove() }
-        #expect(throws: Reason.self) { try FolderListing.files(in: file) }
-        #expect(throws: Reason.self) { try FolderListing.files(under: file) }
+        #expect(throws: Reason.self) { try PlainFiles().files(in: file) }
+        #expect(throws: Reason.self) { try PlainFiles().files(under: file) }
     }
 
     @Test(.disabled(if: geteuid() == 0, "root reads every folder")) func aFolderThatCannotBeReadIsNotTakenForEmpty() throws {
         let place = try Place()
         defer { place.remove() }
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: place.folder.path)
-        #expect(throws: Reason.self) { try FolderListing.files(in: place.folder) }
-        #expect(throws: Reason.self) { try FolderListing.files(under: place.folder) }
-        #expect(throws: Reason.self) { try FolderListing.files(under: place.root) }
+        #expect(throws: Reason.self) { try PlainFiles().files(in: place.folder) }
+        #expect(throws: Reason.self) { try PlainFiles().files(under: place.folder) }
+        #expect(throws: Reason.self) { try PlainFiles().files(under: place.root) }
     }
 }

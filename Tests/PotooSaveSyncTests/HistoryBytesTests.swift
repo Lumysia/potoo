@@ -1,6 +1,6 @@
 import Foundation
-import PotooICloud
 import PotooInterface
+import PotooSaveSync
 import Testing
 
 /// What other devices and older versions of Potoo read, so it stays as it is to the byte.
@@ -11,8 +11,8 @@ import Testing
         let at = Date(timeIntervalSince1970: 1_800_000_000)
         let played = SaveLineageEntry(id: "a", title: "0100f00d00010000", part: .player(.primary), digest: "sha256:d1", parents: [], device: "phone", gameBuild: "build", at: at, origin: .played)
         let chosen = SaveLineageEntry(id: "b", title: "0100f00d00010000", part: .device, digest: "sha256:d2", parents: ["a", "z"], device: "phone", peer: "peer", gameBuild: "build", at: at, origin: .chosen, source: "z")
-        try await CloudHistory().append(played, owner: .person("person-1"), in: folder)
-        try await CloudHistory().append(chosen, owner: .device(of: "person-1"), in: folder)
+        try await HistoryWriter(PlainFiles()).append(played, owner: .person("person-1"), by: played.device, in: folder)
+        try await HistoryWriter(PlainFiles()).append(chosen, owner: .device(of: "person-1"), by: chosen.device, in: folder)
         let written = try FileManager.default.subpathsOfDirectory(atPath: folder.path).sorted()
         #expect(written == ["lineage", "lineage/phone.lineage"])
         #expect(try String(contentsOf: folder.appendingPathComponent("lineage/phone.lineage"), encoding: .utf8) == """

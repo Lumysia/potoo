@@ -1,13 +1,14 @@
 import Foundation
 import PotooInterface
 
-/// The files of a folder. A folder that isn't there has none; one that can't be read is an error, so nobody takes it for empty.
-enum FolderListing {
-    static func files(in folder: URL) throws(Reason) -> [URL] {
+extension ChannelFiles {
+    /// A folder that isn't there has no files; one that can't be read is an error, so nobody takes it for empty.
+    public func files(in folder: URL) throws(Reason) -> [URL] {
         try listing(folder) { try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isRegularFileKey]) }
     }
 
-    static func files(under folder: URL) throws(Reason) -> [URL] {
+    /// With those in the folders inside it.
+    public func files(under folder: URL) throws(Reason) -> [URL] {
         try listing(folder) {
             var failure: (any Error)?
             let goesOn: (URL, any Error) -> Bool = { _, error in
@@ -21,7 +22,7 @@ enum FolderListing {
         }
     }
 
-    private static func listing(_ folder: URL, _ list: () throws -> [URL]) throws(Reason) -> [URL] {
+    private func listing(_ folder: URL, _ list: () throws -> [URL]) throws(Reason) -> [URL] {
         do {
             guard try FileManager.default.attributesOfItem(atPath: folder.path)[.type] as? FileAttributeType == .typeDirectory else { throw CocoaError(.fileReadUnknown) }
             return try list().filter { file in
@@ -38,7 +39,7 @@ enum FolderListing {
         }
     }
 
-    private static func isGone(_ error: any Error) -> Bool {
+    private func isGone(_ error: any Error) -> Bool {
         let error = error as NSError
         if error.domain == NSPOSIXErrorDomain { return error.code == Int(ENOENT) }
         return error.domain == NSCocoaErrorDomain && [CocoaError.fileNoSuchFile.rawValue, CocoaError.fileReadNoSuchFile.rawValue].contains(error.code)
