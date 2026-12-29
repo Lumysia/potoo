@@ -12,6 +12,7 @@ public actor LocalBuildHost: ThisMacHost {
     nonisolated let app: HostApp
     var burrow: Burrow?
     var follower: Task<Void, Never>?
+    private var starting: Task<Bool, any Error>?
 
     public init(of app: HostApp) {
         self.app = app
@@ -67,12 +68,27 @@ public actor LocalBuildHost: ThisMacHost {
     }
 
     public func turnOff() async throws(Reason) {
+        try app.settings.change(from: LocalHostSettings()) { $0.program = nil }
+        try await endAgent()
+    }
+
+    /// A start that is under way would register the host again behind this one's back.
+    func endAgent() async throws(Reason) {
+        starting?.cancel()
+        _ = await starting?.result
         do {
-            try await agent.unregister()
+            if [.enabled, .requiresApproval].contains(agent.status) { try await agent.unregister() }
         } catch {
             throw Reason.unexpected.with(["operation": "stop-build-host", "error": String(describing: error)])
         }
-        try app.settings.change(from: LocalHostSettings()) { $0.program = nil }
+        await start.clearJob()
+    }
+
+    private func startAgent() async throws {
+        let started = Task { [start] in try await start.start() }
+        starting = started
+        defer { if starting == started { starting = nil } }
+        guard try await started.value else { throw Reason.hostNotStarted }
     }
 
     public func restart() async throws(Reason) {
@@ -196,7 +212,7 @@ public actor LocalBuildHost: ThisMacHost {
         try app.settings.change(from: LocalHostSettings(), edit)
         guard restarting, startingIfOff || agent.status == .enabled else { return }
         do {
-            guard try await start.start() else { throw Reason.hostNotStarted }
+            try await startAgent()
         } catch let reason as Reason {
             throw reason
         } catch {
@@ -249,8 +265,8 @@ public actor LocalBuildHost: ThisMacHost {
             try await dropWithoutData()
             guard try await updated() != nil else { return }
             await HostActivity.buildsEnd(Self.signals(in: activityFolder), isBuilding: isBuilding)
-            guard let (settings, program) = try await updated() else { return }
-            guard try await start.start() else { throw Reason.hostNotStarted }
+            guard let (settings, program) = try await updated(), try app.settings.read() == settings else { return }
+            try await startAgent()
             try app.settings.change(from: settings) { $0.program = program }
             Self.log.note("the updated app's host registered")
         } catch {

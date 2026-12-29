@@ -28,19 +28,26 @@ public struct AgentStart: Sendable {
         self.step = step
     }
 
-    /// Returns whether the agent runs, or waits only for the person to allow it.
+    /// Returns whether the agent runs, or waits only for the person to allow it. Cancelled, it
+    /// registers nothing more.
     public func start() async throws -> Bool {
         for _ in 0..<2 {
             try? await agent.unregister()
-            if await !comes(within: leaving, { await !agent.holdsJob() }) {
-                await agent.dropJob()
-                _ = await comes(within: leaving) { await !agent.holdsJob() }
-            }
+            await clearJob()
+            try Task.checkCancellation()
             try agent.register()
             if agent.needsApproval { return true }
             if await isUp() { return true }
         }
         return false
+    }
+
+    /// Waits until the system has no job left of an agent that was unregistered, and removes one it
+    /// keeps.
+    public func clearJob() async {
+        guard await !comes(within: leaving, { await !agent.holdsJob() }) else { return }
+        await agent.dropJob()
+        _ = await comes(within: leaving) { await !agent.holdsJob() }
     }
 
     public func isUp() async -> Bool {

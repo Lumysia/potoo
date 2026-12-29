@@ -20,7 +20,8 @@ extension LocalBuildHost {
     public func remove(builds: Bool) async throws(Reason) {
         let data = HostData(of: app)
         let host = card().flatMap { PersonID($0.person) }
-        if agent.status == .enabled || agent.status == .requiresApproval { try await turnOff() }
+        if app.settings.exists { try? app.settings.change(from: LocalHostSettings()) { $0.program = nil } }
+        try await endAgent()
         let deadline = ContinuousClock.now + Self.stopping
         while data.isRunning, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(200)) }
         if let burrow, let host, await MainActor.run(body: { burrow.friends.directory.person(host) }) != nil {
