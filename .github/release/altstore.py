@@ -10,11 +10,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 root = Path(__file__).parents[2]
-repo = f"https://github.com/{os.environ.get('GITHUB_REPOSITORY', 'Lumysia/potoo')}"
-raw = f"https://raw.githubusercontent.com/{os.environ.get('GITHUB_REPOSITORY', 'Lumysia/potoo')}/main"
+repository = os.environ["GITHUB_REPOSITORY"]
+repo = f"https://github.com/{repository}"
+raw = f"https://raw.githubusercontent.com/{repository}/main"
 ipa = root / "out/Potoo.ipa"
 info = plistlib.loads(subprocess.run(["unzip", "-p", ipa, "Payload/Potoo.app/Info.plist"], check=True, capture_output=True).stdout)
-entitlements = plistlib.loads(subprocess.run([sys.executable, root / ".github/release/entitlements.py", "ios"], check=True, capture_output=True).stdout)
+entitlements = plistlib.loads((root / ".github/release/ios.entitlements").read_bytes())
 subtitle = "Your games, natively on iPhone, iPad and Mac, with your friends"
 screenshots = {
     kind: [f"{raw}/docs/images/{path.name}" for path in sorted((root / "docs/images").glob(f"{kind}-*.png"))]
@@ -23,7 +24,7 @@ screenshots = {
 app = {
     "name": "Potoo",
     "bundleIdentifier": info["CFBundleIdentifier"],
-    "developerName": "Lumysia",
+    "developerName": repository.split("/")[0],
     "subtitle": subtitle,
     "localizedDescription": "A game library and launcher with friends, chat and rooms built in. Games are prepared by a Mac you own from your own dumps, then run natively here. Potoo contains no games, keys or firmware.",
     "iconURL": f"{raw}/docs/images/icon.png",

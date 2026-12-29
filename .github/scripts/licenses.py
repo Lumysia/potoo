@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -32,8 +33,13 @@ def kind(text):
     return next((k for words, k in kinds if words.lower() in text.lower()), None)
 
 
+def repository():
+    origin = subprocess.run(["git", "remote", "get-url", "origin"], cwd=root, check=True, capture_output=True, text=True).stdout
+    return os.environ.get("GITHUB_REPOSITORY") or "/".join(re.split("[/:]", origin.strip().removesuffix(".git"))[-2:])
+
+
 def packages():
-    yield {"name": "Potoo", "source": "https://github.com/Lumysia/potoo", "license": "AGPL-3.0", "texts": texts(root)}
+    yield {"name": "Potoo", "source": f"https://github.com/{repository()}", "license": "AGPL-3.0", "texts": texts(root)}
     vendored = root / "Sources/NxnativeSaveSync/vendor"
     yield {"name": "nxnative", "source": "https://github.com/nxnative/nxnative", "texts": texts(vendored)}
     for pin in json.loads((root / "Package.resolved").read_text())["pins"]:

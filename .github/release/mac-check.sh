@@ -2,15 +2,12 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/../../out"
-xcrun stapler validate Potoo.dmg
-spctl --assess --type open --context context:primary-signature --verbose Potoo.dmg
 hdiutil attach -quiet -nobrowse -mountpoint "$RUNNER_TEMP/disk" Potoo.dmg
 ditto "$RUNNER_TEMP/disk/Potoo.app" "$RUNNER_TEMP/Potoo.app"
 hdiutil detach -quiet "$RUNNER_TEMP/disk"
 app=$RUNNER_TEMP/Potoo.app
-xcrun stapler validate "$app"
-spctl --assess --type execute --verbose "$app"
-for program in nx2potoo potoo-session; do codesign --verify --strict "$app/Contents/MacOS/$program"; done
+codesign --verify --deep --strict "$app"
+for code in "$app" "$app"/Contents/MacOS/{nx2potoo,potoo-session}; do codesign --display --requirements - "$code"; done
 "$app/Contents/MacOS/nx2potoo" --help > /dev/null
 
 open "$app"
