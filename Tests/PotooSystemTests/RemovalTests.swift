@@ -135,4 +135,23 @@ struct RemovalTests {
         #expect(KeychainLeftovers(items: keychain, bundle: "io.example.app").clear().isEmpty)
         #expect(keychain.held.withLock { $0 } == held)
     }
+
+    @Test(arguments: [true, false])
+    func theHostsOwnAppLeavesOnlyBuildsThePersonKept(keepsBuilds: Bool) throws {
+        let place = Place(), app = "Library/Application Support/host"
+        for path in ["Console/prod.keys", "Logs/a.log"] { try place.write("\(app)/\(path)") }
+        if keepsBuilds { try place.write("\(app)/BuildHost/Builds/chunks/a") }
+        try place.write("Library/Caches/host/engine-tools/uv")
+        try place.write("Library/Caches/other/engine-tools/uv")
+        try AppTraces(of: ["host"], library: place.folder.appending(path: "Library")).remove(beside: place.folder.appending(path: "\(app)/BuildHost"))
+        #expect(place.has(app) == keepsBuilds && place.has("\(app)/BuildHost/Builds/chunks/a") == keepsBuilds)
+        #expect(!place.has("\(app)/Console") && !place.has("Library/Caches/host") && place.has("Library/Caches/other/engine-tools/uv"))
+    }
+
+    @Test func theAppsWithAHostShareNothing() {
+        let apps = HostApp.allCases
+        #expect(Set(apps.map(\.agent) + apps.map(\.identifier)).count == apps.count * 2)
+        #expect(Set(apps.map(\.home) + apps.flatMap(\.tools.all)).count == apps.count * 3)
+        #expect(!HostApp.buildHost.identifier.hasPrefix(HostApp.potoo.identifier + "."))
+    }
 }

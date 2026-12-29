@@ -1,11 +1,11 @@
 import PotooAppModel
 import SwiftUI
 
-extension EnvironmentValues {
-    @Entry var isInTab = false
-}
-
 extension View {
+    func pageBar() -> some View {
+        roomPill()
+    }
+
     func roomPill(_ isWanted: Bool = true) -> some View {
         modifier(RoomPill(isWanted: isWanted))
     }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes every colour Potoo picks for itself into App/Potoo/Assets.xcassets/Palette and checks it.
+"""Writes every colour Potoo picks for itself into App/Common/Assets.xcassets/Palette and checks it.
 
 Each hue is an OKLCH angle with a low chroma. A player's colour is a pastel fill with its symbol
 in a deep tone of the same hue; an accent or a role has one tone per appearance, the lightest (in
@@ -40,7 +40,7 @@ STRONG_WORDS = 7.0
 WHITE_LABEL_IN_DARK = 3.0
 SYMBOL_ON_PASTEL = 4.5
 
-ROOT = pathlib.Path(__file__).resolve().parents[2] / "App/Potoo/Assets.xcassets/Palette"
+ROOT = pathlib.Path(__file__).resolve().parents[2] / "App/Common/Assets.xcassets/Palette"
 
 
 def srgb(L, C, h):

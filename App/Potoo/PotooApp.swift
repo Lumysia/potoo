@@ -60,7 +60,7 @@ struct PotooApp: App {
         #if os(macOS)
         Window("Build Host", id: BuildHostWindow.id) {
             if case .ready(let players) = startup, let app = players.app, let model = app.buildHostActivity() {
-                BuildHostWindow(model: model)
+                BuildHostWindow(model: model, whereToStart: "Start it in Me › Devices and Hosts › Build Hosts › This Mac as a Build Host.")
                     .appModels(app, players: players)
             }
         }

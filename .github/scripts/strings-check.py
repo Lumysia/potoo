@@ -13,7 +13,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CATALOGS = {path.stem: json.loads(path.read_text(encoding="utf-8")) for path in sorted((ROOT / "App/Potoo").glob("*.xcstrings"))}
+CATALOGS = {path.stem: json.loads(path.read_text(encoding="utf-8")) for path in sorted((ROOT / "App/Common").glob("*.xcstrings"))}
+CATALOGS |= {f"{path.parent.name}/InfoPlist": json.loads(path.read_text(encoding="utf-8")) for path in sorted((ROOT / "App").glob("*/InfoPlist.xcstrings"))}
 PLURAL_FORMS = {
     "en": {"one", "other"}, "de": {"one", "other"}, "es": {"one", "other"}, "fr": {"one", "other"}, "pt-BR": {"one", "other"},
     "ja": {"other"}, "ko": {"other"}, "zh-Hans": {"other"}, "zh-Hant": {"other"},
@@ -110,7 +111,7 @@ def registered_texts():
 
 def reasons_without_text():
     declared = (ROOT / "Sources/PotooInterface/Foundation/Reason.swift").read_text(encoding="utf-8")
-    texts = (ROOT / "App/Potoo/Shared/ReasonText.swift").read_text(encoding="utf-8")
+    texts = (ROOT / "App/Common/Shared/ReasonText.swift").read_text(encoding="utf-8")
     return [name for name in re.findall(r"static let (\w+) = declare\(", declared) if f"Reason.{name}.code" not in texts]
 
 
@@ -148,7 +149,7 @@ def main():
         for (table, key), place in sorted(extracted.items()):
             if has_words(key) and key not in CATALOGS.get(table, {"strings": {}})["strings"]:
                 problems.append(f"{table}: {key!r} has no row ({place})")
-        sources = "\n".join(path.read_text(encoding="utf-8") for path in (ROOT / "App/Potoo").rglob("*.swift"))
+        sources = "\n".join(path.read_text(encoding="utf-8") for path in (ROOT / "App").rglob("*.swift"))
         for key, row in CATALOGS["Localizable"]["strings"].items():
             literal = '"' + key.replace("\\", "\\\\").replace('"', '\\"') + '"'
             if row.get("extractionState") != "manual" and ("Localizable", key) not in extracted and literal not in sources:

@@ -23,8 +23,8 @@ struct EngineSetupsTests {
                 return try answer.withLock { $0 }.get()
             } setUp: { _, output throws(Reason) in
                 Self.engine(["by-hand"])
-            } released: { _, _, _ in Self.engine(["a", "b"]) }
-            return EngineSetups(home: home, output: home, keys: keys, adapters: [adapter])
+            } released: { _, _, _, _ in Self.engine(["a", "b"]) }
+            return EngineSetups(home: home, output: home, keys: keys, tools: HostTools(caches: home), adapters: [adapter])
         }
 
         private static func engine(_ ready: Set<String>) -> TestEngine {

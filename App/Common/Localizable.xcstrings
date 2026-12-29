@@ -31969,46 +31969,6 @@
         }
       }
     },
-    "Allow Potoo in System Settings › General › Login Items & Extensions so it can build in the background.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erlaube Potoo unter „Systemeinstellungen“ › „Allgemein“ › „Anmeldeobjekte & Erweiterungen“, im Hintergrund zu arbeiten."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Para compilar en segundo plano, permite Potoo en Ajustes del Sistema › General › Ítems de inicio y extensiones."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pour compiler en arrière-plan, autorisez Potoo dans Réglages Système › Général › Ouverture et extensions."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "バックグラウンドでビルドするには、“システム設定”›“一般”›“ログイン項目と機能拡張”でPotooを許可してください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在“系统设置”›“通用”›“登录项与扩展”中允许 Potoo，它才能在后台构建。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "請在「系統設定」›「一般」›「登入項目與延伸功能」中允許 Potoo，它才能在背景建置。"
-          }
-        }
-      }
-    },
     "Open System Settings": {
       "localizations": {
         "de": {
@@ -47946,46 +47906,6 @@
         }
       }
     },
-    "Runs while Potoo is closed and starts when you log in, until you stop it.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potoo 关闭时也会运行，登录时自动启动，直到你停止它。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potoo 關閉時也會執行，登入時自動啟動，直到你停止它。"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potooを閉じていても動作し、停止するまではログイン時に起動します。"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fonctionne même quand Potoo est fermé et démarre à l’ouverture de session, jusqu’à ce que vous l’arrêtiez."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Funciona aunque Potoo esté cerrado y se inicia al iniciar sesión, hasta que lo detengas."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Läuft auch, wenn Potoo geschlossen ist, und startet bei der Anmeldung, bis du ihn stoppst."
-          }
-        }
-      }
-    },
     "Restart the Build Host?": {
       "localizations": {
         "zh-Hans": {
@@ -54745,42 +54665,42 @@
         }
       }
     },
-    "Potoo can’t update itself, because this copy was signed again with an Apple developer account. To update, sign the new version the same way.": {
+    "%@ can’t update itself, because this copy was signed again with an Apple developer account. To update, sign the new version the same way.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo kann sich nicht selbst aktualisieren, weil diese Kopie mit einem Apple-Entwickleraccount neu signiert wurde. Signiere zum Aktualisieren die neue Version genauso."
+            "value": "%@ kann sich nicht selbst aktualisieren, weil diese Kopie mit einem Apple-Entwickleraccount neu signiert wurde. Signiere zum Aktualisieren die neue Version genauso."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo no puede actualizarse solo porque esta copia se volvió a firmar con una cuenta de desarrollador de Apple. Para actualizar, firma la versión nueva de la misma manera."
+            "value": "%@ no puede actualizarse solo porque esta copia se volvió a firmar con una cuenta de desarrollador de Apple. Para actualizar, firma la versión nueva de la misma manera."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo ne peut pas se mettre à jour tout seul, car cette copie a été signée à nouveau avec un compte développeur Apple. Pour mettre à jour, signez la nouvelle version de la même façon."
+            "value": "%@ ne peut pas se mettre à jour tout seul, car cette copie a été signée à nouveau avec un compte développeur Apple. Pour mettre à jour, signez la nouvelle version de la même façon."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このPotooはApple Developerアカウントで署名し直されているため、自動でアップデートできません。アップデートするには、新しいバージョンに同じ方法で署名してください。"
+            "value": "この%@はApple Developerアカウントで署名し直されているため、自動でアップデートできません。アップデートするには、新しいバージョンに同じ方法で署名してください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这份 Potoo 用 Apple 开发者账户重新签过名，所以不能自己更新。要更新，请用同样的方式给新版本签名。"
+            "value": "这份 %@ 用 Apple 开发者账户重新签过名，所以不能自己更新。要更新，请用同样的方式给新版本签名。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這份 Potoo 用 Apple 開發者帳號重新簽署過，所以不能自行更新。要更新，請用同樣的方式簽署新版本。"
+            "value": "這份 %@ 用 Apple 開發者帳號重新簽署過，所以不能自行更新。要更新，請用同樣的方式簽署新版本。"
           }
         }
       }
@@ -55786,6 +55706,246 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的遊戲檔案、「圖片」檔案夾裡的截圖、輸出過或同步到檔案夾的存檔，以及 iCloud 中的內容都會保留。"
+          }
+        }
+      }
+    },
+    "Start it in the main window.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starte ihn im Hauptfenster."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inícialo en la ventana principal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarrez-le dans la fenêtre principale."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メインウインドウで開始してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在主窗口里启动它。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在主視窗中啟動它。"
+          }
+        }
+      }
+    },
+    "It makes games ready for your devices and the people you allow. Start it, add your game folders, then add its code in Potoo on each device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er macht Spiele für deine Geräte und die Personen bereit, die du zulässt. Starte ihn, füge deine Spielordner hinzu und gib dann seinen Code auf jedem Gerät in Potoo ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepara juegos para tus dispositivos y las personas a las que des permiso. Inícialo, añade tus carpetas de juegos y luego añade su código en Potoo en cada dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il prépare les jeux pour vos appareils et les personnes que vous autorisez. Démarrez-le, ajoutez vos dossiers de jeux, puis ajoutez son code dans Potoo sur chaque appareil."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたのデバイスと許可した人のためにゲームを準備します。開始してゲームフォルダを追加し、各デバイスのPotooでコードを追加してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它为你的设备和你允许的人准备游戏。先启动它，添加游戏文件夹，再到每台设备的 Potoo 里添加它的好友码。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它為你的裝置和你允許的人準備遊戲。先啟動它，加入遊戲檔案夾，再到每部裝置的 Potoo 中加入它的好友代碼。"
+          }
+        }
+      }
+    },
+    "Allow %@ in System Settings › General › Login Items & Extensions so it can build in the background.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlaube %@ unter „Systemeinstellungen“ › „Allgemein“ › „Anmeldeobjekte & Erweiterungen“, im Hintergrund zu arbeiten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para compilar en segundo plano, permite %@ en Ajustes del Sistema › General › Ítems de inicio y extensiones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour compiler en arrière-plan, autorisez %@ dans Réglages Système › Général › Ouverture et extensions."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックグラウンドでビルドするには、“システム設定”›“一般”›“ログイン項目と機能拡張”で%@を許可してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“系统设置”›“通用”›“登录项与扩展”中允许 %@，它才能在后台构建。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在「系統設定」›「一般」›「登入項目與延伸功能」中允許 %@，它才能在背景建置。"
+          }
+        }
+      }
+    },
+    "This Mac stops building games and leaves the build hosts of everyone who uses it. Your game files stay. Then move the app to the Trash.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Mac erstellt keine Spiele mehr und verschwindet bei allen, die ihn verwenden, aus den Build-Hosts. Deine Spieldateien bleiben. Lege die App danach in den Papierkorb."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este Mac deja de compilar juegos y desaparece de los hosts de compilación de quienes lo usan. Tus archivos de juego se conservan. Después, mueve la app a la papelera."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce Mac cesse de compiler des jeux et disparaît des hôtes de compilation de toutes les personnes qui l’utilisent. Vos fichiers de jeu sont conservés. Placez ensuite l’app dans la corbeille."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacはゲームのビルドを停止し、使っている人全員のビルドホストから消えます。ゲームファイルは残ります。そのあと、アプリをゴミ箱に入れてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台 Mac 不再构建游戏，也会从所有使用者的构建主机里消失。你的游戏文件会保留。之后把这个 App 移到废纸篓就好。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這部 Mac 不再建置遊戲，也會從所有使用者的建置主機中消失。你的遊戲檔案會保留。之後將這個 App 丟到垃圾桶即可。"
+          }
+        }
+      }
+    },
+    "Jobs and Builds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufträge und Builds"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tareas y compilaciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tâches et versions"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ジョブとビルド"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "任务和已存的构建"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作和建置結果"
+          }
+        }
+      }
+    },
+    "Runs while %@ is closed and starts when you log in, until you stop it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 关闭时也会运行，登录时自动启动，直到你停止它。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 關閉時也會執行，登入時自動啟動，直到你停止它。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@を閉じていても動作し、停止するまではログイン時に起動します。"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonctionne même quand %@ est fermé et démarre à l’ouverture de session, jusqu’à ce que vous l’arrêtiez."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funciona aunque %@ esté cerrado y se inicia al iniciar sesión, hasta que lo detengas."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft auch, wenn %@ geschlossen ist, und startet bei der Anmeldung, bis du ihn stoppst."
           }
         }
       }

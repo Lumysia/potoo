@@ -29,14 +29,15 @@ unlock() {
 sign() { codesign --force --timestamp=none --sign "$identity" "$@"; }
 
 name_feed() {
+	local app=$1 feed=$2
 	/usr/libexec/PlistBuddy \
 		-c "Merge ../.github/release/updates.plist" \
-		-c "Add :SUFeedURL string $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/latest/download/appcast.xml" \
-		Potoo.app/Contents/Info.plist
+		-c "Add :SUFeedURL string $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/latest/download/$feed" \
+		"$app.app/Contents/Info.plist"
 }
 
 sign_updater() {
-	local sparkle=Potoo.app/Contents/Frameworks/Sparkle.framework
+	local sparkle=$1.app/Contents/Frameworks/Sparkle.framework
 	rm -rf "$sparkle/XPCServices" "$sparkle/Versions/B/XPCServices"
 	sign "$sparkle/Versions/B/Autoupdate"
 	sign "$sparkle/Versions/B/Updater.app"
@@ -50,18 +51,27 @@ elif [ "$GITHUB_REF_TYPE" = tag ]; then
 	exit 1
 fi
 
-id=$(plutil -extract CFBundleIdentifier raw Potoo.app/Contents/Info.plist)
-xattr -cr Potoo.app
-name_feed
-sign_updater
-for framework in Potoo.app/Contents/Frameworks/*; do sign "$framework"; done
-sign --identifier "$id.build-host" Potoo.app/Contents/MacOS/nx2potoo
-sign --identifier "$id.session" Potoo.app/Contents/MacOS/potoo-session
-sign Potoo.app
-cp Potoo.app/Contents/Info.plist .
+pack() {
+	local app=$1 name=$2 feed=$3 id tool
+	id=$(plutil -extract CFBundleIdentifier raw "$app.app/Contents/Info.plist")
+	xattr -cr "$app.app"
+	name_feed "$app" "$feed"
+	sign_updater "$app"
+	for framework in "$app.app"/Contents/Frameworks/*; do sign "$framework"; done
+	sign --identifier "$id.build-host" "$app.app/Contents/MacOS/nx2potoo"
+	tool=$app.app/Contents/MacOS/potoo-session
+	if [ -e "$tool" ]; then sign --identifier "$id.session" "$tool"; fi
+	../.github/release/agent-label.sh "$app.app"
+	sign "$app.app"
+	cp "$app.app/Contents/Info.plist" "$name.plist"
 
-mkdir -p disk
-ditto Potoo.app disk/Potoo.app
-ln -s /Applications disk/Applications
-hdiutil create -quiet -volname Potoo -srcfolder disk -format ULFO -fs APFS Potoo.dmg
-chmod 644 Potoo.dmg
+	rm -rf disk
+	mkdir disk
+	ditto "$app.app" "disk/$app.app"
+	ln -s /Applications disk/Applications
+	hdiutil create -quiet -volname "$app" -srcfolder disk -format ULFO -fs APFS "$name.dmg"
+	chmod 644 "$name.dmg"
+}
+
+pack Potoo Potoo appcast.xml
+pack "Potoo Build Host" Potoo-Build-Host appcast-build-host.xml

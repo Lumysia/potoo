@@ -3,6 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ConsoleFilesView: View {
+    let needsKeysOnly: Bool
     @State private var model: SystemFilesModel
     @State private var kind = Kind.keys
     @State private var isPicking = false
@@ -12,7 +13,8 @@ struct ConsoleFilesView: View {
         case keys, systemSoftware
     }
 
-    init(model: SystemFilesModel) {
+    init(model: SystemFilesModel, needsKeysOnly: Bool = false) {
+        self.needsKeysOnly = needsKeysOnly
         _model = State(initialValue: model)
     }
 
@@ -30,26 +32,7 @@ struct ConsoleFilesView: View {
             } footer: {
                 Text("The keys file from your own console, usually named prod.keys. Potoo keeps it on this device and uses it only to read system software and to build games on this Mac.")
             }
-            Section {
-                LabeledContent("System Data") {
-                    if model.isImporting {
-                        ProgressView()
-                    } else if let version = model.state.systemVersion {
-                        Text("Version \(version)")
-                    } else {
-                        Text(model.state.hasSystemData ? "Imported" : "Not Imported")
-                    }
-                }
-                Button("Import System Software…") { pick(.systemSoftware) }
-                    .disabled(!model.state.hasKeys || model.isImporting)
-                if model.state.hasSystemData {
-                    Button("Remove System Data", role: .destructive) { remove(.systemSoftware) }
-                        .controllerFocus { remove(.systemSoftware) }
-                        .disabled(model.isImporting)
-                }
-            } footer: {
-                Text("Choose the folder that holds your console’s system software. Games read Mii characters and other system data from it. It stays on this device.")
-            }
+            if !needsKeysOnly { systemData }
         }
         .navigationTitle("Console Files")
         .task { await model.reload() }
@@ -63,6 +46,29 @@ struct ConsoleFilesView: View {
             ], startsOnCancel: true)
         }
         .failureAlert($model.failure)
+    }
+
+    private var systemData: some View {
+        Section {
+            LabeledContent("System Data") {
+                if model.isImporting {
+                    ProgressView()
+                } else if let version = model.state.systemVersion {
+                    Text("Version \(version)")
+                } else {
+                    Text(model.state.hasSystemData ? "Imported" : "Not Imported")
+                }
+            }
+            Button("Import System Software…") { pick(.systemSoftware) }
+                .disabled(!model.state.hasKeys || model.isImporting)
+            if model.state.hasSystemData {
+                Button("Remove System Data", role: .destructive) { remove(.systemSoftware) }
+                    .controllerFocus { remove(.systemSoftware) }
+                    .disabled(model.isImporting)
+            }
+        } footer: {
+            Text("Choose the folder that holds your console’s system software. Games read Mii characters and other system data from it. It stays on this device.")
+        }
     }
 
     private func pick(_ kind: Kind) {

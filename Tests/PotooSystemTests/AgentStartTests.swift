@@ -59,4 +59,19 @@ struct AgentStartTests {
         #expect(try await start(agent))
         #expect(agent.state.withLock(\.registrations) == 1)
     }
+
+    @Test func aStartThatIsStoppedRegistersNothingMore() async throws {
+        let agent = Agent(.init(startsNever: true))
+        let starting = Task { try await AgentStart(agent, starting: .seconds(60), step: .milliseconds(1)).start() }
+        while agent.state.withLock(\.registrations) == 0 { try await Task.sleep(for: .milliseconds(1)) }
+        starting.cancel()
+        _ = await starting.result
+        #expect(agent.state.withLock(\.registrations) == 1)
+    }
+
+    @Test func aJobTheSystemKeepsAfterTheEndIsRemoved() async {
+        let agent = Agent(.init(holdsJob: true, leavesByItself: false))
+        await AgentStart(agent, leaving: .milliseconds(20), step: .milliseconds(1)).clearJob()
+        #expect(agent.state.withLock { !$0.holdsJob && $0.drops == 1 })
+    }
 }

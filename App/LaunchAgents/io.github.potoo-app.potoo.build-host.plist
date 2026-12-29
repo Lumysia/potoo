@@ -11,6 +11,7 @@
 		<string>nx2potoo</string>
 		<string>serve</string>
 		<string>--app</string>
+		<string>potoo</string>
 	</array>
 	<key>AssociatedBundleIdentifiers</key>
 	<array>

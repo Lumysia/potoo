@@ -1,0 +1,53 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSLocalNetworkUsageDescription": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo Build Host sucht im selben Netzwerk nach den Geräten der Personen, für die er Spiele erstellt, damit sie ihre Spiele direkt laden können."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Potoo Build Host looks for the devices of the people it builds for on the same network, so they can get their games directly."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo Build Host busca en la misma red los dispositivos de las personas para las que compila, para que reciban sus juegos directamente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo Build Host recherche sur le même réseau les appareils des personnes pour qui il compile, afin qu’elles reçoivent leurs jeux directement."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo Build Hostは、ビルドを利用する人のデバイスを同じネットワークで探し、ゲームを直接受け取れるようにします。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo Build Host 会在同一网络中寻找使用它的人的设备，让游戏直接传过去。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo Build Host 會在同一個網路中尋找使用者的裝置，讓遊戲直接傳過去。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -21,6 +21,7 @@ Implementation choices and their reasons, one file per system. The design is in 
 - [Mods](mods.md)
 - [Build service](build-service.md)
 - [Removing the build host and Potoo's data](removal.md)
+- [The app that is only a build host](host-app.md)
 - [App and interface](app.md)
 - [App: games, Home, Library and rooms](app-games.md)
 - [App: friends, chats and Activity](app-friends.md)

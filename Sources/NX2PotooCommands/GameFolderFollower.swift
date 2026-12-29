@@ -45,9 +45,9 @@ struct GameFolderFollower {
                 BuildHostServer.log("the builds folder went away; starting again to wait for it")
                 Foundation.exit(EX_TEMPFAIL)
             }
-            if places.settings != nil {
+            if let app = places.app {
                 do {
-                    if let settings = try LocalHostSettings.stored.read() { games = settings.gameFolders }
+                    if let settings = try app.settings.read() { games = settings.gameFolders }
                 } catch {
                     BuildHostServer.log("settings not read: \(error)")
                 }

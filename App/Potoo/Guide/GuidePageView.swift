@@ -45,7 +45,7 @@ struct GuidePageView: View {
         case .macNeeds:
             #if os(macOS)
             if let mac = guide.parts.hosts?.thisMac {
-                GuideMacNeeds(model: mac).guideContinues(guide)
+                GuideMacNeeds(model: mac, console: guide.parts.systemFiles).guideContinues(guide)
             }
             #endif
         case .consoleFiles:
@@ -218,7 +218,7 @@ private struct GuideFirstGame: View {
     var body: some View {
         SettingsForm {
             #if os(macOS)
-            if guide.lacksEngine, let mac = guide.parts.hosts?.thisMac { ThisMacEngines(model: mac) }
+            if guide.lacksEngine, let mac = guide.parts.hosts?.thisMac { ThisMacEngines(model: mac, console: guide.parts.systemFiles) }
             #endif
             GameShelves(model: games)
         }

@@ -74,6 +74,7 @@ jobs:
               - 'Sources/PotooInstall/**'
               - 'Sources/PotooInterface/**'
               - 'Sources/PotooLoopback/**'
+              - 'Sources/PotooMacHost/**'
               - 'Sources/PotooNxnative/**'
               - 'Sources/PotooRoomServer/**'
               - 'Sources/PotooSaveSync/**'
@@ -185,5 +186,6 @@ jobs:
       - run: xcodegen generate
       - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme Potoo -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
       - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme Potoo -destination 'generic/platform=macOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+      - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme PotooHost -destination 'generic/platform=macOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
       - name: every string in the code has a row
         run: python3 ../.github/scripts/strings-check.py build

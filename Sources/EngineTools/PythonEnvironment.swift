@@ -14,17 +14,13 @@ public struct PythonEnvironment: Hashable, Sendable {
         isInFolder: true
     )
 
-    public static var usualTools: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appending(path: AppBundle.engineToolsFolder, directoryHint: .isDirectory)
-    }
-
     private let tools: URL
     private let folder: URL
     private let version: String
     private let packages: [String]
     private let uv: FetchedTool
 
-    public init(engine: EngineID, version: String, packages: [String] = [], tools: URL = Self.usualTools, uv: FetchedTool = Self.uv) {
+    public init(engine: EngineID, version: String, packages: [String] = [], tools: URL, uv: FetchedTool = Self.uv) {
         self.tools = tools
         folder = tools.appending(path: "\(engine.rawValue)-python-\(EngineToolset.mark([version] + packages))", directoryHint: .isDirectory)
         self.version = version

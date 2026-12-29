@@ -11,6 +11,8 @@ struct ThisMacService: View {
     }
 
     let model: ThisMacHostModel
+    /// Ends the app once its host is removed, for one that is nothing but the host.
+    var quit: (() async -> Void)?
     @State private var halting: Halt?
     @State private var isRemoving = false
     @Environment(\.openWindow) private var openWindow
@@ -26,7 +28,7 @@ struct ThisMacService: View {
                     .foregroundStyle(.secondary)
             }
             if case .needsApproval = model.state {
-                Text("Allow Potoo in System Settings › General › Login Items & Extensions so it can build in the background.")
+                Text("Allow \(Bundle.main.displayName) in System Settings › General › Login Items & Extensions so it can build in the background.")
                 Button("Open System Settings", action: openLoginItems)
                     .controllerFocus(action: openLoginItems)
             }
@@ -53,10 +55,10 @@ struct ThisMacService: View {
         } header: {
             Text("Background Service")
         } footer: {
-            Text("Runs while Potoo is closed and starts when you log in, until you stop it.")
+            Text("Runs while \(Bundle.main.displayName) is closed and starts when you log in, until you stop it.")
         }
         .question($halting, question)
-        .presentsSheet(isPresented: $isRemoving) { RemoveHostSheet(model: model) }
+        .presentsSheet(isPresented: $isRemoving) { RemoveHostSheet(model: model, quit: quit) }
     }
 
     private func question(_ halt: Halt) -> ChoiceList {
@@ -99,7 +101,8 @@ struct ThisMacService: View {
 /// The engines this Mac builds games with.
 struct ThisMacEngines: View {
     let model: ThisMacHostModel
-    @Environment(AppModel.self) private var app
+    let console: SystemFilesModel?
+    var needsKeysOnly = false
 
     var body: some View {
         if !model.engines.isEmpty { section }
@@ -110,8 +113,8 @@ struct ThisMacEngines: View {
             ForEach(model.engines) { engine in
                 HostEngineRow(engine: engine, hostIsOn: model.isOn) { await model.set(engine.id, to: $0) }
             }
-            if model.engines.contains(where: { $0.engine.problem?.code == Reason.consoleKeysNeeded.code }), let console = app.systemFiles() {
-                PageLink("Console Files") { ConsoleFilesView(model: console) }
+            if model.engines.contains(where: { $0.engine.problem?.code == Reason.consoleKeysNeeded.code }), let console {
+                PageLink("Console Files") { ConsoleFilesView(model: console, needsKeysOnly: needsKeysOnly) }
             }
         } header: {
             Text("Engines")

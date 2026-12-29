@@ -1,20 +1,11 @@
 #if os(macOS)
 import AppKit
 import PotooAppModel
-import PotooAssembly
 import PotooUpdates
-
-extension UpdateOffer {
-    static let ofPotoo = UpdateOffer(
-        feed: Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String,
-        key: Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String,
-        team: Assembly.signingTeam
-    )
-}
 
 extension AppUpdates {
     static func ofPotoo(players: @escaping @MainActor () -> PlayersModel?) -> AppUpdates? {
-        guard UpdateOffer.ofPotoo == .feed else { return nil }
+        guard UpdateOffer.running == .feed else { return nil }
         return AppUpdates(isBusy: { await players()?.isBusy() ?? false }, waits: asksToWait)
     }
 

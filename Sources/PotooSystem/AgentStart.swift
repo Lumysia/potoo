@@ -12,9 +12,9 @@ public protocol BackgroundAgent: Sendable {
     func isRunning() async -> Bool
 }
 
-/// Registers an agent so that it really runs. In a copy signed without a team the system ties a job
-/// to one exact build of its program, and registering before the job of the last one is gone gives
-/// back that job, which then never starts while it is still listed as on.
+/// Registers an agent so that it really runs. Registering before the last job is gone gives back
+/// that job, which may be tied to another build of the program and then never starts while it is
+/// still listed as on.
 public struct AgentStart: Sendable {
     private let agent: any BackgroundAgent
     private let leaving: Duration
@@ -28,19 +28,26 @@ public struct AgentStart: Sendable {
         self.step = step
     }
 
-    /// Returns whether the agent runs, or waits only for the person to allow it.
+    /// Returns whether the agent runs, or waits only for the person to allow it. Cancelled, it
+    /// registers nothing more.
     public func start() async throws -> Bool {
         for _ in 0..<2 {
             try? await agent.unregister()
-            if await !comes(within: leaving, { await !agent.holdsJob() }) {
-                await agent.dropJob()
-                _ = await comes(within: leaving) { await !agent.holdsJob() }
-            }
+            await clearJob()
+            try Task.checkCancellation()
             try agent.register()
             if agent.needsApproval { return true }
             if await isUp() { return true }
         }
         return false
+    }
+
+    /// Waits until the system has no job left of an agent that was unregistered, and removes one it
+    /// keeps.
+    public func clearJob() async {
+        guard await !comes(within: leaving, { await !agent.holdsJob() }) else { return }
+        await agent.dropJob()
+        _ = await comes(within: leaving) { await !agent.holdsJob() }
     }
 
     public func isUp() async -> Bool {

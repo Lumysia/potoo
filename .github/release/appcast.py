@@ -16,8 +16,6 @@ out = root / "out"
 repo = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}"
 tag = sys.argv[1]
 page = f"{repo}/releases/tag/{tag}"
-info = plistlib.loads((out / "Info.plist").read_bytes())
-version = info["CFBundleShortVersionString"]
 private_prefix = bytes.fromhex("302e020100300506032b657004220420")
 public_prefix = bytes.fromhex("302a300506032b6570032100")
 
@@ -26,10 +24,10 @@ def pem(kind, prefix, key):
     return f"-----BEGIN {kind} KEY-----\n{base64.b64encode(prefix + key).decode()}\n-----END {kind} KEY-----\n".encode()
 
 
-def keys():
+def keys(expected):
     given = os.environ.get("UPDATE_KEY", "")
     if not given and os.environ.get("GITHUB_REF_TYPE") != "tag":
-        print("::notice::this feed is signed with a throwaway key, so no copy of Potoo takes it")
+        print("::notice::this feed is signed with a throwaway key, so no installed copy takes it")
         private = pem("PRIVATE", private_prefix, os.urandom(32))
         return private, subprocess.run(["openssl", "pkey", "-pubout"], input=private, check=True, stdout=subprocess.PIPE).stdout
     try:
@@ -38,7 +36,7 @@ def keys():
         key = b""
     if len(key) != 32:
         raise SystemExit("::error::UPDATE_KEY, the key that signs updates, is missing or isn't 32 bytes in base64")
-    return pem("PRIVATE", private_prefix, key), pem("PUBLIC", public_prefix, base64.b64decode(info["SUPublicEDKey"]))
+    return pem("PRIVATE", private_prefix, key), pem("PUBLIC", public_prefix, base64.b64decode(expected))
 
 
 def sign(path):
@@ -52,14 +50,20 @@ def sign(path):
     return base64.b64encode(signature).decode()
 
 
-private, public = keys()
-dmg = out / "Potoo.dmg"
+apps = {"Potoo": "appcast.xml", "Potoo-Build-Host": "appcast-build-host.xml"}
+infos = {app: plistlib.loads((out / f"{app}.plist").read_bytes()) for app in apps}
+[expected] = {info["SUPublicEDKey"] for info in infos.values()}
+[version] = {info["CFBundleShortVersionString"] for info in infos.values()}
+private, public = keys(expected)
 notes = subprocess.run([sys.executable, root / ".github/release/notes.py", version, "--summary"], check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
-feed = out / "appcast.xml"
-feed.write_text(f"""<?xml version="1.0" encoding="utf-8"?>
+for app, name in apps.items():
+    info = infos[app]
+    dmg = out / f"{app}.dmg"
+    feed = out / name
+    feed.write_text(f"""<?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
-    <title>Potoo</title>
+    <title>{escape(dmg.stem.replace("-", " "))}</title>
     <sparkle:bundleIdentifier>{escape(info["CFBundleIdentifier"])}</sparkle:bundleIdentifier>
     <item>
       <title>{escape(version)}</title>
@@ -75,7 +79,7 @@ feed.write_text(f"""<?xml version="1.0" encoding="utf-8"?>
   </channel>
 </rss>
 """)
-length = feed.stat().st_size
-signature = sign(feed)
-with feed.open("a") as file:
-    file.write(f"<!-- sparkle-signatures:\nedSignature: {signature}\nlength: {length}\n-->\n")
+    length = feed.stat().st_size
+    signature = sign(feed)
+    with feed.open("a") as file:
+        file.write(f"<!-- sparkle-signatures:\nedSignature: {signature}\nlength: {length}\n-->\n")

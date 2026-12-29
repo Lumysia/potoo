@@ -17,11 +17,11 @@ struct EngineReleaseTests {
     }
 
     @Test func versionsThatNeedTheSameToolsShareThem() throws {
-        let source = try #require(EngineSource(origin: "/origin", engine: "test", releases: [release("a", packages: ["one"]), release("b"), release("c")]))
+        let source = try #require(EngineSource(origin: "/origin", engine: "test", releases: [release("a", packages: ["one"]), release("b"), release("c")], tools: URL(filePath: "/tools")))
         #expect(source.toolset(at: "b") == source.toolset(at: "c"))
         #expect(source.toolset(at: "a") != source.toolset(at: "c"))
         #expect(source.toolset(at: "being-tried") == source.toolset(at: "c"))
-        #expect(EngineSource(origin: "/origin", engine: "test", releases: []) == nil)
+        #expect(EngineSource(origin: "/origin", engine: "test", releases: [], tools: URL(filePath: "/tools")) == nil)
     }
 
     @Test func releasesAreReadNewestFirstWithoutDrafts() async throws {

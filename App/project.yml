@@ -28,6 +28,8 @@ targets:
     sources:
       - path: Potoo
         type: syncedFolder
+      - path: Common
+        type: syncedFolder
       - path: LaunchAgents/io.github.potoo-app.potoo.build-host.plist
         destinationFilters: [macOS]
         buildPhase:
@@ -85,6 +87,48 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown
         CODE_SIGN_STYLE: Automatic
         "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
+  PotooHost:
+    type: application
+    platform: macOS
+    sources:
+      - path: Host
+        type: syncedFolder
+      - path: Common
+        type: syncedFolder
+      - path: LaunchAgents/io.github.potoo-app.potoo-host.build-host.plist
+        buildPhase:
+          copyFiles:
+            destination: wrapper
+            subpath: Contents/Library/LaunchAgents
+    dependencies:
+      - package: Potoo
+        product: PotooAppModel
+      - package: Potoo
+        product: PotooMacHost
+      - package: Potoo
+        product: PotooUpdates
+      - target: nx2potoo
+        embed: true
+        codeSign: true
+        copy:
+          destination: executables
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.potoo-app.potoo-host
+        PRODUCT_NAME: Potoo Build Host
+        PRODUCT_MODULE_NAME: PotooBuildHostApp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks"
+        MARKETING_VERSION: 0.1.0
+        CURRENT_PROJECT_VERSION: 1
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: Config/HostInfo.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Potoo Build Host
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Potoo Build Host looks for the devices of the people it builds for on the same network, so they can get their games directly.
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"
   PotooUITests:
     type: bundle.ui-testing
     supportedDestinations: [iOS]
@@ -143,3 +187,9 @@ schemes:
     test:
       targets:
         - PotooUITests
+  PotooHost:
+    build:
+      targets:
+        PotooHost: all
+    run:
+      config: Debug

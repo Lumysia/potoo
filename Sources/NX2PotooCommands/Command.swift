@@ -23,6 +23,7 @@ struct HostPlaces {
     var home: URL
     var output: URL
     var settings: LocalHostSettings?
+    var app: HostApp?
 
     var identities: URL { home.appending(path: "burrow") }
     var ownerFile: URL { identities.appending(path: "owner.json") }
@@ -32,10 +33,8 @@ struct HostPlaces {
     }
 
     func engines() -> EngineSetups {
-        EngineSetups(home: home, output: output, keys: keys)
+        EngineSetups(home: home, output: output, keys: app?.consoleKeys, tools: (app ?? .potoo).tools)
     }
-
-    var keys: URL? { settings == nil ? nil : LocalHostSettings.consoleKeys(in: LocalHostSettings.appFolder) }
 
     func host(engines: EngineSetups? = nil, transport: any HostTransport = PrintTransport(), pipelineArchives: Bool = false) throws -> BuildService {
         guard FolderPresence.of(output) != .disconnected else {
@@ -45,18 +44,20 @@ struct HostPlaces {
     }
 }
 
+extension HostApp: ExpressibleByArgument {}
+
 struct HostOptions: ParsableArguments {
     @Option(help: "The host's folder: its builds, chunks, sources, database and engine setups.")
     var root: String?
-    @Flag(help: "Be the host of the Potoo app on this Mac: its engine setup, and the game folders and builds folder chosen in the app.")
-    var app = false
+    @Option(help: "Be the host of an app on this Mac, potoo or build-host: its engine setup, and the game folders and builds folder chosen in the app.")
+    var app: HostApp?
 
     func places() throws -> HostPlaces {
-        if app {
-            guard let settings = try LocalHostSettings.stored.read() else {
-                throw ValidationError("the Potoo app hasn't set up a build host on this Mac")
+        if let app {
+            guard let settings = try app.settings.read() else {
+                throw ValidationError("the app hasn't set up a build host on this Mac")
             }
-            return HostPlaces(home: LocalHostSettings.home, output: settings.outputFolder, settings: settings)
+            return HostPlaces(home: app.home, output: app.output(of: settings), settings: settings, app: app)
         }
         guard let root else { throw ValidationError("--root or --app is required") }
         let folder = URL(filePath: root, directoryHint: .isDirectory)

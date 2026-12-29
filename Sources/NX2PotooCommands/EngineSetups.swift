@@ -12,24 +12,24 @@ struct EngineAdapter: Sendable {
     let engine: EngineID
     let newest: @Sendable () async throws(Reason) -> EngineRelease
     let setUp: @Sendable (_ setup: URL, _ output: URL) throws(Reason) -> any EngineBuilder
-    let released: @Sendable (_ releases: [EngineRelease], _ keys: String, _ output: URL) -> any EngineBuilder
+    let released: @Sendable (_ releases: [EngineRelease], _ keys: String, _ output: URL, _ tools: HostTools) -> any EngineBuilder
 
     static let all = [
         EngineAdapter(engine: NXNativeBuilder.id) { () throws(Reason) in
             try await NXNativeConfig.newest(of: NXNativeConfig.releases)
         } setUp: { setup, output throws(Reason) in
             NXNativeBuilder(config: try .read(setup), root: output)
-        } released: { NXNativeBuilder(config: .released($0, keys: $1, root: $2), root: $2) },
+        } released: { NXNativeBuilder(config: .released($0, keys: $1, root: $2, tools: $3), root: $2) },
         EngineAdapter(engine: MacNativeBuilder.id) { () throws(Reason) in
             try await MacNativeConfig.newest(of: MacNativeConfig.releases)
         } setUp: { setup, output throws(Reason) in
             MacNativeBuilder(config: try .read(setup), root: output)
-        } released: { MacNativeBuilder(config: .released($0, keys: $1, root: $2), root: $2) },
+        } released: { MacNativeBuilder(config: .released($0, keys: $1, root: $2, tools: $3), root: $2) },
         EngineAdapter(engine: S2ArmBuilder.id) { () throws(Reason) in
             try await S2ArmConfig.newest(of: S2ArmConfig.releases)
         } setUp: { setup, output throws(Reason) in
             S2ArmBuilder(config: try .read(setup), root: output)
-        } released: { S2ArmBuilder(config: .released($0, keys: $1), root: $2) },
+        } released: { releases, keys, output, _ in S2ArmBuilder(config: .released(releases, keys: keys), root: output) },
     ]
 }
 
@@ -58,13 +58,15 @@ final class EngineSetups: Sendable {
     private let home: URL
     private let output: URL
     private let keys: URL?
+    private let tools: HostTools
     private let adapters: [EngineAdapter]
     private let state = Mutex(State())
 
-    init(home: URL, output: URL, keys: URL?, adapters: [EngineAdapter] = EngineAdapter.all) {
+    init(home: URL, output: URL, keys: URL?, tools: HostTools, adapters: [EngineAdapter] = EngineAdapter.all) {
         self.home = home
         self.output = output
         self.keys = keys
+        self.tools = tools
         self.adapters = adapters
     }
 
@@ -81,7 +83,7 @@ final class EngineSetups: Sendable {
         if let known = state.withLock({ $0.builders[adapter.engine] }), known.setup == setup, known.releases == releases {
             builder = known.builder
         } else {
-            builder = setup == nil ? adapter.released(releases, keys?.path ?? "", output) : try adapter.setUp(folder.setup, output)
+            builder = setup == nil ? adapter.released(releases, keys?.path ?? "", output, tools) : try adapter.setUp(folder.setup, output)
             state.withLock { $0.builders[adapter.engine] = Known(setup: setup, releases: releases, builder: builder) }
         }
         let hasKeys = setup != nil || keys.map { FileManager.default.fileExists(atPath: $0.path) } == true
@@ -110,7 +112,7 @@ final class EngineSetups: Sendable {
                 let releases = known.adding(newest) { setup.setting == .version(commit: $0) || $0 == previous }
                 if releases != known {
                     try folder.releases.write(releases)
-                    try releases.removeSpareTools(of: known, for: adapter.engine)
+                    try releases.removeSpareTools(of: known, for: adapter.engine, in: tools.engines)
                 }
                 state.withLock { ($0.asked[adapter.engine], $0.problems[adapter.engine]) = (.now, nil) }
             } catch {

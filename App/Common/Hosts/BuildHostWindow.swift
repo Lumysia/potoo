@@ -10,18 +10,20 @@ struct BuildHostWindow: View {
         case activity, stored
     }
 
+    let whereToStart: LocalizedStringKey
     @State private var model: BuildHostActivityModel
     @State private var pane = Pane.activity
     @State private var deleting: StoredBuild?
 
-    init(model: BuildHostActivityModel) {
+    init(model: BuildHostActivityModel, whereToStart: LocalizedStringKey) {
+        self.whereToStart = whereToStart
         _model = State(initialValue: model)
     }
 
     var body: some View {
         Group {
             if !model.isOn {
-                ContentUnavailableView("Build Host Is Stopped", systemImage: "hammer", description: Text("Start it in Me › Devices and Hosts › Build Hosts › This Mac as a Build Host."))
+                ContentUnavailableView("Build Host Is Stopped", systemImage: "hammer", description: Text(whereToStart))
             } else if pane == .activity {
                 activity
             } else {

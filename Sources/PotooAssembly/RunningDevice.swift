@@ -4,6 +4,9 @@ import PotooBuildClient
 import PotooInstall
 import PotooInterface
 import PotooLibrary
+#if os(macOS)
+import PotooMacHost
+#endif
 import PotooSystem
 
 struct RunningDevice: Sendable {
@@ -26,7 +29,7 @@ struct RunningDevice: Sendable {
     init(_ parts: DeviceParts) async throws(Reason) {
         let games = try HomeMenu(parts.library)
         #if os(macOS)
-        let thisMac = LocalBuildHost()
+        let thisMac = LocalBuildHost(of: .potoo)
         let thisMacChunks: (any ThisMacChunks)? = thisMac
         self.thisMac = thisMac
         #else

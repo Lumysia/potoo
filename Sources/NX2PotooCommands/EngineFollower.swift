@@ -59,13 +59,13 @@ struct EngineFollower {
 
     #if os(macOS)
     private var importedFiles: [URL] {
-        guard let folder = places.keys?.deletingLastPathComponent() else { return [] }
+        guard let folder = places.app?.consoleKeys.deletingLastPathComponent() else { return [] }
         return [FileManager.default.fileExists(atPath: folder.path) ? folder : folder.deletingLastPathComponent()]
     }
     #endif
 
     private func settings() throws(Reason) -> LocalHostSettings? {
-        places.settings == nil ? nil : try LocalHostSettings.stored.read()
+        try places.app?.settings.read()
     }
 
     private func refresh() async -> Bool {

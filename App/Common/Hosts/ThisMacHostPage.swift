@@ -5,25 +5,25 @@ import PotooInterface
 import SwiftUI
 
 struct ThisMacHostPage: View {
-    let hosts: BuildHostsModel
     let model: ThisMacHostModel
+    let console: SystemFilesModel?
+    /// Set for an app that is nothing but the host.
+    var quit: (() async -> Void)?
 
     var body: some View {
         SettingsForm {
             sections
         }
         .busyScope()
-        .navigationTitle("This Mac")
-        .task { await hosts.follow() }
         .failureAlert(Binding(get: { model.failure }, set: { model.failure = $0 }))
     }
 
     @ViewBuilder private var sections: some View {
-        ThisMacService(model: model)
+        ThisMacService(model: model, quit: quit)
         if case .on(let card?) = model.state {
             sharing(card)
         }
-        ThisMacEngines(model: model)
+        ThisMacEngines(model: model, console: console, needsKeysOnly: quit != nil)
         if !model.people.isEmpty {
             people
         }

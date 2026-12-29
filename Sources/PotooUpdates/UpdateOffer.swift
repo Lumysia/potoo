@@ -1,4 +1,7 @@
-/// Whether this copy of Potoo updates itself from the feed its `Info.plist` names.
+import Foundation
+import PotooSigning
+
+/// Whether this copy of the app updates itself from the feed its `Info.plist` names.
 public enum UpdateOffer: Sendable {
     case feed
     /// A release somebody signed again with their Apple developer account. The next release would
@@ -14,4 +17,12 @@ public enum UpdateOffer: Sendable {
     public init(feed: String?, key: String?, team: String?) {
         self = if feed == nil { .none } else if team != nil, key == Self.releaseKey { .signedAgain } else { .feed }
     }
+
+    #if os(macOS)
+    public static let running = UpdateOffer(
+        feed: Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String,
+        key: Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String,
+        team: AppSignature.running.team
+    )
+    #endif
 }

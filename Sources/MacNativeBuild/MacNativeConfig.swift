@@ -23,7 +23,7 @@ public struct MacNativeConfig: Codable, Sendable {
         self.python = python
         self.keys = keys
         self.firmware = firmware
-        self.home = home ?? Self.usualHome
+        self.home = home ?? HostApp.potoo.tools.macNative.path
         self.path = path
         self.source = source
     }
@@ -38,10 +38,6 @@ public struct MacNativeConfig: Codable, Sendable {
             home: try container.decodeIfPresent(String.self, forKey: .home),
             path: try container.decode(String.self, forKey: .path)
         )
-    }
-
-    private static var usualHome: String {
-        FileManager.default.homeDirectoryForCurrentUser.appending(path: AppBundle.macNativeFolder).path
     }
 
     func python(at commit: String) -> String { source?.toolset(at: commit).python.python ?? python }
