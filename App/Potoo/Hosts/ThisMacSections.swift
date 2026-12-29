@@ -12,6 +12,7 @@ struct ThisMacService: View {
 
     let model: ThisMacHostModel
     @State private var halting: Halt?
+    @State private var isRemoving = false
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -39,6 +40,10 @@ struct ThisMacService: View {
                     AsyncButton("Start") { await model.turnOn() }
                         .controllerFocus(isDefault: true)
                 }
+                if model.isSetUp {
+                    Button("Remove…", role: .destructive, action: askToRemove)
+                        .controllerFocus(action: askToRemove)
+                }
                 Spacer()
                 if model.isOn {
                     Button("Show Jobs and Builds…", action: showJobs)
@@ -51,6 +56,7 @@ struct ThisMacService: View {
             Text("Runs while Potoo is closed and starts when you log in, until you stop it.")
         }
         .question($halting, question)
+        .presentsSheet(isPresented: $isRemoving) { RemoveHostSheet(model: model) }
     }
 
     private func question(_ halt: Halt) -> ChoiceList {
@@ -75,6 +81,10 @@ struct ThisMacService: View {
         case .stop: await model.turnOff()
         case .restart: await model.restart()
         }
+    }
+
+    private func askToRemove() {
+        isRemoving = true
     }
 
     private func openLoginItems() {

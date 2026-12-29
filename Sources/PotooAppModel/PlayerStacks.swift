@@ -6,6 +6,9 @@ nonisolated public protocol PlayerStacks: Sendable {
     var photos: any PlayerPhotos { get }
     var games: any GamesStorage { get }
     var owner: any OwnerCheck { get }
+    var data: any DeviceData { get }
+    /// This Mac's build host while no player's part is open, nil on other devices.
+    var thisMac: (any ThisMacHost)? { get }
     func open(_ player: Player) async throws(Reason) -> OpenedPlayer
     /// Starts an online identity for a player who isn't added yet, beside the open one. Nothing of
     /// it stays unless the player is added: `forget` and `erase` undo it, and so does the next

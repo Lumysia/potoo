@@ -1,6 +1,7 @@
 import Foundation
 import PotooBuildHost
 import PotooInterface
+import PotooSystem
 import PotooTestSupport
 import Testing
 
@@ -124,6 +125,17 @@ struct BuildServiceTests {
             try await eventually { fixture.engine.builds.count == count + 1 }
         }
         #expect(try fixture.engine.builds.map { try $0.cover.map { try Data(contentsOf: $0) } } == [Data("square".utf8), nil])
+    }
+
+    @Test func removingAHostKnowsEverythingItPutsInItsBuildsFolder() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let base = try await fixture.source("game.nsp", "0100000000010000 base 0")
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: base)), from: "alice")
+        await fixture.host.waitUntilIdle()
+        let made = Set(try FileManager.default.contentsOfDirectory(atPath: fixture.root.path)).subtracting(["originals"])
+        #expect(made.isSuperset(of: ["host.sqlite", "sources", "chunks"]))
+        #expect(made.subtracting(HostData.buildItems + HostData.engineItems) == [])
     }
 
     @Test func equalManifestsShareOneJob() async throws {

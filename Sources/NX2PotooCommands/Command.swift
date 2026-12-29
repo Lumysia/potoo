@@ -8,7 +8,7 @@ public struct NX2Potoo: AsyncParsableCommand {
     public static let configuration = CommandConfiguration(
         commandName: "nx2potoo",
         abstract: "The nxnative build service for Potoo.",
-        subcommands: [Import.self, Scan.self, Catalog.self, Build.self, Export.self, Engines.self, Jobs.self, Serve.self, Cable.self]
+        subcommands: [Import.self, Scan.self, Catalog.self, Build.self, Export.self, Engines.self, Jobs.self, Serve.self, Leave.self, Cable.self]
     )
 
     public init() {}
@@ -23,6 +23,9 @@ struct HostPlaces {
     var home: URL
     var output: URL
     var settings: LocalHostSettings?
+
+    var identities: URL { home.appending(path: "burrow") }
+    var ownerFile: URL { identities.appending(path: "owner.json") }
 
     func setups() throws -> [EngineSetup] {
         try engines().read(settings)

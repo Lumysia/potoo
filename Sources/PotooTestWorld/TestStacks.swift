@@ -12,6 +12,9 @@ public actor TestStacks: PlayerStacks {
     public nonisolated var owner: any OwnerCheck { ownerCheck }
     public nonisolated let photosFolder: URL
     public nonisolated let games: any GamesStorage
+    public nonisolated let deviceData = FakeDeviceData()
+    public nonisolated var data: any DeviceData { deviceData }
+    public nonisolated let thisMac: (any ThisMacHost)?
     private let world = FakeWorld()
     private let deviceClass: DeviceClass
     private let adjust: @MainActor @Sendable (inout AppServices) -> Void
@@ -28,9 +31,10 @@ public actor TestStacks: PlayerStacks {
     private let setup: (any Setup)?
     private var forgetting: [PlayerID: Result<Bool, Reason>] = [:]
 
-    public init(players: [Player], deviceClass: DeviceClass = .iPhone, guide: GuideProgress = .inUse, games: any GamesStorage = FakeGamesStorage(), setup: (any Setup)? = nil, services: (@Sendable (Player) async throws(Reason) -> AppServices)? = nil, adjusting adjust: @escaping @MainActor @Sendable (inout AppServices) -> Void = { _ in }) {
+    public init(players: [Player], deviceClass: DeviceClass = .iPhone, guide: GuideProgress = .inUse, games: any GamesStorage = FakeGamesStorage(), setup: (any Setup)? = nil, thisMac: (any ThisMacHost)? = nil, services: (@Sendable (Player) async throws(Reason) -> AppServices)? = nil, adjusting adjust: @escaping @MainActor @Sendable (inout AppServices) -> Void = { _ in }) {
         self.players = FakePlayers(players, guide: guide)
         self.games = games
+        self.thisMac = thisMac
         let photos = FakePlayerPhotos()
         self.photos = photos
         photosFolder = photos.folder

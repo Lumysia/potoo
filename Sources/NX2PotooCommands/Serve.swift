@@ -12,6 +12,8 @@ import PotooSystem
 struct Serve: AsyncParsableCommand {
     static let configuration = CommandConfiguration(abstract: "Build for the host's friends through Burrow, as a person of its own.")
 
+    static let identityName = "nx2potoo"
+
     @OptionGroup var host: HostOptions
     @Option(help: "The owner's invite link or friend code; the host asks them to be friends until they are.") var owner: String?
     @Option(help: "The host's name as its friends see it.") var name = "\(Serve.machineName) build host"
@@ -42,9 +44,9 @@ struct Serve: AsyncParsableCommand {
         let layout = HostLayout(root: places.output)
         let incoming = places.output.appending(path: BuildHostServer.incomingRoot)
         let configuration = BurrowConfiguration(
-            folder: places.home.appending(path: "burrow"),
+            folder: places.identities,
             secrets: .files,
-            identityName: "nx2potoo",
+            identityName: Self.identityName,
             network: NetworkOptions(proxy: try Self.proxy(proxy)),
             fileRoots: [BurrowHostTransport.chunkRoot: layout.chunks.folder, BuildHostServer.incomingRoot: incoming]
         )
@@ -68,7 +70,7 @@ struct Serve: AsyncParsableCommand {
         let card = HostCard(person: burrow.identity.me.description, friendCode: try await burrow.friends.friendCode().description, name: name)
         try JSONEncoder().encode(card).write(to: places.home.appending(path: HostCard.fileName), options: .atomic)
         FileHandle.standardError.write(Data("serving as \(card.name), friend code \(card.friendCode)\n".utf8))
-        let server = BuildHostServer(service: service, burrow: burrow, incoming: incoming, ownerFile: places.home.appending(path: "burrow/owner.json"))
+        let server = BuildHostServer(service: service, burrow: burrow, incoming: incoming, ownerFile: places.ownerFile)
         let follower = Task { [games] in await GameFolderFollower(service: service, server: server, places: places, report: report).run(games) }
         let engineFollower = Task { await EngineFollower(service: service, server: server, places: places, engines: engines, report: report).run() }
         let activity = Task { await ActivityFile(server: server, service: service, home: places.home).run() }

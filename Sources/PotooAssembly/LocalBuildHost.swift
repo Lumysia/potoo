@@ -188,8 +188,9 @@ actor LocalBuildHost: ThisMacHost {
         try LocalHostSettings.stored.change(from: LocalHostSettings(), edit)
         guard restarting, startingIfOff || Self.agent.status == .enabled else { return }
         do {
-            try? await Self.agent.unregister()
-            try Self.agent.register()
+            guard try await Self.start.start() else { throw Reason.hostNotStarted }
+        } catch let reason as Reason {
+            throw reason
         } catch {
             throw Reason.unexpected.with(["operation": operation, "error": String(describing: error)])
         }
@@ -200,7 +201,9 @@ actor LocalBuildHost: ThisMacHost {
         try? await burrow.friends.accept(person)
     }
 
-    private static var agent: SMAppService { SMAppService.agent(plistName: agentPlist) }
+    static var agent: SMAppService { SMAppService.agent(plistName: agentPlist) }
+
+    private static var start: AgentStart { AgentStart(HostAgent()) }
 
     private static var program: String? {
         let url = Bundle.main.bundleURL.appending(path: "Contents/MacOS/nx2potoo")
@@ -210,10 +213,12 @@ actor LocalBuildHost: ThisMacHost {
     }
 
     /// The settings and the program the system isn't running yet, nil when it is or shouldn't.
-    private static func updated() throws(Reason) -> (settings: LocalHostSettings, program: String)? {
+    private static func updated() async throws(Reason) -> (settings: LocalHostSettings, program: String)? {
         guard let settings = try LocalHostSettings.stored.read(), let program else { return nil }
         switch agent.status {
-        case .enabled: return settings.program == program ? nil : (settings, program)
+        case .enabled:
+            if settings.program == program, await start.isUp() { return nil }
+            return (settings, program)
         case .notRegistered, .notFound: return settings.program == nil ? nil : (settings, program)
         default: return nil
         }
@@ -224,14 +229,20 @@ actor LocalBuildHost: ThisMacHost {
         return storedActivity()?.isBuilding ?? false
     }
 
+    private static func dropWithoutData() async throws {
+        guard try LocalHostSettings.stored.read() == nil, [.enabled, .requiresApproval].contains(agent.status) else { return }
+        try await agent.unregister()
+        log.note("a host without its data unregistered")
+    }
+
     /// The old host finishes the builds it runs, since registering the new one stops it.
     static func registerUpdatedProgram() async {
         do {
-            guard try updated() != nil else { return }
+            try await dropWithoutData()
+            guard try await updated() != nil else { return }
             await HostActivity.buildsEnd(signals(in: activityFolder), isBuilding: isBuilding)
-            guard let (settings, program) = try updated() else { return }
-            try? await agent.unregister()
-            try agent.register()
+            guard let (settings, program) = try await updated() else { return }
+            guard try await start.start() else { throw Reason.hostNotStarted }
             try LocalHostSettings.stored.change(from: settings) { $0.program = program }
             log.note("the updated app's host registered")
         } catch {

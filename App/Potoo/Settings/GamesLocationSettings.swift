@@ -5,9 +5,11 @@ import SwiftUI
 
 struct GamesLocationSettings: View {
     @Bindable var model: GamesLocationModel
-    let moving: GamesMoving?
-    let app: AppModel?
+    let players: PlayersModel
+    var isInGuide = false
     @State private var choosing = false
+
+    private var moving: GamesMoving? { players.moving }
 
     var body: some View {
         SettingsForm {
@@ -73,10 +75,11 @@ struct GamesLocationSettings: View {
                     Text("Games can’t be played until the move is done.")
                 }
             }
-            if let app {
+            if !isInGuide, let app = players.app {
                 if let sync = app.saveSync { SaveSyncRows(model: sync) }
                 AllSavesSection().environment(app)
             }
+            if !isInGuide { RemoveDataSection(players: players) }
         }
         .navigationTitle("Storage")
         .task { await model.follow() }

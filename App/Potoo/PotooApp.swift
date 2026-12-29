@@ -142,6 +142,8 @@ struct PlayersRoot: View {
                 .playerSwitching(players, isInFront: app.presented != .me)
         case .movingGames(let moving):
             GamesMovingView(moving: moving)
+        case .removingData:
+            ProgressView("Removing Potoo Data…")
         case .failed(let reason):
             StartFailure(reason: reason) {
                 AsyncButton("Try Again") { await players.openAgain() }

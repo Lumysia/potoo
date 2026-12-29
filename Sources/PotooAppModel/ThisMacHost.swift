@@ -13,6 +13,8 @@ public final class ThisMacHostModel {
     public private(set) var started: Date?
     public private(set) var unfinished: [HostJob] = []
     public private(set) var isPaused = false
+    public private(set) var isSetUp = false
+    public private(set) var contents: HostContents?
     public var failure: Reason?
     private let host: any ThisMacHost
 
@@ -64,6 +66,7 @@ public final class ThisMacHostModel {
         self.engines = engines
         makesPipelineArchives = await host.makesPipelineArchives()
         started = await host.started()
+        isSetUp = await host.isSetUp()
         await reloadActivity()
     }
 
@@ -101,6 +104,18 @@ public final class ThisMacHostModel {
     public func turnOff() async {
         failure = await attempt { try await self.host.turnOff() }
         await reload()
+    }
+
+    public func measure() async {
+        contents = nil
+        contents = await host.contents()
+    }
+
+    @discardableResult
+    public func remove(builds: Bool) async -> Bool {
+        failure = await attempt { try await self.host.remove(builds: builds) }
+        await reload()
+        return failure == nil
     }
 
     public func restart() async {

@@ -17,6 +17,10 @@ enum OwnerPurpose {
         #endif
     }
 
+    static var removeData: String {
+        String(localized: "remove Potoo’s data from this Mac", comment: "Completes the Mac's “Potoo is trying to …” when it asks for Touch ID or the password.")
+    }
+
     static var signOut: String {
         #if os(macOS)
         String(localized: "remove an online identity from this device", comment: "Completes the Mac's “Potoo is trying to …” when it asks for Touch ID or the password.")

@@ -16,7 +16,7 @@ private struct SetupGuide: ViewModifier {
     private var shown: GuideModel? {
         switch players.phase {
         case .opening, .ready, .movingGames: players.guide
-        case .choosing, .failed: nil
+        case .choosing, .removingData, .failed: nil
         }
     }
 

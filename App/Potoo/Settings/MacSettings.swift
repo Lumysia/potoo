@@ -40,7 +40,7 @@ struct MacSettings: View {
                 }
             }
             Tab("Storage", systemImage: "internaldrive", value: Pane.storage) {
-                pane { GamesLocationSettings(model: players.gamesLocation, moving: players.moving, app: players.app) }
+                pane { GamesLocationSettings(model: players.gamesLocation, players: players) }
             }
             if let app = players.app {
                 if let console = app.systemFiles() {
@@ -111,6 +111,8 @@ private struct PlayerSettingsUnavailable: View {
             ContentUnavailableView("Who’s Playing?", systemImage: "person.2", description: Text("Choose who plays, and their settings show here."))
         case .movingGames:
             ContentUnavailableView("Games Are Moving", systemImage: "externaldrive", description: Text("These settings come back when the move is done."))
+        case .removingData:
+            ProgressView("Removing Potoo Data…")
         case .failed(let reason):
             StartFailure(reason: reason)
         }
