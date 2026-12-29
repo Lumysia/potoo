@@ -1,0 +1,62 @@
+import Foundation
+import PotooBuildHost
+import PotooInterface
+
+/// Programs and libraries an engine's scripts start by name, as conda-forge builds them, beside the
+/// ones that come as a release of their own.
+public struct EnginePrograms: Codable, Hashable, Sendable {
+    public static let micromamba = FetchedTool(
+        name: "micromamba",
+        download: Download(
+            url: "https://github.com/mamba-org/micromamba-releases/releases/download/2.10.0-1/micromamba-osx-arm64.tar.bz2",
+            sha256: "sha256:9288bb5412a65b1f71ee0651292750fe53c91bd49561707a5d4d164d6afdeb6f"
+        ),
+        program: "bin/micromamba"
+    )
+
+    private let tools: URL
+    private let folder: URL
+    private let packages: [Download]
+    private let releases: [FetchedTool]
+    private let micromamba: FetchedTool
+
+    public init(engine: EngineID, packages: [Download], releases: [FetchedTool] = [], tools: URL = PythonEnvironment.usualTools, micromamba: FetchedTool = Self.micromamba) {
+        self.tools = tools
+        folder = tools.appending(path: "\(engine.rawValue)-programs", directoryHint: .isDirectory)
+        self.packages = packages
+        self.releases = releases
+        self.micromamba = micromamba
+    }
+
+    public var isReady: Bool {
+        (try? made.read()) == packages && releases.allSatisfy { $0.isReady(in: tools) }
+    }
+
+    private var made: StoredFile<[Download]> { StoredFile(folder.appending(path: "potoo.json")) }
+
+    public func adding(to environment: ToolEnvironment) -> ToolEnvironment {
+        let folders = [folder.appending(path: "bin").path] + releases.map { $0.program(in: tools).deletingLastPathComponent().path }
+        return ToolEnvironment(
+            path: (folders + [environment.path]).joined(separator: ":"),
+            variables: environment.variables.merging(["DYLD_FALLBACK_LIBRARY_PATH": "\(folder.appending(path: "lib").path):/usr/local/lib:/usr/lib"]) { $1 }
+        )
+    }
+
+    public func prepare(_ environment: ToolEnvironment) async throws(Reason) {
+        for release in releases { try await release.prepare(in: tools, environment: environment) }
+        guard (try? made.read()) != packages else { return }
+        let own = tools.appending(path: "micromamba", directoryHint: .isDirectory), list = own.appending(path: "packages.txt")
+        try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true, reason: "engine-tools")
+        let program = try await micromamba.prepare(in: tools, environment: environment)
+        do {
+            try Data((["@EXPLICIT"] + packages.map { "\($0.url)#\($0.sha256.rawValue)" }).joined(separator: "\n").utf8).write(to: list)
+        } catch {
+            throw Reason(error)
+        }
+        try FileCloner.remove(folder)
+        let inItsOwnHome = ToolEnvironment(path: environment.path, variables: environment.variables.merging(["HOME": own.path, "MAMBA_ROOT_PREFIX": own.path]) { $1 })
+        _ = try await Tool.output(program, ["create", "--yes", "--quiet", "--no-rc", "--platform", "osx-arm64", "--prefix", folder.path, "--file", list.path], environment: inItsOwnHome)
+        try made.write(packages)
+        try FileCloner.remove(own)
+    }
+}

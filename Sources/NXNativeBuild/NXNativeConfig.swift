@@ -19,7 +19,8 @@ public struct NXNativeConfig: Codable, Sendable {
     }
 
     func environment(with developer: String? = nil) -> ToolEnvironment {
-        ToolEnvironment(path: path, variables: developer.map { ["DEVELOPER_DIR": $0] } ?? [:])
+        let environment = ToolEnvironment(path: path, variables: developer.map { ["DEVELOPER_DIR": $0] } ?? [:])
+        return source?.programs?.adding(to: environment) ?? environment
     }
 
     public static func read(_ file: URL) throws(Reason) -> NXNativeConfig {

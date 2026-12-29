@@ -8,42 +8,56 @@ struct EngineSourceTests {
     private struct Bench {
         let root = FileManager.default.temporaryDirectory.appending(path: "engine-source-\(UUID().uuidString)")
         let environment: ToolEnvironment
-        let uv: Download
+        let uv: FetchedTool
         let commit: String
-        var log: URL { root.appending(path: "uv.log") }
-        var programs: URL { root.appending(path: "programs") }
+        var tools: URL { root.appending(path: "tools") }
+        var log: URL { root.appending(path: "asked.log") }
 
         init() async throws {
             let git = ToolEnvironment(path: "/usr/bin:/bin")
-            environment = ToolEnvironment(path: "/usr/bin:/bin:\(root.appending(path: "programs").path)")
-            let origin = root.appending(path: "origin"), release = root.appending(path: "uv-release")
-            for folder in [origin.appending(path: "scripts"), release, root.appending(path: "programs")] {
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            }
+            environment = git
+            let origin = root.appending(path: "origin")
+            try FileManager.default.createDirectory(at: origin.appending(path: "scripts"), withIntermediateDirectories: true)
             try Data("build".utf8).write(to: origin.appending(path: "scripts/build.py"))
             for arguments in [["init", "--quiet"], ["add", "."], ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "first"]] {
                 _ = try await Tool.output("/usr/bin/git", ["-C", origin.path] + arguments, environment: git)
             }
             commit = String(try await Tool.output("/usr/bin/git", ["-C", origin.path, "rev-parse", "HEAD"], environment: git).prefix(9))
-            let script = """
-            #!/bin/sh
-            echo "$@" >> "\(root.appending(path: "uv.log").path)"
+            uv = try await Self.release("uv", in: root, """
+            echo "$@" >> "\(root.appending(path: "asked.log").path)"
             [ "$1" = venv ] || exit 0
             for folder in "$@"; do :; done
             mkdir -p "$folder/bin" && touch "$folder/bin/python3"
-            """
-            try Data(script.utf8).write(to: release.appending(path: "uv"))
-            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: release.appending(path: "uv").path)
-            let archive = root.appending(path: "uv.tar.gz")
-            _ = try await Tool.output("/usr/bin/tar", ["-czf", archive.path, "-C", root.path, "uv-release"], environment: git)
-            uv = Download(url: archive.absoluteString, sha256: try .sha256(ofFile: archive))
+            """)
         }
 
-        func python(_ packages: [String], uv: Download? = nil) -> PythonEnvironment {
-            PythonEnvironment(engine: "test", version: "3.13", packages: packages, tools: root.appending(path: "tools"), uv: uv ?? self.uv)
+        static func release(_ name: String, in root: URL, _ script: String) async throws -> FetchedTool {
+            let folder = root.appending(path: "\(name)-release/bin"), archive = root.appending(path: "\(name).tar.gz")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data("#!/bin/sh\n\(script)".utf8).write(to: folder.appending(path: name))
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.appending(path: name).path)
+            _ = try await Tool.output("/usr/bin/tar", ["-czf", archive.path, "-C", root.path, "\(name)-release"], environment: ToolEnvironment(path: "/usr/bin:/bin"))
+            return FetchedTool(name: name, download: Download(url: archive.absoluteString, sha256: try .sha256(ofFile: archive)), program: "bin/\(name)", isInFolder: true)
         }
 
-        func checkouts(_ python: PythonEnvironment, programs: [String: String] = [:]) -> EngineCheckouts {
+        func programs(_ packages: [Download], releases: [FetchedTool] = []) async throws -> EnginePrograms {
+            let micromamba = try await Self.release("micromamba", in: root, """
+            echo "$1 $HOME" >> "\(log.path)"
+            while [ $# -gt 1 ]; do
+              case "$1" in --prefix) prefix="$2" ;; --file) list="$2" ;; esac
+              shift
+            done
+            [ ! -e "$prefix" ] || exit 1
+            mkdir -p "$prefix/bin" && cp "$list" "$prefix/bin/packed"
+            """)
+            return EnginePrograms(engine: "test", packages: packages, releases: releases, tools: tools, micromamba: micromamba)
+        }
+
+        func python(_ packages: [String], uv: FetchedTool? = nil) -> PythonEnvironment {
+            PythonEnvironment(engine: "test", version: "3.13", packages: packages, tools: tools, uv: uv ?? self.uv)
+        }
+
+        func checkouts(_ python: PythonEnvironment, programs: EnginePrograms? = nil) -> EngineCheckouts {
             let source = EngineSource(origin: root.appending(path: "origin").absoluteString, python: python, programs: programs)
             return EngineCheckouts(repository: root.appending(path: "clone").path, folder: root.appending(path: "engines"), holds: "scripts", environment: environment, source: source)
         }
@@ -70,24 +84,38 @@ struct EngineSourceTests {
         #expect(try bench.asked() == ["venv", "pip", "venv", "pip"])
     }
 
-    @Test func whatHomebrewHasToGiveIsNamedBeforeAnythingIsFetched() async throws {
+    @Test func theProgramsAnEngineStartsAreBroughtByTheHost() async throws {
         let bench = try await Bench()
         defer { try? FileManager.default.removeItem(at: bench.root) }
-        let checkouts = bench.checkouts(bench.python([]), programs: ["shaderc-tool": "shaders", "packer": "packer"])
-        await #expect(throws: Reason.engineProgramsMissing.with(["formulas": "packer shaders"])) { try await checkouts.checkout(bench.commit) }
-        #expect(!FileManager.default.fileExists(atPath: bench.root.appending(path: "tools").path))
-        for name in ["shaderc-tool", "packer"] {
-            let program = bench.programs.appending(path: name)
-            try Data().write(to: program)
-            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: program.path)
-        }
+        let package = Download(url: "https://example.com/packer-1.conda", sha256: .sha256(of: Data("packer 1".utf8)))
+        let packer = try await Bench.release("projects", in: bench.root, "echo made")
+        let programs = try await bench.programs([package], releases: [packer]), checkouts = bench.checkouts(bench.python([]), programs: programs)
+        #expect(!programs.isReady)
         _ = try await checkouts.checkout(bench.commit)
+        #expect(programs.isReady && checkouts.existing(bench.commit) != nil)
+        #expect(try String(contentsOf: bench.log, encoding: .utf8).contains("create \(bench.tools.path)/"))
+
+        let environment = programs.adding(to: ToolEnvironment(path: "/usr/bin:/bin", variables: ["DEVELOPER_DIR": "/Xcode"]))
+        #expect(environment.variables["DEVELOPER_DIR"] == "/Xcode")
+        #expect(environment.variables["DYLD_FALLBACK_LIBRARY_PATH"]?.hasPrefix(bench.tools.path) == true)
+        #expect(try await Tool.output("/usr/bin/env", ["projects"], environment: environment) == "made")
+        let packed = try await Tool.output("/bin/sh", ["-c", "cat \"$(echo $PATH | cut -d: -f1)/packed\""], environment: environment)
+        #expect(packed == "@EXPLICIT\n\(package.url)#\(package.sha256.rawValue)")
+
+        let newer = Download(url: "https://example.com/packer-2.conda", sha256: .sha256(of: Data("packer 2".utf8)))
+        let later = try await bench.checkouts(bench.python([]), programs: bench.programs([newer], releases: [packer]))
+        #expect(later.existing(bench.commit) == nil)
+        _ = try await later.checkout(bench.commit)
+        #expect(later.existing(bench.commit) != nil)
+        #expect(try bench.asked() == ["create", "venv", "create"])
     }
 
     @Test func aDownloadThatIsNotTheReleasedOneIsRefused() async throws {
         let bench = try await Bench()
         defer { try? FileManager.default.removeItem(at: bench.root) }
-        let python = bench.python([], uv: Download(url: bench.uv.url, sha256: .sha256(of: Data("other".utf8))))
+        var other = bench.uv
+        other.download.sha256 = .sha256(of: Data("other".utf8))
+        let python = bench.python([], uv: other)
         await #expect(throws: Reason.damagedFile.with(["file": "uv.tar.gz"])) { try await python.prepare(path: bench.environment.path) }
         let error = await #expect(throws: Reason.self) { try await bench.checkouts(python).checkout(bench.commit) }
         #expect(error?.code == Reason.engineVersionMissing.code && !python.isReady)
