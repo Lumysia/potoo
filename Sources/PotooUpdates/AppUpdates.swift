@@ -81,8 +81,18 @@ private final class UpdateManners: NSObject, SPUUpdaterDelegate, SPUStandardUser
     }
 
     private func isInFrontAndFree() async -> Bool {
-        guard NSApp.isActive else { return false }
+        guard NSApp.isActive, !isInSheet else { return false }
         return await !isBusy()
+    }
+
+    private var isInSheet: Bool {
+        NSApp.windows.contains { $0.attachedSheet != nil }
+    }
+
+    /// An open sheet makes a Mac app refuse to quit, which would leave the update waiting without
+    /// a word.
+    private func letSheetsQuit() {
+        for window in NSApp.windows { window.preventsApplicationTerminationWhenModal = false }
     }
 
     func standardUserDriverWillFinishUpdateSession() {
@@ -93,8 +103,9 @@ private final class UpdateManners: NSObject, SPUUpdaterDelegate, SPUStandardUser
         Task {
             if await isBusy(), waits() {
                 Self.log.note("version \(item.displayVersionString) waits")
-                while await isBusy() { try? await Task.sleep(for: Self.pause) }
+                while await isBusy() || isInSheet { try? await Task.sleep(for: Self.pause) }
             }
+            letSheetsQuit()
             installHandler()
         }
         return true
