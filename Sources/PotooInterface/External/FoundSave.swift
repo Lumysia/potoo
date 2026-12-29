@@ -43,3 +43,25 @@ public struct FoundSave: Hashable, Sendable {
         self.folder = folder
     }
 }
+
+/// Copies of one game's saves on their way out of this device, with what a save has to keep to be
+/// read as the same one elsewhere.
+public struct SaveCopies: Hashable, Sendable {
+    public var title: TitleID
+    public var folders: [SaveKind: URL]
+    /// The name of the player whose save it is.
+    public var player: String
+    /// The console user id the player chose for the game (`SavePolicy.consoleUser`).
+    public var consoleUser: String?
+    /// The person the console user id is made from when none was chosen; nil when it is this
+    /// device's own.
+    public var person: PersonRef?
+
+    public init(title: TitleID, folders: [SaveKind: URL], player: String, consoleUser: String? = nil, person: PersonRef? = nil) {
+        self.title = title
+        self.folders = folders
+        self.player = player
+        self.consoleUser = consoleUser
+        self.person = person
+    }
+}

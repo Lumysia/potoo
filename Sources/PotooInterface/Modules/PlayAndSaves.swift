@@ -308,6 +308,15 @@ public protocol Saves: Sendable {
     /// the engine's save report gives those bytes, and `taken` when they were last written.
     /// Keeping bytes the save already has a snapshot of adds nothing.
     func keepOutsideSave(_ folder: URL, of title: TitleID, part: SavePart, digest: Digest, taken: Date) async throws(Reason)
+    /// The games the player has a save history of on this device, the device's saves included.
+    func titles() async throws(Reason) -> [TitleID]
+    /// Copies what the player has saved in a game here, their own save and the device's, to
+    /// `folder`, laid out so that `findSaves` reads it back. Changes nothing here or in the cloud.
+    /// False, with nothing written, when this device holds no save of the game; `busy` while the
+    /// game runs.
+    func export(_ title: TitleID, playedBy name: String, to folder: URL) async throws(Reason) -> Bool
+    /// The same for one kept copy.
+    func export(_ snapshot: SaveSnapshot, playedBy name: String, to folder: URL) async throws(Reason)
     /// The game saves in `source`, a folder of files brought from elsewhere, as the engine of
     /// `title` (or this device's engine) finds them; `title` is the game when the files don't
     /// name it. Each is staged in a folder of its own that `importSave` takes, until the next

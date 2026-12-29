@@ -190,6 +190,29 @@ public actor FakeSaves: Saves {
         hub.send(.changed(snapshot.title))
     }
 
+    public func titles() async throws(Reason) -> [TitleID] {
+        Set(known.values.map(\.title) + kept.values.joined().map(\.snapshot.title)).sorted { $0.rawValue < $1.rawValue }
+    }
+
+    public func export(_ title: TitleID, playedBy name: String, to folder: URL) async throws(Reason) -> Bool {
+        let work = storage.folder(.temporary).appendingPathComponent("export-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: work) }
+        var copies: [SaveKind: URL] = [:]
+        for part in await parts(of: title, for: .primary) {
+            guard try await engine.saveReport(of: title, part: part, cloud: nil).local != nil else { continue }
+            let copy = work.appendingPathComponent(part.kind.rawValue, isDirectory: true)
+            try await engine.exportLocalSave(of: title, part: part, to: copy)
+            copies[part.kind] = copy
+        }
+        guard !copies.isEmpty else { return false }
+        try await engine.layOutSaves(SaveCopies(title: title, folders: copies, player: name), in: folder)
+        return true
+    }
+
+    public func export(_ snapshot: SaveSnapshot, playedBy name: String, to folder: URL) async throws(Reason) {
+        try await engine.layOutSaves(SaveCopies(title: snapshot.title, folders: [snapshot.part.kind: snapshot.location], player: name), in: folder)
+    }
+
     public func findSaves(in source: URL, of title: TitleID?) async throws(Reason) -> [FoundSave] {
         try await engine.findSaves(in: source, of: title, staging: storage.folder(.temporary).appendingPathComponent("found-saves", isDirectory: true))
     }

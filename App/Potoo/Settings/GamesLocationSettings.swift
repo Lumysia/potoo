@@ -6,6 +6,7 @@ import SwiftUI
 struct GamesLocationSettings: View {
     @Bindable var model: GamesLocationModel
     let moving: GamesMoving?
+    let app: AppModel?
     @State private var choosing = false
 
     var body: some View {
@@ -71,6 +72,9 @@ struct GamesLocationSettings: View {
                 } footer: {
                     Text("Games can’t be played until the move is done.")
                 }
+            }
+            if let app {
+                AllSavesSection().environment(app)
             }
         }
         .navigationTitle("Storage")

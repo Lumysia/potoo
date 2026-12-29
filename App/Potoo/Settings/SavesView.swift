@@ -7,6 +7,7 @@ struct SavesView: View {
     @State private var model: SavesModel
     @State private var restoring: SaveSnapshot?
     @State private var deleting: SaveSnapshot?
+    @State private var exporting: SaveSnapshot?
     @State private var isChoosingImport = false
     @Environment(AppModel.self) private var app
 
@@ -17,16 +18,18 @@ struct SavesView: View {
     var body: some View {
         SettingsForm {
             ForEach(model.saves) { save in
-                SaveSections(save: save, isOnly: model.saves.count == 1, thisDevice: model.thisDevice, restore: { restoring = $0 }, delete: { deleting = $0 })
+                SaveSections(save: save, isOnly: model.saves.count == 1, thisDevice: model.thisDevice, restore: { restoring = $0 }, delete: { deleting = $0 }, export: { exporting = $0 })
             }
             Section {
+                SaveExportButton(title: "Export Save…", export: app.export(.game(model.title), name: gameName), failure: $model.failure)
+                    .disabled(!model.saves.contains { $0.standing?.local != nil })
                 Button("Import Save…", systemImage: "square.and.arrow.down") { isChoosingImport = true }
                 #if os(macOS)
                 Button("Show Import Folder", systemImage: "folder", action: showImportFolder)
                     .controllerFocus(action: showImportFolder)
                 #endif
             } header: {
-                Text("Import")
+                Text("Export and Import")
             } footer: {
                 #if os(macOS)
                 Text("To import a save from another app or emulator, choose Import Save, drop it here, or put it in the Import folder.")
@@ -44,6 +47,7 @@ struct SavesView: View {
             Task { await app.saveImport.bring(urls, for: model.title) }
             return !urls.isEmpty
         }
+        .savesExporter(exporting.map { app.export(.backup($0), name: name(of: $0)) }, failure: $model.failure) { exporting = nil }
         .task { await model.follow() }
         .failureAlert($model.failure)
         .question($restoring) { backup in
@@ -56,6 +60,14 @@ struct SavesView: View {
                 Choice(id: "delete", title: Text("Delete"), role: .destructive) { Task { await model.delete(backup) } },
             ])
         }
+    }
+
+    private var gameName: String {
+        app.library.games.first { $0.id == model.title }?.name ?? String(localized: "Save Data")
+    }
+
+    private func name(of backup: SaveSnapshot) -> String {
+        "\(gameName) \(backup.taken.formatted(.iso8601.year().month().day()))"
     }
 
     #if os(macOS)
@@ -72,6 +84,7 @@ private struct SaveSections: View {
     let thisDevice: DeviceRef
     let restore: (SaveSnapshot) -> Void
     let delete: (SaveSnapshot) -> Void
+    let export: (SaveSnapshot) -> Void
 
     var body: some View {
         if save.isLoading || save.standing != nil {
@@ -120,7 +133,7 @@ private struct SaveSections: View {
                     .foregroundStyle(.secondary)
             }
             ForEach(save.backups, id: \.location) { backup in
-                BackupRow(backup: backup, restore: { restore(backup) }, delete: { delete(backup) })
+                BackupRow(backup: backup, restore: { restore(backup) }, delete: { delete(backup) }, export: { export(backup) })
             }
         } header: {
             Text("Backups")
@@ -194,6 +207,7 @@ private struct BackupRow: View {
     let backup: SaveSnapshot
     let restore: () -> Void
     let delete: () -> Void
+    let export: () -> Void
 
     var body: some View {
         LabeledContent {
@@ -210,6 +224,7 @@ private struct BackupRow: View {
         }
         .rowActions(title: Text(backup.taken, format: .dateTime.month().day().hour().minute()), [
             Choice(id: "restore", title: Text("Restore"), systemImage: "clock.arrow.circlepath", perform: restore),
+            Choice(id: "export", title: Text("Export…"), systemImage: "square.and.arrow.up", perform: export),
             Choice(id: "delete", title: Text("Delete"), systemImage: "trash", role: .destructive, perform: delete),
         ])
     }

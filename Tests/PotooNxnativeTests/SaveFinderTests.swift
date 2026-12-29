@@ -113,6 +113,31 @@ struct SaveFinderTests {
         #expect(try find("Lantern Road backup", of: "0100AAAA0000F000").map(\.title) == ["0100AAAA0000F000"])
     }
 
+    @Test(arguments: [[SaveKind.player], [.device], [.player, .device]])
+    func exportedSavesComeBackAsTheyWere(_ kinds: [SaveKind]) throws {
+        var folders: [SaveKind: URL] = [:]
+        for kind in kinds {
+            try write("a harvest", "kept/\(kind.rawValue)/save/slot/main.dat")
+            try write("4194304 1048576\n", "kept/\(kind.rawValue)/save.size")
+            folders[kind] = root.appendingPathComponent("kept/\(kind.rawValue)", isDirectory: true)
+        }
+        for (game, title, user) in [("Lantern Valley", "0100000000010000", "1122334455667788"), ("Harbor", "0100000000020000", "8877665544332211")] {
+            let copies = SaveCopies(title: TitleID(title), folders: folders, player: "Robin", consoleUser: user)
+            try SaveLayout.write(copies, device: "0000000000000001", in: root.appendingPathComponent("out/\(game)", isDirectory: true))
+        }
+
+        let found = try find("out")
+
+        #expect(found.count == kinds.count * 2)
+        for (title, user) in [("0100000000010000", "1122334455667788"), ("0100000000020000", "8877665544332211")] {
+            let game = found.filter { $0.title == TitleID(title) }
+            #expect(Set(game.map(\.kind)) == Set(kinds))
+            #expect(game.allSatisfy { $0.consoleUser == user })
+            #expect(game.filter { $0.kind == .player }.allSatisfy { $0.player == "Robin" })
+            #expect(game.allSatisfy { staged($0, "save/slot/main.dat") == "a harvest" })
+        }
+    }
+
     @Test func anEmptyFolderHoldsNoSave() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         try FileManager.default.createDirectory(at: root.appendingPathComponent("empty/save"), withIntermediateDirectories: true)

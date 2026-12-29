@@ -38,7 +38,7 @@ struct MacSettings: View {
                 }
             }
             Tab("Storage", systemImage: "internaldrive", value: Pane.storage) {
-                pane { GamesLocationSettings(model: players.gamesLocation, moving: players.moving) }
+                pane { GamesLocationSettings(model: players.gamesLocation, moving: players.moving, app: players.app) }
             }
             if let app = players.app {
                 if let console = app.systemFiles() {

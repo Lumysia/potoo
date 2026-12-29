@@ -117,6 +117,11 @@ public protocol EngineRuntime: Sendable {
     /// folder holds no save the engine can read.
     func findSaves(in source: URL, of title: TitleID?, staging: URL) async throws(Reason) -> [FoundSave]
 
+    /// Lays a game's saves out in `folder` for a file the player takes away, so that `findSaves`
+    /// finds each again as the save it was, with its game, its player and its console user.
+    /// `copies` holds a folder `snapshotSave` or `exportLocalSave` made for each of them.
+    func layOutSaves(_ copies: SaveCopies, in folder: URL) async throws(Reason)
+
     /// Whether a mod that has run here still keeps something on the game's storage card that the
     /// save of the player in `slot` belongs with, so that save is not replaced meanwhile.
     func holdsSave(of title: TitleID, slot: UserSlot) async -> Bool

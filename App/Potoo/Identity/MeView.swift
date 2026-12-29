@@ -241,6 +241,10 @@ struct SettingsHome: View {
             if let amiibo = app.amiibo() {
                 PageLink("amiibo") { AmiiboView(model: amiibo) }
             }
+            PageLink("Saves") {
+                SettingsForm { AllSavesSection() }
+                    .navigationTitle("Saves")
+            }
             if let console = app.systemFiles() {
                 PageLink("Console Files") { ConsoleFilesView(model: console) }
             }

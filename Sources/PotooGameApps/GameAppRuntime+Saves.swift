@@ -60,6 +60,10 @@ extension GameAppRuntime {
         try await saves.claimDeviceSave(of: title, from: folder, into: cloud)
     }
 
+    public func layOutSaves(_ copies: SaveCopies, in folder: URL) async throws(Reason) {
+        try await saves.layOutSaves(copies, in: folder)
+    }
+
     public func findSaves(in source: URL, of title: TitleID?, staging: URL) async throws(Reason) -> [FoundSave] {
         try await saves.findSaves(in: source, of: title, staging: staging)
     }

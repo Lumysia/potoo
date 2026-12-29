@@ -51,6 +51,18 @@ private actor ChangingCloudSaves: Saves {
     func keepOutsideSave(_ folder: URL, of title: TitleID, part: SavePart, digest: Digest, taken: Date) async throws(Reason) {
         try await inner.keepOutsideSave(folder, of: title, part: part, digest: digest, taken: taken)
     }
+    func titles() async throws(Reason) -> [TitleID] {
+        try await inner.titles()
+    }
+
+    func export(_ title: TitleID, playedBy name: String, to folder: URL) async throws(Reason) -> Bool {
+        try await inner.export(title, playedBy: name, to: folder)
+    }
+
+    func export(_ snapshot: SaveSnapshot, playedBy name: String, to folder: URL) async throws(Reason) {
+        try await inner.export(snapshot, playedBy: name, to: folder)
+    }
+
     func findSaves(in source: URL, of title: TitleID?) async throws(Reason) -> [FoundSave] {
         try await inner.findSaves(in: source, of: title)
     }

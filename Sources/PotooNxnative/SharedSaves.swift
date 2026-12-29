@@ -18,6 +18,7 @@ package protocol SharedSaves: PlacedSaves {
     func holdDeviceSave(of title: TitleID, for person: PersonRef?, first: PersonRef?) async throws(Reason)
     func holdsDeviceSave(of title: TitleID, for person: PersonRef?, first: PersonRef?) async throws(Reason) -> Bool
     func findSaves(in source: URL, of title: TitleID?, staging: URL) async throws(Reason) -> [FoundSave]
+    func layOutSaves(_ copies: SaveCopies, in folder: URL) async throws(Reason)
     func separateSaves(of title: TitleID, kinds: Set<SaveKind>) async throws(Reason) -> JointSave?
     func separateCopy(_ folder: URL, kinds: Set<SaveKind>, into target: URL) async throws(Reason) -> JointSave?
     func separateCloudSave(of title: TitleID, kinds: Set<SaveKind>, from folder: URL, slot: UserSlot, into cloud: SaveCloudPlace) async throws(Reason) -> JointSave?
