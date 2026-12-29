@@ -42,7 +42,7 @@ package final class ShelfOfSaves: SharedSaves {
     }
 
     package func saveReport(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) async throws(Reason) -> SaveReport {
-        shelf.withLock { SaveReport(local: Self.version($0.here[part]), cloud: cloud == nil ? nil : Self.version($0.cloud[part])) }
+        shelf.withLock { SaveReport(local: Self.version($0.here[part]), cloud: cloud == nil ? nil : Self.version($0.cloud[part]), agreed: ($0.allowed[part] ?? nil).map { Digest($0) }) }
     }
 
     package func exportCloudSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to folder: URL) async throws(Reason) {

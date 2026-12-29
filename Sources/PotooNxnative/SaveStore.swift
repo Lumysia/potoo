@@ -24,7 +24,9 @@ struct SaveStore: Sendable {
         let local = try folder(of: title, part: part)
         if UnfinishedPull.isLeft(beside: local) { try? locked(title, part) { live throws(Reason) in try settlePull(of: live, part) } }
         let line = try line(of: local, title: title.rawValue, part: part, cloud: cloud, saveNamed: "local")
-        return try line.report(pending: PendingSave.read(beside: local))
+        var agreed: Digest?
+        if let cloud, cloud.folder(of: part) != nil { agreed = AgreedSave.read(beside: local, with: try cloudFile(of: title, part: part, in: cloud).lastPathComponent) }
+        return try line.report(pending: PendingSave.read(beside: local), agreed: agreed)
     }
 
     func exportCloud(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to target: URL) throws(Reason) {
@@ -42,7 +44,9 @@ struct SaveStore: Sendable {
     func send(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool {
         let live = try folder(of: title, part: part)
         guard let folder = cloud.folder(of: part) else { return true }
-        return Self.naming(cloud.people) { save_sync_send_user(live.path, title.rawValue, folder.path, part.engineNumber) == 1 }
+        guard Self.naming(cloud.people, { save_sync_send_user(live.path, title.rawValue, folder.path, part.engineNumber) == 1 }) else { return false }
+        let sent = try report(of: title, part: part, cloud: cloud)
+        return sent.local?.digest == sent.cloud?.digest
     }
 
     /// While the game has the save open, only a copy of one of its commits can be sent.

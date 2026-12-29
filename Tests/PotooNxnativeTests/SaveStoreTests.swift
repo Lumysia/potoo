@@ -368,6 +368,45 @@ private struct Shelf {
         }
     }
 
+    @Test func onlyTheCloudCopyThisDeviceLeftIsReplaced() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        let part = SavePart.player(.primary), cloud = try shelf.cloud([.primary: Shelf.ana]), file = try shelf.store.cloudFile(of: shelf.title, part: part, in: cloud)
+        func report() throws -> SaveReport { try shelf.store.report(of: shelf.title, part: part, cloud: cloud) }
+        try shelf.place("day 1", in: "save")
+        #expect(try report().agreed == nil)
+        #expect(try shelf.store.send(of: shelf.title, part: part, cloud: cloud))
+        let first = try Data(contentsOf: file), older = try report()
+        #expect(older.agreed != nil && older.agreed == older.cloud?.digest)
+        try shelf.place("day 2", in: "save")
+        #expect(try report().agreed == older.agreed)
+        #expect(try shelf.store.send(of: shelf.title, part: part, cloud: cloud))
+        let newer = try report()
+        #expect(newer.agreed == newer.local?.digest && newer.agreed != older.agreed)
+
+        try first.write(to: file)
+        let note = try Data(contentsOf: shelf.titleFolder.appendingPathComponent("save.sync"))
+        for text in ["day 2", "day 3"] {
+            try shelf.place(text, in: "save")
+            #expect(try !shelf.store.send(of: shelf.title, part: part, cloud: cloud))
+            #expect(try report().cloud?.digest == older.cloud?.digest)
+            #expect(try report().agreed == newer.agreed)
+        }
+        #expect(try Data(contentsOf: shelf.titleFolder.appendingPathComponent("save.sync")) == note)
+        #expect(try shelf.store.report(of: shelf.title, part: part, cloud: try shelf.cloud([.primary: Shelf.bo])).agreed == nil)
+    }
+
+    @Test func aSaveMissingFromTheCloudIsNotTakenForSent() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        let part = SavePart.player(.primary), cloud = try shelf.cloud([.primary: Shelf.ana]), file = try shelf.store.cloudFile(of: shelf.title, part: part, in: cloud)
+        try shelf.place("day 1", in: "save")
+        #expect(try shelf.store.send(of: shelf.title, part: part, cloud: cloud))
+        try FileManager.default.removeItem(at: file)
+        #expect(try !shelf.store.send(of: shelf.title, part: part, cloud: cloud))
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+    }
+
     @Test func aBackupIsTakenApart() throws {
         let shelf = try Shelf()
         defer { shelf.remove() }

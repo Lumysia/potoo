@@ -1,0 +1,173 @@
+import Foundation
+import PotooFakes
+import PotooInterface
+import PotooTestSupport
+import Testing
+@testable import PotooSaves
+
+private let mine = SavePart.player(.primary)
+
+@Suite struct BackgroundSendTests {
+    private struct Pair {
+        let cloud: FakeSaveCloud
+        let phone: Station
+        let mac: Station
+
+        init() async throws {
+            let scenario = try await FakeScenario.standard()
+            cloud = scenario.cloud
+            phone = try Station(scenario.device, cloud: cloud)
+            mac = try await Station.mac(beside: scenario)
+            try await phone.play(saving: "harvest 1")
+            try await phone.play(saving: "harvest 2")
+            try await mac.play()
+        }
+
+        func stored() async -> String? {
+            await cloud.stored(game.title, owner: .person(FakeScenario.player)).map { String(decoding: $0.data, as: UTF8.self) }
+        }
+
+        func text(_ station: Station) async -> String? {
+            await station.fake.engine.localSaveData(of: game.title).map { String(decoding: $0, as: UTF8.self) }
+        }
+
+        func goBackOnTheMac() async throws {
+            await cloud.holdLineage(of: mac.fake.info.id, true)
+            try await mac.play(saving: "harvest 1")
+            #expect(await stored() == "harvest 1")
+        }
+
+        func playOffline(_ text: String) async throws {
+            await cloud.setStatus(.unavailable(.offline))
+            try await phone.play(RecordedDecisions(choosing: .offline), saving: text)
+            await cloud.setStatus(.available(account: "fake-account"))
+        }
+    }
+
+    @Test(arguments: [SaveChoice.local, .cloud]) func aDeviceThatOpensDoesNotUndoWhatAnotherWentBackTo(choice: SaveChoice) async throws {
+        let pair = try await Pair(), phone = pair.phone
+        try await pair.goBackOnTheMac()
+        await phone.saves.sendWaiting()
+        #expect(await pair.stored() == "harvest 1")
+
+        let asked = RecordedDecisions(choosing: choice)
+        try await phone.play(asked)
+        let questions = await asked.questions
+        guard questions.count == 1, case .cloudUnknown(_, let offers) = questions[0] else {
+            Issue.record("the launch asks once: \(questions)")
+            return
+        }
+        #expect(offers.map(\.isOlder) == [true, false])
+        let taken = choice == .local ? "harvest 2" : "harvest 1", replaced = choice == .local ? "harvest 1" : "harvest 2"
+        #expect(await pair.text(phone) == taken)
+        #expect(try await phone.snapshots().contains { $0.digest == FakeDigest.of(replaced) })
+        await phone.saves.sendWaiting()
+        #expect(await pair.stored() == taken)
+    }
+
+    @Test func aSavePlayedOfflineIsSentOverTheOneThisDeviceLeftThere() async throws {
+        let pair = try await Pair()
+        try await pair.playOffline("harvest 3")
+        await pair.phone.saves.sendWaiting()
+        #expect(await pair.stored() == "harvest 3")
+    }
+
+    @Test func aSavePlayedOfflineIsNotSentOverWhatAnotherWentBackTo() async throws {
+        let pair = try await Pair()
+        try await pair.playOffline("harvest 3")
+        try await pair.goBackOnTheMac()
+        await pair.phone.saves.sendWaiting()
+        #expect(await pair.stored() == "harvest 1")
+        await pair.cloud.holdLineage(of: pair.mac.fake.info.id, false)
+        guard case .ask(.fork) = try await pair.phone.saves.check(game.title, part: mine, expected: nil) else {
+            Issue.record("both devices went on, so the player chooses")
+            return
+        }
+    }
+
+    @Test func aConnectionLostHalfwayIsNotTakenForAHistoryWithoutOtherDevices() async throws {
+        let pair = try await Pair(), cloud = pair.cloud, phone = pair.phone
+        await cloud.setStatus(.unavailable(.offline))
+        for (station, text) in [(phone, "harvest 3"), (pair.mac, "mac harvest 3")] { try await station.play(RecordedDecisions(choosing: .offline), saving: text) }
+        await cloud.setStatus(.available(account: "fake-account"))
+        _ = try await pair.mac.saves.check(game.title, part: mine, expected: nil)
+
+        await cloud.holdDownloads(true)
+        async let sent: Void = phone.saves.sendWaiting()
+        try await eventually { await cloud.isDownloadHeld }
+        await cloud.loseConnection(true)
+        await cloud.holdDownloads(false)
+        await sent
+        #expect(await pair.stored() == "harvest 2")
+
+        await cloud.loseConnection(false)
+        await cloud.holdDownloads(true)
+        async let checked = phone.saves.check(game.title, part: mine, expected: nil)
+        try await eventually { await cloud.isDownloadHeld }
+        await cloud.loseConnection(true)
+        await cloud.holdDownloads(false)
+        guard case .ask(.cloudUnavailable) = try await checked else {
+            Issue.record("a launch says that the cloud went away")
+            return
+        }
+    }
+
+    @Test func nothingIsSentWhileTheHistoryCannotBeReadWhole() async throws {
+        let pair = try await Pair(), phone = pair.phone
+        try await pair.playOffline("harvest 3")
+        await pair.cloud.damageHistory(of: game.title, by: pair.mac.fake.info.id)
+        await phone.saves.sendWaiting()
+        #expect(await pair.stored() == "harvest 2")
+        guard case .ask(.cloudUnknown) = try await phone.saves.check(game.title, part: mine, expected: nil) else {
+            Issue.record("a launch asks between two saves when part of the history can't be read")
+            return
+        }
+        _ = try await pair.mac.saves.check(game.title, part: mine, expected: nil)
+        await phone.saves.sendWaiting()
+        #expect(await pair.stored() == "harvest 3")
+    }
+
+    @Test func aDeviceWritesItsDamagedPartOfTheHistoryAgain() async throws {
+        let pair = try await Pair(), before = try await pair.mac.lineage()
+        await pair.cloud.damageHistory(of: game.title, by: pair.phone.fake.info.id)
+        let damaged = try await pair.mac.lineage()
+        #expect(!damaged.isWhole && damaged.entries.count == before.entries.count - 1)
+        guard case .ready = try await pair.phone.saves.check(game.title, part: mine, expected: nil) else {
+            Issue.record("the phone has its own part of the history")
+            return
+        }
+        #expect(try await pair.mac.lineage() == before)
+    }
+
+    @Test func aHistoryThatCannotBeMendedNowIsStillRead() async throws {
+        let pair = try await Pair(), phone = pair.phone
+        try await pair.playOffline("harvest 3")
+        await pair.cloud.damageHistory(of: game.title, by: phone.fake.info.id)
+        await pair.cloud.refuseMending(true)
+        guard case .ask(.cloudUnknown) = try await phone.saves.check(game.title, part: mine, expected: nil) else {
+            Issue.record("a launch asks between two saves when part of the history can't be read")
+            return
+        }
+        await phone.saves.sendWaiting()
+        #expect(await pair.stored() == "harvest 2")
+        await pair.cloud.refuseMending(false)
+        await phone.saves.sendWaiting()
+        #expect(await pair.stored() == "harvest 3")
+    }
+
+    @Test func aSaveTheHistoryDoesNotKnowIsNotReplacedThoughThisDeviceLeftItThere() async throws {
+        let pair = try await Pair(), cloud = pair.cloud
+        for station in [pair.phone, pair.mac] { await cloud.holdLineage(of: station.fake.info.id, true) }
+        let phone = try pair.phone.restarted(keepingSaves: false)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("outside-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let brought = Data("brought along".utf8)
+        try brought.write(to: folder.appendingPathComponent("save"))
+        let found = FoundSave(title: game.title, source: .nxnative, player: nil, kind: .player, consoleUser: nil, digest: FakeDigest.of(brought), saved: Date(), bytes: Int64(brought.count), folder: folder)
+        #expect(try await phone.saves.importSave(found, of: game.title, slot: .primary) != nil)
+        await phone.saves.sendWaiting()
+        #expect(await pair.text(phone) == "brought along")
+        #expect(await pair.stored() == "harvest 2")
+    }
+}

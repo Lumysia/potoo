@@ -5,12 +5,15 @@ import Synchronization
 
 public actor FakeSaveCloud: SaveCloud {
     private var state: SaveCloudStatus
+    private var isLost = false
     private var saves: [String: (version: SaveVersion, data: Data)] = [:]
     private var lineages: [String: [DeviceRef: [SaveLineageEntry]]] = [:]
     private var joint: [TitleID: (save: FakeJointSave, history: [SaveLineageEntry])] = [:]
     private var unowned: [TitleID: (save: Data, history: [SaveLineageEntry])] = [:]
     private var heldDevices: Set<DeviceRef> = []
     private var refusedHistory: Set<TitleID> = []
+    private var refusesMending = false
+    private var damagedHistory: [TitleID: Set<DeviceRef>] = [:]
     private let hub = EventHub<TitleID>()
     public private(set) var downloaded: [TitleID] = []
     private var holdsDownloads = false
@@ -20,7 +23,12 @@ public actor FakeSaveCloud: SaveCloud {
         state = .available(account: account)
     }
 
-    public func status() async -> SaveCloudStatus { state }
+    public func status() async -> SaveCloudStatus { isLost ? .unavailable(.offline) : state }
+
+    /// The connection ends in the middle of something: what is asked next says so, though a place found before still works.
+    public func loseConnection(_ lost: Bool) {
+        isLost = lost
+    }
 
     public func setStatus(_ status: SaveCloudStatus) {
         state = status
@@ -67,16 +75,33 @@ public actor FakeSaveCloud: SaveCloud {
             var entry = entry
             entry.part = part
             return entry
-        })
+        }, damaged: damagedHistory[title] ?? [])
+    }
+
+    /// The last line `device` wrote can't be read any more.
+    public func damageHistory(of title: TitleID, by device: DeviceRef) {
+        damagedHistory[title, default: []].insert(device)
+        for key in lineages.keys where key.hasPrefix("\(title)") { _ = lineages[key]?[device]?.popLast() }
+    }
+
+    public func mend(_ title: TitleID, by device: DeviceRef) async throws(Reason) {
+        guard !refusesMending else { throw .cloudUnavailable }
+        damagedHistory[title]?.remove(device)
+    }
+
+    public func refuseMending(_ refused: Bool) {
+        refusesMending = refused
     }
 
     public func refuseHistory(of title: TitleID, _ refused: Bool) {
         if refused { refusedHistory.insert(title) } else { refusedHistory.remove(title) }
     }
 
-    public func append(_ entry: SaveLineageEntry, owner: SaveOwner) async throws(Reason) {
+    public func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef) async throws(Reason) {
         guard !refusedHistory.contains(entry.title) else { throw .cloudUnavailable }
-        lineages[Self.key(entry.title, owner), default: [:]][entry.device, default: []].append(entry)
+        let key = Self.key(entry.title, owner)
+        guard lineages[key]?[device]?.contains(entry) != true else { return }
+        lineages[key, default: [:]][device, default: []].append(entry)
         hub.send(entry.title)
     }
 
@@ -95,6 +120,11 @@ public actor FakeSaveCloud: SaveCloud {
 
     public nonisolated func changes() -> AsyncStream<TitleID> {
         hub.subscribe()
+    }
+
+    /// The entries in the file of `device`.
+    public func lineageFile(of device: DeviceRef, _ title: TitleID, owner: SaveOwner) -> [SaveLineageEntry] {
+        lineages[Self.key(title, owner)]?[device] ?? []
     }
 
     public func holdLineage(of device: DeviceRef, _ held: Bool) {

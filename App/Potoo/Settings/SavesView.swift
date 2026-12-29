@@ -154,6 +154,9 @@ struct SaveStandingRows: View {
         ForEach(standing.leftOpen, id: \.id) { save in
             SaveStandingRow(symbol: "clock", title: "Another Save Hasn’t Arrived Yet", message: SaveLineageEntry?.some(save).missingMessage(holder: holder(save)))
         }
+        if standing.isUnknownSaveLeftOpen {
+            SaveStandingRow(symbol: "clock", title: "Another Save Hasn’t Arrived Yet", message: SaveLineageEntry?.none.missingMessage(holder: holder(nil)))
+        }
     }
 }
 

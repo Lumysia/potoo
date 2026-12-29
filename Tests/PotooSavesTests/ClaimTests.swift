@@ -51,6 +51,21 @@ extension Station {
 }
 
 @Suite struct ClaimTests {
+    @Test func whatAnotherDeviceWroteIsNeverWrittenIntoItsFile() async throws {
+        let scenario = try await FakeScenario.standard(), phone = try Station(scenario.device, cloud: scenario.cloud)
+        await phone.fake.engine.setSaveKinds([.device], of: game.title)
+        let old = OldIsland(days: ["day 1", "day 2"], writer: "old-mac", peer: "this-peer")
+        await old.leave(in: scenario.cloud)
+        try await phone.knows(peers: [])
+        func file(of device: DeviceRef) async -> [String] { await scenario.cloud.lineageFile(of: device, game.title, owner: mira).map(\.id) }
+        _ = try await phone.saves.check(game.title, part: .device, expected: nil)
+        #expect(await file(of: phone.fake.info.id) == old.history.map(\.id))
+        await scenario.cloud.damageHistory(of: game.title, by: phone.fake.info.id)
+        _ = try await phone.saves.check(game.title, part: .device, expected: nil)
+        #expect(await Set(file(of: phone.fake.info.id)) == Set(old.history.map(\.id)))
+        #expect(await file(of: "old-mac").isEmpty)
+    }
+
     @Test(arguments: [Set([SaveKind.device]), [.player, .device]])
     func twoPeopleOnOneCloudNeverMeetEachOthersIsland(_ kinds: Set<SaveKind>) async throws {
         let scenario = try await FakeScenario.standard()

@@ -87,7 +87,7 @@ struct SavesScreenTests {
         let lineage = try await world.cloud.lineage(of: lantern.title, owner: .person(FakeScenario.player), as: .player(.primary))
         let base = try #require(lineage.heads.first)
         let other = SaveLineageEntry(id: "elsewhere", title: lantern.title, part: .player(.primary), digest: FakeDigest.of("theirs"), parents: base.parents, device: "elsewhere", gameBuild: nil, at: Date(), origin: .played)
-        try await world.cloud.append(other, owner: .person(FakeScenario.player))
+        try await world.cloud.append(other, owner: .person(FakeScenario.player), by: other.device)
         await world.cloud.serverKeeps(Data("theirs".utf8), version: SaveVersion(digest: FakeDigest.of("theirs"), modified: Date(), device: "elsewhere"), of: lantern.title, owner: .person(FakeScenario.player))
 
         let model = SavesModel(title: lantern.title, services: TestWorld.services(on: phone))

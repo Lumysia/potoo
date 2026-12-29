@@ -186,7 +186,7 @@ private extension Station {
         try await shared.open(shared.other).day("nobody 1")
         let there = Data("mira 9".utf8)
         await shared.scenario.cloud.serverKeeps(there, version: SaveVersion(digest: FakeDigest.of(there), modified: Date()), of: game.title, owner: mira)
-        try await shared.scenario.cloud.append(SaveLineageEntry(id: "mira-9", title: game.title, part: .device, digest: FakeDigest.of(there), parents: [], device: "tablet", gameBuild: nil, at: Date(), origin: .played), owner: mira)
+        try await shared.scenario.cloud.append(SaveLineageEntry(id: "mira-9", title: game.title, part: .device, digest: FakeDigest.of(there), parents: [], device: "tablet", gameBuild: nil, at: Date(), origin: .played), owner: mira, by: "tablet")
         var linked = shared.other
         linked.person = FakeScenario.player
         let online = try await shared.open(linked, beside: [shared.first])

@@ -40,12 +40,22 @@ private enum Check: Equatable {
     }
 }
 
-private func compare(local: String?, cloud: String?, _ entries: [SaveLineageEntry], leftOpen: Set<String> = [], expected: String? = nil, alwaysAsk: Bool = false) -> SaveCheck {
-    .comparing(SaveReport(local: local.map(version), cloud: cloud.map(version)), in: SaveLineage(entries), leftOpen: leftOpen, expected: expected.map { Digest($0) }, alwaysAsk: alwaysAsk)
+/// What this device last had in common with the cloud: the copy that is there now, unless a test says otherwise.
+private enum Agreed {
+    case withTheCloud
+    case on(String?)
 }
 
-private func decide(local: String?, cloud: String?, _ entries: [SaveLineageEntry], leftOpen: Set<String> = [], expected: String? = nil, alwaysAsk: Bool = false) -> Check {
-    Check(compare(local: local, cloud: cloud, entries, leftOpen: leftOpen, expected: expected, alwaysAsk: alwaysAsk))
+private func compare(local: String?, cloud: String?, _ entries: [SaveLineageEntry], leftOpen: Set<String> = [], expected: String? = nil, alwaysAsk: Bool = false, agreed: Agreed = .withTheCloud, isWhole: Bool = true) -> SaveCheck {
+    let agreed = switch agreed {
+    case .withTheCloud: cloud
+    case .on(let digest): digest
+    }
+    return .comparing(SaveReport(local: local.map(version), cloud: cloud.map(version), agreed: agreed.map { Digest($0) }), in: SaveLineage(entries, damaged: isWhole ? [] : [mac]), leftOpen: leftOpen, expected: expected.map { Digest($0) }, alwaysAsk: alwaysAsk)
+}
+
+private func decide(local: String?, cloud: String?, _ entries: [SaveLineageEntry], leftOpen: Set<String> = [], expected: String? = nil, alwaysAsk: Bool = false, agreed: Agreed = .withTheCloud, isWhole: Bool = true) -> Check {
+    Check(compare(local: local, cloud: cloud, entries, leftOpen: leftOpen, expected: expected, alwaysAsk: alwaysAsk, agreed: agreed, isWhole: isWhole))
 }
 
 private func decision(_ choice: SaveChoice, _ check: SaveCheck) -> SaveDecision? {
@@ -55,6 +65,8 @@ private func decision(_ choice: SaveChoice, _ check: SaveCheck) -> SaveDecision?
 
 private func fork(_ offers: String..., missing: [String] = []) -> Check { .asked(Asked(kind: "fork", offers: offers, missing: missing)) }
 private func behind(_ offers: String..., missing: String? = nil) -> Check { .asked(Asked(kind: "behind", offers: offers, missing: missing.map { [$0] } ?? [])) }
+
+private func unknown(_ offers: String...) -> Check { .asked(Asked(kind: "unknown", offers: offers, missing: [])) }
 
 private let start = entry("s0", "s0")
 private let apart = [start, entry("a1", "a1", after: ["s0"], on: phone), entry("b1", "b1", after: ["s0"], on: mac)]
@@ -164,6 +176,21 @@ private let apart = [start, entry("a1", "a1", after: ["s0"], on: phone), entry("
             #expect(decide(local: "x", cloud: "y", history, expected: expected) == .ready(.local))
             #expect(decide(local: "y", cloud: "x", history, expected: expected) == .ready(.cloud))
         }
+    }
+
+    @Test(arguments: ["y", nil]) func aCloudThatWentBackToAnOlderSaveIsAsked(agreed: String?) {
+        let history = [entry("x", "x"), entry("y", "y", after: ["x"])]
+        #expect(decide(local: "y", cloud: "x", history, agreed: .on(agreed)) == unknown("older cloud", "local"))
+        #expect(decide(local: "y", cloud: "x", history, agreed: .on("x")) == .ready(.local))
+        #expect(decide(local: "x", cloud: "y", history, agreed: .on(agreed)) == .ready(.cloud))
+    }
+
+    @Test func aHistoryThatIsNotWholeNeverPicksBetweenTwoSaves() {
+        let history = [entry("x", "x"), entry("y", "y", after: ["x"])]
+        #expect(decide(local: "y", cloud: "x", history, isWhole: false) == unknown("older cloud", "local"))
+        #expect(decide(local: "x", cloud: "y", history, isWhole: false) == unknown("cloud", "older local"))
+        #expect(decide(local: "y", cloud: "y", history, isWhole: false) == .ready(.local))
+        #expect(decide(local: nil, cloud: "y", history, isWhole: false) == .ready(.cloud))
     }
 
     @Test func aLocalSaveTheHistoryDoesNotKnowIsAsked() {

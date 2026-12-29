@@ -70,8 +70,8 @@ extension SavesModule {
         guard let build = game.build, await game.runtime.saveKinds(of: build) == [.device] else { return }
         try await once("\(title.rawValue)/early") { module async throws(Reason) in
             let early = SavePart.player(module.slot)
-            guard try await module.lineage(of: title, part: .device).entries.isEmpty else { return }
-            let history = try await module.lineage(of: title, part: early)
+            guard try await module.lineage(of: title, part: .device, isConnected: place != nil).entries.isEmpty else { return }
+            let history = try await module.lineage(of: title, part: early, isConnected: place != nil)
             guard !history.forked, let tip = history.heads.first else { return }
             let held = try await game.runtime.saveReport(of: title, part: .device, cloud: place)
             guard [held.local, held.cloud].compactMap({ $0 }).allSatisfy({ $0.digest == tip.digest }) else { return }
@@ -95,7 +95,7 @@ extension SavesModule {
         try await once("\(title.rawValue)/along") { module async throws(Reason) in
             let slot = module.slot, device = SavePart.device
             let isOffline = try await module.reading(module.store) { db in try SavesTables.isPlayedOffline(title, in: slot, in: db) }
-            let history = try await module.lineage(of: title, part: device)
+            let history = try await module.lineage(of: title, part: device, isConnected: true)
             let held = try await game.runtime.saveReport(of: title, part: device, cloud: place)
             let isWithout = history.entries.isEmpty && held.local == nil && held.cloud == nil
             let source: SaveRows

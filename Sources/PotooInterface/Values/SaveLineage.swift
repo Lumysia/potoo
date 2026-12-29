@@ -85,9 +85,14 @@ public struct SaveLineageEntry: Codable, Hashable, Sendable {
 /// One save's merged history from every device, and what it says about a pair of copies.
 public struct SaveLineage: Hashable, Sendable {
     public var entries: [SaveLineageEntry]
+    /// The devices whose file couldn't be read to the end.
+    public var damaged: Set<DeviceRef>
+    /// What is missing from a history that isn't whole may be another line of play.
+    public var isWhole: Bool { damaged.isEmpty }
 
-    public init(_ entries: [SaveLineageEntry]) {
+    public init(_ entries: [SaveLineageEntry], damaged: Set<DeviceRef> = []) {
         self.entries = entries
+        self.damaged = damaged
     }
 
     public func knows(_ digest: Digest) -> Bool {
@@ -132,6 +137,12 @@ public struct SaveLineage: Hashable, Sendable {
     /// The heads in `leftOpen` whose save still isn't one of the copies here.
     public func waiting(among leftOpen: Set<String>, beside report: SaveReport) -> [SaveLineageEntry] {
         heads.filter { leftOpen.contains($0.id) && $0.digest != report.local?.digest && $0.digest != report.cloud?.digest }
+    }
+
+    /// Whether `leftOpen` has a save of which this history knows nothing and that isn't one of the copies here.
+    public func isUnknownSaveWaiting(among leftOpen: Set<String>, beside report: SaveReport) -> Bool {
+        let known = Set(entries.flatMap { [$0.id, $0.digest.rawValue] } + [report.local, report.cloud].compactMap { $0?.digest.rawValue })
+        return !leftOpen.isSubset(of: known)
     }
 
     /// The version a session taking `chosen` goes on from, and the entry to add first when the

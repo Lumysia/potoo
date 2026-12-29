@@ -17,7 +17,7 @@ public actor ICloudSharedFiles: SharedFiles {
 
     public func folder(_ name: String) async throws(Reason) -> URL {
         let (folder, isShared) = try await place(name)
-        if isShared, await !CloudFiles.bringHere(CloudFiles.files(under: folder), patience: Self.readingPatience) {
+        if isShared, await !CloudFiles.bringHere((try? FolderListing.files(under: folder)) ?? [], patience: Self.readingPatience) {
             Self.log.problem("folder=\(name) phase=read-without-every-file")
         }
         return folder
@@ -25,7 +25,7 @@ public actor ICloudSharedFiles: SharedFiles {
 
     public func folderToChange(_ name: String) async throws(Reason) -> URL {
         let (folder, isShared) = try await place(name)
-        if isShared { try await CloudFiles.bringDown(CloudFiles.files(under: folder)) }
+        if isShared { try await CloudFiles.bringDown(FolderListing.files(under: folder)) }
         return folder
     }
 

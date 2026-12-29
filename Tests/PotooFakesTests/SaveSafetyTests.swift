@@ -24,7 +24,7 @@ struct SaveSafetyTests {
             SaveLineageEntry(id: "a", title: game.title, part: .player(.primary), digest: FakeDigest.of(a), parents: ["base"], device: phone.info.id, gameBuild: nil, at: Date(), origin: .played),
             SaveLineageEntry(id: "b", title: game.title, part: .player(.primary), digest: FakeDigest.of("b"), parents: ["base"], device: "elsewhere", gameBuild: nil, at: Date(), origin: .played),
         ]
-        for entry in entries { try await scenario.cloud.append(entry, owner: .person(FakeScenario.player)) }
+        for entry in entries { try await scenario.cloud.append(entry, owner: .person(FakeScenario.player), by: entry.device) }
         if copies != .cloudOnly { await phone.engine.setLocalSave(a, of: game.title) }
         if copies != .localOnly { await scenario.cloud.serverKeeps(a, version: SaveVersion(digest: FakeDigest.of(a), modified: Date(), device: phone.info.id), of: game.title, owner: .person(FakeScenario.player)) }
 

@@ -62,8 +62,8 @@ public protocol EngineRuntime: Sendable {
     /// Sends a save on this device to its copy in `cloud` when no session ends to do it:
     /// one a restore or a conversion put in place. It follows the rules of `start`: only the cloud
     /// version the engine last saw is replaced, in one cloud operation, and a session's
-    /// provisional save is never sent. Returns whether the cloud is in step afterwards; false
-    /// leaves the save for the next start. `busy` while a session of the game runs.
+    /// provisional save is never sent. Returns whether the cloud holds the save afterwards; false
+    /// leaves it for the next start. `busy` while a session of the game runs.
     func sendSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) async throws(Reason) -> Bool
 
     /// Copies one commit of a save into `folder`, also while a session runs, so a

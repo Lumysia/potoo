@@ -16,7 +16,8 @@ private struct FolderCloud: SaveCloud {
     func status() async -> SaveCloudStatus { .available(account: "ana") }
     func place(of title: TitleID, people: [UserSlot: PersonRef], device: PersonRef?) async throws(Reason) -> SaveCloudPlace { cloud.place }
     func download(_ title: TitleID, at place: SaveCloudPlace) async throws(Reason) {}
-    func append(_ entry: SaveLineageEntry, owner: SaveOwner) async throws(Reason) { try await CloudHistory().append(entry, owner: owner, in: cloud.place.folder) }
+    func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef) async throws(Reason) { try await CloudHistory().append(entry, owner: owner, by: device, in: cloud.place.folder) }
+    func mend(_ title: TitleID, by device: DeviceRef) async throws(Reason) { try await CloudHistory().mend(in: cloud.place.folder, by: device) }
     func jointSaves(of title: TitleID) async throws(Reason) -> JointCloudSaves? { nil }
     func unownedDeviceSave(of title: TitleID) async throws(Reason) -> UnownedCloudSave? { nil }
     func changes() -> AsyncStream<TitleID> { AsyncStream { $0.finish() } }

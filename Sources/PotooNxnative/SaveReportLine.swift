@@ -11,15 +11,30 @@ struct SaveReportLine: Sendable {
         }) { $1 }
     }
 
-    func report(pending: PendingSave? = nil) throws(Reason) -> SaveReport {
+    func report(pending: PendingSave? = nil, agreed: Digest? = nil) throws(Reason) -> SaveReport {
         guard fields["cloud"] != "-1" else { throw Reason.cloudUnavailable }
         let local = pending.map(\.version) ?? version(fields["local"], saved: fields["saved"])
-        return SaveReport(local: local, cloud: version(fields["chash"], saved: fields["csaved"]))
+        return SaveReport(local: local, cloud: version(fields["chash"], saved: fields["csaved"]), agreed: agreed)
     }
 
     private func version(_ hash: String?, saved: String?) -> SaveVersion? {
         guard let hash, hash != "-", let saved = saved.flatMap(TimeInterval.init) else { return nil }
         return SaveVersion(digest: Digest(hash), modified: Date(timeIntervalSince1970: saved))
+    }
+}
+
+/// The engine's note beside a save of the version it last had in common with a cloud file.
+enum AgreedSave {
+    static func read(beside save: URL, with file: String) -> Digest? {
+        guard let text = try? String(contentsOf: SaveCopy.piece(".sync", of: save), encoding: .utf8) else { return nil }
+        var fields: [Substring: String] = [:]
+        for line in text.split(separator: "\n") {
+            let parts = line.split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false)
+            guard parts.count == 2 else { continue }
+            guard fields.updateValue(String(parts[1]), forKey: parts[0]) == nil else { return nil }
+        }
+        guard fields["file"] == file, let base = fields["base"], base.count == 32, base.allSatisfy(\.isHexDigit) else { return nil }
+        return Digest(base)
     }
 }
 

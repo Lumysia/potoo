@@ -33,4 +33,22 @@ import Testing
         try Data("none\n".utf8).write(to: URL(fileURLWithPath: save.path + ".pending"))
         #expect(try SaveReportLine("sync=1 cloud=1 local=ffff saved=5 chash=- csaved=0").report(pending: PendingSave.read(beside: save)).local == nil)
     }
+
+    @Test func theAgreedSaveIsReadOnlyForTheCloudFileItWasNotedFor() throws {
+        let save = FileManager.default.temporaryDirectory.appendingPathComponent("agreed-\(UUID().uuidString)", isDirectory: true)
+        let note = URL(fileURLWithPath: save.path + ".sync"), base = "0123456789abcdef0123456789abcdef"
+        defer { try? FileManager.default.removeItem(at: note) }
+        func read(_ text: String) throws -> Digest? {
+            try Data(text.utf8).write(to: note)
+            return AgreedSave.read(beside: save, with: "ana.dmsync")
+        }
+        #expect(AgreedSave.read(beside: save, with: "ana.dmsync") == nil)
+        #expect(try read("# save sync: a note\nbase\t\(base)\ncloud\tx\ntitle\tT\nuser\t0\nfile\tana.dmsync\n") == Digest(base))
+        #expect(try read("base\t\(base)\nfile\tana.dmsync\n") == Digest(base))
+        #expect(try read("base\t\nfile\tana.dmsync\n") == nil)
+        #expect(try read("base\t\(base)\nfile\tbo.dmsync\n") == nil)
+        #expect(try read("base\t\(base)\n") == nil)
+        #expect(try read("base\t\(base.dropLast())\nfile\tana.dmsync\n") == nil)
+        #expect(try read("base\t\(base)\nbase\t\(base)\nfile\tana.dmsync\n") == nil)
+    }
 }

@@ -40,7 +40,7 @@ import Testing
         let digest = FakeDigest.of(converted)
         await cloud.serverKeeps(converted, version: SaveVersion(digest: digest, modified: Date(timeIntervalSince1970: 1_790_000_000), device: oldApp), of: game.title, owner: .person(FakeScenario.player))
         await cloud.holdLineage(of: oldApp, true)
-        try await cloud.append(SaveLineageEntry(title: game.title, part: .player(.primary), digest: digest, parents: [], device: oldApp, gameBuild: nil, at: Date(timeIntervalSince1970: 1_790_000_000), origin: .converted), owner: .person(FakeScenario.player))
+        try await cloud.append(SaveLineageEntry(title: game.title, part: .player(.primary), digest: digest, parents: [], device: oldApp, gameBuild: nil, at: Date(timeIntervalSince1970: 1_790_000_000), origin: .converted), owner: .person(FakeScenario.player), by: oldApp)
 
         let asked = RecordedDecisions(choosing: .cloud)
         let child = try #require(try await phone.play(asked, saving: "after the move"))

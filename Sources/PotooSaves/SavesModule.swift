@@ -46,6 +46,7 @@ public actor SavesModule: Saves {
     let settings: (any SettingsStore)?
     let hub = EventHub<SaveChange>()
     let records: RecordSync
+    private var beyondMending: Set<TitleID> = []
     var peer: String?
     var isOwnPeer: (@Sendable (String) async -> Bool)?
     var listener: Task<Void, Never>?
@@ -163,13 +164,16 @@ public actor SavesModule: Saves {
             try await cloud.download(title, at: place)
             try await claimDeviceSave(title, game, cloud, into: place)
             try await separateCloud(title, game, cloud, into: place)
-            let history = try await lineage(of: title, part: part)
+            let history = try await lineage(of: title, part: part, isConnected: true)
             let report = try await game.runtime.saveReport(of: title, part: part, cloud: place)
             let leftOpen = try await reading(store) { [rows] db in try rows.leftOpen(of: title, part: part, in: db) }
             let heads = history.heads(without: leftOpen, here: [report.local?.digest, report.cloud?.digest])
-            guard !heads.areApart, let tip = heads.first else { return }
+            guard history.isWhole, !heads.areApart, let tip = heads.first else { return }
             guard let local = report.local, local.digest == tip.digest, report.cloud?.digest != local.digest else { return }
-            _ = try await game.runtime.sendSave(of: title, part: part, cloud: place)
+            if let there = report.cloud?.digest, !history.isOnPath(there, to: tip) { return }
+            if try await !game.runtime.sendSave(of: title, part: part, cloud: place) {
+                Self.log.problem("send title=\(title.rawValue) part=\(part.rawValue) reason=not-taken")
+            }
         } catch {
             Self.log.problem("send title=\(title.rawValue) reason=\(error.code)")
         }
@@ -190,15 +194,39 @@ public actor SavesModule: Saves {
         return changes
     }
 
-    /// Throws when the cloud is there and its part can't be read, since a history without the other
-    /// devices would hide a fork.
     public func lineage(of title: TitleID, part: SavePart) async throws(Reason) -> SaveLineage {
+        try await lineage(of: title, part: part, isConnected: false)
+    }
+
+    /// Throws when the cloud is there and its part can't be read, since a history without the other
+    /// devices would hide a fork. While the cloud's saves are being compared or replaced
+    /// (`isConnected`) it is an error too that the cloud has gone meanwhile.
+    func lineage(of title: TitleID, part: SavePart, isConnected: Bool) async throws(Reason) -> SaveLineage {
         try await firstHolder()
-        var shared: [SaveLineageEntry] = []
-        if let cloud, case .available = await cloud.status(), let owner = try await owner(of: part) {
-            shared = try await cloud.lineage(of: title, owner: owner, as: part).entries
+        var shared = SaveLineage([])
+        if let cloud, let owner = try await owner(of: part) {
+            switch await cloud.status() {
+            case .available:
+                shared = try await cloud.lineage(of: title, owner: owner, as: part)
+                if isConnected, shared.damaged.contains(device), !beyondMending.contains(title) {
+                    guard await Self.log.attempt("mend title=\(title.rawValue)", { try await mend(title, in: cloud) }) != nil else { break }
+                    shared = try await cloud.lineage(of: title, owner: owner, as: part)
+                    if shared.damaged.contains(device) { beyondMending.insert(title) }
+                }
+            case .unavailable(let reason) where isConnected: throw reason
+            case .signedOut where isConnected: throw .cloudUnavailable
+            case .signedOut, .unavailable: break
+            }
         }
         return try await lineage(of: title, part: part, sharing: shared)
+    }
+
+    /// Writes this device's part of the shared history again from its own table, which has all of it.
+    private func mend(_ title: TitleID, in cloud: any SaveCloud) async throws(Reason) {
+        Self.log.problem("history damaged title=\(title.rawValue)")
+        try await writing(store) { db in try SavesTables.appendAgain(title, in: db) }
+        try await cloud.mend(title, by: device)
+        await appendWaiting()
     }
 
     func knownLineage(of title: TitleID, part: SavePart) async throws(Reason) -> SaveLineage {
@@ -206,14 +234,14 @@ public actor SavesModule: Saves {
             return try await lineage(of: title, part: part)
         } catch {
             Self.log.problem("cloud lineage title=\(title.rawValue) reason=\(error.code)")
-            return try await lineage(of: title, part: part, sharing: [])
+            return try await lineage(of: title, part: part, sharing: SaveLineage([]))
         }
     }
 
-    private func lineage(of title: TitleID, part: SavePart, sharing shared: [SaveLineageEntry]) async throws(Reason) -> SaveLineage {
+    private func lineage(of title: TitleID, part: SavePart, sharing shared: SaveLineage) async throws(Reason) -> SaveLineage {
         let own = try await reading(store) { [rows] db in try rows.entries(of: title, part: part, in: db) }
         var seen: Set<String> = []
-        return SaveLineage((shared + own).filter { seen.insert($0.id).inserted })
+        return SaveLineage((shared.entries + own).filter { seen.insert($0.id).inserted }, damaged: shared.damaged)
     }
 
     func owner(of part: SavePart) async throws(Reason) -> SaveOwner? {
@@ -234,7 +262,7 @@ public actor SavesModule: Saves {
         for entry in waiting where !stuck.contains(entry.title) {
             do throws(Reason) {
                 guard let owner = try await owner(of: entry.part) else { continue }
-                try await cloud.append(entry, owner: owner)
+                try await cloud.append(entry, owner: owner, by: device)
             } catch {
                 Self.log.problem("lineage title=\(entry.title.rawValue) reason=\(error.code)")
                 stuck.insert(entry.title)

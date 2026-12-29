@@ -200,9 +200,12 @@ public struct SaveStanding: Hashable, Sendable {
     public var check: SaveCheck
     /// Lines of play this device's player went on without, whose save still hasn't arrived.
     public var leftOpen: [SaveLineageEntry]
+    /// Whether this device's player went on without a save the history here doesn't know yet.
+    public var isUnknownSaveLeftOpen: Bool
 
-    public init(cloud: SaveCloudStatus?, folder: URL?, local: SaveVersion?, cloudCopy: SaveVersion?, check: SaveCheck, leftOpen: [SaveLineageEntry] = []) {
+    public init(cloud: SaveCloudStatus?, folder: URL?, local: SaveVersion?, cloudCopy: SaveVersion?, check: SaveCheck, leftOpen: [SaveLineageEntry] = [], isUnknownSaveLeftOpen: Bool = false) {
         self.leftOpen = leftOpen
+        self.isUnknownSaveLeftOpen = isUnknownSaveLeftOpen
         self.cloud = cloud
         self.folder = folder
         self.local = local

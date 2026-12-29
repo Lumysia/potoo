@@ -41,7 +41,7 @@ public actor FakeSaves: Saves {
 
     public func standing(of title: TitleID, part: SavePart, expected: Digest?) async throws(Reason) -> SaveStanding {
         let compared = try await compare(title, part, expected: expected)
-        return SaveStanding(cloud: compared.cloud, folder: compared.folder, local: compared.report.local, cloudCopy: compared.folder == nil ? nil : compared.report.cloud, check: compared.check, leftOpen: compared.leftOpen)
+        return SaveStanding(cloud: compared.cloud, folder: compared.folder, local: compared.report.local, cloudCopy: compared.folder == nil ? nil : compared.report.cloud, check: compared.check, leftOpen: compared.leftOpen, isUnknownSaveLeftOpen: compared.isUnknownSaveLeftOpen)
     }
 
     private struct Comparison {
@@ -50,6 +50,7 @@ public actor FakeSaves: Saves {
         var report: SaveReport
         var check: SaveCheck
         var leftOpen: [SaveLineageEntry] = []
+        var isUnknownSaveLeftOpen = false
     }
 
     private func compare(_ title: TitleID, _ part: SavePart, expected: Digest?) async throws(Reason) -> Comparison {
@@ -64,7 +65,7 @@ public actor FakeSaves: Saves {
         let report = try await engine.saveReport(of: title, part: part, cloud: place)
         let lineage = try await cloud.lineage(of: title, owner: owner, as: part)
         let open = leftOpen[Self.key(title, part)] ?? []
-        return Comparison(cloud: status, folder: place.folder, report: report, check: .comparing(report, in: lineage, leftOpen: open, expected: expected), leftOpen: lineage.waiting(among: open, beside: report))
+        return Comparison(cloud: status, folder: place.folder, report: report, check: .comparing(report, in: lineage, leftOpen: open, expected: expected), leftOpen: lineage.waiting(among: open, beside: report), isUnknownSaveLeftOpen: lineage.isUnknownSaveWaiting(among: open, beside: report))
     }
 
     private func owner(of part: SavePart) -> SaveOwner? {
@@ -239,8 +240,9 @@ public actor FakeSaves: Saves {
         let history = await lineage(title, part)
         guard let report = try? await engine.saveReport(of: title, part: part, cloud: place) else { return }
         let heads = history.heads(without: leftOpen[Self.key(title, part)] ?? [], here: [report.local?.digest, report.cloud?.digest])
-        guard !heads.areApart, let tip = heads.first else { return }
+        guard history.isWhole, !heads.areApart, let tip = heads.first else { return }
         guard let local = report.local, local.digest == tip.digest, report.cloud?.digest != local.digest else { return }
+        if let there = report.cloud?.digest, !history.isOnPath(there, to: tip) { return }
         _ = try? await engine.sendSave(of: title, part: part, cloud: place)
     }
 
@@ -290,7 +292,7 @@ public actor FakeSaves: Saves {
             localHistory[Self.key(entry.title, entry.part), default: []].append(entry)
             return
         }
-        try await cloud.append(entry, owner: owner)
+        try await cloud.append(entry, owner: owner, by: device)
     }
 
     private static func key(_ title: TitleID, _ part: SavePart) -> String {
