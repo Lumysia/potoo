@@ -4,14 +4,16 @@ import PotooInterface
 public struct AppSignature: Sendable {
     public let team: String?
     public let hasICloud: Bool
+    let memory: Set<MemoryAllowance>
     let trusted: Set<Data>
     let certificates: [Certificate]
 
     private static let iCloudContainers = "com.apple.developer.ubiquity-container-identifiers"
 
-    init(team: String?, hasICloud: Bool = true, trusted: Set<Data> = [], certificates: [Certificate] = []) {
+    init(team: String?, hasICloud: Bool = true, memory: Set<MemoryAllowance> = Set(MemoryAllowance.allCases), trusted: Set<Data> = [], certificates: [Certificate] = []) {
         self.team = team
         self.hasICloud = hasICloud
+        self.memory = memory
         self.trusted = trusted
         self.certificates = certificates
     }
@@ -21,11 +23,16 @@ public struct AppSignature: Sendable {
         let certificates = signature?.certificates ?? []
         let content = profile.flatMap { try? Data(contentsOf: $0) }.flatMap(SignedMessage.content)
         let plist = content.flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) } as? [String: Any]
-        self.init(team: certificates.isEmpty ? nil : signature?.team, hasICloud: Self.hasICloud(signature), trusted: Set(plist?["DeveloperCertificates"] as? [Data] ?? []), certificates: certificates)
+        self.init(team: certificates.isEmpty ? nil : signature?.team, hasICloud: Self.hasICloud(signature), memory: Self.memory(signature), trusted: Set(plist?["DeveloperCertificates"] as? [Data] ?? []), certificates: certificates)
     }
 
     static func hasICloud(_ signature: CodeSignature?) -> Bool {
         signature.map { $0.entitlements?[iCloudContainers] != nil } ?? true
+    }
+
+    static func memory(_ signature: CodeSignature?) -> Set<MemoryAllowance> {
+        guard let signature else { return Set(MemoryAllowance.allCases) }
+        return Set(MemoryAllowance.allCases.filter { signature.entitlements?[$0.rawValue] as? Bool == true })
     }
 
     var signer: Certificate? { team.flatMap { team in certificates.first { $0.team == team } } }

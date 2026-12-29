@@ -82,9 +82,9 @@ public final class DeviceSigner: GameSigning {
     public func state() async -> GameSigningState {
         do {
             let identity = try kept()
-            return GameSigningState(isRequired: isRequired, app: signer, certificate: identity.map { SigningCertificate($0.certificate) }, problem: identity.flatMap { app.refusal(of: $0.certificate, at: now()) })
+            return GameSigningState(isRequired: isRequired, app: signer, certificate: identity.map { SigningCertificate($0.certificate) }, problem: identity.flatMap { app.refusal(of: $0.certificate, at: now()) }, memory: app.memory)
         } catch {
-            return GameSigningState(isRequired: isRequired, app: signer, problem: error)
+            return GameSigningState(isRequired: isRequired, app: signer, problem: error, memory: app.memory)
         }
     }
 

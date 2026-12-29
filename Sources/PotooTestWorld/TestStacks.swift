@@ -27,8 +27,8 @@ public actor TestStacks: PlayerStacks {
     private let setup: (any Setup)?
     private var forgetting: [PlayerID: Result<Bool, Reason>] = [:]
 
-    public init(players: [Player], deviceClass: DeviceClass = .iPhone, games: any GamesStorage = FakeGamesStorage(), setup: (any Setup)? = nil, services: (@Sendable (Player) async throws(Reason) -> AppServices)? = nil) {
-        self.players = FakePlayers(players)
+    public init(players: [Player], deviceClass: DeviceClass = .iPhone, guide: GuideProgress = .inUse, games: any GamesStorage = FakeGamesStorage(), setup: (any Setup)? = nil, services: (@Sendable (Player) async throws(Reason) -> AppServices)? = nil) {
+        self.players = FakePlayers(players, guide: guide)
         self.games = games
         let photos = FakePlayerPhotos()
         self.photos = photos

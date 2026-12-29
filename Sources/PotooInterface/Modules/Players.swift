@@ -22,6 +22,9 @@ public protocol Players: Sendable {
     /// Whether the app asks who is playing each time it opens.
     func asksAtLaunch() async -> Bool
     func setAsksAtLaunch(_ asks: Bool) async throws(Reason)
+    /// How far this device's setup guide has come.
+    func guide() async -> GuideProgress
+    func setGuide(_ progress: GuideProgress) async throws(Reason)
     func changes() -> AsyncStream<PlayersChange>
 }
 
