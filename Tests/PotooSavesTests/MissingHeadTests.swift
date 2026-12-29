@@ -43,7 +43,7 @@ import Testing
         #expect(try await apart.phone.lineage().heads.map(\.digest) == [apart.away.digest])
     }
 
-    @Test func theOlderCopyInTheCloudIsNotOfferedInItsPlace() async throws {
+    @Test func theOlderCopyInTheCloudIsCalledOlder() async throws {
         let apart = try await Apart()
         guard case .ask(let question) = try await apart.phone.saves.check(game.title, part: .player(.primary), expected: nil) else {
             Issue.record("two lines of play must be asked about")
@@ -53,7 +53,23 @@ import Testing
             Issue.record("the phone's own line can go on: \(question)")
             return
         }
-        #expect(offers.map(\.copy.digest) == [FakeDigest.of("phone harvest 2")])
+        #expect(offers.map(\.copy.digest) == ["harvest 1", "phone harvest 2"].map { FakeDigest.of($0) })
+        #expect(offers.map(\.isOlder) == [true, false])
+    }
+
+    @Test func aRecordedSaveThatNeverArrivesIsAskedAboutOnce() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = try Station(scenario.device, cloud: scenario.cloud), sold = FakeDigest.of("sold mac")
+        try await phone.play(saving: "harvest 1")
+        guard case .ask(let question) = try await phone.saves.check(game.title, part: .player(.primary), expected: sold) else {
+            Issue.record("a newer save that isn't here must be asked about")
+            return
+        }
+        _ = try await phone.saves.plan(game.title, playing: .primary, decisions: [.player(.primary): question.decision(.local)])
+        guard case .ready = try await phone.saves.check(game.title, part: .player(.primary), expected: sold) else {
+            Issue.record("the player already went on without it")
+            return
+        }
     }
 
     @Test func aMissingSaveIsAskedAboutOnceUntilItArrives() async throws {

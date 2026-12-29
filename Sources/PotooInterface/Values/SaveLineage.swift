@@ -102,28 +102,22 @@ public struct SaveLineage: Hashable, Sendable {
 
     private func last(of versions: [SaveLineageEntry]) -> SaveLineageEntry? {
         guard versions.count > 1 else { return versions.first }
-        let ids = Set(versions.map(\.id))
-        let ends = versions.filter { descendants(of: $0.id).isDisjoint(with: ids.subtracting([$0.id])) }
-        return (ends.isEmpty ? versions : ends).max { ($0.at, $0.id) < ($1.at, $1.id) }
+        let links = links()
+        let passed = Set(versions.flatMap { version in path(to: version.id, in: links).subtracting([version.id]) })
+        return versions.filter { !passed.contains($0.id) }.max { ($0.at, $0.id) < ($1.at, $1.id) }
     }
 
-    /// The entry whose content `entry` holds: its named source, or for content whose history
-    /// arrived after it was taken, the newest entry with those bytes that doesn't follow it and
-    /// was itself written rather than taken without a source.
+    /// The entry whose content `entry` holds: its named source, or for content whose history arrived
+    /// after it was taken, the first version with those bytes.
     public func source(of entry: SaveLineageEntry) -> SaveLineageEntry? {
-        guard entry.takesContent else { return nil }
-        let byID = index()
-        if let id = entry.source { return byID[id] }
-        let later = descendants(of: entry.id)
-        return last(of: entries.filter { candidate in
-            candidate.digest == entry.digest && candidate.id != entry.id && !later.contains(candidate.id) && !(candidate.takesContent && candidate.source == nil)
-        })
+        let source = entry.takesContent ? entry.source ?? foundSources()[entry.id] : nil
+        return entries.first { $0.id == source }
     }
 
     /// The versions nothing was made from: one head means one line of play; more mean the save
     /// forked and only the player can choose.
     public var heads: [SaveLineageEntry] {
-        let linked = Set(entries.flatMap { links(of: $0) })
+        let linked = Set(links().values.joined())
         return entries.filter { !linked.contains($0.id) }.sorted { $0.id < $1.id }
     }
 
@@ -163,26 +157,8 @@ public struct SaveLineage: Hashable, Sendable {
 
     /// Whether content `digest` is `head` or appears in what `head` was made from.
     public func isOnPath(_ digest: Digest, to head: SaveLineageEntry) -> Bool {
-        path(to: head).contains { $0.digest == digest }
-    }
-
-    /// Whether play went on from content `earlier` to `digest`. When each lies on the other's path,
-    /// only their last versions decide, and between lines that crossed both ways neither follows.
-    public func follows(_ digest: Digest, _ earlier: Digest) -> Bool {
-        guard digest != earlier, let version = version(of: digest), let last = self.version(of: earlier) else { return false }
-        let path = path(to: version)
-        return path.contains { $0.id == last.id } || path.contains { $0.digest == earlier } && !isOnPath(digest, to: last)
-    }
-
-    private func path(to head: SaveLineageEntry) -> [SaveLineageEntry] {
-        let byID = index()
-        var found: [String: SaveLineageEntry] = [:]
-        var queue = [head]
-        while let next = queue.popLast() {
-            guard found.updateValue(next, forKey: next.id) == nil else { continue }
-            queue += links(of: next).compactMap { byID[$0] }
-        }
-        return Array(found.values)
+        let path = path(to: head.id, in: links())
+        return entries.contains { $0.digest == digest && path.contains($0.id) }
     }
 
     /// The heads that hold different content: more than one means the save forked and only the
@@ -191,23 +167,40 @@ public struct SaveLineage: Hashable, Sendable {
         heads.areApart
     }
 
-    private func links(of entry: SaveLineageEntry) -> [String] {
-        entry.parents + (source(of: entry).map { [$0.id] } ?? [])
+    /// What each entry was made from: its parents and its source.
+    private func links() -> [String: [String]] {
+        foundSources().reduce(into: namedLinks()) { links, found in links[found.key, default: []].append(found.value) }
     }
 
-    private func index() -> [String: SaveLineageEntry] {
-        Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    private func namedLinks() -> [String: [String]] {
+        Dictionary(entries.map { ($0.id, $0.parents + ($0.source.map { [$0] } ?? [])) }, uniquingKeysWith: { first, _ in first })
     }
 
-    private func descendants(of id: String) -> Set<String> {
-        var children: [String: [String]] = [:]
-        for entry in entries {
-            for parent in entry.parents + (entry.source.map { [$0] } ?? []) { children[parent, default: []].append(entry.id) }
+    /// The sources of the entries that don't name one. A later version with the same bytes was put
+    /// there by someone who chose or restored it, so taking it for the source would settle that
+    /// choice unasked. They are found in one order on every device, and never so that two entries
+    /// follow each other.
+    private func foundSources() -> [String: String] {
+        let unnamed = entries.filter { $0.takesContent && $0.source == nil }.sorted { ($0.at, $0.id) < ($1.at, $1.id) }
+        guard !unnamed.isEmpty else { return [:] }
+        var links = namedLinks(), found: [String: String] = [:]
+        let vouching = Dictionary(grouping: entries.filter { !$0.takesContent || $0.source != nil }, by: \.digest)
+        for entry in unnamed {
+            let paths = (vouching[entry.digest] ?? []).map { ($0, path(to: $0.id, in: links)) }.filter { !$0.1.contains(entry.id) }
+            let ids = Set(paths.map(\.0.id))
+            let starts = paths.filter { version, path in path.intersection(ids) == [version.id] }.map(\.0)
+            guard let source = starts.min(by: { ($0.at, $0.id) < ($1.at, $1.id) }) else { continue }
+            found[entry.id] = source.id
+            links[entry.id, default: []].append(source.id)
         }
-        var found: Set<String> = []
+        return found
+    }
+
+    private func path(to id: String, in links: [String: [String]]) -> Set<String> {
+        var found: Set<String> = [id]
         var queue = [id]
         while let next = queue.popLast() {
-            for child in children[next] ?? [] where found.insert(child).inserted { queue.append(child) }
+            for link in links[next] ?? [] where found.insert(link).inserted { queue.append(link) }
         }
         return found
     }

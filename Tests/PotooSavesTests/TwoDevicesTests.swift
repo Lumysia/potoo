@@ -53,6 +53,27 @@ import Testing
         #expect(lineage.heads.first?.digest == b1.digest)
     }
 
+    @Test func aRestoreIsNotUndoneByWhatAnotherDeviceTookBeforeItsHistoryArrived() async throws {
+        let scenario = try await FakeScenario.standard(), cloud = scenario.cloud
+        let phone = try Station(scenario.device, cloud: cloud), mac = try await Station.mac(beside: scenario)
+        await cloud.holdLineage(of: phone.fake.info.id, true)
+        try await phone.play(saving: "harvest 1")
+        try await mac.play(RecordedDecisions(choosing: .cloud), saving: "mac harvest 2")
+        await cloud.setStatus(.unavailable(.offline))
+        try await phone.play(RecordedDecisions(choosing: .offline), saving: "phone harvest 2")
+        let first = try #require(try await phone.snapshots().first { $0.digest == FakeDigest.of("harvest 1") })
+        try await phone.saves.restore(first)
+        await cloud.setStatus(.available(account: "fake-account"))
+        await cloud.holdLineage(of: phone.fake.info.id, false)
+
+        guard case .ask(.fork(_, let offers)) = try await phone.saves.check(game.title, part: .player(.primary), expected: nil) else {
+            Issue.record("the restored save and the Mac's are two lines of play")
+            return
+        }
+        #expect(offers.map(\.copy.digest) == ["mac harvest 2", "harvest 1"].map { FakeDigest.of($0) })
+        #expect(offers.map(\.isOlder) == [false, false])
+    }
+
     @Test func onceChosenTheOtherDeviceFollowsWithoutAsking() async throws {
         let scenario = try await FakeScenario.standard()
         let cloud = scenario.cloud

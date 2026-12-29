@@ -102,8 +102,10 @@ public enum SaveCheck: Hashable, Sendable {
         let local = report.local?.digest, cloud = report.cloud?.digest
         let heads = lineage.heads(without: leftOpen, here: [local, cloud])
         let copies = ComparedCopies(report: report, heads: heads, lineage: lineage)
-        if let expected, !lineage.knows(expected), local != expected, cloud != expected {
-            return .ask(.cloudBehind(newest: nil, offers: copies.offers))
+        if let expected, !lineage.knows(expected), local != expected, cloud != expected, !leftOpen.contains(expected.rawValue) {
+            var offers = copies.offers
+            for index in offers.indices { offers[index].decision.leavesOpen.append(expected.rawValue) }
+            return .ask(.cloudBehind(newest: nil, offers: offers))
         }
         if heads.areApart { return .ask(copies.question) }
         guard let cloud else { return copies.isTip(local) ? copies.ready(.local) : .ask(copies.question) }
@@ -141,13 +143,11 @@ private struct ComparedCopies {
 
     var offers: [SaveOffer] {
         let local = report.local, cloud = local?.digest == report.cloud?.digest ? nil : report.cloud
-        return [offer(.cloud, cloud, beside: local), offer(.local, local, beside: cloud)].compactMap { $0 }
+        return [cloud.map { offer(.cloud, $0) }, local.map { offer(.local, $0) }].compactMap { $0 }
     }
 
-    private func offer(_ choice: SaveChoice, _ copy: SaveVersion?, beside other: SaveVersion?) -> SaveOffer? {
-        guard let copy else { return nil }
+    private func offer(_ choice: SaveChoice, _ copy: SaveVersion) -> SaveOffer {
         let isOlder = lineage.knows(copy.digest) && !heads.contains { $0.digest == copy.digest }
-        if isOlder, !missing.isEmpty, let other, lineage.follows(other.digest, copy.digest) { return nil }
         return SaveOffer(copy: copy, isOlder: isOlder, decision: SaveDecision(choice: choice, here: report.local?.digest, against: report.cloud?.digest, settles: settled(by: choice, copy.digest), leavesOpen: missing.map(\.id)))
     }
 

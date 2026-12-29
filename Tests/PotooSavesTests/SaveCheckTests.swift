@@ -56,17 +56,6 @@ private func decision(_ choice: SaveChoice, _ check: SaveCheck) -> SaveDecision?
 private func fork(_ offers: String..., missing: [String] = []) -> Check { .asked(Asked(kind: "fork", offers: offers, missing: missing)) }
 private func behind(_ offers: String..., missing: String? = nil) -> Check { .asked(Asked(kind: "behind", offers: offers, missing: missing.map { [$0] } ?? [])) }
 
-private struct Numbers: RandomNumberGenerator {
-    var state: UInt64
-
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var mixed = (state ^ (state >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
-        return mixed ^ (mixed >> 31)
-    }
-}
-
 private let start = entry("s0", "s0")
 private let apart = [start, entry("a1", "a1", after: ["s0"], on: phone), entry("b1", "b1", after: ["s0"], on: mac)]
 
@@ -85,66 +74,27 @@ private let apart = [start, entry("a1", "a1", after: ["s0"], on: phone), entry("
         #expect(decide(local: "b1", cloud: "a1", apart) == fork("cloud", "local"))
     }
 
-    @Test func aCopyTheOtherOneWentOnFromIsNotOfferedWhileASaveIsMissing() {
-        #expect(decide(local: "s0", cloud: "b1", apart) == fork("cloud", missing: ["a1"]))
-        #expect(decide(local: "a1", cloud: "s0", apart) == fork("local", missing: ["b1"]))
+    @Test func everyCopyHereIsOfferedWhileASaveIsMissing() {
+        #expect(decide(local: "s0", cloud: "b1", apart) == fork("cloud", "older local", missing: ["a1"]))
+        #expect(decide(local: "a1", cloud: "s0", apart) == fork("older cloud", "local", missing: ["b1"]))
         #expect(decide(local: "a1", cloud: nil, apart) == fork("local", missing: ["b1"]))
         #expect(decide(local: "s0", cloud: "s0", apart) == behind("older local", missing: "b1"))
         #expect(decide(local: nil, cloud: "s0", apart) == behind("older cloud", missing: "b1"))
         #expect(decide(local: nil, cloud: nil, apart) == behind(missing: "b1"))
     }
 
-    @Test func aCopyIsPlacedInTheHistoryByWhatItWasMadeFromNotByItsClock() {
-        let restored = [start, entry("a1", "a", after: ["s0"], at: 100), entry("b1", "b", after: ["a1"], at: 2), entry("a2", "a", after: ["b1"], origin: .restored, source: "a1", at: 3), entry("m1", "m", after: ["s0"], on: mac)]
-        #expect(decide(local: "b", cloud: "a", restored) == fork("cloud", missing: ["m1"]))
-        #expect(decide(local: "a", cloud: "b", restored) == fork("local", missing: ["m1"]))
+    @Test func anOlderCopyIsPlacedInTheHistoryByWhatItWasMadeFromNotByItsClock() {
+        let restored = [start, entry("a1", "a", after: ["s0"], at: 100), entry("b1", "b", after: ["a1"], at: 2), entry("a2", "a", after: ["b1"], origin: .restored, source: "a1", at: 3), entry("m1", "m", after: ["a2"], on: mac)]
+        #expect(decision(.cloud, compare(local: "s0", cloud: "a", restored))?.settles == ["a2"])
     }
 
-    @Test func aCopyThatEndsALineIsOfferedThoughAnotherLineBeganWithTheSameBytes() {
-        let entries = [start, entry("a1", "a", after: ["s0"]), entry("b1", "b", after: ["a1"], on: mac), entry("a2", "a", after: ["a1"], origin: .restored, source: "a1"), entry("m1", "m", after: ["s0"], on: mac)]
-        #expect(decide(local: "a", cloud: "b", entries) == fork("cloud", "local", missing: ["m1"]))
-    }
-
-    @Test func oneOfTwoCopiesIsOfferedWhenPlayWentBackAndForthBetweenThem() {
-        let entries = [start, entry("a1", "a", after: ["s0"]), entry("b1", "b", after: ["a1"]), entry("a2", "a", after: ["b1"], origin: .restored, source: "a1"), entry("n1", "n", after: ["a2"], on: mac)]
-        #expect(decide(local: "b", cloud: "a", entries) == behind("older cloud", missing: "n1"))
-    }
-
-    @Test func copiesOfLinesThatCrossedBothWaysAreBothOffered() {
+    @Test func bothCopiesAreOfferedWhenBothAreOlderThanTheMissingOnes() {
         let entries = [
             entry("a1", "a", at: 1), entry("b1", "b", after: ["a1"], at: 2), entry("m1", "m", after: ["b1"], at: 3),
             entry("b2", "b", on: mac, at: 1), entry("a2", "a", after: ["b2"], on: mac, at: 2), entry("n1", "n", after: ["a2"], on: mac, at: 3),
         ]
-        for order in [entries, entries.reversed()] {
-            guard case .ask(let question) = compare(local: "a", cloud: "b", order) else {
-                Issue.record("two lines whose saves are missing are asked about")
-                return
-            }
-            #expect(question.offers.map(\.choice) == [.cloud, .local])
-            #expect(question.offers.map(\.isOlder) == [true, true])
-        }
-    }
-
-    @Test func aQuestionAlwaysOffersACopyThatIsHere() {
-        var numbers = Numbers(state: 1)
-        let contents = ["a", "b", "c", "d"]
-        for _ in 0..<4000 {
-            var entries: [SaveLineageEntry] = []
-            for number in 0..<Int.random(in: 1...9, using: &numbers) {
-                let parents = entries.map(\.id).filter { _ in Int.random(in: 0..<3, using: &numbers) == 0 }
-                let content = contents.randomElement(using: &numbers)!
-                let source = entries.filter { $0.digest == Digest(content) }.randomElement(using: &numbers)?.id
-                entries.append(entry("e\(number)", content, after: parents, on: Bool.random(using: &numbers) ? phone : mac, origin: Bool.random(using: &numbers) ? .played : .chosen, source: source, at: Double(Int.random(in: 0..<5, using: &numbers))))
-            }
-            guard case .ask(let question) = compare(local: "a", cloud: "b", entries) else { continue }
-            let heads = SaveLineage(entries).heads.map(\.digest)
-            let offered = Set(question.offers.map(\.copy.digest))
-            #expect(!offered.isEmpty, "\(entries)")
-            for copy: Digest in ["a", "b"] {
-                let isKnown = entries.contains { $0.digest == copy }
-                if !isKnown || heads.contains(copy) { #expect(offered.contains(copy), "\(entries)") }
-            }
-        }
+        #expect(decide(local: "a", cloud: "b", entries) == behind("older cloud", "older local", missing: "n1"))
+        #expect(decide(local: "a", cloud: "b", entries.reversed()) == behind("older cloud", "older local", missing: "n1"))
     }
 
     @Test func aNewGameNeverHidesTheOlderSaveInTheCloud() {
@@ -187,12 +137,19 @@ private let apart = [start, entry("a1", "a1", after: ["s0"], on: phone), entry("
         #expect(decide(local: "a1", cloud: "s0", apart, leftOpen: ["b1"]) == .ready(.local))
         #expect(decide(local: "a1", cloud: "b1", apart, leftOpen: ["b1"]) == fork("cloud", "local"))
         let further = apart + [entry("b2", "b2", after: ["b1"], on: mac)]
-        #expect(decide(local: "a1", cloud: "s0", further, leftOpen: ["b1"]) == fork("local", missing: ["b2"]))
+        #expect(decide(local: "a1", cloud: "s0", further, leftOpen: ["b1"]) == fork("older cloud", "local", missing: ["b2"]))
     }
 
     @Test func aSaveLeftOpenIsNotAskedAboutAgainForHavingBeenPlayedLast() {
         #expect(decide(local: "a1", cloud: "a1", apart, leftOpen: ["b1"], expected: "b1") == .ready(.local))
         #expect(decide(local: "a1", cloud: "a1", apart, leftOpen: ["b1"], expected: "b2") == behind("local"))
+    }
+
+    @Test func aRecordedSaveThatNeverArrivesIsAskedAboutOnce() {
+        let check = compare(local: "s0", cloud: "s0", [start], expected: "gone")
+        #expect(decision(.local, check)?.leavesOpen == ["gone"])
+        #expect(decide(local: "s0", cloud: "s0", [start], leftOpen: ["gone"], expected: "gone") == .ready(.local))
+        #expect(decide(local: "s0", cloud: "s0", [start, entry("g", "gone", after: ["s0"], on: mac)], leftOpen: ["gone"], expected: "gone") == behind("older local", missing: "g"))
     }
 
     @Test func aChoiceMadeOnOneDeviceSettlesTheOthers() {
