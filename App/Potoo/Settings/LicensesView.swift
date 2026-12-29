@@ -48,7 +48,7 @@ private struct LicenseView: View {
     }
 }
 
-private struct Licenses: Decodable, Sendable {
+private nonisolated struct Licenses: Decodable, Sendable {
     struct Component: Decodable, Sendable {
         let name: String
         let version: String?
