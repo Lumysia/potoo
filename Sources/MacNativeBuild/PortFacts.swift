@@ -171,8 +171,17 @@ struct PortFacts {
         return answer
 
 
+    def extractor():
+        files = [Path(folder, "extract_exefs.py") for folder in (identify.SCRIPTS, "shared/tools")]
+        file = next(file for file in files if file.is_file() and "--title-id" in file.read_text())
+        spec = importlib.util.spec_from_file_location("title_exefs", file)
+        found = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(found)
+        return found
+
+
     def module(keys_file, path, title, kind):
-        import extract_exefs
+        extract_exefs = extractor()
         with tempfile.TemporaryDirectory() as work:
             if Path(path).suffix.lower() in open_packages.COMPRESSED:
                 path = str(open_packages.decompress(path, Path(work, "opened"), keys_file, open_packages.python(), Path(work)))

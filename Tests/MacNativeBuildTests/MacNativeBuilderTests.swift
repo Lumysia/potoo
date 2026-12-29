@@ -35,8 +35,8 @@ struct MacNativeBuilderTests {
         #expect(found[0]?.covers?.keys.sorted() == ["en-US"])
     }
 
-    @Test func aGameIsBuiltIntoPartsADeviceCanLay() async throws {
-        let engine = try await FakeEngine()
+    @Test(arguments: [false, true]) func aGameIsBuiltIntoPartsADeviceCanLay(isOlder: Bool) async throws {
+        let engine = try await FakeEngine(isOlder: isOlder)
         defer { engine.remove() }
         _ = try engine.file("a.nsp", "base 0100000000010000 0")
         _ = try engine.file("b.nsp", "update 0100000000010800 65536")
