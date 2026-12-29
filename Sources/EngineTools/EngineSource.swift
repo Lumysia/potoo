@@ -2,22 +2,29 @@ import Foundation
 import PotooBuildHost
 import PotooInterface
 
-public struct EngineSource: Codable, Hashable, Sendable {
+public struct EngineSource: Hashable, Sendable {
     public var origin: String
-    public var python: PythonEnvironment
-    public var programs: EnginePrograms?
+    private let newest: EngineToolset
+    private let toolsets: [String: EngineToolset]
 
-    public init(origin: String, python: PythonEnvironment, programs: EnginePrograms? = nil) {
+    public init(origin: String, toolset: EngineToolset, others: [String: EngineToolset] = [:]) {
         self.origin = origin
-        self.python = python
-        self.programs = programs
+        newest = toolset
+        toolsets = others
     }
 
-    var isReady: Bool { python.isReady && programs?.isReady != false }
+    /// Nil without a release that names a Python.
+    public init?(origin: String, engine: EngineID, releases: [EngineRelease]) {
+        let toolsets = releases.compactMap { release in release.toolset(for: engine).map { (release.version.commit, $0) } }
+        guard let newest = toolsets.last else { return nil }
+        self.init(origin: origin, toolset: newest.1, others: Dictionary(toolsets) { $1 })
+    }
 
-    func prepare(_ repository: URL, environment: ToolEnvironment) async throws(Reason) {
-        try await programs?.prepare(environment)
-        try await python.prepare(path: environment.path)
+    /// A commit no release names, such as one that is being tried, takes the newest release's.
+    public func toolset(at commit: String) -> EngineToolset { toolsets[commit] ?? newest }
+
+    func prepare(_ commit: String, _ repository: URL, environment: ToolEnvironment) async throws(Reason) {
+        try await toolset(at: commit).prepare(environment)
         guard !FileManager.default.fileExists(atPath: repository.path) else { return }
         let cloning = repository.deletingLastPathComponent().appending(path: "\(repository.lastPathComponent).cloning", directoryHint: .isDirectory)
         try FileCloner.remove(cloning)

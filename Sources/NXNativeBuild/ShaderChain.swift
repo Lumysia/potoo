@@ -16,16 +16,14 @@ actor ShaderChain {
 
     private let checkouts: EngineCheckouts
     private let removed: EngineCheckouts
-    private let python: String
-    private let environment: ToolEnvironment
+    private let config: NXNativeConfig
     private let file: URL
     private var answers: [String: [String: Version]]
 
-    init(checkouts: EngineCheckouts, removed: EngineCheckouts, python: String, environment: ToolEnvironment, file: URL) {
+    init(checkouts: EngineCheckouts, removed: EngineCheckouts, config: NXNativeConfig, file: URL) {
         self.checkouts = checkouts
         self.removed = removed
-        self.python = python
-        self.environment = environment
+        self.config = config
         self.file = file
         answers = (try? JSONDecoder().decode([String: [String: Version]].self, from: Data(contentsOf: file))) ?? [:]
     }
@@ -51,7 +49,8 @@ actor ShaderChain {
 
     private func read(_ title: TitleID, at commit: String, in checkout: URL) async -> Version? {
         let tool = checkout.appending(path: "dm/gfx/tools/dmsh_chain.py").path
-        var profile = environment
+        let python = config.python(at: commit)
+        var profile = config.environment(at: commit)
         profile.variables["DM_GAME"] = title.rawValue
         guard let chain = try? await Tool.output(python, [tool], environment: profile),
               let inputs = try? await Tool.output(python, [tool, "--inputs"], environment: profile) else { return nil }

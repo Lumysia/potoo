@@ -4,7 +4,7 @@ import PotooInterface
 
 /// Programs and libraries an engine's scripts start by name, as conda-forge builds them, beside the
 /// ones that come as a release of their own.
-public struct EnginePrograms: Codable, Hashable, Sendable {
+public struct EnginePrograms: Hashable, Sendable {
     public static let micromamba = FetchedTool(
         name: "micromamba",
         download: Download(
@@ -23,7 +23,7 @@ public struct EnginePrograms: Codable, Hashable, Sendable {
 
     public init(engine: EngineID, packages: [Download], releases: [FetchedTool] = [], libraries: [CompiledLibrary] = [], tools: URL = PythonEnvironment.usualTools, micromamba: FetchedTool = Self.micromamba) {
         self.tools = tools
-        folder = tools.appending(path: "\(engine.rawValue)-programs", directoryHint: .isDirectory)
+        folder = tools.appending(path: "\(engine.rawValue)-programs-\(EngineToolset.mark(packages.map(\.sha256.rawValue)))", directoryHint: .isDirectory)
         self.packages = packages
         self.releases = releases
         self.libraries = libraries
@@ -31,10 +31,8 @@ public struct EnginePrograms: Codable, Hashable, Sendable {
     }
 
     public var isReady: Bool {
-        (try? made.read()) == packages && (releases + libraries.map(\.source)).allSatisfy { $0.isReady(in: tools) }
+        EngineToolset.isWhole(folder) && (releases + libraries.map(\.source)).allSatisfy { $0.isReady(in: tools) }
     }
-
-    private var made: StoredFile<[Download]> { StoredFile(folder.appending(path: "potoo.json")) }
 
     public func adding(to environment: ToolEnvironment) -> ToolEnvironment {
         let folders = [folder.appending(path: "bin").path] + releases.map { $0.program(in: tools).deletingLastPathComponent().path }
@@ -47,7 +45,7 @@ public struct EnginePrograms: Codable, Hashable, Sendable {
 
     public func prepare(_ environment: ToolEnvironment) async throws(Reason) {
         for release in releases + libraries.map(\.source) { try await release.prepare(in: tools, environment: environment) }
-        guard (try? made.read()) != packages else { return }
+        guard !EngineToolset.isWhole(folder) else { return }
         let own = tools.appending(path: "micromamba", directoryHint: .isDirectory), list = own.appending(path: "packages.txt")
         try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true, reason: "engine-tools")
         let program = try await micromamba.prepare(in: tools, environment: environment)
@@ -59,9 +57,11 @@ public struct EnginePrograms: Codable, Hashable, Sendable {
         try FileCloner.remove(folder)
         let inItsOwnHome = ToolEnvironment(path: environment.path, variables: environment.variables.merging(["HOME": own.path, "MAMBA_ROOT_PREFIX": own.path]) { $1 })
         _ = try await Tool.output(program, ["create", "--yes", "--quiet", "--no-rc", "--platform", "osx-arm64", "--prefix", folder.path, "--file", list.path], environment: inItsOwnHome)
-        try made.write(packages)
+        try EngineToolset.markWhole(folder)
         try FileCloner.remove(own)
     }
+
+    func remove() throws(Reason) { try FileCloner.remove(folder) }
 
     /// Compiles what is still missing of the libraries; `environment` names the Xcode to use.
     public func compile(with compiler: [String] = ["/usr/bin/xcrun", "clang"], environment: ToolEnvironment) async throws(Reason) {

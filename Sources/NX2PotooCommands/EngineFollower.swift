@@ -20,6 +20,9 @@ struct EngineFollower {
         await withTaskGroup { group in
             group.addTask { await follow(want) }
             group.addTask {
+                while (try? await Task.sleep(for: EngineSetups.day)) != nil { want.yield() }
+            }
+            group.addTask {
                 for await _ in wanted where await !fetch() {
                     Task {
                         try? await Task.sleep(for: Self.pause)
@@ -37,8 +40,7 @@ struct EngineFollower {
             let compilers = await Xcodes.folders()
             let signals = FolderSignals(directories: [places.home, EngineFolder.root(in: places.home)] + EngineFolder.all(in: places.home).map(\.url) + compilers + importedFiles)
             do throws(Reason) {
-                let setups = try engines.read(places.settings == nil ? nil : try LocalHostSettings.stored.read())
-                if await service.use(setups) {
+                if await service.use(try engines.read(try settings())) {
                     await tell()
                     want.yield()
                 }
@@ -62,8 +64,28 @@ struct EngineFollower {
     }
     #endif
 
-    private func fetch() async -> Bool {
+    private func settings() throws(Reason) -> LocalHostSettings? {
+        places.settings == nil ? nil : try LocalHostSettings.stored.read()
+    }
+
+    private func refresh() async -> Bool {
         var isDone = true
+        do throws(Reason) {
+            try await engines.refresh(try settings())
+        } catch {
+            BuildHostServer.log("engine releases not read, trying again in \(Self.pause.formatted()): \(error)")
+            isDone = false
+        }
+        do throws(Reason) {
+            if await service.use(try engines.read(try settings())) { await tell() }
+        } catch {
+            BuildHostServer.log("engines not read: \(error)")
+        }
+        return isDone
+    }
+
+    private func fetch() async -> Bool {
+        var isDone = await refresh()
         do throws(Reason) {
             try await service.fetchEngines { await tell() }
         } catch {

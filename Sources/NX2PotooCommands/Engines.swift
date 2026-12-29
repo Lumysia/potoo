@@ -6,7 +6,7 @@ import PotooInterface
 struct Engines: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "The engines the host builds with and their versions.",
-        subcommands: [List.self, Add.self, Remove.self],
+        subcommands: [List.self, Update.self, Add.self, Remove.self],
         defaultSubcommand: List.self
     )
 
@@ -16,13 +16,31 @@ struct Engines: AsyncParsableCommand {
         @OptionGroup var options: HostOptions
 
         func run() async throws {
-            for engine in try await options.host().hostEngines() {
+            Self.show(try await options.host().hostEngines())
+        }
+
+        static func show(_ engines: [HostEngine]) {
+            for engine in engines {
                 print(engine.traits.name)
                 for version in engine.versions {
                     let marks = [version == engine.versions.last ? "newest" : nil, version.commit == engine.current ? "in use" : nil].compactMap(\.self)
                     print("  \(version.name)\t\(version.commit)\t\(marks.joined(separator: ", "))")
                 }
             }
+        }
+    }
+
+    struct Update: AsyncParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Ask for the newest releases of the engines that are on and get the versions the host builds with, as a running host does once a day.")
+
+        @OptionGroup var options: HostOptions
+
+        func run() async throws {
+            let places = try options.places(), engines = places.engines()
+            try await engines.refresh(places.settings, after: .zero)
+            let host = try places.host(engines: engines)
+            try await host.fetchEngines()
+            List.show(await host.hostEngines())
         }
     }
 

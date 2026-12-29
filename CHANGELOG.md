@@ -16,13 +16,14 @@ Potoo is young. Not every game runs, and some run with faults.
 
 ### All changes
 
+- A Mac that builds games gets the newest version of each engine from the engine's own releases, not one that came with the app, so a new Potoo isn't needed for a newer engine. The first time that takes the internet; after that the Mac also builds without it. An engine set to Newest moves on once the newer version is there and builds with the one it has until then, and one set to a version keeps to it. A newer engine only marks your games Update and builds nothing by itself.
 - A setup guide opens the first time Potoo starts, on Mac, iPhone and iPad. It goes one step at a time through your name and picture, an online identity, the Mac that builds your games, what that Mac needs, game signing and your first game, then sharing, notifications and looks. Every step can be left for later, and the last page lists what is still to do. Settings on iPhone and iPad, and the Potoo menu on a Mac, have Show Setup Guide. If you already use Potoo, it doesn't open by itself.
 - On iPhone and iPad, Game Signing says whether this copy of Potoo may use the extra memory the biggest games need, and which installers keep it.
 - Saves can leave Potoo. A game's Saves page exports its save or one backup, and Settings › Saves on iPhone and iPad (Potoo › Settings › Storage on a Mac) exports all of them, as one .zip that Import Save reads back here or on another device.
 - Settings on iPhone and iPad, and the Potoo menu on a Mac, have Licenses: every open source project in Potoo with its license text and a link to its source code.
 - A copy of Potoo signed without iCloud, as sideloading with your own certificate usually gives, no longer says iCloud isn't available each time you start a game. Your saves stay on the device, and the game's Saves page says so.
 - A game downloads over the cable to a Potoo installed with AltStore or SideStore too. They install it under a name of their own, and the Mac didn't find it there.
-- A Mac that builds games needs nothing from Homebrew any more. Potoo gets the programs an engine uses by itself, in the versions it was tried with. Until now its page asked you to install them in Terminal.
+- A Mac that builds games needs nothing from Homebrew any more. Potoo gets the programs an engine uses by itself, in the versions that engine names. Until now its page asked you to install them in Terminal.
 - A friend can join your online room in Super Mario 3D World. Until now the game of whoever opened the room ignored the join, and the friend got error 2618-0502 after a few seconds.
 - Games built with S2Arm take cheats and mods that replace game files, the same ones as with nxnative. Cheats that change the game's code have no effect there.
 - Cheats and amiibo only show for games that can use them, in a game's settings and in the in-game menu. If a game can't, Version and Storage says so next to the engine it was built with.
