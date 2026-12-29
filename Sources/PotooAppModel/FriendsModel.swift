@@ -11,7 +11,7 @@ public final class FriendsModel: BurrowActing {
     public private(set) var rooms: [PersonRef: PotooInterface.FriendRoom] = [:]
     public private(set) var gamesToJoinWith: [PersonRef: TitleID] = [:]
     public var failure: BurrowError?
-    public private(set) var isOffline = false
+    public var isOffline: Bool { connection.isOffline }
     public private(set) var favorites: Set<PersonID> = []
 
     private static let log = Log("chats")
@@ -20,10 +20,12 @@ public final class FriendsModel: BurrowActing {
 
     public let attachments: AttachmentStore
     private let hosts: BuildHostPeople
+    private let connection: Connection
 
     public let playing: FriendsPlaying
 
-    public init(burrow: Burrow, services: AppServices, attachments: AttachmentStore, playing: FriendsPlaying, hosts: BuildHostPeople) {
+    public init(burrow: Burrow, services: AppServices, attachments: AttachmentStore, playing: FriendsPlaying, hosts: BuildHostPeople, connection: Connection) {
+        self.connection = connection
         self.hosts = hosts
         self.playing = playing
         self.burrow = burrow
@@ -75,6 +77,8 @@ public final class FriendsModel: BurrowActing {
 
     public func lastTried(_ person: Person) -> Date? { burrow.friends.directory.lastTried[person.id] }
 
+    public func isUndelivered(_ person: Person) -> Bool { burrow.friends.directory.undelivered.contains(person.id) }
+
     public static func name(in title: ChatTitle) -> String? {
         switch title {
         case .saved, .unknownGroup: nil
@@ -91,7 +95,6 @@ public final class FriendsModel: BurrowActing {
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.followRooms() }
             group.addTask { await self.followInstalls() }
-            group.addTask { await self.followConnectivity() }
             group.addTask { await self.followFavorites() }
         }
     }
@@ -101,12 +104,6 @@ public final class FriendsModel: BurrowActing {
         await reloadRooms()
         for await change in changes where change == .friendRooms {
             await reloadRooms()
-        }
-    }
-
-    private func followConnectivity() async {
-        for await online in services.system.device.connectivity() {
-            isOffline = !online
         }
     }
 

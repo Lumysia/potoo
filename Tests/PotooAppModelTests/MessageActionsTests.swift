@@ -124,7 +124,7 @@ struct MessageActionsTests {
             let app = AppModel(services: TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(fake.burrow)))
             sender = Sender(fake)
             store = AttachmentStore(files: sender, folder: folder, senderPatience: .milliseconds(400))
-            model = FriendsModel(burrow: fake.burrow, services: app.services, attachments: store, playing: app.playing(on: fake.burrow), hosts: app.hostPeople)
+            model = FriendsModel(burrow: fake.burrow, services: app.services, attachments: store, playing: app.playing(on: fake.burrow), hosts: app.hostPeople, connection: app.connection)
             friend = try #require(fake.burrow.friends.directory.friends.first).id
             try FileManager.default.createDirectory(at: folder.appending(path: "sent"), withIntermediateDirectories: true)
             fake.fileRoots[AppFolder.attachments.rawValue] = folder

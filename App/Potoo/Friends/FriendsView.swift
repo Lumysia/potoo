@@ -237,7 +237,7 @@ private struct FriendsView: View {
         if !model.sentRequests.isEmpty {
             Section("Sent Requests") {
                 ForEach(model.sentRequests) { person in
-                    SentRequestRow(person: person, lastTried: model.lastTried(person))
+                    SentRequestRow(person: person, lastTried: model.lastTried(person), isUndelivered: model.isUndelivered(person), isOffline: model.isOffline)
                 }
             }
         }

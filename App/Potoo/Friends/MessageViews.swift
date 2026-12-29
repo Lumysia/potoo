@@ -89,9 +89,7 @@ struct MessageRow: View {
                 }
                 .contextMenu { menu }
                 .controllerOpens(choices, isDefault: isNewest, shape: .rounded(18))
-                if bubble.showsStatus, let status = ShownStatus(message) {
-                    StatusButton(status: status) { showInfo(message.id) }
-                }
+                if bubble.showsStatus { StatusLine(message: message, friends: friends) { showInfo(message.id) } }
             }
             if !bubble.isMine { Spacer(minLength: 56) }
         }
@@ -281,6 +279,24 @@ struct QuotedMessage: View {
     }
 }
 
+private struct StatusLine: View {
+    let message: Message
+    let friends: FriendsModel
+    let show: () -> Void
+    @State private var now = Date()
+
+    var body: some View {
+        if let status = ShownStatus(message, directory: friends.burrow.friends.directory, isOffline: friends.isOffline, now: now) {
+            StatusButton(status: status, show: show)
+                .task(id: message.id) {
+                    now = Date()
+                    try? await Task.sleep(for: .seconds(max(0, ShownStatus.patience - now.timeIntervalSince(message.sentAt))))
+                    now = Date()
+                }
+        }
+    }
+}
+
 private struct StatusButton: View {
     let status: ShownStatus
     let show: () -> Void
@@ -305,7 +321,13 @@ private struct StatusButton: View {
     private var label: some View {
         switch status {
         case .sending: Text("Sending")
-        case .held: Text("Held for Delivery")
+        case .unsent(.internet): Text("Sends when you’re back online")
+        case .unsent(.person(let name)): Text("Sends when \(name.text) is online")
+        case .unsent(.group): Text("Sends when someone in the group is online")
+        case .unsent(.nextTry): Text("Not sent yet, still trying")
+        case .held(.person(let name)): Text("Sent, arrives when \(name.text) is online")
+        case .held(.group): Text("Sent, arrives when the others are online")
+        case .held(.internet), .held(.nextTry): Text("Sent, on its way")
         case .delivered: Text("Delivered")
         case .read: Text("Read")
         case .readBy(let count): Text("Read by \(count)")
