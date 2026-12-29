@@ -111,6 +111,7 @@ let package = Package(
         .target(name: "PotooSystem", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .testTarget(name: "PotooSystemTests", dependencies: ["PotooTestSupport", "PotooSystem", "PotooInterface"], swiftSettings: concurrency),
         .target(name: "PotooUpdates", dependencies: ["PotooInterface", .product(name: "Sparkle", package: "Sparkle", condition: .when(platforms: [.macOS]))], swiftSettings: concurrency),
+        .testTarget(name: "PotooUpdatesTests", dependencies: ["PotooUpdates"], swiftSettings: concurrency),
         .target(name: "PotooTestWorld", dependencies: ["PotooAppModel", "PotooFakes", .product(name: "BurrowFake", package: "burrow"), .product(name: "BurrowCore", package: "burrow")], swiftSettings: appLayer),
         .target(
             name: "PotooAssembly",

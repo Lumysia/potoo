@@ -14,15 +14,15 @@ struct InterruptionTests {
     }
 
     @Test func aGameIsCutOffAndAnIdlePotooIsNot() async throws {
-        let stacks = TestStacks(players: [Self.ines], deviceClass: .mac)
-        let model = PlayersModel(stacks: stacks)
+        let device = try await FakeScenario.standard(deviceClass: .mac).device
+        let model = PlayersModel(stacks: TestStacks(players: [Self.ines], deviceClass: .mac, services: { _ in await TestWorld.services(on: device) }))
         #expect(await !model.isBusy(), "nothing is open yet")
         await model.start()
         #expect(await !model.isBusy())
-        let device = try #require(await stacks.device(of: Self.ines.id))
-        _ = try await device.sessions.start(LaunchRequest(title: FakeSamples.lanternValley.title), decisions: FakeLaunchDecisions())
+        let session = try await device.sessions.start(LaunchRequest(title: FakeSamples.lanternValley.title), decisions: FakeLaunchDecisions())
         #expect(await model.isBusy())
-        await device.sessions.stop()
+        await device.engine.session(session)?.end(.exited)
+        await device.sessions.waitUntilSettled(session)
         #expect(await !model.isBusy())
     }
 

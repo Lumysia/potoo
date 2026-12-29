@@ -70,6 +70,8 @@ The app isn't signed with an Apple developer certificate, so macOS refuses to op
 
 After that Potoo updates itself: it looks for a new version once a day and asks before it installs one. This only works from the Applications folder, not from the opened disk image.
 
+With a paid Apple developer account you can sign the app again with your own team and an iCloud container, or [build it yourself](#building-it-yourself) that way, and your saves sync through iCloud. Potoo reads the container from its signature. Such a copy doesn't update itself, so sign or build each new version again.
+
 If you'd rather not trust a download, [build it yourself](#building-it-yourself).
 
 ### iPhone and iPad
@@ -118,7 +120,7 @@ Add a friend with a friend code or a link, open a game and choose Play Together.
 
 Each player has their own save for each game. Potoo keeps a backup after each session, and you can import saves from another app or emulator.
 
-Saves stay on the device you play on. iCloud sync only works in a copy you build yourself with a paid Apple developer account, because Apple ties iCloud to the account that signs the app. To move saves or keep a copy, export them: Settings › Saves on an iPhone or iPad, Settings › Storage on a Mac. That makes one file, and Import Save reads it back on any device with Potoo. On an iPhone or iPad, deleting the app deletes its saves, so export them first.
+Saves stay on the device you play on. iCloud sync only works in a copy you sign or build yourself with a paid Apple developer account, because Apple ties iCloud to the account that signs the app. To move saves or keep a copy, export them: Settings › Saves on an iPhone or iPad, Settings › Storage on a Mac. That makes one file, and Import Save reads it back on any device with Potoo. On an iPhone or iPad, deleting the app deletes its saves, so export them first.
 
 ## What Potoo connects to
 
@@ -127,6 +129,7 @@ Potoo has no server and collects nothing. It does use public services run by oth
 - Devices and friends connect directly when they can, and through public [iroh](https://www.iroh.computer) relays when they can't. Chats, transfers and rooms are end-to-end encrypted, so a relay sees only that two addresses talk.
 - Small signed records that help friends find each other go to public Nostr and pkarr servers and the BitTorrent DHT. A room you make public is listed there for anyone to see.
 - Game covers and names come from Nintendo's site and nlib.cc, and cheats and the amiibo list from projects on GitHub.
+- The Mac app asks GitHub once a day whether there is a new version. You can turn that off in Settings › Updates.
 - A build host downloads its tools from GitHub, Python's package index and conda-forge.
 
 You can change the relays and servers under Network in Potoo's settings.

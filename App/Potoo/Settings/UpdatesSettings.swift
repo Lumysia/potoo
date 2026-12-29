@@ -3,27 +3,35 @@ import PotooUpdates
 import SwiftUI
 
 struct UpdatesSettings: View {
-    let updates: AppUpdates
+    let updates: AppUpdates?
 
     var body: some View {
         SettingsForm {
-            Section {
-                LabeledContent("Version") { Text(verbatim: Self.version) }
-                LabeledContent("Last Checked") {
-                    if let date = updates.lastCheck {
-                        Text(date, format: .relative(presentation: .named))
-                    } else {
-                        Text("Never")
+            if let updates {
+                Section {
+                    LabeledContent("Version") { Text(verbatim: Self.version) }
+                    LabeledContent("Last Checked") {
+                        if let date = updates.lastCheck {
+                            Text(date, format: .relative(presentation: .named))
+                        } else {
+                            Text("Never")
+                        }
                     }
+                    Button("Check for Updates…") { updates.check() }
+                        .controllerFocus { updates.check() }
+                        .disabled(!updates.canCheck)
                 }
-                Button("Check for Updates…") { updates.check() }
-                    .controllerFocus { updates.check() }
-                    .disabled(!updates.canCheck)
-            }
-            Section {
-                Toggle("Check for Updates Automatically", isOn: Binding(get: { updates.checksByItself }, set: updates.setChecksByItself))
-                Toggle("Install Updates Automatically", isOn: Binding(get: { updates.installsByItself }, set: updates.setInstallsByItself))
-                    .disabled(!updates.checksByItself)
+                Section {
+                    Toggle("Check for Updates Automatically", isOn: Binding(get: { updates.checksByItself }, set: updates.setChecksByItself))
+                    Toggle("Install Updates Automatically", isOn: Binding(get: { updates.installsByItself }, set: updates.setInstallsByItself))
+                        .disabled(!updates.checksByItself)
+                }
+            } else {
+                Section {
+                    LabeledContent("Version") { Text(verbatim: Self.version) }
+                } footer: {
+                    Text("Potoo can’t update itself, because this copy was signed again with an Apple developer account. To update, sign the new version the same way.")
+                }
             }
         }
         .navigationTitle("Updates")

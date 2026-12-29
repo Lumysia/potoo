@@ -176,6 +176,9 @@ public enum Assembly {
         root.appendingPathComponent("Caches", isDirectory: true)
     }
 
+    /// The Apple developer team that signed this copy of the app, nil for a release.
+    public static var signingTeam: String? { AppSignature.running.team }
+
     public static var defaultRoot: URL { LocalHostSettings.appFolder }
 
     static func database(_ name: String, in folder: URL) throws(Reason) -> DatabaseQueue {

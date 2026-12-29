@@ -53784,6 +53784,46 @@
           }
         }
       }
+    },
+    "Potoo can’t update itself, because this copy was signed again with an Apple developer account. To update, sign the new version the same way.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo kann sich nicht selbst aktualisieren, weil diese Kopie mit einem Apple-Entwickleraccount neu signiert wurde. Signiere zum Aktualisieren die neue Version genauso."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo no puede actualizarse solo porque esta copia se volvió a firmar con una cuenta de desarrollador de Apple. Para actualizar, firma la versión nueva de la misma manera."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo ne peut pas se mettre à jour tout seul, car cette copie a été signée à nouveau avec un compte développeur Apple. Pour mettre à jour, signez la nouvelle version de la même façon."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このPotooはApple Developerアカウントで署名し直されているため、自動でアップデートできません。アップデートするには、新しいバージョンに同じ方法で署名してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这份 Potoo 用 Apple 开发者账户重新签过名，所以不能自己更新。要更新，请用同样的方式给新版本签名。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這份 Potoo 用 Apple 開發者帳號重新簽署過，所以不能自行更新。要更新，請用同樣的方式簽署新版本。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

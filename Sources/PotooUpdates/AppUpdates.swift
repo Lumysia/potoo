@@ -5,8 +5,7 @@ import Observation
 import PotooInterface
 import Sparkle
 
-/// Potoo's own updates on a Mac, for a copy that names a feed. Only a release names one, so a copy
-/// signed by somebody else is never replaced by it.
+/// Potoo's own updates on a Mac, for a copy whose `UpdateOffer` is `releases`.
 @Observable
 @MainActor
 public final class AppUpdates {
@@ -22,8 +21,7 @@ public final class AppUpdates {
 
     /// `isBusy` tells whether quitting would cut something off, and `waits` asks the person whether
     /// an update they started should wait until it wouldn't.
-    public init?(isBusy: @escaping @MainActor () async -> Bool, waits: @escaping @MainActor () -> Bool) {
-        guard Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil else { return nil }
+    public init(isBusy: @escaping @MainActor () async -> Bool, waits: @escaping @MainActor () -> Bool) {
         let manners = UpdateManners(isBusy: isBusy, waits: waits)
         self.manners = manners
         controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: manners, userDriverDelegate: manners)

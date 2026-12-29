@@ -64,7 +64,7 @@ struct MacSettings: View {
                     }
                 }
             }
-            if let updates {
+            if UpdateOffer.ofPotoo != .none {
                 Tab("Updates", systemImage: "arrow.down.circle", value: Pane.updates) {
                     pane { UpdatesSettings(updates: updates) }
                 }
@@ -84,7 +84,7 @@ struct MacSettings: View {
             if app.amiibo() != nil { panes.append(.amiibo) }
             if app.identity.burrow != nil { panes.append(.network) }
         }
-        if updates != nil { panes.append(.updates) }
+        if UpdateOffer.ofPotoo != .none { panes.append(.updates) }
         return panes
     }
 
