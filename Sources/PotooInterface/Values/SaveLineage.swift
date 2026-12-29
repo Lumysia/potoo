@@ -166,10 +166,12 @@ public struct SaveLineage: Hashable, Sendable {
         path(to: head).contains { $0.digest == digest }
     }
 
-    /// Whether play went on from content `earlier` to `digest`, and not back to it since.
+    /// Whether play went on from content `earlier` to `digest`. When each lies on the other's path,
+    /// only their last versions decide, and between lines that crossed both ways neither follows.
     public func follows(_ digest: Digest, _ earlier: Digest) -> Bool {
         guard digest != earlier, let version = version(of: digest), let last = self.version(of: earlier) else { return false }
-        return isOnPath(earlier, to: version) && !path(to: last).contains { $0.id == version.id }
+        let path = path(to: version)
+        return path.contains { $0.id == last.id } || path.contains { $0.digest == earlier } && !isOnPath(digest, to: last)
     }
 
     private func path(to head: SaveLineageEntry) -> [SaveLineageEntry] {
