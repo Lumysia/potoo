@@ -32,17 +32,17 @@ Potoo turns Switch and Switch 2 games you dumped from your own console into nati
 Potoo is young. Some games don't start yet and some run with faults. It comes with no games, keys or firmware, and it can't get them for you.
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/ipad-library-dark.png">
-    <img src="docs/images/ipad-library.png" width="560" alt="The library on an iPad">
-  </picture>
+  <img src="docs/images/iphone-home.png" width="200" alt="Home on an iPhone">
+  <img src="docs/images/iphone-library.png" width="200" alt="The library on an iPhone">
+  <img src="docs/images/iphone-play.png" width="200" alt="Choosing to play together on an iPhone">
+  <img src="docs/images/iphone-chat.png" width="200" alt="A chat with a friend on an iPhone">
 </p>
 
 <p align="center">
-  <img src="docs/images/iphone-home.png" width="200" alt="Home on an iPhone">
-  <img src="docs/images/iphone-game.png" width="200" alt="A game's page on an iPhone">
-  <img src="docs/images/iphone-play.png" width="200" alt="Playing together on an iPhone">
-  <img src="docs/images/iphone-chat.png" width="200" alt="A group chat on an iPhone">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/ipad-activity-dark.png">
+    <img src="docs/images/ipad-activity.png" width="560" alt="What friends are playing and posting, on an iPad">
+  </picture>
 </p>
 
 ## What you need
