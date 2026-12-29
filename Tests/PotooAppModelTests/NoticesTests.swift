@@ -144,6 +144,7 @@ struct NoticesTests {
         let friend = try #require(fake.burrow.friends.directory.friends.first { !$0.isMuted }).id
         let link = AppRoute.chat(PersonRef(friend)).url
 
+        _ = await device.notifier.askPermission()
         await app.answer(.reply("On my way"), link: link, action: nil, overGame: false)
         await app.handingOver.finish()
         #expect(await device.notifier.thread("not-sent")?.link == link)
