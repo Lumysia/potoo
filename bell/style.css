@@ -1,0 +1,9 @@
+:root { font: -apple-system-body; font-family: system-ui; --accent: #0066cc; }
+body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: Canvas; color: CanvasText; }
+main { box-sizing: border-box; max-width: 26rem; padding: 2rem max(1.5rem, env(safe-area-inset-left)); text-align: center; }
+img { border-radius: 20px; }
+h1 { font-size: 1.5rem; line-height: 1.25; margin: 1.25rem 0 0.5rem; text-wrap: balance; }
+p, li { line-height: 1.45; }
+ol { text-align: start; padding-inline-start: 1.5rem; }
+li + li { margin-top: 0.5rem; }
+button, .button { display: block; box-sizing: border-box; width: 100%; margin-top: 1.5rem; padding: 0.875rem; border: 0; border-radius: 14px; background: var(--accent); color: white; font: inherit; font-weight: 600; text-decoration: none; }

@@ -1,0 +1,1 @@
+{ "name": "Potoo Bell", "short_name": "Potoo Bell", "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "icons": [{ "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }] }

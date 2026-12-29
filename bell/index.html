@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Potoo Bell</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<script src="bell.js" defer></script>
+</head>
+<body>
+<main>
+<img src="icon-180.png" alt="" width="88" height="88">
+<section id="install" hidden>
+<h1 data-text="installTitle"></h1>
+<p data-text="installWhy"></p>
+<ol><li data-text="installShare"></li><li data-text="installAdd"></li><li data-text="installOpen"></li></ol>
+</section>
+<section id="old" hidden><h1 data-text="oldTitle"></h1><p data-text="oldWhy"></p></section>
+<section id="ask" hidden>
+<h1 data-text="askTitle"></h1>
+<p data-text="askWhy"></p>
+<button id="allow" data-text="askButton"></button>
+<p id="refused" role="alert" data-text="refused" hidden></p>
+</section>
+<section id="done" hidden>
+<h1 data-text="doneTitle"></h1>
+<p data-text="doneWhy"></p>
+<button id="copy" data-text="copyButton"></button>
+<p id="copied" role="status"></p>
+</section>
+<section id="open" hidden>
+<h1 data-text="openTitle"></h1>
+<a class="button" href="potoo://home" data-text="openButton"></a>
+</section>
+</main>
+</body>
+</html>
