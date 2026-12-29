@@ -122,8 +122,8 @@ private struct GameMemory: View {
 
     var body: some View {
         Section {
-            LabeledContent("Increased Memory Limit") { value(.increasedLimit) }
-            LabeledContent("Extended Virtual Addressing") { value(.extendedAddressing) }
+            LabeledContent(String("Increased Memory Limit")) { value(.increasedLimit) }
+            LabeledContent(String("Extended Virtual Addressing")) { value(.extendedAddressing) }
         } header: {
             Text("Memory for Big Games")
         } footer: {

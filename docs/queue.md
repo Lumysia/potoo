@@ -140,7 +140,8 @@ Known leftovers, each with what would close it.
 - A comment has no trailing swipe to delete: comments are not rows of the Moments list, so Delete is in the comment menu only.
 - Console Files reads system software from a folder of content archives only; a `.zip` as downloaded has to be expanded first (Files and Finder do it in one tap). Reading the archive in place needs a zip reader on every platform the package builds on.
 - A console's own Miis (`save/8000000000000030/MiiDatabase.dat` in the engine's system folder) have no import row yet; the file comes from a console's system save, not from system software.
-- This Mac's build host reads its keys from the path in its own setup; it could default to the keys imported in Console Files (`Console/prod.keys` under the app's folder) so a person imports them once.
+- The setup guide tells a person to get the Metal Toolchain in Xcode's settings. A button could run `xcodebuild -downloadComponent MetalToolchain`; how it behaves before Xcode's first start and licence hasn't been tried.
+- The setup guide has no page for where saves are synced; it gets one when that choice is a setting.
 - Sharing a mod has run between two modules on Burrow's fake only, not yet between two real devices.
 - A shared mod can't be taken back except by deleting its message, and nothing tells the people who fetched it that a newer copy exists unless it is shared again.
 - `ConversationView.loadOlder()` in Burrow returns at once while another load is in flight, so every loop over it has to yield (`everything()` does); awaiting the load in flight inside Burrow would make the loop safe by construction.

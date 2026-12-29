@@ -39,7 +39,7 @@ struct GuidePageView: View {
             if let hosts = guide.parts.hosts { GuideBuildHost(guide: guide, hosts: hosts) }
         case .storage:
             #if os(macOS)
-            GamesLocationSettings(model: players.gamesLocation, moving: players.moving)
+            GamesLocationSettings(model: players.gamesLocation, moving: players.moving, app: nil)
                 .guideContinues(guide)
             #endif
         case .macNeeds:
@@ -88,9 +88,9 @@ private struct GuideWelcome: View {
     var body: some View {
         SettingsForm {
             Section {
-                GuidePoint(symbol: "gamecontroller", title: "Your Games", text: "Your own console games run directly on your devices.")
-                GuidePoint(symbol: "desktopcomputer", title: "Built by a Mac", text: "A Mac of yours or a friend’s turns game files into games for each device.")
-                GuidePoint(symbol: "person.2", title: "With Friends", text: "Chat, rooms and invitations go straight between you, with no account.")
+                GuidePoint(symbol: "gamecontroller", title: "Your Games", text: "Your own games run natively on Mac, iPhone and iPad.")
+                GuidePoint(symbol: "desktopcomputer", title: "Built on a Mac", text: "Your Mac, or a friend’s, builds each game for your devices.")
+                GuidePoint(symbol: "person.2", title: "With Friends", text: "Chat and play together, without an account.")
             }
         }
         .guideButtons(
@@ -196,13 +196,13 @@ private struct GuideIdentity: View {
             Section {
                 GuidePoint(symbol: "desktopcomputer", title: "Games", text: "Build hosts send games only to people they know.")
                 GuidePoint(symbol: "person.2", title: "Friends", text: "Chat, play together and see what friends play.")
-                GuidePoint(symbol: "lock", title: "Yours Alone", text: "There is no account and no password. It’s made here and kept on your devices.")
+                GuidePoint(symbol: "lock", title: "No Account", text: "There’s no email address or password. The identity is made here and kept on your devices.")
             }
         }
         .identityAlerts(guide.parts.app.identity)
         .guideButtons(
             GuideButton(title: "Create Online Identity") { await guide.parts.app.identity.create(name: name, deviceName: DeviceName.current) },
-            GuideButton(title: "Not Now") { await guide.proceed() }
+            GuideButton(title: "Set Up Later") { await guide.proceed() }
         )
     }
 }
@@ -227,8 +227,6 @@ private struct GuideSharing: View {
         SettingsForm {
             Section {
                 SettingRows(settings: [GameRecordSettings.shareScores], model: model)
-            } footer: {
-                Text("When it’s off, friends see your scores only in rooms you play in with them.")
             }
         }
         .task { await model.follow() }
@@ -268,7 +266,7 @@ private struct GuideController: View {
                     LabeledContent(controller.name) { Text("Connected") }
                 }
                 if connected.isEmpty {
-                    LabeledContent("Controller") { Text("Not Connected") }
+                    Text("No Controller Connected").foregroundStyle(.secondary)
                 }
             } footer: {
                 if connected.isEmpty {

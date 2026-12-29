@@ -16,6 +16,8 @@ Potoo is young. Not every game runs, and some run with faults.
 
 ### All changes
 
+- A setup guide opens the first time Potoo starts, on Mac, iPhone and iPad. It goes one step at a time through your name and picture, an online identity, the Mac that builds your games, what that Mac needs, game signing and your first game, then sharing, notifications and looks. Every step can be left for later, and the last page lists what is still to do. Settings on iPhone and iPad, and the Potoo menu on a Mac, have Show Setup Guide. If you already use Potoo, it doesn't open by itself.
+- On iPhone and iPad, Game Signing says whether this copy of Potoo may use the extra memory the biggest games need, and which installers keep it.
 - Saves can leave Potoo. A game's Saves page exports its save or one backup, and Settings › Saves on iPhone and iPad (Potoo › Settings › Storage on a Mac) exports all of them, as one .zip that Import Save reads back here or on another device.
 - Settings on iPhone and iPad, and the Potoo menu on a Mac, have Licenses: every open source project in Potoo with its license text and a link to its source code.
 - A copy of Potoo signed without iCloud, as sideloading with your own certificate usually gives, no longer says iCloud isn't available each time you start a game. Your saves stay on the device, and the game's Saves page says so.

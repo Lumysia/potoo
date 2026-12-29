@@ -19,8 +19,8 @@ struct GuideBuildHost: View {
             }
             #if os(iOS)
             Section {
-                GuideStep(number: 1, text: "Open Potoo on your Mac and choose Use the Identity from Another Device.")
-                GuideStep(number: 2, text: "Tap Add Your Mac here and scan the code it shows.")
+                GuideStep(number: 1, text: "Install Potoo on your Mac and choose “Use the Identity from Another Device”.")
+                GuideStep(number: 2, text: "Choose “Add Your Mac” below and scan the code the Mac shows.")
                 GuideStep(number: 3, text: "On the Mac, start the build host. It appears here by itself.")
                 Button("Add Your Mac", action: addMac)
                     .controllerFocus(action: addMac)
@@ -33,7 +33,7 @@ struct GuideBuildHost: View {
             } header: {
                 Text("With a Friend’s Mac")
             } footer: {
-                Text("They give you its friend code, and allow you once you’ve asked.")
+                Text("Ask for its friend code. Your friend then allows you on that Mac.")
             }
         }
         #if os(macOS)
@@ -91,11 +91,11 @@ struct GuideMacNeeds: View {
                         Button("Get Xcode", action: getXcode)
                             .controllerFocus(action: getXcode)
                     }
-                    Text("Open Xcode once. Then get the Metal Toolchain in its Settings, under Components.")
+                    Text("Open Xcode once, then get the Metal Toolchain in Xcode › Settings › Components.")
                 } header: {
                     Text(verbatim: "Xcode")
                 } footer: {
-                    Text("Xcode is Apple’s and free. Potoo notices by itself when it’s there.")
+                    Text("Xcode is free. Potoo notices when it’s installed.")
                 }
             }
             ThisMacEngines(model: model)

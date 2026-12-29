@@ -13,9 +13,7 @@ struct AppCommands: Commands {
         CommandGroup(after: .appInfo) {
             Button("Licenses") { openWindow(id: LicensesView.id) }
         }
-        #endif
-        #if os(macOS)
-        CommandGroup(before: .help) {
+        CommandGroup(after: .appSettings) {
             Button("Show Setup Guide") { Task { await players?.showGuide() } }
                 .disabled(app == nil || players?.guide != nil)
         }
