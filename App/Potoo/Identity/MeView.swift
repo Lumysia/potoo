@@ -101,7 +101,7 @@ struct MeView: View {
             } header: {
                 Text("Online Identity")
             } footer: {
-                Text("For friends, rooms and iCloud saves.")
+                Text("For friends, rooms and syncing saves.")
             }
         }
     }
@@ -242,9 +242,18 @@ struct SettingsHome: View {
             if let amiibo = app.amiibo() {
                 PageLink("amiibo") { AmiiboView(model: amiibo) }
             }
-            PageLink("Saves") {
-                SettingsForm { AllSavesSection() }
-                    .navigationTitle("Saves")
+            PageLink {
+                SettingsForm {
+                    if let sync = app.saveSync { SaveSyncRows(model: sync) }
+                    AllSavesSection()
+                }
+                .navigationTitle("Saves")
+            } label: {
+                if app.saveSync?.isNotSetUp == true {
+                    LabeledContent("Saves") { Text("Not Set Up") }
+                } else {
+                    Text("Saves")
+                }
             }
             if let console = app.systemFiles() {
                 PageLink("Console Files") { ConsoleFilesView(model: console) }

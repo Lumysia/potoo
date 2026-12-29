@@ -243,7 +243,7 @@ public actor FakeSaves: Saves {
         guard history.isWhole, !heads.areApart, let tip = heads.first else { return }
         guard !report.isCloudDamaged, let local = report.local, local.digest == tip.digest, report.cloud?.digest != local.digest else { return }
         if let there = report.cloud?.digest, !history.isOnPath(there, to: tip) { return }
-        _ = try? await engine.sendSave(of: title, part: part, cloud: place)
+        _ = try? await engine.sendSave(of: title, part: part, cloud: place, over: report.cloud?.digest)
     }
 
     public func eraseSaves(of slot: UserSlot) async throws(Reason) {

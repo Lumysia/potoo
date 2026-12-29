@@ -172,6 +172,12 @@ public struct SaveLineage: Hashable, Sendable {
         return entries.contains { $0.digest == digest && path.contains($0.id) }
     }
 
+    /// Whether `entry` is `head` or one of the versions `head` was made from. Unlike `isOnPath`, an
+    /// older version with the same bytes doesn't count.
+    public func isAncestor(_ entry: SaveLineageEntry, of head: SaveLineageEntry) -> Bool {
+        path(to: head.id, in: links()).contains(entry.id)
+    }
+
     /// The heads that hold different content: more than one means the save forked and only the
     /// player can choose. Heads with the same bytes are one line.
     public var forked: Bool {

@@ -47,19 +47,13 @@ extension SavesModule {
         let game = try await ready(title, for: part)
         steps.ended("ready")
         guard let cloud, try await owner(of: part) != nil else {
-            if part == .device { try await takeEarlyImport(of: title, game, from: nil) }
+            if part == .device { try await takeEarlyImport(of: title, game, from: nil, nil) }
             return Comparison(report: await readLocal(title, part, game), check: .ready(SaveDecision(choice: .offline)))
         }
         let status = await cloud.status()
-        switch status {
-        case .available: break
-        case .signedOut, .unavailable:
-            if part == .device { try await takeEarlyImport(of: title, game, from: nil) }
-        }
-        switch status {
-        case .available: break
-        case .signedOut: return await unavailable(.cloudUnavailable, status, title, part, game)
-        case .unavailable(let reason): return await unavailable(reason, status, title, part, game)
+        if let trouble = status.trouble {
+            if part == .device { try await takeEarlyImport(of: title, game, from: nil, nil) }
+            return await unavailable(trouble, status, title, part, game)
         }
         let place: SaveCloudPlace
         do throws(Reason) {
@@ -72,8 +66,8 @@ extension SavesModule {
             try await separateCloud(title, game, cloud, into: place)
             steps.ended("separate")
             if part == .device {
-                try await takeEarlyImport(of: title, game, from: place)
-                try await bringAlong(title, game, from: place)
+                try await takeEarlyImport(of: title, game, from: cloud, place)
+                try await bringAlong(title, game, from: cloud, place)
                 steps.ended("along")
             }
         } catch {
@@ -81,14 +75,14 @@ extension SavesModule {
             Self.log.problem("step=compare title=\(title.rawValue) part=\(part.rawValue) reason=\(error.logged)")
             return await unavailable(error, status, title, part, game)
         }
-        await appendWaiting()
+        await appendWaiting(to: cloud)
         steps.ended("append")
         let report = try await game.runtime.saveReport(of: title, part: part, cloud: place)
         steps.ended("report")
         let alwaysAsk = await settings?.value(of: Self.alwaysAsk, for: nil)?.value == .bool(true)
         let history: SaveLineage
         do throws(Reason) {
-            history = try await lineage(of: title, part: part, isConnected: true)
+            history = try await lineage(of: title, part: part, connectedTo: cloud)
         } catch {
             return Comparison(cloud: status, folder: place.saves[part]?.game, report: report, check: .ask(.cloudUnavailable(error, local: report.local)))
         }
@@ -114,8 +108,9 @@ extension SavesModule {
         let keepsDevice = try await kinds(of: title, game).contains(.device)
         if keepsDevice { try await hold(title, for: rows, game) }
         let offline = decisions[.player(slot)]?.choice == .offline || decisions.values.allSatisfy { $0.choice == .offline }
+        let cloud = offline ? nil : cloud
         var place: SaveCloudPlace?
-        if !offline, let cloud { place = try await self.place(of: title, in: cloud) }
+        if let cloud { place = try await self.place(of: title, in: cloud) }
         var starts: [Start] = []
         for (part, decision) in decisions.sorted(by: { $0.key < $1.key }) {
             let syncing = place != nil && decision.choice != .offline
@@ -123,7 +118,7 @@ extension SavesModule {
             if syncing, !decision.holds(for: report) { throw .cloudChanged }
             if syncing, decision.choice == .cloud, let here = report.local?.digest, let taken = report.cloud?.digest, taken != here,
                await game.runtime.holdsSave(of: title, slot: slot) { throw .saveHeldByMod }
-            let history = syncing ? try await lineage(of: title, part: part, isConnected: true) : try await knownLineage(of: title, part: part)
+            let history = syncing ? try await lineage(of: title, part: part, connectedTo: cloud) : try await knownLineage(of: title, part: part)
             starts.append(Start(part: part, decision: decision, report: report, history: history))
         }
         for start in starts { try await begin(start, of: title, game.runtime, in: place) }
@@ -198,11 +193,11 @@ extension SavesModule {
         try await record(start.decision, chosen: chosen, of: title, part: part, history: history)
     }
 
-    private func bringUp(_ title: TitleID, _ part: SavePart, _ runtime: any EngineRuntime, in place: SaveCloudPlace) async -> Bool {
+    func bringUp(_ title: TitleID, _ part: SavePart, _ runtime: any EngineRuntime, in place: SaveCloudPlace) async -> Bool {
         do throws(Reason) {
             let compared = try await compare(title, part, expected: nil)
             guard case .ready(let decision) = compared.check, decision.choice != .offline, let report = compared.report else { return false }
-            try await begin(Start(part: part, decision: decision, report: report, history: try await lineage(of: title, part: part, isConnected: true)), of: title, runtime, in: place)
+            try await begin(Start(part: part, decision: decision, report: report, history: try await lineage(of: title, part: part, connectedTo: cloud)), of: title, runtime, in: place)
             return true
         } catch {
             Self.log.problem("other player title=\(title.rawValue) reason=\(error.code)")

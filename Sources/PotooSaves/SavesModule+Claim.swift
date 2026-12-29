@@ -3,6 +3,8 @@ import GRDB
 import PotooInterface
 
 extension SavesModule {
+    static let unknownOwner = Reason.cloudUnavailable.with(["step": "owner"])
+
     private enum Beginner {
         case owner
         case someoneElse
@@ -37,7 +39,7 @@ extension SavesModule {
             if entry.device == device { return try await firstHolder().holder == rows.holder ? .owner : .someoneElse }
         }
         let claimed = Set(owned.entries.map(\.id))
-        guard history.contains(where: { claimed.contains($0.id) }) else { throw .cloudUnavailable.with(["step": "owner"]) }
+        guard history.contains(where: { claimed.contains($0.id) }) else { throw Self.unknownOwner }
         return .owner
     }
 

@@ -57,15 +57,17 @@ public enum LineageFile {
         try Wire.encode(Line(owner: name(of: owner), entry: entry)) + Data("\n".utf8)
     }
 
-    public static func append(_ entry: SaveLineageEntry, owner: SaveOwner, to file: URL) throws(Reason) {
-        let line = try line(entry, owner: owner), header = try header()
+    public static func append(_ entries: [SaveLineageEntry], owner: SaveOwner, to file: URL) throws(Reason) {
+        let header = try header()
         do {
+            let lines = try entries.map { try line($0, owner: owner) }
             if !FileManager.default.fileExists(atPath: file.path) { try header.write(to: file, options: .atomic) }
             let handle = try FileHandle(forUpdating: file)
             defer { try? handle.close() }
             let written = try handle.readToEnd() ?? Data()
             guard !isInAnotherFormat(written) else { throw Reason.needsNewerApp }
-            guard written.range(of: line) == nil else { return }
+            let new = lines.filter { written.range(of: $0) == nil }
+            guard !new.isEmpty else { return }
             let end = written.lastIndex(of: UInt8(ascii: "\n")).map { $0 + 1 } ?? 0
             let tail = Data(written[end...])
             if isEntry(tail) {
@@ -73,7 +75,7 @@ public enum LineageFile {
             } else if !tail.isEmpty {
                 try handle.truncate(atOffset: UInt64(end))
             }
-            try handle.write(contentsOf: (end == 0 ? header : Data()) + line)
+            try handle.write(contentsOf: (end == 0 ? header : Data()) + new.joined())
         } catch {
             throw Reason(error)
         }

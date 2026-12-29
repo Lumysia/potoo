@@ -164,6 +164,8 @@ extension Reason {
     public static let saveFolderInUse = declare("save-folder-in-use")
     /// Saves can't be replaced safely in the folder picked for them, because of its drive's format, the app it belongs to, or a link in place of Potoo's folder in it.
     public static let saveFolderUnfit = declare("save-folder-unfit")
+    /// The player's saves sync through iCloud, and this copy of the app has no iCloud storage.
+    public static let saveICloudMissing = declare("save-icloud-missing")
 
     public static let roomClosed = declare("room-closed")
     public static let roomFull = declare("room-full")

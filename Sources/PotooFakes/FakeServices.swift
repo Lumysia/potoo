@@ -13,6 +13,7 @@ public actor FakeSaveCloud: SaveCloud {
     private var heldDevices: Set<DeviceRef> = []
     private var refusedHistory: Set<TitleID> = []
     private var refusesMending = false
+    private var afterHistory: (@Sendable () async -> Void)?
     private var refusesEntries = false
     private var damagedHistory: [TitleID: Set<DeviceRef>] = [:]
     private var damagedSaves: [String: Digest] = [:]
@@ -21,7 +22,22 @@ public actor FakeSaveCloud: SaveCloud {
     private var holdsDownloads = false
     private var heldDownloads: [CheckedContinuation<Void, Never>] = []
 
-    public init() {}
+    public nonisolated let name: String
+
+    /// Clouds a player changes between need names of their own.
+    public init(name: String = "fake-cloud") {
+        self.name = name
+    }
+
+    private nonisolated func folder(of title: TitleID) -> URL { URL(fileURLWithPath: "/\(name)/\(title)") }
+
+    nonisolated func holds(_ place: SaveCloudPlace) -> Bool { place.saves.values.contains { $0.folder.path.hasPrefix("/\(name)/") } }
+
+    public func titles() async throws(Reason) -> Set<TitleID> {
+        guard case .available = state else { throw .cloudUnavailable }
+        let keys = Set(saves.keys).union(damagedSaves.keys).union(lineages.keys)
+        return Set(keys.map { TitleID(String($0.prefix { $0 != "/" })) }).union(unowned.keys)
+    }
 
     public func status() async -> SaveCloudStatus { isLost ? .unavailable(.offline) : state }
 
@@ -36,13 +52,13 @@ public actor FakeSaveCloud: SaveCloud {
 
     public func place(of title: TitleID, people: [UserSlot: PersonRef], device: PersonRef?) async throws(Reason) -> SaveCloudPlace {
         guard case .available = state else { throw .cloudUnavailable }
-        let folder = URL(fileURLWithPath: "/fake-cloud/\(title)")
+        let folder = folder(of: title)
         return SaveCloudPlace(folder: folder, people: people, device: device.map { SaveCloudPlace.Device(owner: $0, folder: folder.appendingPathComponent("\($0)")) })
     }
 
     public func unownedDeviceSave(of title: TitleID) async throws(Reason) -> UnownedCloudSave? {
         guard case .available = state else { throw .cloudUnavailable }
-        return unowned[title].map { UnownedCloudSave(folder: URL(fileURLWithPath: "/fake-cloud/\(title)"), history: $0.history) }
+        return unowned[title].map { UnownedCloudSave(folder: folder(of: title), history: $0.history) }
     }
 
     public func setUnownedDevice(_ data: Data, of title: TitleID, history: [SaveLineageEntry]) {
@@ -71,6 +87,10 @@ public actor FakeSaveCloud: SaveCloud {
     public func lineage(of title: TitleID, owner: SaveOwner, as part: SavePart) async throws(Reason) -> SaveLineage {
         guard case .available = state, !refusedHistory.contains(title) else { throw .cloudUnavailable }
         let files = lineages[Self.key(title, owner)] ?? [:]
+        if let act = afterHistory {
+            afterHistory = nil
+            await act()
+        }
         return SaveLineage(files.filter { !heldDevices.contains($0.key) }.sorted { $0.key < $1.key }.flatMap(\.value).map { entry in
             var entry = entry
             entry.part = part
@@ -110,12 +130,13 @@ public actor FakeSaveCloud: SaveCloud {
         if refused { refusedHistory.insert(title) } else { refusedHistory.remove(title) }
     }
 
-    public func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef) async throws(Reason) {
-        guard !refusesEntries, !refusedHistory.contains(entry.title) else { throw .cloudUnavailable }
-        let key = Self.key(entry.title, owner)
-        guard lineages[key]?[device]?.contains(entry) != true else { return }
-        lineages[key, default: [:]][device, default: []].append(entry)
-        hub.send(entry.title)
+    public func append(_ entries: [SaveLineageEntry], of title: TitleID, owner: SaveOwner, by device: DeviceRef) async throws(Reason) {
+        guard !refusesEntries, !refusedHistory.contains(title) else { throw .cloudUnavailable }
+        let key = Self.key(title, owner), known = lineages[key]?[device] ?? []
+        let new = entries.filter { !known.contains($0) }
+        guard !new.isEmpty else { return }
+        lineages[key] = (lineages[key] ?? [:]).merging([device: known + new]) { $1 }
+        hub.send(title)
     }
 
     public func jointSaves(of title: TitleID) async throws(Reason) -> JointCloudSaves? {
@@ -138,6 +159,11 @@ public actor FakeSaveCloud: SaveCloud {
     /// The entries in the file of `device`.
     public func lineageFile(of device: DeviceRef, _ title: TitleID, owner: SaveOwner) -> [SaveLineageEntry] {
         lineages[Self.key(title, owner)]?[device] ?? []
+    }
+
+    /// Something that happens once, right after a history was read.
+    public func afterReadingHistory(_ act: @escaping @Sendable () async -> Void) {
+        afterHistory = act
     }
 
     public func holdLineage(of device: DeviceRef, _ held: Bool) {

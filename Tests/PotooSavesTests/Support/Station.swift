@@ -4,6 +4,7 @@ import PotooBurrow
 import PotooFakes
 import PotooInterface
 import PotooPlay
+import Synchronization
 import Testing
 @testable import PotooSaves
 
@@ -35,7 +36,32 @@ func leaveBeforeHolders(_ entry: SaveLineageEntry, kept: Bool, in db: Database) 
     try db.execute(sql: "INSERT OR REPLACE INTO saves_current (title, slot, entry) VALUES (?, ?, ?)", arguments: [entry.title.rawValue, entry.part.rawValue, entry.id])
 }
 
+/// Folders the player can pick, each the cloud it shares with their other devices.
+final class PickableFolders: PickedSaveFolders {
+    private let clouds: Mutex<[String: FakeSaveCloud]>
+    private let renewing = Mutex<(@Sendable (KeptFolder) async -> Void)?>(nil)
+
+    init(_ clouds: [String: FakeSaveCloud] = [:]) {
+        self.clouds = Mutex(clouds)
+    }
+
+    func keep(_ picked: URL) async throws(Reason) -> KeptFolder {
+        guard clouds.withLock({ $0[picked.lastPathComponent] }) != nil else { throw .saveFolderUnfit }
+        return KeptFolder(name: picked.lastPathComponent, bookmark: Data(picked.lastPathComponent.utf8), inner: "Potoo")
+    }
+
+    func open(_ folder: KeptFolder, renewed: @escaping @Sendable (KeptFolder) async -> Void) -> any SaveCloud {
+        renewing.withLock { $0 = renewed }
+        return clouds.withLock { $0[String(decoding: folder.bookmark, as: UTF8.self)] } ?? FakeSaveCloud(name: "nowhere")
+    }
+
+    func renew(_ folder: KeptFolder) async { await renewing.withLock { $0 }?(folder) }
+}
+
 struct Station {
+    /// A game only a newer Potoo plays.
+    static let newer = TitleID("0100000000099000")
+
     let fake: FakeDevice
     let cloud: FakeSaveCloud
     let player: Player
@@ -46,14 +72,16 @@ struct Station {
     let saves: SavesModule
     let sessions: PlaySessionsModule
     private let others: [Player]
+    private let places: SavePlaces?
 
     static let mira = Player(id: "mira", name: "Mira", avatar: PlayerAvatar(animal: "cat", color: "blue"), person: FakeScenario.player)
 
-    init(_ fake: FakeDevice, cloud: FakeSaveCloud, overlays: (any LaunchOverlays)? = nil, player: Player = Station.mira, others: [Player] = [], deviceDatabase: DatabaseQueue? = nil, saveDatabase: DatabaseQueue? = nil, playDatabase: DatabaseQueue? = nil) throws {
+    init(_ fake: FakeDevice, cloud: FakeSaveCloud, overlays: (any LaunchOverlays)? = nil, player: Player = Station.mira, others: [Player] = [], places: SavePlaces? = nil, deviceDatabase: DatabaseQueue? = nil, saveDatabase: DatabaseQueue? = nil, playDatabase: DatabaseQueue? = nil) throws {
         self.fake = fake
         self.cloud = cloud
         self.player = player
         self.others = others
+        self.places = player.person == nil ? nil : places ?? SavePlaces(iCloud: cloud)
         self.deviceDatabase = try deviceDatabase ?? DatabaseQueue()
         self.saveDatabase = try saveDatabase ?? DatabaseQueue()
         self.playDatabase = try playDatabase ?? DatabaseQueue()
@@ -61,8 +89,11 @@ struct Station {
         let engine = fake.engine, installer = fake.installer
         let people = Dictionary(uniqueKeysWithValues: ([player] + others).compactMap { player in player.person.map { (player.slot, $0) } })
         saves = try SavesModule(
-            database: self.saveDatabase, store: self.deviceDatabase, player: player, device: fake.info.id, cloud: player.person == nil ? nil : cloud, people: { people },
-            engine: { title in SavesModule.GameEngine(runtime: engine, build: await installer.state(of: title).current) }, storage: fake.storage, settings: fake.settings
+            database: self.saveDatabase, store: self.deviceDatabase, player: player, device: fake.info.id, places: self.places, people: { people },
+            engine: { title throws(Reason) in
+                guard title != Self.newer else { throw .unknownEngine }
+                return SavesModule.GameEngine(runtime: engine, build: await installer.state(of: title).current)
+            }, storage: fake.storage, settings: fake.settings
         )
         sessions = try PlaySessionsModule(database: self.playDatabase, device: fake.info, parts: PlaySessionsModule.Parts(
             library: fake.library, installer: fake.installer, saves: saves, settings: fake.settings,
@@ -72,11 +103,11 @@ struct Station {
 
     /// The same device after its player linked another identity.
     func linked(to player: Player) throws -> Station {
-        try Station(fake, cloud: cloud, overlays: overlays, player: player, others: others, deviceDatabase: deviceDatabase, saveDatabase: saveDatabase, playDatabase: playDatabase)
+        try Station(fake, cloud: cloud, overlays: overlays, player: player, others: others, places: places, deviceDatabase: deviceDatabase, saveDatabase: saveDatabase, playDatabase: playDatabase)
     }
 
-    func restarted(keepingSaves: Bool = true) throws -> Station {
-        try Station(fake, cloud: cloud, overlays: overlays, player: player, others: others, deviceDatabase: keepingSaves ? deviceDatabase : DatabaseQueue(), saveDatabase: saveDatabase, playDatabase: playDatabase)
+    func restarted(keepingSaves: Bool = true, places: SavePlaces? = nil) throws -> Station {
+        try Station(fake, cloud: cloud, overlays: overlays, player: player, others: others, places: places ?? self.places, deviceDatabase: keepingSaves ? deviceDatabase : DatabaseQueue(), saveDatabase: saveDatabase, playDatabase: playDatabase)
     }
 
     @discardableResult
@@ -105,6 +136,14 @@ struct Station {
                 ? "CREATE TEMP TRIGGER refuse_lineage BEFORE INSERT ON saves_lineage BEGIN SELECT RAISE(ABORT, 'refused'); END"
                 : "DROP TRIGGER IF EXISTS refuse_lineage")
         }
+    }
+
+    /// A new device of the player's, in reach of `clouds` by their names.
+    static func new(_ kind: DeviceClass, beside scenario: FakeScenario, places: SavePlaces, reaching clouds: [FakeSaveCloud], installing isInstalled: Bool = true) async throws -> Station {
+        let fake = try await FakeDevice.make(world: scenario.world, person: FakeScenario.player, deviceClass: kind, cloud: scenario.cloud, hosts: [scenario.host])
+        for cloud in clouds { await fake.engine.use(cloud) }
+        if isInstalled { try await fake.install(game, like: scenario.device) }
+        return try Station(fake, cloud: scenario.cloud, places: places)
     }
 
     static func withoutTheGame(beside scenario: FakeScenario) async throws -> Station {

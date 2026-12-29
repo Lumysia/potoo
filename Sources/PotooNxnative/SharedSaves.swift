@@ -11,7 +11,7 @@ package protocol PlacedSaves: Sendable {
 }
 
 package protocol SharedSaves: PlacedSaves {
-    func sendSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) async throws(Reason) -> Bool
+    func sendSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool
     /// Sends a copy of the save, so a game may have the save itself open.
     func sendCopy(_ copy: URL, of title: TitleID, part: SavePart, cloud: SaveCloudPlace) async throws(Reason) -> Bool
     func eraseSave(of title: TitleID, part: SavePart) async throws(Reason)
@@ -23,6 +23,7 @@ package protocol SharedSaves: PlacedSaves {
     func separateCopy(_ folder: URL, kinds: Set<SaveKind>, into target: URL) async throws(Reason) -> JointSave?
     func separateCloudSave(of title: TitleID, kinds: Set<SaveKind>, from folder: URL, slot: UserSlot, into cloud: SaveCloudPlace) async throws(Reason) -> JointSave?
     func claimDeviceSave(of title: TitleID, from folder: URL, into cloud: SaveCloudPlace) async throws(Reason)
+    func bringSave(_ digest: Digest, of title: TitleID, part: SavePart, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool
     func adoptDeviceIdentity(_ identity: String) async throws(Reason)
     func digest(ofSave folder: URL) async throws(Reason) -> Digest?
     func consoleUsers(of plan: SessionPlan) async -> [UserSlot: String]

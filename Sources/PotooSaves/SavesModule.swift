@@ -39,24 +39,27 @@ public actor SavesModule: Saves {
     let slot: UserSlot
     let rows: SaveRows
     let device: DeviceRef
-    let cloud: (any SaveCloud)?
+    let places: SavePlaces?
+    let current: CurrentPlace
     let people: @Sendable () async throws(Reason) -> [UserSlot: PersonRef]
     let engine: EngineLookup
     let storage: any AppStorage
     let settings: (any SettingsStore)?
-    let hub = EventHub<SaveChange>()
+    let hub: EventHub<SaveChange>
     let records: RecordSync
-    private var beyondMending: Set<TitleID> = []
+    var beyondMending: Set<TitleID> = []
     var peer: String?
     var isOwnPeer: (@Sendable (String) async -> Bool)?
     var listener: Task<Void, Never>?
+    var isChoosing = false
     var separating: [String: Task<Result<Void, Reason>, Never>] = [:]
 
     deinit {
         listener?.cancel()
     }
 
-    public init(database: any DatabaseWriter, store: any DatabaseWriter, player: Player, device: DeviceRef, cloud: (any SaveCloud)?, people: @escaping @Sendable () async throws(Reason) -> [UserSlot: PersonRef], engine: @escaping EngineLookup, storage: any AppStorage, settings: (any SettingsStore)?) throws(Reason) {
+    /// `places` is nil for a player without an online identity, whose saves stay on this device.
+    public init(database: any DatabaseWriter, store: any DatabaseWriter, player: Player, device: DeviceRef, places: SavePlaces?, people: @escaping @Sendable () async throws(Reason) -> [UserSlot: PersonRef], engine: @escaping EngineLookup, storage: any AppStorage, settings: (any SettingsStore)?) throws(Reason) {
         self.database = database
         self.store = store
         self.player = player.id
@@ -64,7 +67,7 @@ public actor SavesModule: Saves {
         slot = player.slot
         rows = SaveRows(of: player.person)
         self.device = device
-        self.cloud = cloud
+        self.places = places
         self.people = people
         self.engine = engine
         self.storage = storage
@@ -73,10 +76,16 @@ public actor SavesModule: Saves {
         do {
             try SavesTables.playerMigrator().migrate(database)
             try SavesTables.deviceMigrator().migrate(store)
+            let place = Self.log.attempt("read-place") { try database.read(SavesTables.place) } ?? .thisDevice
+            hub = EventHub()
+            current = CurrentPlace(place, places?.open(place, renewed: Self.renewing(in: database)), telling: hub)
         } catch {
             throw Reason(error)
         }
     }
+
+    /// Read once at the start of what works with it: the player may choose another at any moment.
+    nonisolated var cloud: (any SaveCloud)? { current.cloud }
 
     func ready(_ title: TitleID) async throws(Reason) -> GameEngine {
         try await firstHolder()
@@ -164,8 +173,8 @@ public actor SavesModule: Saves {
             try await cloud.download(title, at: place)
             try await claimDeviceSave(title, game, cloud, into: place)
             try await separateCloud(title, game, cloud, into: place)
-            await appendWaiting()
-            let history = try await lineage(of: title, part: part, isConnected: true)
+            await appendWaiting(to: cloud)
+            let history = try await lineage(of: title, part: part, connectedTo: cloud)
             let report = try await game.runtime.saveReport(of: title, part: part, cloud: place)
             let leftOpen = try await reading(store) { [rows] db in try rows.leftOpen(of: title, part: part, in: db) }
             let heads = history.heads(without: leftOpen, here: [report.local?.digest, report.cloud?.digest])
@@ -173,7 +182,7 @@ public actor SavesModule: Saves {
             guard history.isWhole, !heads.areApart, let tip = heads.first, try await reading(store, { [rows] db in try rows.isAppended(title, part, for: people, in: db) }) else { return }
             guard !report.isCloudDamaged, let local = report.local, local.digest == tip.digest, report.cloud?.digest != local.digest else { return }
             if let there = report.cloud?.digest, !history.isOnPath(there, to: tip) { return }
-            if try await !game.runtime.sendSave(of: title, part: part, cloud: place) {
+            if try await !game.runtime.sendSave(of: title, part: part, cloud: place, over: report.cloud?.digest) {
                 Self.log.problem("send title=\(title.rawValue) part=\(part.rawValue) reason=not-taken")
             }
         } catch {
@@ -182,32 +191,25 @@ public actor SavesModule: Saves {
     }
 
     public nonisolated func changes() -> AsyncStream<SaveChange> {
-        let own = hub.subscribe()
-        guard let cloud else { return own }
-        let inCloud = cloud.changes()
-        let (changes, continuation) = AsyncStream.makeStream(of: SaveChange.self, bufferingPolicy: .bufferingNewest(64))
-        let following = Task {
-            await withTaskGroup { group in
-                group.addTask { for await change in own { continuation.yield(change) } }
-                group.addTask { for await title in inCloud { continuation.yield(.changed(title)) } }
-            }
-        }
-        continuation.onTermination = { _ in following.cancel() }
+        let changes = hub.subscribe()
+        current.follow()
         return changes
     }
 
     public func lineage(of title: TitleID, part: SavePart) async throws(Reason) -> SaveLineage {
-        try await lineage(of: title, part: part, isConnected: false)
+        try await lineage(of: title, part: part, connectedTo: nil)
     }
 
     /// Throws when the cloud is there and its part can't be read, since a history without the other
-    /// devices would hide a fork. While the cloud's saves are being compared or replaced
-    /// (`isConnected`) it is an error too that the cloud has gone meanwhile.
-    func lineage(of title: TitleID, part: SavePart, isConnected: Bool) async throws(Reason) -> SaveLineage {
+    /// devices would hide a fork. While the saves of a cloud are being compared or replaced
+    /// (`connected`) it is an error too that this cloud has gone meanwhile.
+    func lineage(of title: TitleID, part: SavePart, connectedTo connected: (any SaveCloud)?) async throws(Reason) -> SaveLineage {
         try await firstHolder()
+        let isConnected = connected != nil
         var shared = SaveLineage([])
-        if let cloud, let owner = try await owner(of: part) {
-            switch await cloud.status() {
+        if let cloud = connected ?? cloud, let owner = try await owner(of: part) {
+            let status = await cloud.status()
+            switch status {
             case .available:
                 shared = try await cloud.lineage(of: title, owner: owner, as: part)
                 guard isConnected else { break }
@@ -215,12 +217,11 @@ public actor SavesModule: Saves {
                     guard await Self.log.attempt("mend title=\(title.rawValue)", { try await mend(title, in: cloud) }) != nil else { break }
                     shared = try await cloud.lineage(of: title, owner: owner, as: part)
                     if shared.damaged.contains(device) { beyondMending.insert(title) }
-                } else if try await appendLost(of: title, part: part, to: shared, of: owner.whose) {
+                } else if try await appendLost(of: title, part: part, to: shared, of: owner.whose, in: cloud) {
                     shared = try await cloud.lineage(of: title, owner: owner, as: part)
                 }
-            case .unavailable(let reason) where isConnected: throw reason
-            case .signedOut where isConnected: throw .cloudUnavailable
-            case .signedOut, .unavailable: break
+            case .signedOut, .unavailable:
+                if isConnected { throw status.trouble ?? .cloudUnavailable }
             }
         }
         return try await lineage(of: title, part: part, sharing: shared)
@@ -232,12 +233,12 @@ public actor SavesModule: Saves {
         let people = try await people()
         try await writing(store) { db in try SavesTables.appendAgain(title, people: people, in: db) }
         try await cloud.mend(title, by: device)
-        await appendWaiting()
+        await appendWaiting(to: cloud)
     }
 
     /// An older copy of this device's file may have come back, or the whole folder may be new. What
     /// went to another person's history, before the player had this identity, isn't missing here.
-    private func appendLost(of title: TitleID, part: SavePart, to shared: SaveLineage, of person: PersonRef) async throws(Reason) -> Bool {
+    private func appendLost(of title: TitleID, part: SavePart, to shared: SaveLineage, of person: PersonRef, in cloud: any SaveCloud) async throws(Reason) -> Bool {
         let there = Set(shared.entries.map(\.id))
         let sent = try await reading(store) { [rows] db in try rows.appended(of: title, part: part, in: db) }
         let lost = sent.filter { $0.value == person && !there.contains($0.key) }.keys
@@ -249,7 +250,7 @@ public actor SavesModule: Saves {
         }
         guard !lost.isEmpty else { return false }
         Self.log.problem("history incomplete title=\(title.rawValue) part=\(part.rawValue) entries=\(lost.count)")
-        await appendWaiting()
+        await appendWaiting(to: cloud)
         return true
     }
 
@@ -278,7 +279,13 @@ public actor SavesModule: Saves {
     }
 
     func appendWaiting() async {
-        guard let cloud, case .available = await cloud.status() else { return }
+        guard let cloud else { return }
+        await appendWaiting(to: cloud)
+    }
+
+    func appendWaiting(to cloud: any SaveCloud) async {
+        guard case .available = await cloud.status() else { return }
+        let isICloud = current.isICloud
         guard let people = await Self.log.attempt("read-people", { try await people() }) else { return }
         let waiting = await Self.log.attempt("read-unappended") { try await reading(store) { [rows] db in try rows.unappended(for: people, in: db) } } ?? []
         var stuck: Set<TitleID> = []
@@ -292,7 +299,10 @@ public actor SavesModule: Saves {
                 continue
             }
             await Self.log.attempt("mark-appended") {
-                try await writing(store) { [rows] db in try rows.setAppended(entry.id, of: entry.part, for: owner.whose, in: db) }
+                try await writing(store) { [rows] db in
+                    try rows.setAppended(entry.id, of: entry.part, for: owner.whose, in: db)
+                    if isICloud { try SavesTables.setInICloud(owner.whose, in: db) }
+                }
             }
         }
     }

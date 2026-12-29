@@ -4,7 +4,7 @@ Potoo is one Swift app for iPhone, iPad and Mac: a game library, a launcher and 
 
 This document is design only: what each part is responsible for, what it gives and needs, who owns which data, and how failures recover. Function-level detail lives in the code; once code and tests state a part of this document, that part is removed. Where a decision had a real alternative, a "Considered" line says what it was and why it lost.
 
-One rule runs through the whole design: each kind of thing has one mechanism. Every transfer between the app and the outside world uses Burrow's five things (messages, personal records, short-lived state, files, rooms and live channels); saves are the one exception and go through iCloud, and the amiibo and cheats a person's devices share ride beside them in the same container.
+One rule runs through the whole design: each kind of thing has one mechanism. Every transfer between the app and the outside world uses Burrow's five things (messages, personal records, short-lived state, files, rooms and live channels); saves are the one exception and go through the app's iCloud container or a folder the player picked, and the amiibo and cheats a person's devices share are in that container too.
 
 ## 1. Goals
 
@@ -151,14 +151,14 @@ A device has players, like a console's users: each has a name and a picture (a r
 | What this device has installed | Install | Local database and the installs folder (excluded from backup) | This device | Not synced |
 | Session records and play time | Play sessions | Local database | The player | Personal records, one value per device, merged on read |
 | Playing now, room joinable | Play sessions | Memory | The player and friends | Burrow short-lived state |
-| Saves | Saves | Local, through the engine's sync folder into iCloud | The player | iCloud only |
+| Saves | Saves | Local, through the engine's sync folder into the chosen place | The player | The app's iCloud container or a folder the player picked, one at a time |
 | User-id policy, slot owners | Saves | Local database | This device | Not synced |
 | Console keys, system data | The engine's console files | The app's folder and the engine's system folder | This device | Never leave the device |
 | Amiibo collection; each game's cheat files and the player's choices | The engine's console files | Shared files: the iCloud container beside saves, or the device without iCloud | Every player on the Apple account's devices | iCloud, as plain files |
 | Amiibo catalog | The engine's console files | Caches | This device | Each device fetches its own stamped copy from the public source |
 | Settings, mappings, touch layouts | Settings and input | Local database | The player | Personal records; touch layouts per device class |
 | Friend activity (started playing, finished) | Play sessions | Local database | The player and friends | Grow-only personal record visible to friends, kept 30 days; each kind can be turned off |
-| Save lineage | Saves | One append-only file per device in the game's cloud folder | The player | iCloud, with the saves |
+| Save lineage | Saves | One append-only file per device in the game's cloud folder | The player | With the saves |
 | A game's mods on the device | Workshop | The mods folder, a folder per game and per mod | Every player on this device | Not synced; shared as workshop entries |
 | Shared mods | Workshop | The conversations they were sent in | The people of that conversation | Burrow messages (the entry) and files (its archive) |
 | Rooms, seat tables | Rooms | Host memory, members cache | Room members | Host sends versioned tables over Burrow live channels |
@@ -309,7 +309,7 @@ Every entry point (library, "Join" in chat or a notification, home-screen shortc
 | Launch fails | Show the engine's reason; no play time, no "playing" |
 | Crash, GPU reclaimed | Record the outcome, offer diagnostics; saves stand at the last commit |
 | Killed by the system | Settled at the last trusted time on next launch; stale "playing" withdrawn |
-| iCloud unavailable | The player may play offline; no upload; compared again next launch |
+| The place saves sync with is unavailable | The player may play offline; no upload; compared again next launch |
 | Same game playing on another device | Warn from "playing now"; changes on both sides are chosen between next launch |
 | Device too hot | The engine drops to normal performance mode; a note at launch |
 

@@ -74,6 +74,7 @@ struct GamesLocationSettings: View {
                 }
             }
             if let app {
+                if let sync = app.saveSync { SaveSyncRows(model: sync) }
                 AllSavesSection().environment(app)
             }
         }

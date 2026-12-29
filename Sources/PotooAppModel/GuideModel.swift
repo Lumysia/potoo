@@ -100,6 +100,10 @@ public final class GuideModel: Identifiable {
             facts.canSign = signing.state.certificate != nil && signing.state.problem == nil
             if signing.locked != nil || signing.failure != nil { facts.pending.insert(.gameSigning) }
         }
+        if let sync = app.saveSync {
+            facts.canSyncSaves = true
+            facts.saveSyncNeedsPerson = sync.needsPerson && !sync.isWorking
+        }
         if hostCode != nil { facts.pending.insert(.buildHost) }
         facts.hasGames = !parts.games.owned.isEmpty
         facts.noticesAreDecided = parts.notifications.permission != .undecided

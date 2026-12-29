@@ -17,7 +17,10 @@ private struct FolderCloud: SaveCloud {
     func status() async -> SaveCloudStatus { .available }
     func place(of title: TitleID, people: [UserSlot: PersonRef], device: PersonRef?) async throws(Reason) -> SaveCloudPlace { cloud.place }
     func download(_ title: TitleID, at place: SaveCloudPlace) async throws(Reason) {}
-    func append(_ entry: SaveLineageEntry, owner: SaveOwner, by device: DeviceRef) async throws(Reason) { try await HistoryWriter(ICloudFiles()).append(entry, owner: owner, by: device, in: cloud.folder) }
+    func titles() async throws(Reason) -> Set<TitleID> { [Bench.title] }
+    func append(_ entries: [SaveLineageEntry], of title: TitleID, owner: SaveOwner, by device: DeviceRef) async throws(Reason) {
+        for entry in entries { try await HistoryWriter(ICloudFiles()).append(entry, owner: owner, by: device, in: cloud.folder) }
+    }
     func mend(_ title: TitleID, by device: DeviceRef) async throws(Reason) { try await HistoryWriter(ICloudFiles()).mend(in: cloud.folder, by: device) }
     func jointSaves(of title: TitleID) async throws(Reason) -> JointCloudSaves? { nil }
     func unownedDeviceSave(of title: TitleID) async throws(Reason) -> UnownedCloudSave? { nil }
@@ -48,7 +51,7 @@ private struct Memory {
     func saves(_ engine: Engine, of bench: Bench, in app: Bench.App, to cloud: Cloud) throws -> SavesModule {
         let game = SavesModule.GameEngine(runtime: app[engine], build: bench[engine].build)
         let ana = Player(id: "ana", name: "Ana", avatar: PlayerAvatar(animal: "cat", color: "blue"), person: "ana")
-        return try SavesModule(database: own, store: shared, player: ana, device: device, cloud: FolderCloud(cloud: cloud), people: { [.primary: "ana"] }, engine: { _ in game }, storage: storage, settings: nil)
+        return try SavesModule(database: own, store: shared, player: ana, device: device, places: SavePlaces(iCloud: FolderCloud(cloud: cloud)), people: { [.primary: "ana"] }, engine: { _ in game }, storage: storage, settings: nil)
     }
 }
 
