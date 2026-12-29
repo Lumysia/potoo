@@ -58,7 +58,7 @@ struct CodeSigner {
         errno == ENOSPC ? .notEnoughSpace : Reason.signingFailed.with(["call": call, "errno": String(errno)])
     }
 
-    private static func signature(_ blobs: [(Slot, Data)]) -> Data {
+    static func signature(_ blobs: [(Slot, Data)]) -> Data {
         var index = BigEndianWriter()
         var content = Data()
         index.put(UInt32(blobs.count))
