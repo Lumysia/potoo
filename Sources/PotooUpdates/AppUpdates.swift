@@ -89,12 +89,6 @@ private final class UpdateManners: NSObject, SPUUpdaterDelegate, SPUStandardUser
         NSApp.windows.contains { $0.attachedSheet != nil }
     }
 
-    /// An open sheet makes a Mac app refuse to quit, which would leave the update waiting without
-    /// a word.
-    private func letSheetsQuit() {
-        for window in NSApp.windows { window.preventsApplicationTerminationWhenModal = false }
-    }
-
     func standardUserDriverWillFinishUpdateSession() {
         showing?.cancel()
     }
@@ -105,10 +99,15 @@ private final class UpdateManners: NSObject, SPUUpdaterDelegate, SPUStandardUser
                 Self.log.note("version \(item.displayVersionString) waits")
                 while await isBusy() || isInSheet { try? await Task.sleep(for: Self.pause) }
             }
-            letSheetsQuit()
             installHandler()
         }
         return true
+    }
+
+    /// An open sheet makes a Mac app refuse to quit, which would leave the update waiting without
+    /// a word.
+    func updaterWillRelaunchApplication(_ updater: SPUUpdater) {
+        for window in NSApp.windows { window.preventsApplicationTerminationWhenModal = false }
     }
 
     func updater(_ updater: SPUUpdater, didAbortWithError error: any Error) {
