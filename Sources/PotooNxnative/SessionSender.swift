@@ -26,7 +26,7 @@ package actor SessionSender {
     private let told: AsyncStream<Told>.Continuation
     private var reading: Task<Void, Never>?
     private var history: SessionHistory
-    private var entries: [SaveLineageEntry] = []
+    private var entries: [SaveLineageEntry]
     private var newest: [SavePart: String]
     private var unsent: [SavePart: Waiting]
     private var next: (at: Date, task: Task<Void, Never>)?
@@ -43,6 +43,7 @@ package actor SessionSender {
         (heard, told) = AsyncStream<Told>.makeStream()
         tail = EventsTail(folder.events) { [told] in told.yield(.lines($0)) }
         self.history = SessionHistory(base: facts.commitBase)
+        entries = (sends.history?.waiting ?? []).filter { sends.parts.contains($0.part) }
         newest = sends.history?.entries ?? [:]
         unsent = Dictionary(uniqueKeysWithValues: sends.parts.map { ($0, Waiting(copy: folder.start(of: $0))) }).filter { FileManager.default.fileExists(atPath: $0.value.copy.path) }
     }
@@ -145,19 +146,28 @@ package actor SessionSender {
         guard history.playable != nil else { return }
         await turns.take(.everything) {
             await writeEntries()
-            for part in unsent.keys.sorted() { await send(part) }
+            for part in unsent.keys.sorted() where !entries.contains(where: { $0.part == part }) { await send(part) }
         }
     }
 
     private func writeEntries() async {
-        while let entry = entries.first, let owner = sends.cloud.owner(of: entry.part) {
+        var unreachable: Set<URL> = []
+        while let device = sends.history?.device, let (entry, save) = nextEntry(without: unreachable) {
             do throws(Reason) {
-                try await writer.append(entry, owner: owner, by: entry.device, in: sends.cloud.folder)
+                try await writer.append(entry, owner: save.owner, by: device, in: save.game)
+                entries.removeAll { $0.id == entry.id }
             } catch {
-                return log.problem("history title=\(facts.title.rawValue) part=\(entry.part.rawValue) reason=\(error.logged)")
+                log.problem("history title=\(facts.title.rawValue) part=\(entry.part.rawValue) reason=\(error.logged)")
+                unreachable.insert(save.game)
             }
-            entries.removeFirst()
         }
+    }
+
+    private func nextEntry(without unreachable: Set<URL>) -> (SaveLineageEntry, SaveCloudPlace.Save)? {
+        for entry in entries {
+            if let save = sends.cloud.saves[entry.part], !unreachable.contains(save.game) { return (entry, save) }
+        }
+        return nil
     }
 
     private func send(_ part: SavePart) async {

@@ -2,6 +2,7 @@
 import Foundation
 @testable import PotooICloud
 import PotooInterface
+import PotooSaveSync
 import PotooTestSupport
 import Synchronization
 import Testing
