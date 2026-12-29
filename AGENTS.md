@@ -1,6 +1,6 @@
 # Potoo
 
-Potoo is a game launcher with friends built in, in the spirit of Steam, for iPhone, iPad and Mac from one Swift code base. Games run natively through an engine behind a replaceable interface (nxnative first); a build service on any reachable host prepares each game and devices download the result. Friends, chat, rooms and all device-to-device traffic go through Burrow, a peer-to-peer Swift package with its own repository; saves sync through iCloud only. How the system is designed: `docs/architecture.md`. Why each implementation choice was made: `docs/decisions/`.
+Potoo is a game launcher with friends built in, in the spirit of Steam, for iPhone, iPad and Mac from one Swift code base. Games run natively through an engine behind a replaceable interface (nxnative first); a build service on any reachable host prepares each game and devices download the result. Friends, chat, rooms and all device-to-device traffic go through Burrow, a peer-to-peer Swift package with its own repository; saves sync through the place the player chose, iCloud or a folder. How the system is designed: `docs/architecture.md`. Why each implementation choice was made: `docs/decisions/`.
 
 ## Layout
 
