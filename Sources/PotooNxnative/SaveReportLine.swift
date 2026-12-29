@@ -35,13 +35,6 @@ enum AgreedSave {
         fields(beside: save, with: file)?["damage"].map { Digest($0) }
     }
 
-    /// Whether the note names a file in another folder than `file`. It is called the same in every place a player's saves sync with.
-    static func isElsewhere(beside save: URL, than file: URL) -> Bool {
-        guard let noted = fields(beside: save, with: file.lastPathComponent)?["cloud"]?.removingPercentEncoding else { return false }
-        func folder(of file: URL) -> String { file.deletingLastPathComponent().resolvingSymlinksInPath().path }
-        return folder(of: URL(fileURLWithPath: noted)) != folder(of: file)
-    }
-
     private static func fields(beside save: URL, with file: String) -> [Substring: String]? {
         guard let text = try? String(contentsOf: SaveCopy.piece(".sync", of: save), encoding: .utf8) else { return nil }
         var fields: [Substring: String] = [:]
