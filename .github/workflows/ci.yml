@@ -99,7 +99,7 @@ jobs:
     runs-on: ubuntu-24.04
     container:
       image: swift:${{ needs.changes.outputs.swift }}-noble
-      options: --cap-add=SYS_PTRACE
+      options: --init --cap-add=SYS_PTRACE
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
