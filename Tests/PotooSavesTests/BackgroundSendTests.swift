@@ -154,6 +154,25 @@ SaveLineageEntry(id: id, title: game.title, part: mine, digest: Digest(id), pare
         #expect(await pair.stored() == "harvest 3")
     }
 
+    @Test func aSaveTakenAlongToAnotherIdentityStartsItsHistory() async throws {
+        let scenario = try await FakeScenario.standard(), phone = try Station(scenario.device, cloud: scenario.cloud)
+        for save in ["harvest 1", "harvest 2"] { try await phone.play(saving: save) }
+        var noor = Station.mira
+        noor.person = "noor"
+        try await phone.linked(to: noor).play()
+        let history = try await scenario.cloud.lineage(of: game.title, owner: .person("noor"), as: mine).entries
+        #expect(history.map(\.digest) == [try #require(await scenario.cloud.stored(game.title, owner: .person("noor"))).version.digest])
+        #expect(history.map(\.parents) == [[]])
+
+        let fake = try await FakeDevice.make(world: scenario.world, person: FakeScenario.player, deviceClass: .iPad, cloud: scenario.cloud, hosts: [scenario.host])
+        try await fake.install(game, like: scenario.device)
+        guard case .ready(let decision) = try await Station(fake, cloud: scenario.cloud, player: noor).saves.check(game.title, part: mine, expected: nil) else {
+            Issue.record("their other device takes the save without a question")
+            return
+        }
+        #expect(decision.choice == .cloud)
+    }
+
     @Test func whoseHistoryAnEntryWentToIsNotedWhenItIsFoundThere() async throws {
         let pair = try await Pair(), phone = pair.phone, before = try await pair.mac.lineage()
         try await phone.deviceDatabase.write { db in try db.execute(sql: "UPDATE saves_lineage SET person = NULL") }

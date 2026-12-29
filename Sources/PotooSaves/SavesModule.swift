@@ -169,9 +169,8 @@ public actor SavesModule: Saves {
             let report = try await game.runtime.saveReport(of: title, part: part, cloud: place)
             let leftOpen = try await reading(store) { [rows] db in try rows.leftOpen(of: title, part: part, in: db) }
             let heads = history.heads(without: leftOpen, here: [report.local?.digest, report.cloud?.digest])
-            guard history.isWhole, !heads.areApart, let tip = heads.first else { return }
             let people = place.people
-            guard try await reading(store, { [rows] db in try rows.isAppended(tip, for: people, in: db) }) else { return }
+            guard history.isWhole, !heads.areApart, let tip = heads.first, try await reading(store, { [rows] db in try rows.isAppended(title, part, for: people, in: db) }) else { return }
             guard !report.isCloudDamaged, let local = report.local, local.digest == tip.digest, report.cloud?.digest != local.digest else { return }
             if let there = report.cloud?.digest, !history.isOnPath(there, to: tip) { return }
             if try await !game.runtime.sendSave(of: title, part: part, cloud: place) {
@@ -264,7 +263,8 @@ public actor SavesModule: Saves {
     }
 
     private func lineage(of title: TitleID, part: SavePart, sharing shared: SaveLineage) async throws(Reason) -> SaveLineage {
-        let own = try await reading(store) { [rows] db in try rows.entries(of: title, part: part, in: db) }
+        let owner = try await owner(of: part)
+        let own = try await reading(store) { [rows] db in try rows.entries(of: title, part: part, for: owner, in: db) }
         var seen: Set<String> = []
         return SaveLineage((shared.entries + own).filter { seen.insert($0.id).inserted }, damaged: shared.damaged)
     }

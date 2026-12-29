@@ -47,6 +47,15 @@ struct SaveRows: Sendable {
             .map { try Wire.decode(SaveLineageEntry.self, from: $0) }
     }
 
+    /// Without those that went to the history of somebody else than `owner`, who had this slot before.
+    func entries(of title: TitleID, part: SavePart, for owner: SaveOwner?, in db: Database) throws -> [SaveLineageEntry] {
+        let sent = try appended(of: title, part: part, in: db)
+        return try entries(of: title, part: part, in: db).filter { entry in
+            guard let owner, let whose = sent[entry.id] ?? nil else { return true }
+            return whose == owner.whose
+        }
+    }
+
     /// The entries still to be sent. One that already went to the history of somebody else, who had
     /// this slot before, is theirs and stays out of it.
     func unappended(for people: [UserSlot: PersonRef], in db: Database) throws -> [SaveLineageEntry] {
@@ -64,11 +73,9 @@ struct SaveRows: Sendable {
         }
     }
 
-    /// Whether the history of the save's owner has all of it, up to `tip`, that this device knows.
-    func isAppended(_ tip: SaveLineageEntry, for people: [UserSlot: PersonRef], in db: Database) throws -> Bool {
-        guard try !unappended(for: people, in: db).contains(where: { $0.title == tip.title && $0.part == tip.part }) else { return false }
-        let whose = try String.fetchOne(db, sql: "SELECT person FROM \(SavesTables.lineage) WHERE id = ? AND holder = ?", arguments: [tip.id, holder(of: tip.part)])
-        return whose == nil || whose == owner(of: tip.part, among: people)?.whose.rawValue
+    /// Whether the history of the save's owner has all of it that this device knows.
+    func isAppended(_ title: TitleID, _ part: SavePart, for people: [UserSlot: PersonRef], in db: Database) throws -> Bool {
+        try !unappended(for: people, in: db).contains { $0.title == title && $0.part == part }
     }
 
     /// The entries sent to the cloud, with whose history each went to; an app from before that was
