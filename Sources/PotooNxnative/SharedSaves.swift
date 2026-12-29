@@ -7,7 +7,7 @@ package protocol PlacedSaves: Sendable {
     func exportCloudSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to folder: URL) async throws(Reason)
     func exportLocalSave(of title: TitleID, part: SavePart, to folder: URL) async throws(Reason)
     func restoreSave(of title: TitleID, part: SavePart, from folder: URL) async throws(Reason) -> SaveVersion
-    func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, in cloud: SaveCloudPlace) async throws(Reason)
+    func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, damage: Digest?, in cloud: SaveCloudPlace) async throws(Reason)
 }
 
 package protocol SharedSaves: PlacedSaves {
@@ -50,8 +50,8 @@ struct StartingSaves: PlacedSaves {
         try await offThePool { [calls] () throws(Reason) in try calls.restore(of: title, part: part, from: folder) }
     }
 
-    func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, in cloud: SaveCloudPlace) async throws(Reason) {
-        try await offThePool { [calls] () throws(Reason) in try calls.allowSend(of: title, part: part, over: digest, in: cloud) }
+    func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, damage: Digest?, in cloud: SaveCloudPlace) async throws(Reason) {
+        try await offThePool { [calls] () throws(Reason) in try calls.allowSend(of: title, part: part, over: digest, damage: damage, in: cloud) }
     }
 }
 
@@ -61,9 +61,9 @@ extension NxnativeRuntime: SharedSaves {
         return try await offThePool { () throws(Reason) in try saves.send(copy: copy, of: title, part: part, cloud: cloud) }
     }
 
-    package func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, in cloud: SaveCloudPlace) async throws(Reason) {
+    package func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, damage: Digest?, in cloud: SaveCloudPlace) async throws(Reason) {
         let saves = saves
-        try await workingOnSave(of: title) { () throws(Reason) in try saves.allowSend(of: title, part: part, over: digest, in: cloud) }
+        try await workingOnSave(of: title) { () throws(Reason) in try saves.allowSend(of: title, part: part, over: digest, damage: damage, in: cloud) }
     }
 
     package func digest(ofSave folder: URL) async throws(Reason) -> Digest? {

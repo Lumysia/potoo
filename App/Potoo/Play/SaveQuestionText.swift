@@ -9,6 +9,7 @@ extension SaveQuestion {
         case .fork: "Which Save Do You Want to Continue?"
         case .cloudBehind: "Your Latest Save Hasn’t Arrived Yet"
         case .cloudUnknown: "iCloud Has a Save This Device Doesn’t Know Yet"
+        case .cloudDamaged: "The Synced Save Can’t Be Read"
         case .cloudUnavailable: "iCloud Isn’t Available"
         }
     }
@@ -25,6 +26,9 @@ extension SaveQuestion {
         case .fork: missing.isEmpty ? "This device and iCloud both have progress the other doesn’t. The save you don’t choose is kept as a backup." : keepingBackup(awaited.missingMessage(holder: holder))
         case .cloudBehind(let newest, _): keepingBackup(newest.behindMessage(holder: holder))
         case .cloudUnknown: "Its history hasn’t reached this device yet. Wait for it, or choose which save to continue; the other one is kept as a backup."
+        case .cloudDamaged(_, let offers) where offers.isEmpty: "It may be damaged or still on its way. Wait a little and try again. If that doesn’t help, start the game on the device you played on last and continue with its save there, or start a new game on this device."
+        case .cloudDamaged where !missing.isEmpty: "It may be damaged or still on its way. Wait a little and try again. If that doesn’t help, start the game on the device you played on last and continue with its save there. If you go on from here, you’ll be asked on that device the next time you play there."
+        case .cloudDamaged: "It may be damaged or still on its way. Wait a little and try again, or continue with this device’s save, which then replaces it."
         case .cloudUnavailable(let reason, _): "\(reason.message)"
         }
     }

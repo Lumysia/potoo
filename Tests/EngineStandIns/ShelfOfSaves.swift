@@ -78,7 +78,7 @@ package final class ShelfOfSaves: SharedSaves {
         }
     }
 
-    package func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, in cloud: SaveCloudPlace) async throws(Reason) {
+    package func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, damage: Digest?, in cloud: SaveCloudPlace) async throws(Reason) {
         shelf.withLock { $0.allowed[part] = .some(digest?.rawValue) }
     }
 

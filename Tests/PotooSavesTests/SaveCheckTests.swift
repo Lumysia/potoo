@@ -33,6 +33,7 @@ private enum Check: Equatable {
             case .fork: "fork"
             case .cloudBehind: "behind"
             case .cloudUnknown: "unknown"
+            case .cloudDamaged: "damaged"
             case .cloudUnavailable: "unavailable"
             }
             self = .asked(Asked(kind: kind, offers: question.offers.map { "\($0.isOlder ? "older " : "")\($0.choice.rawValue)" }, missing: question.missing.map(\.id)))
@@ -263,5 +264,22 @@ private let apart = [start, entry("a1", "a1", after: ["s0"], on: phone), entry("
         #expect(chosen.isNew && Set(chosen.entry.parents) == ["a", "b", "c"])
         #expect(SaveLineage(history).parents(replacing: "x", current: "s0") == ["s0", "a", "b"])
         #expect(SaveLineage(history).parents(replacing: "x", current: "a") == ["a", "b"])
+    }
+
+    @Test func aCloudSaveThatCannotBeReadIsNotTakenForNone() {
+        func damaged(_ local: String?, expected: String? = nil) -> SaveCheck {
+            .comparing(SaveReport(local: local.map(version), cloud: nil, cloudDamage: "half"), in: SaveLineage([entry("s0", "s0"), entry("a1", "a1", after: ["s0"], on: mac)]), expected: expected.map { Digest($0) })
+        }
+        func asked(_ offers: String..., missing: [String]) -> Check { .asked(Asked(kind: "damaged", offers: offers, missing: missing)) }
+        #expect(Check(damaged("a1")) == asked("local", missing: []))
+        #expect(Check(damaged("s0")) == asked("older local", missing: ["a1"]))
+        #expect(Check(damaged(nil)) == asked(missing: []))
+        #expect(decision(.local, damaged("s0", expected: "b1"))?.leavesOpen == ["a1", "b1"])
+
+        let taken = decision(.local, damaged("a1"))
+        #expect(taken?.holds(for: SaveReport(local: version("a1"), cloud: nil, cloudDamage: "half")) == true)
+        #expect(taken?.holds(for: SaveReport(local: version("a1"), cloud: nil)) == false)
+        #expect(taken?.holds(for: SaveReport(local: version("a1"), cloud: nil, cloudDamage: "more of it")) == false)
+        #expect(SaveDecision(choice: .local, here: "a1").holds(for: SaveReport(local: version("a1"), cloud: nil, cloudDamage: "half")) == false)
     }
 }

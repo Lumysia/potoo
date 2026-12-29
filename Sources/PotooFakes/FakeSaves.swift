@@ -92,7 +92,7 @@ public actor FakeSaves: Saves {
             try await begin(title, part, decision, report, in: place)
         }
         guard let place else { return .localOnly }
-        return SavePlan(starts: decisions.mapValues { SaveStart(choice: $0.choice, against: $0.against) }, cloud: place)
+        return SavePlan(starts: decisions.mapValues { SaveStart(choice: $0.choice, against: $0.against, cloudDamage: $0.cloudDamage) }, cloud: place)
     }
 
     private func begin(_ title: TitleID, _ part: SavePart, _ decision: SaveDecision, _ report: SaveReport, in place: SaveCloudPlace?) async throws(Reason) {
@@ -241,7 +241,7 @@ public actor FakeSaves: Saves {
         guard let report = try? await engine.saveReport(of: title, part: part, cloud: place) else { return }
         let heads = history.heads(without: leftOpen[Self.key(title, part)] ?? [], here: [report.local?.digest, report.cloud?.digest])
         guard history.isWhole, !heads.areApart, let tip = heads.first else { return }
-        guard let local = report.local, local.digest == tip.digest, report.cloud?.digest != local.digest else { return }
+        guard !report.isCloudDamaged, let local = report.local, local.digest == tip.digest, report.cloud?.digest != local.digest else { return }
         if let there = report.cloud?.digest, !history.isOnPath(there, to: tip) { return }
         _ = try? await engine.sendSave(of: title, part: part, cloud: place)
     }

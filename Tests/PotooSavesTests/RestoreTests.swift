@@ -136,6 +136,20 @@ import Testing
         #expect(try await phone.saves.lineage(of: game.title, part: .device).entries.count { $0.origin == .converted } == 1)
     }
 
+    @Test func anImportWaitsWhileTheDevicesSaveCannotBeRead() async throws {
+        let scenario = try await FakeScenario.standard()
+        let tablet = try await Station.withoutTheGame(beside: scenario)
+        let folder = try OutsideSaves()
+        defer { folder.remove() }
+        #expect(try await tablet.saves.importSave(try folder.found("the island", .player), of: game.title, slot: .primary) != nil)
+        await scenario.cloud.damageSave(of: game.title, owner: .device(of: FakeScenario.player))
+
+        let phone = try Station(scenario.device, cloud: scenario.cloud)
+        await phone.fake.engine.setSaveKinds([.device], of: game.title)
+        #expect(try await phone.saves.check(game.title, part: .device, expected: nil) == .ask(.cloudDamaged(heads: [], offers: [])))
+        #expect(await phone.fake.engine.localSaveData(of: game.title, part: .device) == nil)
+    }
+
     @Test func aDeviceOnlyGameWithItsOwnHistoryIsNotReplacedByAnEarlierImport() async throws {
         let scenario = try await FakeScenario.standard()
         let phone = try Station(scenario.device, cloud: scenario.cloud)

@@ -100,7 +100,7 @@ private extension SaveQuestion {
 
     var cancelStyle: CancelStyle {
         switch self {
-        case .cloudBehind, .cloudUnknown: .wait
+        case .cloudBehind, .cloudUnknown, .cloudDamaged: .wait
         case .cloudUnavailable: .cancel
         case .fork: missing.isEmpty ? .notNow : .wait
         }

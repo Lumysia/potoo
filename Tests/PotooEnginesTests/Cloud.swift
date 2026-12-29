@@ -3,6 +3,7 @@ import Foundation
 import PotooInterface
 import PotooNxnative
 import PotooSaveSync
+import Testing
 
 /// One cloud, and Ana's place in it, for any number of benches.
 struct Cloud {
@@ -40,8 +41,14 @@ struct Cloud {
         let bench = try Bench(), app = bench.app()
         defer { bench.remove() }
         try await bench.put(text, as: part, in: app)
-        try await app.store.allowSend(of: Bench.title, part: part, over: digest(part, in: app), in: place)
+        try await app.store.allowSend(of: Bench.title, part: part, over: digest(part, in: app), damage: nil, in: place)
         guard try await app.store.sendSave(of: Bench.title, part: part, cloud: place) else { throw Reason.cloudUnavailable }
+    }
+
+    /// The file of the one save here.
+    func saveFile() throws -> URL {
+        let names = try FileManager.default.subpathsOfDirectory(atPath: folder.path).filter { !$0.hasPrefix(LineageFile.folderName) }
+        return try #require(names.map { folder.appendingPathComponent($0) }.first { !$0.hasDirectoryPath && (try? FileManager.default.contentsOfDirectory(atPath: $0.path)) == nil })
     }
 
     /// Whose saves the history here tells of.

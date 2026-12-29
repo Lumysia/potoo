@@ -36,6 +36,19 @@ public enum LineageFile {
         "\(device.rawValue).\(fileExtension)"
     }
 
+    /// Whether a sync tool put this file beside the one it is named after. What can be read in it counts, but nobody writes it, so nobody would mend it.
+    static func isCopy(_ file: URL, among files: [URL]) -> Bool {
+        let folder = file.deletingLastPathComponent().path, name = file.deletingPathExtension().lastPathComponent
+        return files.contains { other in
+            let original = other.deletingPathExtension().lastPathComponent
+            guard other.deletingLastPathComponent().path == folder, name.hasPrefix(original) else { return false }
+            return name.dropFirst(original.count).wholeMatch(of: copyMark) != nil
+        }
+    }
+
+    /// `mac 2`, `mac (1)`, `mac (conflicted copy …)`, `mac.sync-conflict-…`, `mac_conflict-…`, `mac.Conflict`.
+    private static var copyMark: Regex<Substring> { /(?i: \d+| \(.+\)|\.sync-conflict-.+|[._]conflict(?:[-. ].*)?)/ }
+
     public static func header() throws(Reason) -> Data {
         try Wire.encode(Header(format: format, version: version)) + Data("\n".utf8)
     }
