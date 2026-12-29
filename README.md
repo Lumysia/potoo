@@ -18,7 +18,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/mac-home-dark.png">
-    <img src="docs/images/mac-home.png" width="860" alt="Potoo on a Mac, with recently played games and friends who are online">
+    <img src="docs/images/mac-home.png" width="860" alt="Home on a Mac, with the games played last">
   </picture>
 </p>
 
