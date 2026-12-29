@@ -3,6 +3,7 @@
 ## Unreleased
 
 - A copy of Potoo signed without iCloud, as sideloading with your own certificate usually gives, no longer says iCloud isn't available each time you start a game. Your saves stay on the device, and the game's Saves page says so.
+- A game downloads over the cable to a Potoo installed with AltStore or SideStore too. They install it under a name of their own, and the Mac didn't find it there.
 - A friend can join your online room in Super Mario 3D World. Until now the game of whoever opened the room ignored the join, and the friend got error 2618-0502 after a few seconds.
 - Games built with S2Arm take cheats and mods that replace game files, the same ones as with nxnative. Cheats that change the game's code have no effect there.
 - Cheats and amiibo only show for games that can use them, in a game's settings and in the in-game menu. If a game can't, Version and Storage says so next to the engine it was built with.
