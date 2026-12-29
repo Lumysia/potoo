@@ -14,12 +14,13 @@ extension MacNativeConfig {
         return EngineRelease(version: version, python: EngineRelease.Python(version: "3.14"))
     }
 
-    public static func released(_ versions: [EngineRelease], keys: String, root: URL) -> MacNativeConfig {
+    public static func released(_ versions: [EngineRelease], keys: String, root: URL, tools: HostTools) -> MacNativeConfig {
         MacNativeConfig(
             repository: root.appending(path: "macnative/repository").path,
             python: "/usr/bin/python3",
             keys: keys,
-            source: EngineSource(origin: releases.origin, engine: MacNativeBuilder.id, releases: versions)
+            home: tools.macNative.path,
+            source: EngineSource(origin: releases.origin, engine: MacNativeBuilder.id, releases: versions, tools: tools.engines)
         )
     }
 }

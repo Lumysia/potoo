@@ -120,13 +120,15 @@ A build host turns your dumps into games your devices can download. It is part o
 - choose the version of each engine, and see what the Mac still needs, such as Xcode or your console files;
 - see what it is doing, with Show Jobs and Builds.
 
-**Use a friend's Mac.** Your friend installs Potoo on their Mac and starts the build host the same way. You need nothing but its friend code.
+**On a Mac nobody plays on.** `Potoo-Build-Host.dmg` in the [latest release](../../releases/latest) has only the build host: no games, players or online identity, just the page described above. It needs the same Mac as in the table under [What you need](#what-you-need), and macOS asks about it once, [as with Potoo](#mac). It updates itself the same way. Open Potoo Build Host, click Start and add your folders. Then add its friend code in Potoo on each of your devices, under Build Hosts › Add Build Host, and allow them under People on the host's page. A Mac can have both apps; each has its own host and its own files.
+
+**Use a friend's Mac.** Your friend installs Potoo or Potoo Build Host on their Mac and starts the build host the same way. You need nothing but its friend code.
 
 **Let friends use yours.** Send them the friend code from the build host's page. They open Build Hosts › Add Build Host and enter it, and their request appears on your page under People. Nobody gets anything until you click Allow, and you can remove a person again there.
 
 **Stop it.** Stop keeps everything, and Start goes on with the jobs that weren't finished.
 
-**Remove it.** Click Remove on the same page. This deletes the engines and tools Potoo downloaded, the host's settings and its identity, and it leaves the build hosts of the people who use it. Someone who is offline at that moment isn't told and can remove it from their own list. Finished builds stay unless you tick the box to delete them. Your dumps and the games you play on that Mac are never touched, and neither is Xcode.
+**Remove it.** Click Remove on the same page. This deletes the engines and tools Potoo downloaded, the host's settings and its identity, and it leaves the build hosts of the people who use it. Someone who is offline at that moment isn't told and can remove it from their own list. Finished builds stay unless you tick the box to delete them. Your dumps and the games you play on that Mac are never touched, and neither is Xcode. Potoo Build Host then quits, with nothing left but the app and any builds you kept.
 
 ## Playing together
 
@@ -149,7 +151,7 @@ Potoo has no server and collects nothing. It does use public services run by oth
 - Devices and friends connect directly when they can, and through public [iroh](https://www.iroh.computer) relays when they can't. Chats, transfers and rooms are end-to-end encrypted, so a relay sees only that two addresses talk.
 - Small signed records that help friends find each other go to public Nostr and pkarr servers and the BitTorrent DHT. A room you make public is listed there for anyone to see.
 - Game covers and names come from Nintendo's site and nlib.cc, and cheats and the amiibo list from projects on GitHub.
-- The Mac app asks GitHub once a day whether there is a new version. You can turn that off in Settings › Updates.
+- The Mac apps ask GitHub once a day whether there is a new version. You can turn that off in Settings › Updates, or in Potoo Build Host's Settings.
 - A build host downloads its tools from GitHub, Python's package index and conda-forge.
 
 You can change the relays and servers under Network in Potoo's settings.
@@ -177,6 +179,8 @@ macOS deletes only the app when you move it to the Trash. Games, saves and the b
 Your dumps, saves you exported or sync with a folder, the screenshots in Pictures › Potoo and anything in iCloud stay.
 
 If the app is already gone, install it again and start with step 1.
+
+**Potoo Build Host** has a single step before the Trash: click Remove on its page. Potoo Build Host quits when it is done. If you use both apps, remove each one in its own window.
 
 ### iPhone and iPad
 

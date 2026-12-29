@@ -5,16 +5,18 @@ import PotooSystem
 import ServiceManagement
 
 struct HostAgent: BackgroundAgent {
-    private static let job = "gui/\(getuid())/\(AppBundle.identifier).build-host"
+    let host: LocalBuildHost
 
-    func register() throws { try LocalBuildHost.agent.register() }
-    func unregister() async throws { try await LocalBuildHost.agent.unregister() }
-    var needsApproval: Bool { LocalBuildHost.agent.status == .requiresApproval }
-    func isRunning() async -> Bool { HostRunFile(home: LocalHostSettings.home).isHeld }
-    func holdsJob() async -> Bool { await Self.launchctl("print") }
-    func dropJob() async { _ = await Self.launchctl("bootout") }
+    private var job: String { "gui/\(getuid())/\(host.app.agent)" }
 
-    private static func launchctl(_ command: String) async -> Bool {
+    func register() throws { try host.agent.register() }
+    func unregister() async throws { try await host.agent.unregister() }
+    var needsApproval: Bool { host.agent.status == .requiresApproval }
+    func isRunning() async -> Bool { HostRunFile(home: host.app.home).isHeld }
+    func holdsJob() async -> Bool { await launchctl("print") }
+    func dropJob() async { _ = await launchctl("bootout") }
+
+    private func launchctl(_ command: String) async -> Bool {
         let process = Process()
         process.executableURL = URL(filePath: "/bin/launchctl")
         process.arguments = [command, job]

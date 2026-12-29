@@ -18,17 +18,12 @@ public struct LiveDeviceData: DeviceData {
         self.volumes = volumes
     }
 
-    /// What the system keeps for a Mac app by its identifier, in a home's Library folder.
-    static func systemItems(in library: URL) -> [URL] {
-        AppBundle.programs.flatMap { program in
-            ["Caches/\(program)", "HTTPStorages/\(program)", "HTTPStorages/\(program).binarycookies", "WebKit/\(program)", "Saved Application State/\(program).savedState"]
-        }.map { library.appending(path: $0) }
-    }
+    private var traces: AppTraces { AppTraces(of: AppBundle.programs, library: library) }
 
     public func contents() async -> DeviceContents {
         let all = size(of: root)
-        let host = size(of: root.appending(path: LocalHostSettings.home.lastPathComponent))
-        let system = library.map { Self.systemItems(in: $0).reduce(0) { $0 + size(of: $1) } } ?? 0
+        let host = size(of: root.appending(path: HostApp.homeName))
+        let system = traces.items.reduce(0) { $0 + size(of: $1) }
         guard let games = Self.chosenGames(in: root) else {
             let installs = size(of: root.appending(path: AppFolder.installs.rawValue))
             return DeviceContents(games: installs, others: max(0, all - host - installs) + system)
@@ -49,16 +44,12 @@ public struct LiveDeviceData: DeviceData {
             try GamesFolder.rename(root, to: root.deletingLastPathComponent().appending(path: Self.prefix(of: root) + UUID().uuidString))
         }
         try finish()
-        for item in library.map(Self.systemItems) ?? [] { try GamesFolder.remove(item) }
+        try traces.remove()
         keychain.clear()
     }
 
     public func quit() async {
-        for program in Set(AppBundle.programs + [Bundle.main.bundleIdentifier].compactMap(\.self)) {
-            UserDefaults.standard.removePersistentDomain(forName: program)
-            UserDefaults.standard.synchronize()
-            if let library { try? GamesFolder.remove(library.appending(path: "Preferences/\(program).plist")) }
-        }
+        traces.forgetPreferences()
         try? GamesFolder.remove(root)
         exit(0)
     }

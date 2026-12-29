@@ -20,12 +20,9 @@ public struct HostData: Sendable {
         self.volumes = volumes
     }
 
-    #if os(macOS)
-    public static var ofApp: HostData {
-        let settings = (try? LocalHostSettings.stored.read()) ?? LocalHostSettings()
-        return HostData(home: LocalHostSettings.home, output: settings.outputFolder, tools: AppBundle.hostToolFolders.map { FileManager.default.homeDirectoryForCurrentUser.appending(path: $0, directoryHint: .isDirectory) })
+    public init(of app: HostApp) {
+        self.init(home: app.home, output: app.output(of: (try? app.settings.read()) ?? LocalHostSettings()), tools: app.tools.all)
     }
-    #endif
 
     public var isRunning: Bool { HostRunFile(home: home).isHeld }
 

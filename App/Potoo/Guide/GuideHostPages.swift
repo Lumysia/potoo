@@ -75,6 +75,7 @@ extension View {
 
 struct GuideMacNeeds: View {
     let model: ThisMacHostModel
+    let console: SystemFilesModel?
     @Environment(\.openURL) private var openURL
     @Environment(\.appearsActive) private var appearsActive
     @State private var hasXcode = true
@@ -98,7 +99,7 @@ struct GuideMacNeeds: View {
                     Text("Xcode is free. Potoo notices when it’s installed.")
                 }
             }
-            ThisMacEngines(model: model)
+            ThisMacEngines(model: model, console: console)
         }
         .thisMacFailures(model)
         .task(id: appearsActive) {

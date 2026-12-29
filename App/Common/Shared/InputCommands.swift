@@ -4,6 +4,7 @@ import SwiftUI
 extension EnvironmentValues {
     @Entry var inputLayer = InputLayer.window
     @Entry var showsInputFocus = false
+    @Entry var isInTab = false
 }
 
 extension View {
@@ -18,7 +19,7 @@ extension View {
     func controllerBack() -> some View {
         modifier(BackDismisses())
             .controllerFocusGroup()
-            .roomPill()
+            .pageBar()
     }
 
     func inputLayer() -> some View {

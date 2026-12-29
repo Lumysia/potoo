@@ -41,11 +41,11 @@ public struct EngineRelease: Codable, Hashable, Sendable {
         self.app = app
     }
 
-    public func toolset(for engine: EngineID) -> EngineToolset? {
+    public func toolset(for engine: EngineID, in tools: URL) -> EngineToolset? {
         python.map {
             EngineToolset(
-                python: PythonEnvironment(engine: engine, version: $0.version, packages: $0.packages),
-                programs: programs.map { EnginePrograms(engine: engine, packages: $0.packages, releases: $0.releases, libraries: $0.libraries) }
+                python: PythonEnvironment(engine: engine, version: $0.version, packages: $0.packages, tools: tools),
+                programs: programs.map { EnginePrograms(engine: engine, packages: $0.packages, releases: $0.releases, libraries: $0.libraries, tools: tools) }
             )
         }
     }
@@ -58,9 +58,9 @@ extension [EngineRelease] {
     }
 
     /// Deletes the tools of the releases of `earlier` that none of these work with.
-    public func removeSpareTools(of earlier: [EngineRelease], for engine: EngineID) throws(Reason) {
-        let needed = compactMap { $0.toolset(for: engine) }
-        for spare in earlier.compactMap({ $0.toolset(for: engine) }) {
+    public func removeSpareTools(of earlier: [EngineRelease], for engine: EngineID, in tools: URL) throws(Reason) {
+        let needed = compactMap { $0.toolset(for: engine, in: tools) }
+        for spare in earlier.compactMap({ $0.toolset(for: engine, in: tools) }) {
             if !needed.contains(where: { $0.python == spare.python }) { try spare.python.remove() }
             if let programs = spare.programs, !needed.contains(where: { $0.programs == programs }) { try programs.remove() }
         }

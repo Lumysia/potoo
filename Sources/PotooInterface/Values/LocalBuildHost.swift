@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the Potoo app on a Mac tells the build host running beside it: whose host it is, where
+/// What an app on a Mac tells the build host running beside it: whose host it is, where
 /// its games are and where its builds go. The app writes it; the host follows it.
 public struct LocalHostSettings: Codable, Hashable, Sendable {
     public static let fileName = "settings.json"
@@ -17,7 +17,7 @@ public struct LocalHostSettings: Codable, Hashable, Sendable {
     public var pipelineArchives: Bool
     /// The folders the host looks for game files in, in the order they were added.
     public var gameFolders: [String]
-    /// The folder the host builds in and keeps its builds in; nil is `defaultOutput`.
+    /// The folder the host builds in and keeps its builds in; nil is one in the host's home.
     public var output: String?
     /// What the owner chose for each engine; `setting(for:in:)` says how one that isn't here is.
     public var engines: [EngineID: EngineSwitch]?
@@ -43,24 +43,6 @@ public struct LocalHostSettings: Codable, Hashable, Sendable {
     /// The console keys a person imports into the app whose data is in `folder`.
     public static func consoleKeys(in folder: URL) -> URL {
         folder.appendingPathComponent("Console/prod.keys")
-    }
-
-    /// The Potoo app's own folder on this Mac.
-    public static var appFolder: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(AppBundle.identifier, isDirectory: true)
-    }
-
-    /// What the host is whatever it builds: these settings, its engine setups, who it is in
-    /// Burrow and its log. Small, and always on the Mac's own disk.
-    public static var home: URL { appFolder.appendingPathComponent("BuildHost", isDirectory: true) }
-
-    public static var stored: StoredFile<LocalHostSettings> { StoredFile(home.appendingPathComponent(fileName)) }
-
-    /// Where builds go unless the person chooses another folder.
-    public static var defaultOutput: URL { home.appendingPathComponent("Builds", isDirectory: true) }
-
-    public var outputFolder: URL {
-        output.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? Self.defaultOutput
     }
 }
 

@@ -14,8 +14,8 @@ public struct EngineSource: Hashable, Sendable {
     }
 
     /// Nil without a release that names a Python.
-    public init?(origin: String, engine: EngineID, releases: [EngineRelease]) {
-        let toolsets = releases.compactMap { release in release.toolset(for: engine).map { (release.version.commit, $0) } }
+    public init?(origin: String, engine: EngineID, releases: [EngineRelease], tools: URL) {
+        let toolsets = releases.compactMap { release in release.toolset(for: engine, in: tools).map { (release.version.commit, $0) } }
         guard let newest = toolsets.last else { return nil }
         self.init(origin: origin, toolset: newest.1, others: Dictionary(toolsets) { $1 })
     }

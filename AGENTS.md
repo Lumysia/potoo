@@ -23,9 +23,10 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 | `Sources/PotooBurrow`, `PotooICloud`, `PotooSystem` | What modules share to use Burrow, iCloud (the channel of `PotooSaveSync` and the shared files), and the system (storage, folders the player picked, notifications, controllers, logs) |
 | `Sources/PotooBuildClient`, `PotooBuildFolder` | A device's side of building: over Burrow, and from a plain folder |
 | `Sources/PotooBuildHost`, `PotooHostBurrow`, `PotooCable`, `EngineTools`, `NXNativeBuild`, `MacNativeBuild`, `S2ArmBuild`, `NX2PotooCommands`, `nx2potoo` | The build host: its queue and store, its side of Burrow, the cable to a device, each engine's builder and what they share, and the command line tool the Mac app carries |
+| `Sources/PotooMacHost` | A Mac app's side of the build host that runs beside it: starting, following and removing it, for Potoo and for the app that is only a build host |
 | `Sources/PotooConvert`, `potoo-convert` | A one-time tool that turns earlier installs into Potoo's |
 | `Tests/` | One test target per module; `PotooEnginesTests` holds what every engine has to do, run on each through its stand-in in `EngineStandIns`; `PotooFakesTests` runs the main flows end to end on fakes; `PotooTestSupport` is the one way to wait for a condition and to get a temporary folder |
-| `App/` | The app: `project.yml` (XcodeGen) for the one multiplatform target, with its views and String Catalog in `App/Potoo` |
+| `App/` | The apps: `project.yml` (XcodeGen), the views of Potoo in `App/Potoo`, of the Mac app that is only a build host in `App/Host`, and what both show in `App/Common`, with the String Catalogs |
 | `docs/glossary.md`, `docs/glossary/` | The interface's core terms in every language, and each language's style |
 
 The app target in `App/` references the package as a local one.
@@ -35,7 +36,7 @@ The app target in `App/` references the package as a local one.
 - `swift build` and `swift test` from the repo root, with the Swift that `.swift-version` names (swiftly picks it up), the same compiler Xcode's CI job uses. `PotooInterface`, `PotooFakes` and every target that doesn't import an Apple-only framework must build and pass on Linux too; CI runs them on Linux and macOS.
 - Run local tests as CI does, with `SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=8 swift test`: without the cap every test starts at once, and on a busy machine the fakes' 20-second watchdog then stops the whole run.
 - Apple-only targets build on macOS (Xcode 26 or later; not 27 before 27.3). Minimum OS everywhere: iOS 26.1, iPadOS 26.1, macOS 26.
-- The app: `cd App && xcodegen generate`, then build the `Potoo` scheme. The one UI test, `App/UITests`, checks only that the system bars (tabs, Me) take taps; run it with `xcodebuild test -scheme Potoo` on the iPhone Duo simulator, where iOS stands the tab bar at the side, after changing the root view or how the window takes input. There is no screenshot tour. The maintainer reviews the look herself on her devices: make sure UI changes build and their logic is tested, and say in the report that the look wasn't checked.
+- The app: `cd App && xcodegen generate`, then build the `Potoo` scheme, and `PotooBuildHost` for the Mac app that is only a build host. The one UI test, `App/UITests`, checks only that the system bars (tabs, Me) take taps; run it with `xcodebuild test -scheme Potoo` on the iPhone Duo simulator, where iOS stands the tab bar at the side, after changing the root view or how the window takes input. There is no screenshot tour. The maintainer reviews the look herself on her devices: make sure UI changes build and their logic is tested, and say in the report that the look wasn't checked.
 - PR titles are Conventional Commit subjects (checked by `.github/workflows/pr-title.yml`).
 
 ## Design rules

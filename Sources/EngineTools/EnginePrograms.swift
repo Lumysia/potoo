@@ -21,7 +21,7 @@ public struct EnginePrograms: Hashable, Sendable {
     private let libraries: [CompiledLibrary]
     private let micromamba: FetchedTool
 
-    public init(engine: EngineID, packages: [Download], releases: [FetchedTool] = [], libraries: [CompiledLibrary] = [], tools: URL = PythonEnvironment.usualTools, micromamba: FetchedTool = Self.micromamba) {
+    public init(engine: EngineID, packages: [Download], releases: [FetchedTool] = [], libraries: [CompiledLibrary] = [], tools: URL, micromamba: FetchedTool = Self.micromamba) {
         self.tools = tools
         folder = tools.appending(path: "\(engine.rawValue)-programs-\(EngineToolset.mark(packages.map(\.sha256.rawValue)))", directoryHint: .isDirectory)
         self.packages = packages

@@ -5,7 +5,7 @@ import Observation
 import PotooInterface
 import Sparkle
 
-/// Potoo's own updates on a Mac, for a copy whose `UpdateOffer` is `feed`.
+/// The updates of a Mac app, for a copy whose `UpdateOffer` is `feed`.
 @Observable
 @MainActor
 public final class AppUpdates {

@@ -30,7 +30,9 @@ struct UpdatesSettings: View {
                 Section {
                     LabeledContent("Version") { Text(verbatim: Self.version) }
                 } footer: {
-                    Text("Potoo can’t update itself, because this copy was signed again with an Apple developer account. To update, sign the new version the same way.")
+                    if UpdateOffer.running == .signedAgain {
+                        Text("\(Bundle.main.displayName) can’t update itself, because this copy was signed again with an Apple developer account. To update, sign the new version the same way.")
+                    }
                 }
             }
         }

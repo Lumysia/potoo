@@ -64,7 +64,8 @@ jobs:
           name: mac
           path: |
             out/Potoo.dmg
-            out/Info.plist
+            out/Potoo-Build-Host.dmg
+            out/*.plist
           compression-level: 0
       - uses: actions/upload-artifact@v7
         with:
@@ -89,7 +90,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: feed
-          path: out/appcast.xml
+          path: out/appcast*.xml
 
   ios:
     name: iPhone and iPad app
@@ -140,7 +141,8 @@ jobs:
         with:
           subject-path: |
             Potoo.dmg
+            Potoo-Build-Host.dmg
             Potoo.ipa
-      - run: gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Potoo $VERSION" --notes-file notes.md Potoo.dmg Potoo.ipa altstore.json appcast.xml
+      - run: gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Potoo $VERSION" --notes-file notes.md Potoo.dmg Potoo-Build-Host.dmg Potoo.ipa altstore.json appcast.xml appcast-build-host.xml
       - if: github.ref_type == 'tag'
         run: gh release edit "$TAG" --draft=false --latest

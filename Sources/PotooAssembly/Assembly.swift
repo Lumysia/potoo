@@ -12,6 +12,9 @@ import PotooInterface
 import PotooLibrary
 #if os(macOS)
 import PotooGameApps
+#if os(macOS)
+import PotooMacHost
+#endif
 import PotooMacNative
 import PotooS2Arm
 #endif
@@ -57,7 +60,7 @@ public enum Assembly {
         BurrowLog.send(to: BurrowLines(log: log))
         if !cleared.isEmpty { Log("startup").note("keychain items of an earlier install cleared: \(cleared.count)") }
         #if os(macOS)
-        Task { await LocalBuildHost.registerUpdatedProgram() }
+        Task { await LocalBuildHost(of: .potoo).registerUpdatedProgram() }
         #endif
         return LiveStacks(device: try device(root: root, deviceClass: deviceClass, iCloudContainer: iCloudContainer, firstPlayerName: firstPlayerName, pictures: pictures))
     }
@@ -188,10 +191,7 @@ public enum Assembly {
         root.appendingPathComponent("Caches", isDirectory: true)
     }
 
-    /// The Apple developer team that signed this copy of the app, nil for a release.
-    public static var signingTeam: String? { AppSignature.running.team }
-
-    public static var defaultRoot: URL { LocalHostSettings.appFolder }
+    public static var defaultRoot: URL { HostApp.potoo.folder }
 
     static func database(_ name: String, in folder: URL) throws(Reason) -> DatabaseQueue {
         do {
@@ -212,7 +212,7 @@ actor LiveStacks: PlayerStacks {
     nonisolated let data: any DeviceData
     nonisolated var thisMac: (any ThisMacHost)? {
         #if os(macOS)
-        LocalBuildHost()
+        LocalBuildHost(of: .potoo)
         #else
         nil
         #endif

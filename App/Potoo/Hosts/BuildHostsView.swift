@@ -4,6 +4,7 @@ import PotooInterface
 import SwiftUI
 
 struct BuildHostsView: View {
+    @Environment(AppModel.self) private var app
     @State private var model: BuildHostsModel
     @State private var renaming: BuildSource?
     @State private var draftName = ""
@@ -41,7 +42,9 @@ struct BuildHostsView: View {
             if let thisMac = model.thisMac {
                 Section {
                     PageLink {
-                        ThisMacHostPage(hosts: model, model: thisMac)
+                        ThisMacHostPage(model: thisMac, console: app.systemFiles())
+                            .navigationTitle("This Mac")
+                            .task { await model.follow() }
                     } label: {
                         LabeledContent {
                             thisMac.statusText(since: false)

@@ -23,12 +23,12 @@ extension NXNativeConfig {
         throw Reason.needsNewerApp
     }
 
-    public static func released(_ versions: [EngineRelease], keys: String, root: URL) -> NXNativeConfig {
+    public static func released(_ versions: [EngineRelease], keys: String, root: URL, tools: HostTools) -> NXNativeConfig {
         NXNativeConfig(
             repository: root.appending(path: "nxnative/repository").path,
             python: "/usr/bin/python3",
             keys: keys,
-            source: EngineSource(origin: releases.origin, engine: NXNativeBuilder.id, releases: versions)
+            source: EngineSource(origin: releases.origin, engine: NXNativeBuilder.id, releases: versions, tools: tools.engines)
         )
     }
 }

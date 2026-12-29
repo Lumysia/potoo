@@ -88,19 +88,6 @@ private struct PreparationDetail: View {
     }
 }
 
-struct PreparationBar: View {
-    let fraction: Double?
-
-    var body: some View {
-        if let fraction {
-            ProgressView(value: min(max(fraction, 0), 1))
-        } else {
-            ProgressView()
-                .progressViewStyle(.linear)
-        }
-    }
-}
-
 extension InstallState.Preparation {
     var isUnderWay: Bool {
         switch self {
