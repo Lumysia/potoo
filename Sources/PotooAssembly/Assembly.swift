@@ -176,9 +176,7 @@ public enum Assembly {
         root.appendingPathComponent("Caches", isDirectory: true)
     }
 
-    public static var defaultRoot: URL {
-        URL.applicationSupportDirectory.appendingPathComponent("Potoo", isDirectory: true)
-    }
+    public static var defaultRoot: URL { LocalHostSettings.appFolder }
 
     static func database(_ name: String, in folder: URL) throws(Reason) -> DatabaseQueue {
         do {

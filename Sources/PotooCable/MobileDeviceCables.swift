@@ -137,7 +137,7 @@ final class MobileDeviceCable: CableDevice, @unchecked Sendable {
 
     private static func container(of device: DeviceRef, api: MobileDeviceAPI) throws(Reason) -> DeviceRef {
         var afc: DeviceRef?
-        var code = api.houseArrest(device, CableWantList.appBundle as CFString, nil, &afc)
+        var code = api.houseArrest(device, AppBundle.identifier as CFString, nil, &afc)
         if code != 0, let renamed = installedApps(on: device, api: api).filter(CableWantList.isRenamedApp).min() {
             code = api.houseArrest(device, renamed as CFString, nil, &afc)
         }
