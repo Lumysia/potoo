@@ -13,6 +13,7 @@ enum SavesTables {
     static let snapshot = "saves_snapshot"
     static let lineage = "saves_lineage"
     static let current = "saves_current"
+    static let leftOpen = "saves_left_open"
     static let separated = "saves_separated"
     static let first = "saves_first_holder"
     static let played = "saves_played"
@@ -45,6 +46,15 @@ enum SavesTables {
                 table.column("title", .text).notNull()
                 table.column("slot", .integer).notNull()
                 table.primaryKey(["title", "slot"])
+            }
+        }
+        migrator.registerMigration("saves.device.v3") { db in
+            try db.create(table: leftOpen) { table in
+                table.column("holder", .text).notNull()
+                table.column("title", .text).notNull()
+                table.column("slot", .integer).notNull()
+                table.column("entry", .text).notNull()
+                table.primaryKey(["holder", "title", "slot", "entry"])
             }
         }
         return migrator
@@ -168,7 +178,7 @@ enum SavesTables {
 
     static func erase(_ slot: UserSlot, in db: Database) throws -> [String] {
         let folders = try String.fetchAll(db, sql: "SELECT folder FROM \(snapshot) WHERE slot = ?", arguments: [slot.rawValue])
-        for table in [snapshot, lineage, current, playedOffline] {
+        for table in [snapshot, lineage, current, leftOpen, playedOffline] {
             try db.execute(sql: "DELETE FROM \(table) WHERE slot = ?", arguments: [slot.rawValue])
         }
         return folders

@@ -17,6 +17,7 @@ public actor FakeSaves: Saves {
     private var localHistory: [String: [SaveLineageEntry]] = [:]
     private var latest: [String: String] = [:]
     private var recorded: Set<String> = []
+    private var leftOpen: [String: Set<String>] = [:]
     private var known: [String: (title: TitleID, part: SavePart)] = [:]
     private var policies: [TitleID: SavePolicy] = [:]
     private let hub = EventHub<SaveChange>()
@@ -62,7 +63,7 @@ public actor FakeSaves: Saves {
         try await cloud.download(title, at: place)
         let report = try await engine.saveReport(of: title, part: part, cloud: place)
         let lineage = try await cloud.lineage(of: title, owner: owner, as: part)
-        return Comparison(cloud: status, folder: place.folder, report: report, check: Self.decide(report, lineage, expected))
+        return Comparison(cloud: status, folder: place.folder, report: report, check: Self.decide(report, lineage, leftOpen[Self.key(title, part)] ?? [], expected))
     }
 
     private func owner(of part: SavePart) -> SaveOwner? {
@@ -72,14 +73,14 @@ public actor FakeSaves: Saves {
         }
     }
 
-    private static func decide(_ report: SaveReport, _ lineage: SaveLineage, _ expected: Digest?) -> SaveCheck {
+    private static func decide(_ report: SaveReport, _ lineage: SaveLineage, _ leftOpen: Set<String>, _ expected: Digest?) -> SaveCheck {
         let local = report.local
         let remote = report.cloud
         if let expected, ![local, remote].contains(where: { $0.map { lineage.descends($0.digest, from: expected) } ?? false }) {
             return .ask(.cloudBehind(newest: lineage.version(of: expected), cloud: remote))
         }
-        let heads = lineage.heads
-        if lineage.forked { return .ask(.fork(heads: heads, local: local, cloud: remote)) }
+        let heads = lineage.heads(without: leftOpen, here: [local, remote])
+        if heads.areApart { return .ask(.between(local, remote, heads: heads, in: lineage)) }
         let tip = heads.first
         guard let remote else {
             if let tip, local?.digest != tip.digest { return .ask(.cloudBehind(newest: tip, cloud: nil)) }
@@ -95,7 +96,7 @@ public actor FakeSaves: Saves {
             return .ready(SaveDecision(choice: .cloud, against: remote.digest))
         }
         guard let head = heads.first, lineage.isOnPath(local.digest, to: head), lineage.isOnPath(remote.digest, to: head) else {
-            return .ask(.fork(heads: heads, local: local, cloud: remote))
+            return .ask(.between(local, remote, heads: heads, in: lineage))
         }
         if remote.digest == head.digest { return .ready(SaveDecision(choice: .cloud, against: remote.digest)) }
         if local.digest == head.digest { return .ready(SaveDecision(choice: .local, against: remote.digest)) }
@@ -128,6 +129,7 @@ public actor FakeSaves: Saves {
         let chosen = decision.choice == .cloud ? report.cloud?.digest : report.local?.digest
         let start = chosen.flatMap { lineage.version(of: $0) }
         latest[key] = start?.id
+        leftOpen[key, default: []].formUnion(decision.leavesOpen)
         if let place, decision.choice == .local, let replaced = report.cloud, replaced.digest != report.local?.digest {
             let location = location(title, part, "cloud-\(replaced.digest.rawValue)")
             try await engine.exportCloudSave(of: title, part: part, cloud: place, expecting: replaced.digest, to: location)
@@ -269,7 +271,9 @@ public actor FakeSaves: Saves {
     private func send(_ title: TitleID, _ part: SavePart) async {
         guard owner(of: part) != nil, case .available = await cloud.status(), let place = try? await cloud.place(of: title, people: people, device: people[.primary]) else { return }
         let history = await lineage(title, part)
-        guard !history.forked, let tip = history.heads.first, let report = try? await engine.saveReport(of: title, part: part, cloud: place) else { return }
+        guard let report = try? await engine.saveReport(of: title, part: part, cloud: place) else { return }
+        let heads = history.heads(without: leftOpen[Self.key(title, part)] ?? [], here: [report.local, report.cloud])
+        guard !heads.areApart, let tip = heads.first else { return }
         guard let local = report.local, local.digest == tip.digest, report.cloud?.digest != local.digest else { return }
         _ = try? await engine.sendSave(of: title, part: part, cloud: place)
     }

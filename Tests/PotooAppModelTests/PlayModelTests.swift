@@ -68,7 +68,7 @@ struct PlayModelTests {
     @Test func aSaveQuestionWaitsForThePlayer() async throws {
         let prompts = LaunchPrompts()
         let local = SaveVersion(digest: "fake:1", modified: Date(), device: "phone")
-        let question = SaveQuestion.fork(heads: [], local: local, cloud: SaveVersion(digest: "fake:2", modified: Date(), device: "mac"))
+        let question = SaveQuestion.fork(heads: [], local: local, cloud: SaveVersion(digest: "fake:2", modified: Date(), device: "mac"), against: "fake:2")
         let answer = Task { await prompts.answer(question, about: .player) }
         try await eventually { prompts.current == .save(question, .player) }
         prompts.choose(.cloud)

@@ -2,12 +2,12 @@ import Foundation
 import PotooInterface
 
 enum SaveRule {
-    static func check(local: SaveVersion?, cloud: SaveVersion?, lineage: SaveLineage, expected: Digest?, alwaysAsk: Bool) -> SaveCheck {
+    static func check(local: SaveVersion?, cloud: SaveVersion?, lineage: SaveLineage, leftOpen: Set<String> = [], expected: Digest?, alwaysAsk: Bool) -> SaveCheck {
         if let expected, ![local, cloud].contains(where: { $0.map { lineage.descends($0.digest, from: expected) } ?? false }) {
             return .ask(.cloudBehind(newest: lineage.version(of: expected), cloud: cloud))
         }
-        let heads = lineage.heads
-        if lineage.forked { return .ask(.fork(heads: heads, local: local, cloud: cloud)) }
+        let heads = lineage.heads(without: leftOpen, here: [local, cloud])
+        if heads.areApart { return .ask(.between(local, cloud, heads: heads, in: lineage)) }
         func behind(_ taken: Digest?) -> SaveCheck? {
             guard let tip = heads.first, taken != tip.digest else { return nil }
             return .ask(.cloudBehind(newest: tip, cloud: cloud))
@@ -23,7 +23,7 @@ enum SaveRule {
             return behind(cloud.digest) ?? .ready(SaveDecision(choice: .cloud, against: cloud.digest))
         }
         guard !alwaysAsk, let head = heads.first, lineage.isOnPath(local.digest, to: head), lineage.isOnPath(cloud.digest, to: head) else {
-            return .ask(.fork(heads: heads, local: local, cloud: cloud))
+            return .ask(.between(local, cloud, heads: heads, in: lineage))
         }
         if cloud.digest == head.digest { return .ready(SaveDecision(choice: .cloud, against: cloud.digest)) }
         if local.digest == head.digest { return .ready(SaveDecision(choice: .local, against: cloud.digest)) }

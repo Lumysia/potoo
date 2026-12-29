@@ -110,6 +110,14 @@ public struct SaveLineage: Hashable, Sendable {
         return entries.filter { !linked.contains($0.id) }.sorted { $0.id < $1.id }
     }
 
+    /// The heads to go by on a device whose player went on without `leftOpen`: such a line counts
+    /// again once its save is one of the copies here.
+    public func heads(without leftOpen: Set<String>, here: [SaveVersion?]) -> [SaveLineageEntry] {
+        let copies = Set(here.compactMap { $0?.digest }), all = heads
+        let counted = all.filter { !leftOpen.contains($0.id) || copies.contains($0.digest) }
+        return counted.isEmpty ? all : counted
+    }
+
     /// Whether content `digest` is `head` or appears in what `head` was made from.
     public func isOnPath(_ digest: Digest, to head: SaveLineageEntry) -> Bool {
         let byID = index()
@@ -131,7 +139,7 @@ public struct SaveLineage: Hashable, Sendable {
     /// The heads that hold different content: more than one means the save forked and only the
     /// player can choose. Heads with the same bytes are one line.
     public var forked: Bool {
-        Set(heads.map(\.digest)).count > 1
+        heads.areApart
     }
 
     private func links(of entry: SaveLineageEntry) -> [String] {
@@ -154,4 +162,9 @@ public struct SaveLineage: Hashable, Sendable {
         }
         return found
     }
+}
+
+extension [SaveLineageEntry] {
+    /// Whether these heads hold different content.
+    public var areApart: Bool { Set(map(\.digest)).count > 1 }
 }

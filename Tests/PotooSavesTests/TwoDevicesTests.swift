@@ -37,7 +37,7 @@ import Testing
         try await phone.play(asked, saving: "phone harvest 3")
         let questions = await asked.questions
         #expect(questions.count == 1)
-        guard case .fork(let heads, let local?, let other?) = questions.first else {
+        guard case .fork(let heads, let local?, let other?, _) = questions.first else {
             Issue.record("the phone started without asking: \(questions)")
             return
         }

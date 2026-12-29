@@ -92,7 +92,7 @@ struct SavesScreenTests {
 
         let model = SavesModel(title: lantern.title, services: TestWorld.services(on: phone))
         await model.reload()
-        guard case .ask(.fork(let heads, _, _)) = model.saves.first?.standing?.check else {
+        guard case .ask(.fork(let heads, _, _, _)) = model.saves.first?.standing?.check else {
             Issue.record("two lines of play are a fork")
             return
         }

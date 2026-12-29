@@ -38907,6 +38907,166 @@
         }
       }
     },
+    "%@ has progress of its own (%@) that hasn’t reached iCloud yet. You can wait for it, or continue without it and choose again once it arrives.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%1$@“ hat einen eigenen Fortschritt (%2$@), der noch nicht in iCloud angekommen ist. Du kannst darauf warten oder ohne ihn weiterspielen und noch einmal wählen, sobald er da ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ tiene un progreso propio (%2$@) que aún no ha llegado a iCloud. Puedes esperarlo, o continuar sin él y volver a elegir cuando llegue."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ a sa propre progression (%2$@), qui n’est pas encore arrivée dans iCloud. Vous pouvez l’attendre, ou continuer sans elle et choisir de nouveau quand elle arrivera."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@”に、まだiCloudに届いていない別の進行状況(%2$@)があります。届くのを待つか、それなしで続けて、届いたときにもう一度選べます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 上有另一份进度（%2$@），还没传到 iCloud。可以等它传上来，也可以先不管它继续玩，等它到了再选。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%1$@」有另一份進度（%2$@），還沒有傳到 iCloud。你可以等它傳來，也可以先不管它繼續玩，等它到了再選擇。"
+          }
+        }
+      }
+    },
+    "Another of your devices has progress of its own that hasn’t reached iCloud yet. You can wait for it, or continue without it and choose again once it arrives.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein anderes deiner Geräte hat einen eigenen Fortschritt, der noch nicht in iCloud angekommen ist. Du kannst darauf warten oder ohne ihn weiterspielen und noch einmal wählen, sobald er da ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro de tus dispositivos tiene un progreso propio que aún no ha llegado a iCloud. Puedes esperarlo, o continuar sin él y volver a elegir cuando llegue."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un autre de vos appareils a sa propre progression, qui n’est pas encore arrivée dans iCloud. Vous pouvez l’attendre, ou continuer sans elle et choisir de nouveau quand elle arrivera."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のデバイスに、まだiCloudに届いていない別の進行状況があります。届くのを待つか、それなしで続けて、届いたときにもう一度選べます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的另一台设备上有另一份进度，还没传到 iCloud。可以等它传上来，也可以先不管它继续玩，等它到了再选。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的另一部裝置有另一份進度，還沒有傳到 iCloud。你可以等它傳來，也可以先不管它繼續玩，等它到了再選擇。"
+          }
+        }
+      }
+    },
+    "A save made on this device (%@) isn’t here any more and iCloud doesn’t have it. You can continue without it, and choose again if it turns up.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Spielstand, der auf diesem Gerät entstand (%@), ist hier nicht mehr vorhanden und auch nicht in iCloud. Du kannst ohne ihn weiterspielen und noch einmal wählen, falls er wieder auftaucht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una partida guardada en este dispositivo (%@) ya no está aquí e iCloud no la tiene. Puedes continuar sin ella y volver a elegir si aparece."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une sauvegarde faite sur cet appareil (%@) n’y est plus et iCloud ne l’a pas. Vous pouvez continuer sans elle, et choisir de nouveau si elle réapparaît."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスで作られたセーブデータ(%@)はもうここになく、iCloudにもありません。それなしで続けて、見つかったときにもう一度選べます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这台设备上存的一份存档（%@）现在这里没有了，iCloud 里也没有。可以先不管它继续玩，如果它又出现了再选。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在這部裝置上建立的一份存檔（%@）這裡已經沒有了，iCloud 也沒有。你可以先不管它繼續玩，如果它又出現了再選擇。"
+          }
+        }
+      }
+    },
+    "Another Save Hasn’t Arrived Yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein anderer Spielstand ist noch nicht angekommen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otra partida guardada aún no ha llegado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une autre sauvegarde n’est pas encore arrivée"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のセーブデータがまだ届いていません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一份存档还没到"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一份存檔尚未送達"
+          }
+        }
+      }
+    },
     "Another of your devices has newer progress that hasn’t reached iCloud yet. Open Potoo on it so it can send it, then try again. Playing offline uses this device’s save, and you choose between the two next time.": {
       "localizations": {
         "de": {

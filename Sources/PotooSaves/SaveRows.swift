@@ -96,6 +96,16 @@ struct SaveRows: Sendable {
         try String.fetchOne(db, sql: "SELECT entry FROM \(SavesTables.current) WHERE title = ? AND slot = ? AND holder = ?", arguments: [title.rawValue, part.rawValue, holder(of: part)])
     }
 
+    func leaveOpen(_ entries: [String], of title: TitleID, part: SavePart, in db: Database) throws {
+        for entry in entries {
+            try db.execute(sql: "INSERT OR IGNORE INTO \(SavesTables.leftOpen) (holder, title, slot, entry) VALUES (?, ?, ?, ?)", arguments: [holder(of: part), title.rawValue, part.rawValue, entry])
+        }
+    }
+
+    func leftOpen(of title: TitleID, part: SavePart, in db: Database) throws -> Set<String> {
+        try String.fetchSet(db, sql: "SELECT entry FROM \(SavesTables.leftOpen) WHERE title = ? AND slot = ? AND holder = ?", arguments: [title.rawValue, part.rawValue, holder(of: part)])
+    }
+
     func parts(in db: Database) throws -> [(TitleID, SavePart)] {
         try Row.fetchAll(db, sql: "SELECT DISTINCT title, slot, holder FROM \(SavesTables.lineage) ORDER BY title, slot").compactMap { row in
             guard let part = SavePart(rawValue: row["slot"]), holder(of: part) == row["holder"] else { return nil }

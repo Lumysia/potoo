@@ -14,16 +14,16 @@ private func ready(_ choice: SaveChoice, against: String?) -> SaveCheck {
     .ready(SaveDecision(choice: choice, against: against.map { Digest($0) }))
 }
 
-private func fork(_ history: [SaveLineageEntry], local: String?, cloud: String?) -> SaveCheck {
-    .ask(.fork(heads: SaveLineage(history).heads, local: local.map { version($0) }, cloud: cloud.map { version($0) }))
+private func fork(_ history: [SaveLineageEntry], local: String?, cloud: String?, against: String? = nil) -> SaveCheck {
+    .ask(.fork(heads: SaveLineage(history).heads, local: local.map { version($0) }, cloud: cloud.map { version($0) }, against: (against ?? cloud).map { Digest($0) }))
 }
 
 private func version(_ digest: String, on device: DeviceRef? = nil) -> SaveVersion {
     SaveVersion(digest: Digest(digest), modified: Date(timeIntervalSince1970: 0), device: device)
 }
 
-private func decide(local: String?, cloud: String?, _ entries: [SaveLineageEntry], expected: String? = nil, alwaysAsk: Bool = false) -> SaveCheck {
-    SaveRule.check(local: local.map { version($0) }, cloud: cloud.map { version($0) }, lineage: SaveLineage(entries), expected: expected.map { Digest($0) }, alwaysAsk: alwaysAsk)
+private func decide(local: String?, cloud: String?, _ entries: [SaveLineageEntry], leftOpen: Set<String> = [], expected: String? = nil, alwaysAsk: Bool = false) -> SaveCheck {
+    SaveRule.check(local: local.map { version($0) }, cloud: cloud.map { version($0) }, lineage: SaveLineage(entries), leftOpen: leftOpen, expected: expected.map { Digest($0) }, alwaysAsk: alwaysAsk)
 }
 
 private func held(_ id: String, in history: [SaveLineageEntry]) -> SaveLineageEntry? {
@@ -47,7 +47,35 @@ private let start = entry("s0", "s0")
         let history = [start, entry("a1", "a1", after: ["s0"], on: phone), entry("b1", "b1", after: ["s0"], on: mac)]
         #expect(decide(local: "a1", cloud: "b1", history) == fork(history, local: "a1", cloud: "b1"))
         #expect(decide(local: "b1", cloud: "a1", history) == fork(history, local: "b1", cloud: "a1"))
-        #expect(decide(local: "s0", cloud: "b1", history) == fork(history, local: "s0", cloud: "b1"))
+    }
+
+    @Test func aCopyAnotherLineWentOnFromIsNotOfferedWhileASaveIsMissing() {
+        let history = [start, entry("a1", "a1", after: ["s0"], on: phone), entry("b1", "b1", after: ["s0"], on: mac)]
+        #expect(decide(local: "s0", cloud: "b1", history) == fork(history, local: nil, cloud: "b1"))
+        #expect(decide(local: "a1", cloud: "s0", history) == fork(history, local: "a1", cloud: nil, against: "s0"))
+        #expect(decide(local: "a1", cloud: nil, history) == fork(history, local: "a1", cloud: nil))
+        #expect(decide(local: "s0", cloud: "s0", history) == .ask(.cloudBehind(newest: held("b1", in: history), cloud: version("s0"))))
+        #expect(decide(local: "q", cloud: "s0", history) == fork(history, local: "q", cloud: nil, against: "s0"))
+    }
+
+    @Test func anAnswerSettlesOnlyTheHeadsWhoseSavesAreHere() {
+        let heads = [entry("a1", "a1"), entry("b1", "b1", on: mac), entry("c1", "c1", on: "tablet")]
+        let all = SaveQuestion.fork(heads: heads, local: version("a1"), cloud: version("b1"), against: "b1")
+        #expect(all.missing.map(\.id) == ["c1"])
+        #expect(all.decision(.local) == SaveDecision(choice: .local, against: "b1", settles: ["a1", "b1"], leavesOpen: ["c1"]))
+        #expect(all.decision(.offline) == SaveDecision(choice: .offline, against: "b1"))
+        let one = SaveQuestion.fork(heads: heads, local: version("a1"), cloud: nil, against: "s0")
+        #expect(one.decision(.local) == SaveDecision(choice: .local, against: "s0", leavesOpen: ["b1", "c1"]))
+        let unknown = SaveQuestion.cloudUnknown(heads: [entry("a1", "a1", on: mac)], local: version("s0"), cloud: version("z"))
+        #expect(unknown.decision(.cloud) == SaveDecision(choice: .cloud, against: "z", leavesOpen: ["a1"]))
+    }
+
+    @Test func aLineLeftOpenCountsAgainOnceItsSaveIsHere() {
+        let history = [start, entry("a1", "a1", after: ["s0"], on: phone), entry("b1", "b1", after: ["s0"], on: mac)]
+        #expect(decide(local: "a1", cloud: "s0", history, leftOpen: ["b1"]) == ready(.local, against: "s0"))
+        #expect(decide(local: "a1", cloud: "b1", history, leftOpen: ["b1"]) == fork(history, local: "a1", cloud: "b1"))
+        let further = history + [entry("b2", "b2", after: ["b1"], on: mac)]
+        #expect(decide(local: "a1", cloud: "s0", further, leftOpen: ["b1"]) == fork(further, local: "a1", cloud: nil, against: "s0"))
     }
 
     @Test func aChoiceMadeOnOneDeviceSettlesTheOthers() {

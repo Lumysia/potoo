@@ -33,9 +33,13 @@ struct SaveSafetyTests {
         }
         #expect(try await scenario.cloud.lineage(of: game.title, owner: .person(FakeScenario.player), as: .player(.primary)).heads.map(\.id) == ["a", "b"])
 
-        let id = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: copies == .cloudOnly ? .cloud : .local))
-        await phone.engine.session(id)?.end(.exited)
-        await phone.sessions.waitUntilSettled(id)
+        try await play(phone, choosing: copies == .cloudOnly ? .cloud : .local)
+        #expect(try await scenario.cloud.lineage(of: game.title, owner: .person(FakeScenario.player), as: .player(.primary)).heads.map(\.id) == ["a", "b"])
+        try await play(phone, choosing: nil)
+
+        await scenario.cloud.serverKeeps(Data("b".utf8), version: SaveVersion(digest: FakeDigest.of("b"), modified: Date(), device: "elsewhere"), of: game.title, owner: .person(FakeScenario.player))
+        await #expect(throws: Reason.cancelled) { try await play(phone, choosing: nil) }
+        try await play(phone, choosing: .local)
         let lineage = try await scenario.cloud.lineage(of: game.title, owner: .person(FakeScenario.player), as: .player(.primary))
         let choice = try #require(lineage.heads.first)
         #expect(lineage.heads.count == 1)
@@ -142,6 +146,12 @@ struct SaveSafetyTests {
         try await phone.installer.prepare(game.title, on: nil)
         try await eventually { await phone.installer.state(of: game.title).current?.request != old }
         return (scenario, old)
+    }
+
+    func play(_ device: FakeDevice, choosing choice: SaveChoice?) async throws {
+        let id = try await device.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: choice))
+        await device.engine.session(id)?.end(.exited)
+        await device.sessions.waitUntilSettled(id)
     }
 
     func play(_ device: FakeDevice, _ body: (FakeEngineSession) async -> Void) async throws {

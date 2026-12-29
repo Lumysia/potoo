@@ -79,7 +79,7 @@ private extension Reason {
 private extension SaveQuestion {
     var offers: [SaveOffer] {
         switch self {
-        case .fork(_, let local, let cloud):
+        case .fork(_, let local, let cloud, _):
             Self.copies(local: local != nil, cloud: cloud != nil)
         case .cloudUnknown(_, let local, _):
             Self.copies(local: local != nil, cloud: true)
@@ -103,7 +103,7 @@ private extension SaveQuestion {
         switch self {
         case .cloudBehind, .cloudUnknown: .wait
         case .cloudUnavailable: .cancel
-        case .fork: .notNow
+        case .fork: missing.isEmpty ? .notNow : .wait
         }
     }
 

@@ -35,9 +35,7 @@ public final class LaunchPrompts: LaunchDecisions {
 
     private func ask(_ question: SaveQuestion, about save: SaveKind) async -> SaveChoice? {
         dismiss()
-        if case .cloudBehind(let newest, _) = question {
-            holder = newest?.peer.map(holderOf) ?? .unknown
-        }
+        holder = question.awaited?.peer.map(holderOf) ?? .unknown
         current = .save(question, save)
         return await withCheckedContinuation { continuation in
             MainActor.assumeIsolated { pendingSave = continuation }

@@ -92,7 +92,8 @@ extension SavesModule {
             let digests = Set(history.entries.map(\.digest))
             await Self.log.attempt("take-set-aside title=\(title.rawValue)") { try await writing(store) { [rows] db in try rows.takeSetAside(of: title, in: digests, in: db) } }
         }
-        let check = SaveRule.check(local: report.local, cloud: report.cloud, lineage: history, expected: expected, alwaysAsk: alwaysAsk)
+        let leftOpen = try await reading(store) { [rows] db in try rows.leftOpen(of: title, part: part, in: db) }
+        let check = SaveRule.check(local: report.local, cloud: report.cloud, lineage: history, leftOpen: leftOpen, expected: expected, alwaysAsk: alwaysAsk)
         return Comparison(cloud: status, folder: place.folder, report: report, check: check)
     }
 
@@ -227,6 +228,7 @@ extension SavesModule {
         let current = written ?? start
         try await writing(store) { [rows] db in
             if let entry { try rows.insert(entry, in: db) }
+            try rows.leaveOpen(decision.leavesOpen, of: title, part: part, in: db)
             if let current { try rows.setCurrent(current, in: db) } else { try rows.clearCurrent(of: title, part: part, in: db) }
         }
         await appendWaiting()
