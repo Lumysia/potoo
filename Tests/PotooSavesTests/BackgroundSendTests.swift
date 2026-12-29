@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import PotooFakes
 import PotooInterface
 import PotooTestSupport
@@ -42,6 +43,10 @@ private let mine = SavePart.player(.primary)
             try await phone.play(RecordedDecisions(choosing: .offline), saving: text)
             await cloud.setStatus(.available(account: "fake-account"))
         }
+    }
+
+    private static func entry(_ id: String) -> SaveLineageEntry {
+SaveLineageEntry(id: id, title: game.title, part: mine, digest: Digest(id), parents: [], device: "pad", gameBuild: nil, at: Date(timeIntervalSince1970: 1_000), origin: .played)
     }
 
     @Test(arguments: [SaveChoice.local, .cloud]) func aDeviceThatOpensDoesNotUndoWhatAnotherWentBackTo(choice: SaveChoice) async throws {
@@ -105,6 +110,29 @@ private let mine = SavePart.player(.primary)
             return
         }
         #expect(decision.choice == .cloud)
+    }
+
+    @Test(arguments: [true, false]) func whatWentToOnePersonsHistoryStaysOutOfAnothers(isDamaged: Bool) async throws {
+        let pair = try await Pair(), other: PersonRef = "noor"
+        var noor = Station.mira
+        noor.person = other
+        try await pair.cloud.append(Self.entry("theirs"), owner: .person(other), by: "pad")
+        if isDamaged { await pair.cloud.damageHistory(of: game.title, by: pair.phone.fake.info.id) }
+        let phone = try pair.phone.linked(to: noor)
+        _ = try await phone.saves.check(game.title, part: mine, expected: nil)
+        #expect(try await pair.cloud.lineage(of: game.title, owner: .person(other), as: mine).entries.map(\.id) == ["theirs"])
+    }
+
+    @Test func whoseHistoryAnEntryWentToIsNotedWhenItIsFoundThere() async throws {
+        let pair = try await Pair(), phone = pair.phone, before = try await pair.mac.lineage()
+        try await phone.deviceDatabase.write { db in try db.execute(sql: "UPDATE saves_lineage SET person = NULL") }
+        await pair.cloud.loseHistory(of: game.title, by: phone.fake.info.id, keeping: 1)
+        _ = try await phone.saves.check(game.title, part: mine, expected: nil)
+        #expect(try await pair.mac.lineage().entries.count < before.entries.count)
+        await pair.cloud.loseHistory(of: game.title, by: phone.fake.info.id)
+        _ = try await phone.saves.check(game.title, part: mine, expected: nil)
+        #expect(try await phone.deviceDatabase.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM saves_lineage WHERE person IS NOT NULL") } == 1)
+        #expect(try await pair.mac.lineage().entries.filter { $0.device == phone.fake.info.id }.count == 1)
     }
 
     @Test(arguments: [0, 1]) func aDeviceAddsWhatItsPartOfTheHistoryLost(kept: Int) async throws {

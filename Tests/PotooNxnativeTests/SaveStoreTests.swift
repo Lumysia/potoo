@@ -103,18 +103,18 @@ private struct Shelf {
         #expect(damaged.cloud == nil && damaged.isCloudDamaged)
         #expect(damaged.local == whole.local)
 
-        let agreed = try #require(damaged.cloudDamage), copy = try shelf.backup("day 2")
-        func sent() throws -> [Bool] {
+        let agreed = try #require(damaged.cloudDamage), copy = try shelf.backup("day 2"), later = try shelf.backup("day 3")
+        func sent(_ copy: URL) throws -> [Bool] {
             try [shelf.store.send(of: shelf.title, part: mine, cloud: cloud), shelf.store.send(copy: copy, of: shelf.title, part: mine, cloud: cloud)]
         }
         try shelf.store.allowSend(of: shelf.title, part: mine, over: nil, damage: nil, in: cloud)
         let half = try Data(contentsOf: file)
-        #expect(try sent() == [false, false])
+        #expect(try sent(copy) == [false, false])
         #expect(try Data(contentsOf: file) == half)
 
         try shelf.store.allowSend(of: shelf.title, part: mine, over: nil, damage: agreed, in: cloud)
         try half.dropLast(10).write(to: file)
-        #expect(try sent() == [false, false])
+        #expect(try sent(copy) == [false, false])
         #expect(try Data(contentsOf: file) == half.dropLast(10))
 
         try half.write(to: file)
@@ -123,7 +123,7 @@ private struct Shelf {
         #expect(day2.cloud != nil && day2.cloud?.digest != whole.cloud?.digest)
 
         try half.write(to: file)
-        #expect(try sent() == [false, false])
+        #expect(try sent(later) == [false, false])
         #expect(try Data(contentsOf: file) == half)
     }
 

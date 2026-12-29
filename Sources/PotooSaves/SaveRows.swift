@@ -52,16 +52,19 @@ struct SaveRows: Sendable {
             .map { try Wire.decode(SaveLineageEntry.self, from: $0) }
     }
 
-    func appended(of title: TitleID, part: SavePart, in db: Database) throws -> Set<String> {
-        try String.fetchSet(db, sql: "SELECT id FROM \(SavesTables.lineage) WHERE appended = 1 AND title = ? AND slot = ? AND holder = ?", arguments: [title.rawValue, part.rawValue, holder(of: part)])
+    /// The entries sent to the cloud, with whose history each went to; an app from before that was
+    /// noted left it out.
+    func appended(of title: TitleID, part: SavePart, in db: Database) throws -> [String: PersonRef?] {
+        let rows = try Row.fetchAll(db, sql: "SELECT id, person FROM \(SavesTables.lineage) WHERE appended = 1 AND title = ? AND slot = ? AND holder = ?", arguments: [title.rawValue, part.rawValue, holder(of: part)])
+        return Dictionary(uniqueKeysWithValues: rows.map { ($0["id"], ($0["person"] as String?).map { PersonRef($0) }) })
     }
 
     func appendAgain(_ entry: String, of part: SavePart, in db: Database) throws {
         try db.execute(sql: "UPDATE \(SavesTables.lineage) SET appended = 0 WHERE id = ? AND holder = ?", arguments: [entry, holder(of: part)])
     }
 
-    func setAppended(_ entry: SaveLineageEntry, in db: Database) throws {
-        try db.execute(sql: "UPDATE \(SavesTables.lineage) SET appended = 1 WHERE id = ? AND holder = ?", arguments: [entry.id, holder(of: entry.part)])
+    func setAppended(_ entry: String, of part: SavePart, for person: PersonRef, in db: Database) throws {
+        try db.execute(sql: "UPDATE \(SavesTables.lineage) SET appended = 1, person = ? WHERE id = ? AND holder = ?", arguments: [person.rawValue, entry, holder(of: part)])
     }
 
     func appendAgain(_ title: TitleID, part: SavePart, in db: Database) throws {
@@ -142,6 +145,14 @@ struct SaveRows: Sendable {
             let digest = Digest(row["digest"] as String)
             guard history.contains(digest), try !SaveRows(holder: row["holder"]).entries(of: title, part: part, in: db).contains(where: { $0.digest == digest }) else { continue }
             try db.execute(sql: "UPDATE OR IGNORE \(SavesTables.snapshot) SET holder = ? WHERE id = ?", arguments: [holder(of: part), row["id"] as Int64])
+        }
+    }
+}
+
+extension SaveOwner {
+    var whose: PersonRef {
+        switch self {
+        case .person(let person), .device(let person): person
         }
     }
 }

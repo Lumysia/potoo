@@ -57,6 +57,9 @@ enum SavesTables {
                 table.primaryKey(["holder", "title", "slot", "entry"])
             }
         }
+        migrator.registerMigration("saves.device.v4") { db in
+            try db.alter(table: lineage) { table in table.add(column: "person", .text) }
+        }
         return migrator
     }
 
@@ -158,9 +161,14 @@ enum SavesTables {
         Set(try Int.fetchAll(db, sql: "SELECT DISTINCT slot FROM \(lineage) WHERE title = ?", arguments: [title.rawValue]).compactMap { SavePart(rawValue: $0)?.kind })
     }
 
-    /// Every player's entries of a game wait for the cloud again: they are all in one file.
-    static func appendAgain(_ title: TitleID, in db: Database) throws {
-        try db.execute(sql: "UPDATE \(lineage) SET appended = 0 WHERE title = ?", arguments: [title.rawValue])
+    /// Every player's entries of a game wait for the cloud again: they are all in one file. Those
+    /// that went to somebody else's history, from before a player had this identity, stay out of
+    /// this one. Of an entry with no name nobody noted whose it was.
+    static func appendAgain(_ title: TitleID, people: [UserSlot: PersonRef], in db: Database) throws {
+        try db.execute(sql: "UPDATE \(lineage) SET appended = 0 WHERE title = ? AND (slot = ? OR person IS NULL)", arguments: [title.rawValue, SavePart.device.rawValue])
+        for (slot, person) in people {
+            try db.execute(sql: "UPDATE \(lineage) SET appended = 0 WHERE title = ? AND slot = ? AND person = ?", arguments: [title.rawValue, SavePart.player(slot).rawValue, person.rawValue])
+        }
     }
 
     static func setPlayed(_ title: TitleID, by holder: String, in slot: UserSlot, in db: Database) throws {

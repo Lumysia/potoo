@@ -214,7 +214,7 @@ public actor SavesModule: Saves {
                     guard await Self.log.attempt("mend title=\(title.rawValue)", { try await mend(title, in: cloud) }) != nil else { break }
                     shared = try await cloud.lineage(of: title, owner: owner, as: part)
                     if shared.damaged.contains(device) { beyondMending.insert(title) }
-                } else if try await appendLost(of: title, part: part, to: shared) {
+                } else if try await appendLost(of: title, part: part, to: shared, of: owner.whose) {
                     shared = try await cloud.lineage(of: title, owner: owner, as: part)
                 }
             case .unavailable(let reason) where isConnected: throw reason
@@ -228,21 +228,26 @@ public actor SavesModule: Saves {
     /// Writes this device's part of the shared history again from its own table, which has all of it.
     private func mend(_ title: TitleID, in cloud: any SaveCloud) async throws(Reason) {
         Self.log.problem("history damaged title=\(title.rawValue)")
-        try await writing(store) { db in try SavesTables.appendAgain(title, in: db) }
+        let people = try await people()
+        try await writing(store) { db in try SavesTables.appendAgain(title, people: people, in: db) }
         try await cloud.mend(title, by: device)
         await appendWaiting()
     }
 
-    /// An older copy of this device's file may have come back, or the whole folder may be new.
-    private func appendLost(of title: TitleID, part: SavePart, to shared: SaveLineage) async throws(Reason) -> Bool {
+    /// An older copy of this device's file may have come back, or the whole folder may be new. What
+    /// went to another person's history, before the player had this identity, isn't missing here.
+    private func appendLost(of title: TitleID, part: SavePart, to shared: SaveLineage, of person: PersonRef) async throws(Reason) -> Bool {
         let there = Set(shared.entries.map(\.id))
-        let lost = try await writing(store) { [rows] db in
-            let lost = try rows.appended(of: title, part: part, in: db).subtracting(there)
+        let sent = try await reading(store) { [rows] db in try rows.appended(of: title, part: part, in: db) }
+        let lost = sent.filter { $0.value == person && !there.contains($0.key) }.keys
+        let unnamed = sent.filter { $0.value == nil && there.contains($0.key) }.keys
+        guard !lost.isEmpty || !unnamed.isEmpty else { return false }
+        try await writing(store) { [rows] db in
+            for entry in unnamed { try rows.setAppended(entry, of: part, for: person, in: db) }
             for entry in lost { try rows.appendAgain(entry, of: part, in: db) }
-            return lost.count
         }
-        guard lost > 0 else { return false }
-        Self.log.problem("history incomplete title=\(title.rawValue) part=\(part.rawValue) entries=\(lost)")
+        guard !lost.isEmpty else { return false }
+        Self.log.problem("history incomplete title=\(title.rawValue) part=\(part.rawValue) entries=\(lost.count)")
         await appendWaiting()
         return true
     }
@@ -282,16 +287,18 @@ public actor SavesModule: Saves {
         let waiting = await Self.log.attempt("read-unappended") { try await reading(store) { [rows] db in try rows.unappended(in: db) } } ?? []
         var stuck: Set<TitleID> = []
         for entry in waiting where !stuck.contains(entry.title) {
+            let whose: PersonRef
             do throws(Reason) {
                 guard let owner = try await owner(of: entry.part) else { continue }
                 try await cloud.append(entry, owner: owner, by: device)
+                whose = owner.whose
             } catch {
                 Self.log.problem("lineage title=\(entry.title.rawValue) reason=\(error.code)")
                 stuck.insert(entry.title)
                 continue
             }
             await Self.log.attempt("mark-appended") {
-                try await writing(store) { [rows] db in try rows.setAppended(entry, in: db) }
+                try await writing(store) { [rows] db in try rows.setAppended(entry.id, of: entry.part, for: whose, in: db) }
             }
         }
     }
