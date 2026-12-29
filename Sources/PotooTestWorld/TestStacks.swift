@@ -14,6 +14,7 @@ public actor TestStacks: PlayerStacks {
     public nonisolated let games: any GamesStorage
     private let world = FakeWorld()
     private let deviceClass: DeviceClass
+    private let adjust: @MainActor @Sendable (inout AppServices) -> Void
     private let make: (@Sendable (Player) async throws(Reason) -> AppServices)?
     private var devices: [PlayerID: FakeDevice] = [:]
     public private(set) var openCount = 0
@@ -27,13 +28,14 @@ public actor TestStacks: PlayerStacks {
     private let setup: (any Setup)?
     private var forgetting: [PlayerID: Result<Bool, Reason>] = [:]
 
-    public init(players: [Player], deviceClass: DeviceClass = .iPhone, guide: GuideProgress = .inUse, games: any GamesStorage = FakeGamesStorage(), setup: (any Setup)? = nil, services: (@Sendable (Player) async throws(Reason) -> AppServices)? = nil) {
+    public init(players: [Player], deviceClass: DeviceClass = .iPhone, guide: GuideProgress = .inUse, games: any GamesStorage = FakeGamesStorage(), setup: (any Setup)? = nil, services: (@Sendable (Player) async throws(Reason) -> AppServices)? = nil, adjusting adjust: @escaping @MainActor @Sendable (inout AppServices) -> Void = { _ in }) {
         self.players = FakePlayers(players, guide: guide)
         self.games = games
         let photos = FakePlayerPhotos()
         self.photos = photos
         photosFolder = photos.folder
         self.deviceClass = deviceClass
+        self.adjust = adjust
         make = services
         self.setup = setup
     }
@@ -50,6 +52,13 @@ public actor TestStacks: PlayerStacks {
         return .ready(fake.burrow)
     }
 
+    @MainActor
+    private func services(on device: FakeDevice, for player: Player) -> AppServices {
+        var services = TestWorld.services(on: device, burrow: burrow(for: player), player: player, players: players)
+        adjust(&services)
+        return services
+    }
+
     public func open(_ player: Player) async throws(Reason) -> OpenedPlayer {
         openCount += 1
         if let make {
@@ -64,7 +73,7 @@ public actor TestStacks: PlayerStacks {
                 : try await FakeDevice.make(world: world, person: PersonRef(player.id.rawValue), deviceClass: deviceClass, cloud: FakeSaveCloud(), hosts: [])
             devices[player.id] = device
         }
-        let services = await TestWorld.services(on: device, burrow: await burrow(for: player), player: player, players: players)
+        let services = await services(on: device, for: player)
         return OpenedPlayer(services: services) { [weak self] keeping in
             for room in await services.rooms.joined() { await services.rooms.leave(room) }
             await self?.closed(keepingDownloads: keeping)

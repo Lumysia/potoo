@@ -199,7 +199,7 @@ public final class BuildHostsModel: BurrowActing {
         PersonID(host)
     }
 
-    private func reload() async {
+    public func reload() async {
         let all = await services.buildClient.hosts()
         hosts = all.filter { $0.origin == .person }
         var engines: [PersonRef: [EngineOffer]] = [:]

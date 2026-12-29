@@ -60,6 +60,9 @@ public typealias NoticeWording = @MainActor (Notice) -> NoticeText
 public final class Notices {
     public var wording: NoticeWording?
     public var settle = Duration.milliseconds(600)
+    /// Whether the app may ask to send notifications by itself; answers once the setup guide,
+    /// which asks too, is off the screen.
+    public var mayAsk: () async -> Bool = { true }
 
     private static let log = Log("notices")
 
@@ -96,7 +99,7 @@ public final class Notices {
 
     private func follow(_ burrow: Burrow) async {
         let events = burrow.events()
-        _ = await notifier.askPermission()
+        if await mayAsk() { _ = await notifier.askPermission() }
         await withTaskGroup { group in
             group.addTask {
                 for await event in events { await self.take(event, on: burrow) }
