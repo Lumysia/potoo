@@ -22,8 +22,8 @@ struct UpdatesSettings: View {
                         .disabled(!updates.canCheck)
                 }
                 Section {
-                    Toggle("Check for Updates Automatically", isOn: Binding(get: { updates.checksByItself }, set: updates.setChecksByItself))
-                    Toggle("Install Updates Automatically", isOn: Binding(get: { updates.installsByItself }, set: updates.setInstallsByItself))
+                    Toggle("Check for Updates Automatically", isOn: Binding(get: { updates.checksByItself }, set: { updates.setChecksByItself($0) }))
+                    Toggle("Install Updates Automatically", isOn: Binding(get: { updates.installsByItself }, set: { updates.setInstallsByItself($0) }))
                         .disabled(!updates.checksByItself)
                 }
             } else {
