@@ -32,6 +32,7 @@ private struct SheetPresenter: ViewModifier {
             PresentedSheet(sheet: sheet, app: app, profileOrigin: profileOrigin)
                 .takesReports()
                 .launchFeedback(app.play, inFront: app.presented == sheet)
+                .callFailure(app.calls, inFront: app.presented == sheet && app.calls?.watching == nil)
                 .connectionTestQuestion(app.connectionTestAnswers, inFront: app.presented == sheet)
         }
     }
@@ -107,6 +108,15 @@ private struct PresentedSheet: View {
             FriendProfileSheet(person: person)
                 .sheetSize()
                 .growsFrom(.picture, in: profileOrigin)
+        case .call:
+            if let calls = app.calls {
+                CallPage(calls: calls)
+                    .sheetSize()
+                    #if os(iOS)
+                    .presentationDetents([.medium, .large])
+                    #endif
+                    .growsFrom(.call, in: origins)
+            }
         case .playTogether(let chat):
             PlayTogetherSheet(chat: chat)
                 .sheetSize()

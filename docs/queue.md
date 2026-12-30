@@ -2,6 +2,9 @@
 
 Known leftovers, each with what would close it.
 
+- A room notice that fails to send isn't repeated, so who is connected or in the voice can be wrong until that seat changes again. Sending it again after a failure would close it.
+- `Talker` repeats Burrow's loudness limit and speaking time (`VoiceFormat.audible`, `VoiceMixer.speakingFor`); Burrow making them public would close it.
+- A controller reaches neither the bar above the tabs nor the button for a call's sound output. A region of its own for the first would close it; the second is the system's button, which takes no press from code.
 - Friends can ring a closed Potoo, but through Apple only once a relay runs somewhere and a copy is signed for push; until then there are Potoo Bell and ntfy. A `BGAppRefreshTask` that lets the system wake Potoo now and then to catch up and notify would help those who use none of them.
 - The room chat notification (`Notices.followRoomChat`) has no test, because the fakes have no simple way to bring in a line from someone else. A `FakeRooms` control that says a line as another seat would close it.
 - Check on the iPhone Duo simulator, where iOS stands the tab bar at the side, how the bar above the tabs and the playing pill in the navigation bar (`roomPill`) behave held upright and sideways, and on an iPhone held sideways that Activity, Library and a game's page take their side-by-side layouts and the pill's Room Chat badge shows its count. Nothing here has been seen running.

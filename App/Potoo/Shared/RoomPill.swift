@@ -20,6 +20,11 @@ private struct RoomPill: ViewModifier {
     #endif
 
     private static let widest: CGFloat = 420
+    #if os(macOS)
+    private static let carriesCall = false
+    #else
+    private static let carriesCall = true
+    #endif
 
     private var isShown: Bool {
         #if os(iOS)
@@ -31,9 +36,21 @@ private struct RoomPill: ViewModifier {
 
     func body(content: Content) -> some View {
         content.toolbar {
+            #if os(macOS)
+            if isShown, let calls = app.calls, calls.call != nil {
+                ToolbarItem(placement: .roomPill) { ToolbarCall(calls: calls) }
+            }
+            #else
+            if isShown, app.play.now == nil, let calls = app.calls, calls.call != nil {
+                ToolbarItem(placement: .roomPill) {
+                    CallBar(calls: calls, face: 26, isInBar: true) { app.present(.call) }
+                        .frame(maxWidth: Self.widest)
+                }
+            }
+            #endif
             if isShown, let now = app.play.now {
                 ToolbarItem(placement: .roomPill) {
-                    NowBar(now: now, badge: 28, showsDetail: true)
+                    NowBar(now: now, badge: 28, showsDetail: true, carriesCall: Self.carriesCall, isInBar: true)
                         .padding(.horizontal, 6)
                         .frame(maxWidth: Self.widest)
                         .controllerFocus(isInBar: true, shape: .capsule) { open(now) }
@@ -54,6 +71,24 @@ private struct RoomPill: ViewModifier {
         NowBar.open(now, in: app)
     }
 }
+
+#if os(macOS)
+/// The call in the window's toolbar. Everyone in it is one click away, in a popover.
+private struct ToolbarCall: View {
+    let calls: CallModel
+    @State private var isShown = false
+
+    var body: some View {
+        CallBar(calls: calls, face: 24, isInBar: true) { isShown.toggle() }
+            .padding(.horizontal, 6)
+            .frame(maxWidth: 300)
+            .presentsPopover(isPresented: $isShown, arrowEdge: .bottom) {
+                CallPage(calls: calls, isPopover: true)
+                    .popoverSize()
+            }
+    }
+}
+#endif
 
 private extension ToolbarItemPlacement {
     static var roomPill: ToolbarItemPlacement {

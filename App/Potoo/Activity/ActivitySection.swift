@@ -137,8 +137,8 @@ private struct ActivityFeed: View {
             opened = moment
             app.momentToShow = nil
         }
-        .navigationDestination(item: $opened) { MomentPage(id: $0, model: model).controllerBack() }
-        .navigationDestination(isPresented: $isShowingPlayingNow) { PlayingNowPage(activity: activity, model: model).controllerBack() }
+        .navigationDestination(item: $opened) { MomentPage(id: $0, model: model).coveringTabBar() }
+        .navigationDestination(isPresented: $isShowingPlayingNow) { PlayingNowPage(activity: activity, model: model).coveringTabBar() }
         .failureAlert(model.failure, covered: composing != nil || opened != nil || app.presented != nil) { model.failure = nil }
     }
 
@@ -253,4 +253,14 @@ private enum FeedItem: Hashable {
     case playingNow
     case post(Moment.ID)
     case retry
+}
+
+private extension View {
+    func coveringTabBar() -> some View {
+        #if os(iOS)
+        carriesCall().controllerBack()
+        #else
+        controllerBack()
+        #endif
+    }
 }

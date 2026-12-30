@@ -23,6 +23,7 @@ struct ConversationScreen: View {
     @Environment(\.profileOrigin) private var profileOrigin
     @Environment(\.isOnGlass) private var isInGameMenu
     @Environment(\.verticalSizeClass) private var height
+    @Environment(\.horizontalSizeClass) private var width
     @Environment(AppModel.self) private var app
     @Environment(PlayersModel.self) private var players
 
@@ -67,17 +68,23 @@ struct ConversationScreen: View {
             .padding(.horizontal)
             .padding(.vertical, 8)
         }
+        .safeAreaBar(edge: .top, spacing: 0) { callBar }
         #else
         .toolbar {
             ToolbarItem(placement: .principal) { header }
                 .sharedBackgroundVisibility(.hidden)
             if let room = openRoom {
                 ToolbarItem(placement: .primaryAction) { JoinRoomButton(room: room) }
+                ToolbarSpacer(.fixed, placement: .primaryAction)
             }
             if !isInGameMenu {
                 ToolbarItem(placement: .primaryAction) { callButton }
                 ToolbarItem(placement: .primaryAction) { menu }
             }
+        }
+        .safeAreaBar(edge: .top, spacing: 0) {
+            callBar
+                .padding(.top, headerOverhang)
         }
         .toolbarVisibility(isTyping && height == .compact ? .hidden : .automatic, for: .navigationBar)
         #endif
@@ -142,8 +149,24 @@ struct ConversationScreen: View {
     @ViewBuilder
     private var callButton: some View {
         if let calls = app.calls, inviteChat != nil {
-            CallButton(calls: calls, friends: friends, scope: scope)
+            CallButton(calls: calls, scope: scope)
         }
+    }
+
+    @ViewBuilder
+    private var callBar: some View {
+        if let calls = app.calls, inviteChat != nil {
+            ChatCallBar(calls: calls, scope: scope, carriesCall: coversTabBar)
+        }
+    }
+
+    /// On a small screen the chat hides the tab bar and the running call above it.
+    private var coversTabBar: Bool {
+        #if os(iOS)
+        width == .compact && height != .compact && !isInGameMenu
+        #else
+        false
+        #endif
     }
 
     private var openHeader: (() -> Void)? {

@@ -36,6 +36,8 @@ enum RoomNotice: Codable, Equatable {
     case said(SaidLine)
     case connected(Bool)
     case playing(Set<Int>)
+    case talks(Bool)
+    case talkers(Set<Int>)
 }
 
 enum RoomFrame: Equatable {

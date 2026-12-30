@@ -1,12 +1,13 @@
 import BurrowCore
 import Foundation
+import Observation
 import PotooBell
 import PotooBurrow
 import PotooInterface
 
 /// Keeps the system's call screen, Burrow's ringing calls and the voice that runs in step: one
 /// call of the system's for each conversation, whoever hears of it first.
-@MainActor
+@MainActor @Observable
 final class CallKeeper {
     typealias Tell = @MainActor (_ scope: Scope, _ caller: PersonID?, _ isMissed: Bool) async -> Void
 
@@ -39,6 +40,8 @@ final class CallKeeper {
     private struct Told {
         var call: RingingCall
         var id: UUID?
+        /// Whether the player wants calls to ring.
+        var isWanted = true
     }
 
     /// How long things outside Potoo may take before it goes on without them.
@@ -108,6 +111,8 @@ final class CallKeeper {
     }
 
     func isTold(of scope: Scope) -> Bool { told[scope] != nil }
+    /// The calls that ring without the system's screen.
+    var ringing: [RingingCall] { told.values.filter(\.isWanted).map(\.call).sorted { $0.until < $1.until } }
     func ringingEnd(in scope: Scope) -> Date? { kept[scope]?.call.until }
 
     private func scope(of call: UUID) -> Scope? { kept.first { $0.value.call.id == call }?.key }
@@ -152,8 +157,9 @@ final class CallKeeper {
 
     private func ring(_ call: RingingCall) async {
         guard services.voice != nil, let link = call.scope.link else { return }
-        guard let system, await rings() else {
-            told[call.scope] = Told(call: call)
+        let isWanted = await rings()
+        guard system != nil, isWanted else {
+            told[call.scope] = Told(call: call, isWanted: isWanted)
             return await tell(call.scope, call.from, false)
         }
         let ring = services.bell?.pocket.ring(in: call.scope, for: services.player, until: call.until)

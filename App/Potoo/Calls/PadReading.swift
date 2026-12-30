@@ -9,13 +9,11 @@ extension PadState {
 
     /// Whether the controller in use holds the buttons that open the in-game menu, which lead out of a game shown by someone else.
     @MainActor static func holdsOverlayChord() -> Bool {
-        guard let pad = inUse?.extendedGamepad else { return false }
-        let sticks = [pad.leftThumbstickButton, pad.rightThumbstickButton].compactMap(\.self)
-        return switch OverlayChord.of(hasStickClicks: sticks.count == 2, hasMinus: pad.buttonOptions != nil) {
-        case .stickClicks: sticks.allSatisfy(\.isPressed)
-        case .minusAndPlus: pad.buttonOptions?.isPressed == true && pad.buttonMenu.isPressed
-        case nil: false
-        }
+        inUse?.extendedGamepad.map(ControllerInput.holdsChord) ?? false
+    }
+
+    @MainActor static func overlayChordButtons() -> ChordButtons? {
+        inUse?.extendedGamepad.flatMap(ControllerInput.chordButtons)
     }
 
     /// What the controller in use holds now. Nintendo's own name their buttons by what is printed on them.

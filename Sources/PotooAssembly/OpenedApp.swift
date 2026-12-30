@@ -125,7 +125,7 @@ public struct OpenedApp: Sendable {
         await sessions.showRing { await MainActor.run { burrow.identity.devices.thisDevice?.color } }
         await records.connect(data, directory: burrow.friends.directory, as: burrow.identity.me)
         await rooms.connect(RoomsModule.Parts(live: burrow.live, conversations: burrow.conversations, data: data, directory: burrow.friends.directory, me: me, events: burrow.events))
-        await voice.connect(burrow.calls, rooms: { [rooms] room async throws(Reason) in try await rooms.voiceLine(in: room) }, as: burrow.identity.me)
+        await voice.connect(burrow.calls, rooms: { [rooms] room async throws(Reason) in try await rooms.voiceLine(in: room) }, as: me)
         await ownDevice.connect(device, to: burrow)
         await parts.workshop.connect(burrow, incoming: AppFolder.temporary.rawValue, at: parts.storage.folder(.temporary))
         #if os(macOS)

@@ -1,4 +1,6 @@
+import BurrowCore
 import PotooAppModel
+import PotooBurrow
 import PotooInterface
 import SwiftUI
 
@@ -108,6 +110,42 @@ struct RoomStatusLine: View {
     }
 }
 
+/// The voice of the room: who is in it and the way in, or this device's own controls.
+struct RoomVoiceRow: View {
+    let calls: CallModel
+    let state: RoomState
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Label("Voice", systemImage: "waveform")
+            Spacer(minLength: 0)
+            if calls.call?.place == .room(state.id) {
+                CallControls(calls: calls)
+            } else {
+                if !names.isEmpty {
+                    Text(verbatim: names.formatted(.list(type: .and, width: .narrow)))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                AsyncButton("Join") { await calls.join(.room(state.id)) }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
+                    .tint(Theme.success)
+                    .fontWeight(.semibold)
+                    .controllerFocus(shape: .capsule)
+                    .accessibilityLabel(Text("Join Voice"))
+            }
+        }
+        .animation(.smooth(duration: 0.25), value: calls.call?.place)
+    }
+
+    private var names: [String] {
+        state.seats.seats.filter { state.talkers.contains($0.number) && $0.number != state.seat }
+            .map { PersonNameText.name(of: $0.person, fallback: $0.name, in: app) }
+    }
+}
+
 struct RoomSeatsCard: View {
     let model: RoomModel
     let state: RoomState
@@ -180,7 +218,8 @@ struct RoomSeatsCard: View {
 
     @ViewBuilder
     private func seatView(_ seat: Seat, link: RoomDiagnostics.Link?) -> some View {
-        let cell = SeatCell(seat: seat, link: link, isHost: seat.person == state.host)
+        let voice = voice(of: seat)
+        let cell = SeatCell(seat: seat, link: link, isHost: seat.person == state.host, voice: voice, isTalking: voice.map { app.calls?.isTalking($0.peer) == true } ?? false)
         let opensProfile = !inGame && PersonIconView.isKnown(seat.person, in: app)
         if isManaged(seat) || reporting(seat) != nil {
             ChoicesMenu(list: seatChoices(seat, opensProfile: opensProfile)) {
@@ -200,6 +239,12 @@ struct RoomSeatsCard: View {
         }
     }
 
+    /// The seat in the room's voice, while this device is in it too.
+    private func voice(of seat: Seat) -> VoicePerson? {
+        guard let calls = app.calls, calls.call?.place == .room(state.id) else { return nil }
+        return calls.company.people.first { DeviceRef($0.peer.device) == seat.device }
+    }
+
     private func isManaged(_ seat: Seat) -> Bool { state.isHost && seat.person != state.host }
 
     private func reporting(_ seat: Seat) -> ReportAction? {
@@ -216,6 +261,11 @@ struct RoomSeatsCard: View {
             choices.append(.report(ReportedItem(person: seat.person, name: seat.name), with: report))
         }
         guard isManaged(seat) else { return ChoiceList(id: "seat-\(seat.number)", title: Text(verbatim: seat.name), choices: choices) }
+        if let voice = voice(of: seat) {
+            choices.append(Choice(id: "silence", title: voice.isSilenced ? Text("Allow to Speak") : Text("Silence for Everyone"), systemImage: voice.isSilenced ? "mic" : "mic.slash") {
+                Task { await model.silence(seat, !voice.isSilenced) }
+            })
+        }
         choices.append(Choice(id: "remove", title: Text("Remove from Room"), systemImage: "person.badge.minus", role: .destructive) {
             ask(ChoiceList(id: "remove-\(seat.number)", title: Text("Remove \(seat.name) from the Room?"), choices: [
                 Choice(id: "remove", title: Text("Remove from Room"), role: .destructive) { Task { await model.remove(seat) } },
@@ -236,6 +286,8 @@ private struct SeatCell: View {
     let seat: Seat
     let link: RoomDiagnostics.Link?
     let isHost: Bool
+    let voice: VoicePerson?
+    let isTalking: Bool
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -249,6 +301,7 @@ private struct SeatCell: View {
                 }
             }
             .frame(width: RoomLayout.seatSide, height: RoomLayout.seatSide)
+            .voiceMarks(size: RoomLayout.seatSide, isTalking: isTalking, isMuted: voice.map { $0.isMuted || $0.isSilenced } ?? false)
             PersonNameText(person: seat.person, fallback: seat.name)
                 .font(.subheadline)
                 .lineLimit(1)
@@ -302,7 +355,7 @@ private struct OpenSeat: View {
 
 struct JoinRequestsCard: View {
     let model: RoomModel
-    let requests: [JoinRequest]
+    let requests: [PotooInterface.JoinRequest]
 
     var body: some View {
         Section("Asking to Join") {

@@ -1,4 +1,5 @@
 import BurrowCore
+import Foundation
 import PotooInterface
 
 /// Where people talk to each other.
@@ -42,11 +43,27 @@ public struct RunningCall: Hashable, Sendable {
     }
 }
 
+/// Who is in the call this device is in, this device too, and how they are heard now.
+public struct CallCompany: Hashable, Sendable {
+    public var people: [VoicePerson]
+    public var talking: Set<PeerDevice>
+    /// When the first of the others was reached; in a room, when this device came in.
+    public var since: Date?
+
+    public init(people: [VoicePerson] = [], talking: Set<PeerDevice> = [], since: Date? = nil) {
+        self.people = people
+        self.talking = talking
+        self.since = since
+    }
+}
+
 /// Speaking and listening in one call at a time.
 public protocol Voice: Sendable {
     /// The call this device is in, the current one first. Joining another ends the first, so the
     /// place may change without a nil between.
     var running: AsyncStream<RunningCall?> { get }
+    /// The current value first, empty outside a call.
+    var company: AsyncStream<CallCompany> { get }
     /// Starts joining, with the audio session configured but not switched on. Returns once that is
     /// done; how it goes on, a failure too, is in `running`.
     func join(_ place: CallPlace, isMuted: Bool) async

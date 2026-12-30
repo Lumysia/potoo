@@ -10,7 +10,7 @@ extension WorkKeeper {
         }
         #if os(iOS)
         Task {
-            for await isInRoom in Observations({ players.app?.play.now?.room != nil }) {
+            for await isInRoom in Observations({ players.app?.play.now?.room != nil || players.app?.calls?.watching != nil }) {
                 self.isInRoom = isInRoom
             }
         }

@@ -321,6 +321,11 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         await release(device, from: room)
     }
 
+    public func silence(seat: Int, _ isSilenced: Bool, in room: RoomRef) async throws(Reason) {
+        guard let entry = hosted[room] else { throw .notHost }
+        guard seat != 1, entry.seats.seats.contains(where: { $0.number == seat }) else { throw .notFound }
+    }
+
     public func block(seat: Int, in room: RoomRef) async throws(Reason) {
         if let entry = hosted[room] {
             guard let blocked = entry.seats.seats.first(where: { $0.number == seat }), seat != 1 else { throw .notFound }

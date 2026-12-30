@@ -53,6 +53,7 @@ struct InGameOverlayView: View {
         .accessibilityAddTraits(.isModal)
         .busyScope()
         .failureAlert($overlay.failure)
+        .callFailure(app.calls, inFront: app.calls?.watching == nil)
     }
 
     private var menu: some View {
@@ -81,15 +82,27 @@ struct InGameOverlayView: View {
 
     @ViewBuilder
     private var rows: some View {
+        if let calls = app.calls, calls.call != nil {
+            HStack(spacing: 10) {
+                Button { overlay.path.append(.call) } label: {
+                    HStack(spacing: 6) {
+                        CallFaces(calls: calls, size: 34)
+                        Spacer(minLength: 0)
+                    }
+                }
+                .buttonStyle(.wholeArea)
+                .controllerFocus { overlay.path.append(.call) }
+                .accessibilityLabel(Text("Voice call"))
+                .accessibilityHint(Text("Shows who is in the call"))
+                CallControls(calls: calls)
+            }
+        }
         if let room = overlay.session.room {
             link(.room(room)) { Label("Room", systemImage: "person.2") }
         }
         if app.identity.burrow != nil {
             link(.friends) { Label("Friends", systemImage: "person.2") }
                 .badge(app.friendsBadge)
-        }
-        if app.calls?.call != nil {
-            link(.call) { Label("Voice call", systemImage: "phone") }
         }
         if overlay.adjustments != nil {
             link(.adjustments) { Label("Adjustments", systemImage: "slider.horizontal.3") }
@@ -147,8 +160,8 @@ struct InGameOverlayView: View {
                     .onGlassPage(title: Text("Friends"))
             }
         case .call:
-            if let burrow = app.identity.burrow, let calls = app.calls {
-                CallView(calls: calls, friends: app.friends(on: burrow))
+            if let calls = app.calls {
+                CallView(calls: calls, isInGameMenu: true)
                     .onGlassPage()
             }
         case .chat(let scope):

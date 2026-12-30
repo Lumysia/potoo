@@ -123,6 +123,8 @@ public struct RoomState: Hashable, Sendable {
     public var seat: Int?
     /// The seats whose game is connected to the room now; the others sit and wait.
     public var playing: Set<Int>
+    /// The seats that are in the room's voice now.
+    public var talkers: Set<Int> = []
     public var isClosed: Bool
     /// Nil for a guest.
     public var hosting: Hosting?
@@ -292,6 +294,8 @@ public protocol Rooms: Sendable {
     /// Removes a seat (kick); the person can come back only with a ticket they still hold,
     /// so a host who wants them out for good renews the ticket or blocks them.
     func remove(seat: Int, from room: RoomRef) async throws(Reason)
+    /// Whether nobody in the room hears the person in a seat, or they may be heard again.
+    func silence(seat: Int, _ isSilenced: Bool, in room: RoomRef) async throws(Reason)
     /// Blocks the person in a seat on this device: the host's room refuses them from now on,
     /// and a member stops receiving their traffic.
     func block(seat: Int, in room: RoomRef) async throws(Reason)

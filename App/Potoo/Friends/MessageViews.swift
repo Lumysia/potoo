@@ -71,6 +71,11 @@ struct MessageRow: View {
                 .controllerFocus(isDefault: isNewest)
                 .contextChoices(ChoiceList(id: "message-\(message.id)", title: Text("Message"), choices: [deletion]))
                 .question(isPresented: $confirmsDelete) { deleteQuestion }
+        } else if CallStart(message.content) != nil {
+            CallLine(caller: bubble.isMine ? nil : sender, date: message.sentAt)
+                .controllerFocus(isDefault: isNewest)
+                .contextChoices(ChoiceList(id: "message-\(message.id)", title: Text("Message"), choices: [deletion]))
+                .question(isPresented: $confirmsDelete) { deleteQuestion }
         } else {
             row
         }
@@ -254,6 +259,29 @@ private struct UnsentLine: View {
                 Text("You unsent a message")
             }
         }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 6)
+    }
+}
+
+private struct CallLine: View {
+    let caller: PersonName?
+    let date: Date
+
+    var body: some View {
+        let time = date.formatted(date: .omitted, time: .shortened)
+        Label {
+            if let caller {
+                Text("\(caller.text) started a call · \(time)")
+            } else {
+                Text("You started a call · \(time)")
+            }
+        } icon: {
+            Image(systemName: "phone.fill")
+        }
+        .labelIconToTitleSpacing(4)
         .font(.caption)
         .foregroundStyle(.secondary)
         .frame(maxWidth: .infinity)

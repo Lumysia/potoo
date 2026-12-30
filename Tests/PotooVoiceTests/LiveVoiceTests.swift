@@ -38,6 +38,25 @@ struct LiveVoiceTests {
         #expect(world.sound.states.last == .call(microphone: true, isOn: true))
     }
 
+    @Test func whoIsInTheCallAndWhoTalksIsShown() async throws {
+        let world = try await World()
+        let company = Kept<CallCompany>()
+        let watching = Task { for await now in world.voice.company { company.add(now) } }
+        defer { watching.cancel() }
+        try world.fake.joinCall(as: world.friend)
+        await world.voice.join(.pair(world.friend), isMuted: false)
+        try await eventually { company.all.last?.people.count == 2 && company.all.last?.since != nil }
+        let me = PeerDevice(person: world.fake.me, device: world.fake.burrow.identity.thisDevice)
+        try await eventually {
+            world.speak()
+            return company.all.last?.talking == [me]
+        }
+        await world.voice.setMuted(true)
+        try await eventually { company.all.last?.talking == [] && company.all.last?.people.first { $0.peer == me }?.isMuted == true }
+        await world.voice.leave()
+        try await eventually { company.all.last == CallCompany() }
+    }
+
     @Test func answeringStartsWithTheMicrophoneOn() async throws {
         let world = try await World()
         try world.fake.joinCall(as: world.friend)
@@ -286,7 +305,7 @@ private final class World {
         friend = try #require(fake.burrow.friends.directory.friends.first).id
         let voice = LiveVoice(sound: sound, talker: talker, mixer: VoiceMixer(), music: music, isSwitchedBySystem: true, patience: patience) { [game] in await game.leave($0) }
         self.voice = voice
-        await voice.connect(fake.burrow.calls, rooms: { [room] _ async throws(Reason) in try await room.line() }, as: fake.me)
+        await voice.connect(fake.burrow.calls, rooms: { [room] _ async throws(Reason) in try await room.line() }, as: PeerDevice(person: fake.me, device: fake.burrow.identity.thisDevice))
         following = Task { [shown] in
             for await call in voice.running { shown.add(call) }
         }

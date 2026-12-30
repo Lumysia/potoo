@@ -74,7 +74,7 @@ public final class AppModel {
         bells = BellWays(identity: identity, services: services, options: networkOptions)
         ringing = OwnRinging(identity: identity, services: services)
         notices = Notices(identity: identity, library: library, play: play, bells: bells, ringing: ringing, services: services)
-        calls = services.voice.map { CallModel(voice: $0, games: services.sharing, sessions: services.sessions, rooms: services.rooms) }
+        calls = services.voice.map { CallModel(voice: $0, games: services.sharing, sessions: services.sessions) }
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         callTests = CallTests(sound: services.soundTesting, app: version, device: services.system.device.device) { [calls, play] in calls?.call != nil || play.now?.isRunning == true }
         connectionTestAnswers = ConnectionTestAnswers(identity: identity) { [play] in play.now?.isRunning == true }

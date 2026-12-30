@@ -34,6 +34,29 @@ import Testing
         await host.rooms.close(id)
     }
 
+    @Test func everyoneSeesWhoIsInTheRoomsVoice() async throws {
+        let board = Switchboard()
+        let host = await Device(board, name: "Mira"), guest = await Device(board, name: "Ines"), late = await Device(board, name: "Kai")
+        let (id, pass) = try await Self.open(on: host)
+        _ = try await guest.rooms.enter(.pass(pass), as: Self.seat("Ines"))
+        _ = try await guest.rooms.voiceLine(in: id)
+        let line = try await host.rooms.voiceLine(in: id)
+        try await eventually { await guest.rooms.state(of: id)?.talkers == [1, 2] }
+        _ = try await late.rooms.enter(.pass(pass), as: Self.seat("Kai"))
+        try await eventually { await late.rooms.state(of: id)?.talkers == [1, 2] }
+        await line.leave()
+        try await eventually { await late.rooms.state(of: id)?.talkers == [2] }
+        try await host.rooms.silence(seat: 2, true, in: id)
+        #expect(board.rooms.withLock { $0.values.first }?.silenced.withLock { $0.count } == 1)
+        try await host.rooms.silence(seat: 2, false, in: id)
+        #expect(board.rooms.withLock { $0.values.first }?.silenced.withLock { $0.isEmpty } == true)
+        await guest.rooms.leave(id)
+        try await eventually { await late.rooms.state(of: id)?.talkers == [] }
+        await #expect(throws: Reason.notHost) { try await late.rooms.silence(seat: 1, true, in: id) }
+        await #expect(throws: Reason.notFound) { try await host.rooms.silence(seat: 1, true, in: id) }
+        await host.rooms.close(id)
+    }
+
     @Test func aSeatWhoseDeviceIsGoneIsFreedAndPlaysNoMore() async throws {
         let board = Switchboard()
         let host = await Device(board, name: "Mira"), guest = await Device(board, name: "Ines")

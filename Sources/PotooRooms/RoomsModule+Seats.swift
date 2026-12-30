@@ -58,6 +58,13 @@ extension RoomsModule {
             guard !entry.state.isHost, sender == Self.hostSeat, seats != entry.state.playing else { return }
             rooms[id]?.state.playing = seats
             hub.send(.state(id))
+        case .talks(let isIn):
+            guard entry.state.isHost, let sender else { return }
+            await note(sender, isInVoice: isIn, in: id)
+        case .talkers(let seats):
+            guard !entry.state.isHost, sender == Self.hostSeat, seats != entry.state.talkers else { return }
+            rooms[id]?.state.talkers = seats
+            hub.send(.state(id))
         }
     }
 
@@ -69,6 +76,27 @@ extension RoomsModule {
         } else {
             try? await entry.link.send(.notice(.connected(isConnected)), to: Self.hostSeat)
         }
+    }
+
+    func tellVoice(isIn: Bool, in id: RoomRef) async {
+        guard let entry = rooms[id], let seat = entry.state.seat else { return }
+        if entry.state.isHost {
+            await note(seat, isInVoice: isIn, in: id)
+        } else {
+            try? await entry.link.send(.notice(.talks(isIn)), to: Self.hostSeat)
+        }
+    }
+
+    private func note(_ seat: Int, isInVoice: Bool, in id: RoomRef) async {
+        guard let before = rooms[id]?.state.talkers, before.contains(seat) != isInVoice else { return }
+        if isInVoice { rooms[id]?.state.talkers.insert(seat) } else { rooms[id]?.state.talkers.remove(seat) }
+        hub.send(.state(id))
+        await tellTalkers(in: id)
+    }
+
+    private func tellTalkers(in id: RoomRef) async {
+        guard let entry = rooms[id] else { return }
+        try? await entry.link.send(.notice(.talkers(entry.state.talkers)), to: nil)
     }
 
     private func note(_ seat: Int, isPlaying: Bool, in id: RoomRef) async {
@@ -102,6 +130,7 @@ extension RoomsModule {
         guard taken.contains(number) || taken.count < capacity else { return await refuse(.roomFull) }
         let seat = Seat(number: number, person: PersonRef(guest.person), device: device, userSlot: UserSlot(rawValue: slot) ?? .primary, account: account, name: name)
         rooms[id]?.state.playing.remove(number)
+        rooms[id]?.state.talkers.remove(number)
         try? await place(seat, in: id)
         try? await rooms[id]?.link.send(.notice(.seated(number)), to: number)
         rooms[id]?.host?.present.insert(guest)
@@ -128,11 +157,13 @@ extension RoomsModule {
         guard let entry = rooms[id] else { return }
         rooms[id]?.state.seats = table
         rooms[id]?.state.playing.formIntersection(table.seats.map(\.number))
+        rooms[id]?.state.talkers.formIntersection(table.seats.map(\.number))
         entry.link.update(table, hostSeat: Self.hostSeat)
         noteSeats(since: entry.state.seats, in: id)
         if entry.state.isHost, let capacity = entry.state.capacity {
             try? await entry.link.send(.notice(.table(table, services: entry.state.services, capacity: capacity)), to: nil)
             await tellPlaying(in: id)
+            await tellTalkers(in: id)
             await editInvites(of: id)
         }
         for session in entry.sessions.values { try? await session.send(.seats(table)) }
@@ -243,6 +274,13 @@ extension RoomsModule {
         guard number != Self.hostSeat, let seat = entry.state.seats.seat(number), let peer = BurrowLink.peer(of: seat) else { throw .notFound }
         await unseat(number, in: id)
         afterward("remove", room: id) { await host.room.remove(peer) }
+    }
+
+    public func silence(seat number: Int, _ isSilenced: Bool, in id: RoomRef) async throws(Reason) {
+        guard let entry = rooms[id] else { throw .notFound }
+        guard let host = entry.host else { throw .notHost }
+        guard number != Self.hostSeat, let seat = entry.state.seats.seat(number), let peer = BurrowLink.peer(of: seat) else { throw .notFound }
+        await host.room.silence(peer, isSilenced)
     }
 
     public func block(seat number: Int, in id: RoomRef) async throws(Reason) {

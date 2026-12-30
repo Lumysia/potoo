@@ -388,7 +388,10 @@ public actor RoomsModule: Rooms {
         case nil: nil
         }
         guard let room else { throw .roomClosed }
-        do { return try await room.joinVoice() } catch { throw Reason(error) }
+        let line: any VoiceLine
+        do { line = try await room.joinVoice() } catch { throw Reason(error) }
+        await tellVoice(isIn: true, in: id)
+        return RoomVoiceLine(line: line) { [weak self] in await self?.tellVoice(isIn: false, in: id) }
     }
 
     public func leave(_ id: RoomRef) async {

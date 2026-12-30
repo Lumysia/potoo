@@ -188,6 +188,12 @@ private struct Actions: View {
         ProfileAction(title: "Message", systemImage: "message.fill") {
             app.open(.chat(model.id))
         }
+        if let calls = app.calls {
+            ProfileAction(title: "Call", systemImage: "phone.fill") {
+                app.open(.chat(model.id))
+                await calls.join(.chat(.pair(person.id)))
+            }
+        }
         if model.canJoin, let room = model.room {
             ProfileAction(title: "Join", systemImage: "gamecontroller.fill") {
                 app.play.failure = await app.play.join(room.pass)

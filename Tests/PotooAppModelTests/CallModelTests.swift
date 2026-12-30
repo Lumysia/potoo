@@ -22,6 +22,16 @@ struct CallModelTests {
         _ = try await scenario.device.sessions.start(LaunchRequest(title: FakeSamples.lanternValley.title), decisions: FakeLaunchDecisions())
         try await eventually { calls.canShare && calls.canBePlayedAlong }
 
+        let me = FakeBurrow().me
+        let friend = PeerDevice(person: me, device: try #require(DeviceID(me.description)))
+        voice.gather(CallCompany(people: [VoicePerson(peer: friend, isMuted: false, isSilenced: false)], talking: [friend]))
+        try await eventually { calls.isTalking(friend) && calls.company.people.count == 1 }
+        games.offer([SharedGame(from: friend, title: "0100000000010000", name: "Lantern Valley")])
+        try await eventually { calls.sharing.offered.count == 1 }
+        calls.watching = calls.sharing.offered.first
+        games.offer([])
+        try await eventually { calls.watching == nil }
+
         games.refuse(.engineTooOldToShare)
         await calls.share()
         #expect(calls.failure == .engineTooOldToShare)
