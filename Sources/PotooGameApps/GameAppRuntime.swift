@@ -60,7 +60,7 @@ public actor GameAppRuntime: EngineRuntime {
     public func settings(of build: InstalledBuild) async throws(Reason) -> [SettingDefinition] { [] }
 
     public func saveKinds(of build: InstalledBuild) async -> Set<SaveKind> {
-        SaveKinds.read((try? Data(contentsOf: games.control(in: build.folder))) ?? Data())
+        games.saveKinds(in: build.folder)
     }
 
     public func sharedPlay(of build: InstalledBuild) async -> SharedPlay? { nil }

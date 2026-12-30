@@ -1,6 +1,7 @@
 import Foundation
 import PotooGameApps
 import PotooInterface
+import PotooNxnative
 
 package struct S2ArmEngine: GameAppEngine {
     package let id: EngineID = .s2arm
@@ -17,8 +18,8 @@ package struct S2ArmEngine: GameAppEngine {
         S2ArmHome(title: title)
     }
 
-    package func control(in install: URL) -> URL {
-        install.appendingPathComponent(S2ArmGame.game, isDirectory: true).appendingPathComponent(S2ArmGame.control)
+    package func saveKinds(in install: URL) -> Set<SaveKind> {
+        SaveKinds.read(at: install.appendingPathComponent(S2ArmGame.game, isDirectory: true).appendingPathComponent(S2ArmGame.control))
     }
 
     package func caches(title: URL) -> [URL] {

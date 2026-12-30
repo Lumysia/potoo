@@ -12,4 +12,6 @@ public enum PSPGame {
 
     /// The game's one file, which keeps its ending.
     public static func file(ending: String) -> String { "game.\(ending)" }
+
+    public static func isFile(_ name: String) -> Bool { name.hasPrefix(file(ending: "")) }
 }

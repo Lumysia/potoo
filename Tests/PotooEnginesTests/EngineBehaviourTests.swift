@@ -61,7 +61,7 @@ import Testing
         #expect(try await bench.save(in: app) == "restored")
     }
 
-    @Test(arguments: Engine.allCases) func thePlayersAndTheDevicesSavesStayApart(_ engine: Engine) async throws {
+    @Test(arguments: Engine.withDeviceSaves) func thePlayersAndTheDevicesSavesStayApart(_ engine: Engine) async throws {
         let bench = try Bench(keeping: [.player, .device]), app = bench.app()
         defer { bench.remove() }
         try await bench.put("resident", in: app)
@@ -73,7 +73,7 @@ import Testing
         #expect(try await bench.save(.device, in: app) == "grown")
     }
 
-    @Test(arguments: Engine.allCases) func aGameWithOnlyADeviceSaveReadsItAsTheOneSave(_ engine: Engine) async throws {
+    @Test(arguments: Engine.withDeviceSaves) func aGameWithOnlyADeviceSaveReadsItAsTheOneSave(_ engine: Engine) async throws {
         let bench = try Bench(keeping: [.device]), app = bench.app()
         defer { bench.remove() }
         try await bench.put("island", as: .device, in: app)
@@ -83,7 +83,7 @@ import Testing
         #expect(try await bench.save(.device, in: app) == "house")
     }
 
-    @Test(arguments: Engine.allCases, Engine.allCases) func aSaveMadeInOneEngineGoesOnInAnother(_ first: Engine, _ second: Engine) async throws {
+    @Test(arguments: Engine.withDeviceSaves, Engine.withDeviceSaves) func aSaveMadeInOneEngineGoesOnInAnother(_ first: Engine, _ second: Engine) async throws {
         let bench = try Bench(keeping: [.player, .device]), app = bench.app()
         defer { bench.remove() }
         let one = try await bench.play("frame save:day1 device:tent exit:0", on: first, in: app)
