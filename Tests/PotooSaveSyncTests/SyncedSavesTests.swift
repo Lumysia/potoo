@@ -54,6 +54,13 @@ private actor MovingChannel: SaveChannel {
         #expect(place.folder(of: .device) == channel.root.appendingPathComponent("Saves/0100F00D00010000/p_a5473cbf0c8ee48b/0100F00D00010000", isDirectory: true))
     }
 
+    @Test func aGameOfAnotherPlatformHasItsSavesTheSameWay() async throws {
+        let channel = SharedFolderChannel(), saves = SyncedSaves(over: channel, of: ana), kite: TitleID = "KITE-LANTERN01"
+        let place = try await saves.place(of: kite, people: [.primary: ana], device: ana)
+        #expect(place.folder(of: .player(.primary)) == channel.root.appendingPathComponent("Saves/KITE-LANTERN01", isDirectory: true))
+        #expect(place.folder(of: .device) == channel.root.appendingPathComponent("Saves/KITE-LANTERN01/p_a5473cbf0c8ee48b/KITE-LANTERN01", isDirectory: true))
+    }
+
     @Test func everySaveOfAPlaceIsInOneFolderThoughTheChannelMoves() async throws {
         let place = try await SyncedSaves(over: MovingChannel(), of: ana).place(of: title, people: [.primary: ana], device: ana)
         let players = try #require(place.saves[.player(.primary)]), device = try #require(place.saves[.device])
