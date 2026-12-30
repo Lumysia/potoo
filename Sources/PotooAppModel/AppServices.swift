@@ -37,6 +37,8 @@ public struct AppServices: Sendable {
     /// Nil where this copy can't take part in calls.
     public var voice: (any Voice)?
     public var sharing: (any GameSharing)?
+    /// Nil where the sound of calls can't be tested.
+    public var soundTesting: (any SoundTesting)?
     public var thisMac: (any ThisMacHost)?
     public var systemFiles: (any SystemFiles)?
     public var gameSigning: (any GameSigning)?
@@ -70,6 +72,7 @@ public struct AppServices: Sendable {
         reportAddress: String? = nil,
         voice: (any Voice)? = nil,
         sharing: (any GameSharing)? = nil,
+        soundTesting: (any SoundTesting)? = nil,
         thisMac: (any ThisMacHost)? = nil,
         systemFiles: (any SystemFiles)? = nil,
         gameSigning: (any GameSigning)? = nil,
@@ -105,6 +108,7 @@ public struct AppServices: Sendable {
         self.reportAddress = reportAddress
         self.voice = voice
         self.sharing = sharing
+        self.soundTesting = soundTesting
         self.thisMac = thisMac
         self.systemFiles = systemFiles
         self.gameSigning = gameSigning

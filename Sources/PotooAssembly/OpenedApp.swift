@@ -187,6 +187,7 @@ public struct OpenedApp: Sendable {
             reportAddress: (Bundle.main.object(forInfoDictionaryKey: "PotooReportAddress") as? String).flatMap { $0.isEmpty ? nil : $0 },
             voice: voice,
             sharing: sharing,
+            soundTesting: voice,
             thisMac: thisMacHost,
             systemFiles: parts.linked.systemFiles,
             gameSigning: parts.linked.gameSigning,

@@ -1,0 +1,198 @@
+import BurrowCore
+import Foundation
+import Observation
+import PotooBurrow
+import PotooInterface
+
+public struct CallTestResults: Codable, Hashable, Sendable {
+    public var app: String
+    public var device: DeviceClass
+    public var system: OSVersion
+    public var sound: [SoundPlace: SoundReading] = [:]
+    public var connection: [ConnectionReading] = []
+
+    public var isEmpty: Bool { sound.isEmpty && connection.isEmpty }
+
+    /// What the player hands on: numbers, and nothing of who they are or whom they tested with.
+    public var shared: String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return (try? encoder.encode(self)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+    }
+}
+
+/// Tries out this device's sound and its connection the way calls use them.
+@Observable
+public final class CallTests {
+    public enum Connecting: Hashable, Sendable {
+        case idle, asking, running
+        /// The last packets are still on their way.
+        case finishing
+    }
+
+    static let key = "callTests"
+
+    public private(set) var results: CallTestResults
+    public private(set) var place: SoundPlace?
+    public private(set) var step: SoundTestStep?
+    public private(set) var connecting = Connecting.idle
+    public private(set) var isHeard = false
+    public private(set) var network: NetworkKind?
+    public var failure: Reason?
+
+    private let sound: (any SoundTesting)?
+    private let isBusy: @MainActor () -> Bool
+    private let store: UserDefaults
+    private var testing: Task<Void, Never>?
+    private var connection: Task<Void, Never>?
+    private var running: ConnectionTest?
+
+    init(sound: (any SoundTesting)?, app: String, device: DeviceInfo, store: UserDefaults = .standard, isBusy: @escaping @MainActor () -> Bool) {
+        self.sound = sound
+        self.isBusy = isBusy
+        self.store = store
+        let kept = store.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(CallTestResults.self, from: $0) }
+        var results = CallTestResults(app: app, device: device.deviceClass, system: device.os)
+        if let kept, kept.app == results.app, kept.system == results.system { results = kept }
+        self.results = results
+    }
+
+    public var isOffered: Bool { sound != nil }
+    public var isRunning: Bool { step != nil || connecting != .idle }
+
+    // MARK: Sound
+
+    /// A call or a game has the sound now.
+    public var isSoundTaken: Bool { isBusy() }
+
+    public func followPlace() async {
+        guard let sound else { return }
+        for await place in sound.places { self.place = place }
+    }
+
+    public func testSound() {
+        guard let sound, testing == nil else { return }
+        failure = nil
+        step = .listen
+        testing = Task {
+            let (steps, changes) = AsyncStream<SoundTestStep>.makeStream()
+            let showing = Task { for await step in steps { self.step = step } }
+            var reading: SoundReading?
+            let failed = await attempt { reading = try await sound.testSound { changes.yield($0) } }
+            changes.finish()
+            await showing.value
+            if let reading {
+                results.sound[reading.place] = reading
+                keep()
+            }
+            if failed != .cancelled { failure = failed }
+            step = nil
+            testing = nil
+        }
+    }
+
+    public func stopSound() { testing?.cancel() }
+
+    public func answer(_ music: SoundReading.Music, on place: SoundPlace) {
+        results.sound[place]?.musicAnswer = music
+        keep()
+    }
+
+    public func answer(_ speech: SoundReading.Speech, on place: SoundPlace) {
+        results.sound[place]?.speechAnswer = speech
+        keep()
+    }
+
+    // MARK: Connection
+
+    /// This person's other devices that can take a test now.
+    public func devices(on burrow: Burrow) -> [Device] {
+        burrow.identity.devices.all.filter { !$0.isThisDevice && $0.presence.isOnline }
+    }
+
+    public func friends(on burrow: Burrow) -> [Person] {
+        burrow.friends.directory.friends.filter { $0.presence.isOnline }
+    }
+
+    public func testConnection(with device: Device, on burrow: Burrow) {
+        testConnection(over: burrow) { [PeerDevice(person: burrow.identity.me, device: device.id)] }
+    }
+
+    public func testConnection(with friend: Person, on burrow: Burrow) {
+        testConnection(over: burrow) { await burrow.network.check().peers.keys.filter { $0.person == friend.id } }
+    }
+
+    private func testConnection(over burrow: Burrow, _ peers: @escaping () async -> [PeerDevice]) {
+        guard connection == nil else { return }
+        failure = nil
+        connecting = .asking
+        connection = Task {
+            let failed = await attempt {
+                let test = try await ConnectionTest.begin(with: await peers(), over: burrow.live, on: network ?? .other)
+                if let network { test.moved(to: network) }
+                running = test
+                connecting = .running
+                while (try? await Task.sleep(for: .milliseconds(200))) != nil { isHeard = test.isHeard }
+                running = nil
+                connecting = .finishing
+                results.connection = await Task { await test.finish() }.value
+                keep()
+            }
+            if failed != .cancelled { failure = failed }
+            isHeard = false
+            connecting = .idle
+            connection = nil
+        }
+    }
+
+    public func stopConnection() { connection?.cancel() }
+
+    public func moved(to network: NetworkKind?) {
+        self.network = network
+        if let network { running?.moved(to: network) }
+    }
+
+    private func keep() { store.set(try? JSONEncoder().encode(results), forKey: Self.key) }
+}
+
+/// Answers the connection tests other devices ask for: this person's own at once, a friend's when
+/// the player says so.
+@Observable
+public final class ConnectionTestAnswers {
+    public private(set) var asking: ConnectionTestRequest?
+    private let identity: IdentityModel
+    private let isPlaying: @MainActor () -> Bool
+
+    init(identity: IdentityModel, isPlaying: @escaping @MainActor () -> Bool) {
+        self.identity = identity
+        self.isPlaying = isPlaying
+    }
+
+    func follow() async {
+        for await burrow in Observations({ self.identity.burrow }) {
+            guard let burrow else { continue }
+            for await line in burrow.live.incomingChannels {
+                Task { await self.meet(line, me: burrow.identity.me) }
+            }
+        }
+    }
+
+    public var friend: Person? {
+        asking.flatMap { identity.burrow?.friends.directory.people[$0.peer.person] }
+    }
+
+    private func meet(_ line: any Channel, me: PersonID) async {
+        guard let request = await ConnectionTestRequest(line) else { return }
+        if request.peer.person == me { return await request.accept() }
+        guard asking == nil, !isPlaying() else { return await request.decline() }
+        asking = request
+        await request.isWithdrawn()
+        if asking?.id == request.id { asking = nil }
+    }
+
+    public func answer(_ takes: Bool) {
+        guard let request = asking else { return }
+        asking = nil
+        Task { if takes { await request.accept() } else { await request.decline() } }
+    }
+}

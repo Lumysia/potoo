@@ -56,6 +56,7 @@ struct RootView: View {
         .onChange(of: play.overlay?.id) { InGameOverlayWindow.shared.show(play.overlay, app: model, players: players) }
         #endif
         .launchFeedback(play, inFront: model.presented == nil)
+        .connectionTestQuestion(model.connectionTestAnswers, inFront: model.presented == nil)
         .presentationWindow()
     }
 

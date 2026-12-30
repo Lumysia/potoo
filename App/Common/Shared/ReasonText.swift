@@ -58,6 +58,8 @@ extension Reason {
         case Reason.engineTooOldToShare.code: "This copy of the game is too old to be shown to others. Update the game, then share it."
         case Reason.engineTooOldForGuests.code: "This copy of the game is too old for friends to play along from their devices. Update the game, then try again."
         case Reason.microphoneNotAllowed.code: "Potoo can’t use the microphone. Turn it on for Potoo in your device’s settings."
+        case Reason.microphoneSilent.code: "The microphone gave no sound. Try again."
+        case Reason.connectionTestNotAccepted.code: "Nobody accepted the test. Potoo has to be open and up to date on the other device."
         case Reason.screenRecordingNotAllowed.code: "Potoo can’t record the game’s window. Allow Potoo under Screen & System Audio Recording in System Settings, then open Potoo again."
         case Reason.callDropped.code: "The connection to the call was lost."
         case Reason.playingElsewhere.code: "You’re playing this game on another device."

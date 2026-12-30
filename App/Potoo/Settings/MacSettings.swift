@@ -39,6 +39,11 @@ struct MacSettings: View {
                     }
                 }
             }
+            if let app = players.app, app.callTests.isOffered || app.identity.burrow != nil {
+                Tab("Calls", systemImage: "phone", value: Pane.calls) {
+                    pane { CallTestsView(tests: app.callTests, burrow: app.identity.burrow).environment(app) }
+                }
+            }
             Tab("Storage", systemImage: "internaldrive", value: Pane.storage) {
                 pane { GamesLocationSettings(model: players.gamesLocation, players: players) }
             }
@@ -79,6 +84,7 @@ struct MacSettings: View {
     private var panes: [Pane] {
         var panes: [Pane] = [.games, .appearance, .notifications, .storage]
         if let app = players.app {
+            if app.callTests.isOffered || app.identity.burrow != nil { panes.insert(.calls, at: 3) }
             if app.systemFiles() != nil { panes.append(.console) }
             if app.gameSigning != nil { panes.append(.signing) }
             if app.amiibo() != nil { panes.append(.amiibo) }
@@ -96,7 +102,7 @@ struct MacSettings: View {
     }
 
     private enum Pane: Hashable {
-        case games, appearance, notifications, storage, console, signing, amiibo, network, updates
+        case games, appearance, notifications, calls, storage, console, signing, amiibo, network, updates
     }
 }
 

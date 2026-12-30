@@ -10,6 +10,8 @@ public actor LiveVoice: Voice {
         var answering: Duration = CallStart.ringing
         /// Everyone's connection broke, and may come back.
         var reconnecting: Duration = .seconds(30)
+        /// What a sound test takes for a second.
+        var testSecond: Duration = .seconds(1)
     }
 
     private struct Current {
@@ -25,11 +27,13 @@ public actor LiveVoice: Voice {
     /// The voice of a room this device sits in.
     public typealias RoomLines = @Sendable (RoomRef) async throws(Reason) -> any VoiceLine
 
-    private static let log = Log("voice")
+    static let log = Log("voice")
 
-    private let sound: any CallSound
-    private let talker: Talker
-    private let mixer: VoiceMixer
+    nonisolated let sound: any CallSound
+    let talker: Talker
+    let mixer: VoiceMixer
+    /// Nil where the sound can't be tested.
+    let music: (any TestMusic)?
     private let isSwitchedBySystem: Bool
     private let leaveSound: @Sendable (_ toCall: Bool) async -> Bool
     private let patience: Patience
@@ -44,17 +48,19 @@ public actor LiveVoice: Voice {
     private var current: Current?
     private var isAudioOn = false
     private var owesSound = false
+    var testing: Task<Recordings, any Error>?
 
     /// `leaveSound` has the running game leave the audio session to the microphone or take it back.
-    package init(sound: any CallSound, talker: Talker, mixer: VoiceMixer, speaker: GameSpeaker, isSwitchedBySystem: Bool, leaveSound: @escaping @Sendable (_ toCall: Bool) async -> Bool) {
-        self.init(sound: sound, talker: talker, mixer: mixer, speaker: speaker, isSwitchedBySystem: isSwitchedBySystem, patience: Patience(), leaveSound: leaveSound)
+    package init(sound: any CallSound, talker: Talker, mixer: VoiceMixer, speaker: GameSpeaker, music: (any TestMusic)? = nil, isSwitchedBySystem: Bool, leaveSound: @escaping @Sendable (_ toCall: Bool) async -> Bool) {
+        self.init(sound: sound, talker: talker, mixer: mixer, speaker: speaker, music: music, isSwitchedBySystem: isSwitchedBySystem, patience: Patience(), leaveSound: leaveSound)
     }
 
-    init(sound: any CallSound, talker: Talker, mixer: VoiceMixer, speaker: GameSpeaker = GameSpeaker(), isSwitchedBySystem: Bool, patience: Patience, leaveSound: @escaping @Sendable (_ toCall: Bool) async -> Bool) {
+    init(sound: any CallSound, talker: Talker, mixer: VoiceMixer, speaker: GameSpeaker = GameSpeaker(), music: (any TestMusic)? = nil, isSwitchedBySystem: Bool, patience: Patience, leaveSound: @escaping @Sendable (_ toCall: Bool) async -> Bool) {
         self.sound = sound
         self.talker = talker
         self.mixer = mixer
         self.speaker = speaker
+        self.music = music
         self.isSwitchedBySystem = isSwitchedBySystem
         self.patience = patience
         self.leaveSound = leaveSound
@@ -87,6 +93,9 @@ public actor LiveVoice: Voice {
     /// The line of the call from when it is there, and nil once it ends or another call takes its place.
     nonisolated var lines: AsyncStream<(any VoiceLine)?> { lineHub.subscribe() }
 
+    var isInCall: Bool { current != nil }
+    var testSecond: Duration { patience.testSecond }
+
     // MARK: Coming and going
 
     public func join(_ place: CallPlace, isMuted: Bool) async {
@@ -96,6 +105,8 @@ public actor LiveVoice: Voice {
         }
         number += 1
         let number = number
+        await stopTesting()
+        guard self.number == number else { return }
         let before = current
         before?.following?.cancel()
         before?.alone?.cancel()
@@ -252,6 +263,7 @@ public actor LiveVoice: Voice {
 
     /// A game sets the audio session up for itself while it starts, over what the call had.
     public func gameStarted() async {
+        await stopTesting()
         guard let current, current.usesMicrophone else { return }
         let isLeft = await leaveSound(true)
         guard self.current?.number == current.number else { return }

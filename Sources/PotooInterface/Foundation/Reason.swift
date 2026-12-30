@@ -111,6 +111,10 @@ extension Reason {
     public static let engineTooOldForGuests = declare("engine-too-old-for-guests")
     /// The player hasn't let Potoo use the microphone.
     public static let microphoneNotAllowed = declare("microphone-not-allowed")
+    /// The microphone opened but gave no sound.
+    public static let microphoneSilent = declare("microphone-silent")
+    /// Nobody took the connection test on another device.
+    public static let connectionTestNotAccepted = declare("connection-test-not-accepted")
     /// The player hasn't let Potoo record a game's window, which macOS asks for.
     public static let screenRecordingNotAllowed = declare("screen-recording-not-allowed")
     /// Nobody in a call could be reached any more.
