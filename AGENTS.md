@@ -15,6 +15,7 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 | `Sources/PotooWorkshop` | The mods on a device: a folder per game and per mod, read through an engine's layout (`PotooConsole.ConsoleMods`) |
 | `Sources/PotooConsole` | The files the console's games bring: system data, cheats, amiibo, mods and save folders |
 | `Sources/PotooNxnative`, `PotooLoopback`, `NxnativeSaveSync` | The engine runtime, its local sockets, and the engine's own save sync in C (`vendor` stays as the engine has it; `.github/scripts/vendored-check.py --update` takes it again) |
+| `Sources/PotooInProcess` | Runs an engine's game inside the app on iPhone and iPad: a fresh copy of its framework for each start, its window, and the end that lets the next game start |
 | `Sources/PotooGameApps`, `PotooMacNative`, `PotooS2Arm` | Engines for Mac whose games are apps of their own: one runtime that starts them and plays the saves `PotooNxnative` keeps, and what each of MacNativeGames and S2Arm needs of it |
 | `Sources/PotooSessionProgram`, `App/SessionTool` | The program Potoo starts with each of those games, which keeps and sends its saves while Potoo is closed |
 | `Sources/PotooRoomServer` | The online server a room's host runs inside the app |

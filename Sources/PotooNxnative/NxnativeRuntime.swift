@@ -1,4 +1,5 @@
 import Foundation
+import PotooInProcess
 import PotooInterface
 import PotooSigning
 

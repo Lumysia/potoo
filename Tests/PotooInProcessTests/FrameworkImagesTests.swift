@@ -1,6 +1,6 @@
 import PotooInterface
 import Testing
-@testable import PotooNxnative
+@testable import PotooInProcess
 
 @MainActor private final class Screen: GameScreen {
     var events: [String] = []

@@ -1,73 +1,27 @@
 #if os(iOS)
 import Darwin
 import Foundation
-import os
+import PotooInProcess
 import PotooInterface
 import UIKit
-
-extension FrameworkImages {
-    static let shared = FrameworkImages(screen: GameWindow.shared)
-}
 
 struct FrameworkStarter: GameStarter {
     let runsInThisProcess = true
     let copies: URL
 
     func start(_ start: GameStart, overlayRequested: @escaping @Sendable () -> Void, ended: @escaping @Sendable () -> Void) async throws(Reason) -> any GameControl {
-        try await FrameworkImages.shared.idle()
-        if await FrameworkImages.shared.hasEnded {
-            await MemorySettle().wait(reading: { os_proc_available_memory() })
-        }
+        try await FrameworkFocus.ready()
         let game = try GameFramework(try FrameworkCopy.fresh(of: start.layout.framework, in: copies))
-        FrameworkCopy.replaceEnvironment(with: start.environment)
+        FrameworkCopy.replaceEnvironment(LaunchEnvironment.prefix, with: start.environment)
         let started: Result<FrameworkFocus, Reason> = await MainActor.run {
             game.onMenu(overlayRequested)
             if let failure = game.start() { return .failure(Reason.launchFailed.with(["framework": failure])) }
             guard let controller = game.viewController() else { return .failure(Reason.launchFailed.with(["framework": "no-view"])) }
             let focus = FrameworkFocus(game: game)
-            GameWindow.shared.show(controller) { event in
-                if event == GameFocus.leftTheApp {
-                    let time = BackgroundTime("cloud save")
-                    Task {
-                        await start.leaving()
-                        time.end()
-                    }
-                }
-                focus.scene(event)
-            }
+            focus.show(controller, leaving: start.leaving)
             return .success(focus)
         }
         return FrameworkControl(game: game, focus: try started.get())
-    }
-}
-
-@MainActor final class FrameworkFocus: Sendable {
-    private let game: GameFramework
-    private var state = GameFocus()
-
-    init(game: GameFramework) {
-        self.game = game
-    }
-
-    func end() {
-        guard !state.ended else { return }
-        state.end()
-        FrameworkImages.shared.end(game)
-    }
-
-    func scene(_ event: GameFocus.Event) {
-        state.scene(event).forEach(game.focus)
-    }
-
-    func overlay(_ overlay: OverlayState) {
-        switch overlay {
-        case .shown(let suspendsGame):
-            game.holdInput(true)
-            state.suspend(suspendsGame).forEach(game.focus)
-        case .hidden:
-            state.suspend(false).forEach(game.focus)
-            game.holdInput(false)
-        }
     }
 }
 
@@ -137,27 +91,19 @@ struct GameFramework: @unchecked Sendable {
     private static let longestAnswer = 1 << 18
 
     init(_ framework: URL) throws(Reason) {
-        let binary = framework.appendingPathComponent("DmGame").path
-        guard let image = dlopen(binary, RTLD_NOW | RTLD_LOCAL) else {
-            let failure = dlerror().map { String(cString: $0) } ?? "dlopen"
-            throw (failure.contains("code signature") ? Reason.signingFailed : .launchFailed).with(["framework": failure])
-        }
-        func symbol<T>(_ name: String, as type: T.Type) throws(Reason) -> T {
-            guard let address = dlsym(image, name) else { throw Reason.needsNewerApp.with(["framework-symbol": name]) }
-            return unsafeBitCast(address, to: type)
-        }
-        guard Self.apis.contains(try symbol("dm_game_api", as: Api.self)()) else { throw Reason.needsNewerApp.with(["framework": "api"]) }
-        startCall = try symbol("dm_game_start", as: Start.self)
-        viewCall = try symbol("dm_game_view_controller", as: View.self)
-        focusCall = try symbol("dm_game_focus", as: Number.self)
-        holdCall = try symbol("dm_game_hold_input", as: Number.self)
-        stopCall = try symbol("dm_game_stop", as: Plain.self)
-        endCall = dlsym(image, "dm_game_end").map { unsafeBitCast($0, to: SetHandler.self) }
-        menuCall = try symbol("dm_game_set_menu_handler", as: SetHandler.self)
-        liveCall = dlsym(image, "dm_setting_live").map { unsafeBitCast($0, to: Live.self) }
-        screenshotCall = dlsym(image, "front_screenshot_take").map { unsafeBitCast($0, to: Plain.self) }
-        amiiboCall = dlsym(image, "dm_amiibo_scan").map { unsafeBitCast($0, to: Scan.self) }
-        commandCall = dlsym(image, "dm_control").map { unsafeBitCast($0, to: Command.self) }
+        let image = try LoadedFramework(framework.appendingPathComponent("DmGame"))
+        guard Self.apis.contains(try image.symbol("dm_game_api", as: Api.self)()) else { throw Reason.needsNewerApp.with(["framework": "api"]) }
+        startCall = try image.symbol("dm_game_start", as: Start.self)
+        viewCall = try image.symbol("dm_game_view_controller", as: View.self)
+        focusCall = try image.symbol("dm_game_focus", as: Number.self)
+        holdCall = try image.symbol("dm_game_hold_input", as: Number.self)
+        stopCall = try image.symbol("dm_game_stop", as: Plain.self)
+        endCall = image.optional("dm_game_end", as: SetHandler.self)
+        menuCall = try image.symbol("dm_game_set_menu_handler", as: SetHandler.self)
+        liveCall = image.optional("dm_setting_live", as: Live.self)
+        screenshotCall = image.optional("front_screenshot_take", as: Plain.self)
+        amiiboCall = image.optional("dm_amiibo_scan", as: Scan.self)
+        commandCall = image.optional("dm_control", as: Command.self)
     }
 
     @MainActor func start() -> String? {
@@ -231,7 +177,7 @@ struct GameFramework: @unchecked Sendable {
     }
 }
 
-extension GameFramework: EndableGame {}
+extension GameFramework: InProcessGame {}
 
 private final class MainThreadCall: @unchecked Sendable {
     let run: @MainActor () -> Void
@@ -246,55 +192,6 @@ private final class MenuOpened: Sendable {
 
     init(_ run: @escaping @Sendable () -> Void) {
         self.run = run
-    }
-}
-
-@MainActor final class GameWindow: GameScreen {
-    static let shared = GameWindow()
-
-    private var window: UIWindow?
-    private var left: UIWindow?
-    private weak var app: UIWindow?
-    private var observers: [NSObjectProtocol] = []
-
-    func show(_ controller: UIViewController, focus: @escaping @MainActor (GameFocus.Event) -> Void) {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first else { return }
-        app = scene.keyWindow
-        let window = UIWindow(windowScene: scene)
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
-        self.window = window
-        let center = NotificationCenter.default
-        let lifecycle: [(Notification.Name, GameFocus.Event)] = [
-            (UIScene.willDeactivateNotification, 0),
-            (UIScene.didEnterBackgroundNotification, GameFocus.leftTheApp),
-            (UIScene.willEnterForegroundNotification, 2),
-            (UIScene.didActivateNotification, 3),
-        ]
-        observers = lifecycle.map { name, event in
-            center.addObserver(forName: name, object: scene, queue: .main) { _ in MainActor.assumeIsolated { focus(event) } }
-        }
-    }
-
-    func bringForward() -> Bool {
-        guard let window else { return false }
-        window.makeKeyAndVisible()
-        return true
-    }
-
-    func leave() {
-        for observer in observers { NotificationCenter.default.removeObserver(observer) }
-        observers = []
-        window?.isHidden = true
-        left = window
-        window = nil
-        app?.makeKey()
-    }
-
-    func close() {
-        left?.rootViewController = nil
-        left = nil
     }
 }
 #endif

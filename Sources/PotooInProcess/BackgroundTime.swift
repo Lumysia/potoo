@@ -2,14 +2,14 @@
 import UIKit
 
 /// About half a minute the system leaves the app running after the player left it.
-@MainActor final class BackgroundTime {
+@MainActor package final class BackgroundTime {
     private var task = UIBackgroundTaskIdentifier.invalid
 
-    init(_ name: String) {
+    package init(_ name: String) {
         task = UIApplication.shared.beginBackgroundTask(withName: name) { self.end() }
     }
 
-    func end() {
+    package func end() {
         guard task != .invalid else { return }
         UIApplication.shared.endBackgroundTask(task)
         task = .invalid

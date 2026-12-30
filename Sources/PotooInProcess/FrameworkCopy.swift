@@ -7,8 +7,8 @@ import Darwin
 import Glibc
 #endif
 
-enum FrameworkCopy {
-    static func fresh(of framework: URL, in copies: URL) throws(Reason) -> URL {
+package enum FrameworkCopy {
+    package static func fresh(of framework: URL, in copies: URL) throws(Reason) -> URL {
         let files = FileManager.default
         try? files.removeItem(at: copies)
         let copy = copies.appendingPathComponent(UUID().uuidString, isDirectory: true).appendingPathComponent(framework.lastPathComponent, isDirectory: true)
@@ -21,8 +21,8 @@ enum FrameworkCopy {
         return copy
     }
 
-    static func replaceEnvironment(with environment: [String: String]) {
-        for key in ProcessInfo.processInfo.environment.keys where key.hasPrefix(LaunchEnvironment.prefix) { unsetenv(key) }
+    package static func replaceEnvironment(_ prefix: String, with environment: [String: String]) {
+        for key in ProcessInfo.processInfo.environment.keys where key.hasPrefix(prefix) { unsetenv(key) }
         for (key, value) in environment { setenv(key, value, 1) }
     }
 }

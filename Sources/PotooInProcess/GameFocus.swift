@@ -1,32 +1,34 @@
-struct GameFocus: Sendable, Equatable {
-    enum Level: Int, Comparable, Sendable {
+package struct GameFocus: Sendable, Equatable {
+    package enum Level: Int, Comparable, Sendable {
         case background
         case inactive
         case active
 
-        static func < (lhs: Level, rhs: Level) -> Bool { lhs.rawValue < rhs.rawValue }
+        package static func < (lhs: Level, rhs: Level) -> Bool { lhs.rawValue < rhs.rawValue }
     }
 
-    typealias Event = Int32
+    package typealias Event = Int32
 
-    static let leftTheApp: Event = 1
+    package static let leftTheApp: Event = 1
 
-    private(set) var scene = Level.active
-    private(set) var suspended = false
-    private(set) var ended = false
+    package private(set) var scene = Level.active
+    package private(set) var suspended = false
+    package private(set) var ended = false
 
-    var level: Level { suspended ? .background : scene }
+    package init() {}
 
-    mutating func scene(_ event: Event) -> [Event] {
+    package var level: Level { suspended ? .background : scene }
+
+    package mutating func scene(_ event: Event) -> [Event] {
         guard let next = Self.level(after: event) else { return [] }
         return change { $0.scene = next }
     }
 
-    mutating func suspend(_ on: Bool) -> [Event] {
+    package mutating func suspend(_ on: Bool) -> [Event] {
         change { $0.suspended = on }
     }
 
-    mutating func end() {
+    package mutating func end() {
         ended = true
     }
 
