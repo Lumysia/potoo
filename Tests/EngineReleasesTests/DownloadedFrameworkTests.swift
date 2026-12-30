@@ -26,7 +26,7 @@ import ZIPFoundation
                 let version = self.newest.withLock { $0 }
                 do {
                     let digest = try Digest.sha256(ofFile: try self.archive(version))
-                    return Data(#"[{"tag_name": "\#(version)", "draft": false, "prerelease": false, "published_at": "2026-12-26T00:00:00Z", "assets": [{"name": "Engine.xcframework.zip", "browser_download_url": "\#(version)", "digest": "sha256:\#(digest.rawValue)"}]}]"#.utf8)
+                    return Data(#"[{"tag_name": "\#(version)", "draft": false, "prerelease": false, "published_at": "2026-12-26T00:00:00Z", "assets": [{"name": "Engine.xcframework.zip", "browser_download_url": "\#(version)", "digest": "\#(digest.rawValue)"}]}]"#.utf8)
                 } catch {
                     throw Reason(error)
                 }
@@ -131,6 +131,7 @@ import ZIPFoundation
         world.isDamaged.withLock { $0 = true }
         world.passDay()
         await engine.renew()
-        #expect(engine.version == "1.0" && Self.text(try await engine.ready()) == "ios-arm64 1.0")
+        let kept = try await engine.ready()
+        #expect(engine.version == "1.0" && Self.text(kept) == "ios-arm64 1.0")
     }
 }

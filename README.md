@@ -107,7 +107,7 @@ A setup guide opens the first time you start Potoo and takes you through this st
 **On the device you want to play on**
 
 1. If it isn't that Mac, choose Use the Identity from Another Device. It shows a code; on the Mac, open Me › Devices and Hosts › Add Device and scan it or paste its link.
-2. In Library, choose Add Game and pick one. Preparing a Switch game can take from minutes to hours the first time, and you can close the app meanwhile. A PSP game is ready as soon as it has downloaded. An iPhone or iPad can also add PSP games from their files, without a Mac: Choose Files… is on the same page.
+2. In Library, choose Add Game and pick one. Preparing a Switch game can take from minutes to hours the first time, and you can close the app meanwhile. A PSP game is ready as soon as it has downloaded. An iPhone or iPad can also add PSP games from their files, without a Mac: Choose Files… is on the same page. It downloads the emulator for the first one, so set up Game Signing before.
 3. Press Play. A controller works best.
 
 ## Build host

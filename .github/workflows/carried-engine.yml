@@ -62,13 +62,11 @@ jobs:
           perl -pi -e 's/(binaryTarget\(name: "PPSSPP", url: ")[^"]+(", checksum: ")[^"]+/$1$ENV{URL}$2$ENV{CHECKSUM}/' Package.swift
           grep -F "$URL" Package.swift | grep -F "$CHECKSUM"
       - run: command -v xcodegen || brew install xcodegen
-      - name: build Potoo and the App Store copy
+      - name: build the App Store copy
         working-directory: App
         run: |
           xcodegen generate
-          for scheme in Potoo PotooStore; do
-            xcodebuild build -quiet -project Potoo.xcodeproj -scheme $scheme -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
-          done
+          xcodebuild build -quiet -project Potoo.xcodeproj -scheme PotooStore -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
           python3 ../.github/scripts/store-check.py build/Build/Products/Debug-iphoneos/PotooStore.app
       - run: |
           git config user.name "github-actions[bot]"
@@ -95,5 +93,5 @@ jobs:
       - run: |
           failed=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs" --jq '[.jobs[].steps[]? | select(.conclusion == "failure")] | length')
           if [ "$failed" -gt 0 ]; then
-            gh issue create --title "PPSSPP $VERSION doesn't build in Potoo" --body "Potoo keeps the PPSSPP it has. $RUN has the failure. The daily job tries this release again once this issue is closed."
+            gh issue create --title "PPSSPP $VERSION doesn't build in Potoo" --body "The App Store copy keeps the PPSSPP it has. $RUN has the failure. The daily job tries this release again once this issue is closed."
           fi
