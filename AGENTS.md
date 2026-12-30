@@ -15,6 +15,8 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 | `Sources/PotooWorkshop` | The mods on a device: a folder per game and per mod, read through an engine's layout (`PotooConsole.ConsoleMods`) |
 | `Sources/PotooConsole` | The files the console's games bring: system data, cheats, amiibo, mods and save folders |
 | `Sources/PotooNxnative`, `PotooLoopback`, `NxnativeSaveSync` | The engine runtime, its local sockets, and the engine's own save sync in C (`vendor` stays as the engine has it; `.github/scripts/vendored-check.py --update` takes it again) |
+| `Sources/PotooPSP` | What a PSP game is: its ids, its file formats and where its parts go |
+| `Sources/PotooParts` | The parts a build is made of and how a device lays them in the game's folder |
 | `Sources/PotooInProcess` | Runs an engine's game inside the app on iPhone and iPad: a fresh copy of its framework for each start, its window, and the end that lets the next game start |
 | `Sources/PotooGameApps`, `PotooMacNative`, `PotooS2Arm` | Engines for Mac whose games are apps of their own: one runtime that starts them and plays the saves `PotooNxnative` keeps, and what each of MacNativeGames and S2Arm needs of it |
 | `Sources/PotooSessionProgram`, `App/SessionTool` | The program Potoo starts with each of those games, which keeps and sends its saves while Potoo is closed |
@@ -23,7 +25,7 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 | `Sources/PotooSaveSync` | How saves reach a person's other devices, the same for every channel: where each save is, whose it is, and its history |
 | `Sources/PotooBurrow`, `PotooICloud`, `PotooSystem` | What modules share to use Burrow, iCloud (the channel of `PotooSaveSync` and the shared files), and the system (storage, folders the player picked, notifications, controllers, logs) |
 | `Sources/PotooBuildClient`, `PotooBuildFolder` | A device's side of building: over Burrow, and from a plain folder |
-| `Sources/PotooBuildHost`, `PotooHostBurrow`, `PotooCable`, `EngineTools`, `NXNativeBuild`, `MacNativeBuild`, `S2ArmBuild`, `NX2PotooCommands`, `nx2potoo` | The build host: its queue and store, its side of Burrow, the cable to a device, each engine's builder and what they share, and the command line tool the Mac app carries |
+| `Sources/PotooBuildHost`, `PotooHostBurrow`, `PotooCable`, `EngineTools`, `NXNativeBuild`, `MacNativeBuild`, `S2ArmBuild`, `PSPBuild`, `NX2PotooCommands`, `nx2potoo` | The build host: its queue and store, its side of Burrow, the cable to a device, each engine's builder and what they share, and the command line tool the Mac app carries |
 | `Sources/PotooMacHost` | A Mac app's side of the build host that runs beside it: starting, following and removing it, for Potoo and for the app that is only a build host |
 | `Sources/PotooConvert`, `potoo-convert` | A one-time tool that turns earlier installs into Potoo's |
 | `Tests/` | One test target per module; `PotooEnginesTests` holds what every engine has to do, run on each through its stand-in in `EngineStandIns`; `PotooFakesTests` runs the main flows end to end on fakes; `PotooTestSupport` is the one way to wait for a condition and to get a temporary folder |
