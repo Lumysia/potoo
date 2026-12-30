@@ -14,6 +14,7 @@ import PotooSaveSync
 import PotooSaves
 import PotooSettings
 import PotooSystem
+import PotooVoice
 
 public struct OpenedApp: Sendable {
     public let player: Player
@@ -27,6 +28,7 @@ public struct OpenedApp: Sendable {
     let running: RunningDevice
     let rooms: RoomsModule
     let records: RecordsModule
+    let voice: LiveVoice
     let ownDevice = OwnDevice()
 
     public var engines: EngineRegistry { parts.engines }
@@ -51,9 +53,10 @@ public struct OpenedApp: Sendable {
             device: parts.device,
             parts: PlaySessionsModule.Parts(library: library, installer: installer, saves: saves, settings: settings, overlays: parts.overlays, engines: engines, rooms: rooms, players: parts.players, player: player.id, pictures: parts.system.pictures, photos: parts.system.photos)
         )
+        let voice = LiveVoice(isSwitchedBySystem: parts.system.calls != nil) { [sessions] in await sessions.leaveSound(toCall: $0) }
         return OpenedApp(
             player: player, device: parts.device, library: library, installer: installer, saves: saves, sessions: sessions,
-            settings: settings, parts: parts, running: running, rooms: rooms, records: records
+            settings: settings, parts: parts, running: running, rooms: rooms, records: records, voice: voice
         )
     }
 
@@ -119,6 +122,7 @@ public struct OpenedApp: Sendable {
         await sessions.showRing { await MainActor.run { burrow.identity.devices.thisDevice?.color } }
         await records.connect(data, directory: burrow.friends.directory, as: burrow.identity.me)
         await rooms.connect(RoomsModule.Parts(live: burrow.live, conversations: burrow.conversations, data: data, directory: burrow.friends.directory, me: me, events: burrow.events))
+        await voice.connect(burrow.calls, as: burrow.identity.me)
         await ownDevice.connect(device, to: burrow)
         await parts.workshop.connect(burrow, incoming: AppFolder.temporary.rawValue, at: parts.storage.folder(.temporary))
         #if os(macOS)
@@ -131,6 +135,7 @@ public struct OpenedApp: Sendable {
             await rooms.leave(room)
         }
         for task in following { task.cancel() }
+        await voice.disconnect()
         await rooms.disconnect()
         await records.disconnect()
         await ownDevice.disconnect()
@@ -176,6 +181,7 @@ public struct OpenedApp: Sendable {
             usesBuildHosts: parts.linked.usesBuildHosts,
             bell: parts.bell,
             bellRelay: BellRelay.ofThisCopy,
+            voice: voice,
             thisMac: thisMacHost,
             systemFiles: parts.linked.systemFiles,
             gameSigning: parts.linked.gameSigning,

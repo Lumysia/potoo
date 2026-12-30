@@ -57629,6 +57629,126 @@
         }
       },
       "extractionState": "manual"
+    },
+    "This copy of the game can’t share its sound with your microphone, so you can only listen while it runs. Update the game to talk.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Version des Spiels kann nicht zusammen mit deinem Mikrofon laufen, deshalb kannst du dabei nur zuhören. Aktualisiere das Spiel, um zu sprechen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta copia del juego no puede funcionar junto con tu micrófono, así que mientras juegas solo puedes escuchar. Actualiza el juego para hablar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette version du jeu ne peut pas fonctionner avec votre micro. Vous pouvez seulement écouter pendant qu’elle tourne. Mettez le jeu à jour pour parler."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このゲームは古いバージョンのため、プレイ中はマイクを使えず、聞くことだけできます。話すにはゲームをアップデートしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个游戏版本太旧，运行时不能同时用麦克风，只能听。更新游戏后就能说话。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個遊戲版本太舊，執行時不能同時使用麥克風，只能聽。更新遊戲後就能說話。"
+          }
+        }
+      }
+    },
+    "Potoo can’t use the microphone. Turn it on for Potoo in your device’s settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo darf das Mikrofon nicht verwenden. Erlaube es Potoo in den Einstellungen deines Geräts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo no puede usar el micrófono. Actívalo para Potoo en los ajustes de tu dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo ne peut pas utiliser le micro. Autorisez-le pour Potoo dans les réglages de votre appareil."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooはマイクを使えません。デバイスの設定でPotooのマイクをオンにしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 不能使用麦克风。请在设备的设置里为 Potoo 打开麦克风。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 不能使用麥克風。請在裝置的設定中為 Potoo 開啟麥克風。"
+          }
+        }
+      }
+    },
+    "The connection to the call was lost.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Verbindung zum Anruf ist abgebrochen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se perdió la conexión con la llamada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La connexion à l’appel a été perdue."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話の接続が切れました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通话的连接断了。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話的連線中斷了。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

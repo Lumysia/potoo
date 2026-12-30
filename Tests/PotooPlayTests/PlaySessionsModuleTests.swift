@@ -52,6 +52,21 @@ private func record(_ session: String, on device: DeviceRef, from start: Date, m
         await sessions.waitUntilSettled(id)
     }
 
+    @Test func aGameThatRefusedToLeaveItsSoundIsNotToldToAtTheNextStart() async throws {
+        let device = try await FakeScenario.standard().device
+        let sessions = try module(on: device, database: try DatabaseQueue())
+        await device.engine.setLeavesSound(false)
+        let first = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        #expect(await sessions.leaveSound(toCall: true) == false)
+        await device.engine.session(first)?.end(.exited)
+        await sessions.waitUntilSettled(first)
+        await device.engine.setLeavesSound(true)
+        let second = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        #expect(await device.engine.session(second)?.received.contains(.leaveSound(true)) == false)
+        await device.engine.session(second)?.end(.exited)
+        await sessions.waitUntilSettled(second)
+    }
+
     @Test func everyPictureTheGameGetsWearsTheRingOfThisDevice() async throws {
         let scenario = try await FakeScenario.standard()
         let device = scenario.device

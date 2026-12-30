@@ -154,6 +154,9 @@ public protocol PlaySessions: Sendable {
     /// synced like settled sessions. Records whose session is already known are skipped; returns
     /// how many were new.
     func importRecords(_ records: [PlayRecord]) async throws(Reason) -> Int
+    /// Has the running game leave the audio session to a call's microphone, or take it back.
+    /// Whether it does; true as well when nothing runs. A game started later is told too.
+    func leaveSound(toCall: Bool) async -> Bool
     func changes() -> AsyncStream<SessionChange>
 }
 

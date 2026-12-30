@@ -16,6 +16,7 @@ public actor FakePlaySessions: PlaySessions {
     private var activeSession: (any EngineSession)?
     private var settled: Set<SessionID> = []
     private var starting = false
+    private var leavesSound = false
     private var watchers: [SessionID: Task<Void, Never>] = [:]
     private let hub = EventHub<SessionChange>()
     private let slot: UserSlot
@@ -62,6 +63,7 @@ public actor FakePlaySessions: PlaySessions {
         let name = await library.item(request.title)?.entry.name.resolved() ?? request.title.rawValue
         active = ActiveSession(id: plan.id, title: request.title, started: Date(), room: room, capabilities: await runtime.capabilities(of: build, on: device))
         activeSession = session
+        if leavesSound { try? await session.send(.leaveSound(true)) }
         let started = AsyncStream<Void>.makeStream()
         watchers[plan.id] = Task {
             await self.watch(session, plan: plan, name: name, firstLaunch: firstLaunch, started: started.continuation)
@@ -158,6 +160,14 @@ public actor FakePlaySessions: PlaySessions {
     public func takeScreenshot() async throws(Reason) {
         guard let activeSession else { throw .sessionEnded }
         try await activeSession.send(.screenshot)
+    }
+
+    public func leaveSound(toCall: Bool) async -> Bool {
+        leavesSound = toCall
+        guard let activeSession else { return true }
+        let isDone = (try? await activeSession.send(.leaveSound(toCall))) != nil
+        if !isDone { leavesSound = false }
+        return isDone
     }
 
     public func scanAmiibo(_ file: URL) async throws(Reason) {

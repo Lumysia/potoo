@@ -81,6 +81,8 @@ final class GameAppSession: EngineSession {
             await game.stop(asking: home.quitsWhenAsked)
         case .overlay(let state):
             await game.overlay(state)
+        case .leaveSound:
+            break
         case .bringForward:
             guard await game.bringForward() else { throw Reason.unsupported.with(["command": "bring-forward"]) }
         case .setting(let setting, let value):

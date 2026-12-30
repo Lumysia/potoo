@@ -390,6 +390,9 @@ public enum EngineCommand: Hashable, Sendable {
     case cheatsChanged
     /// Puts the game's window in front of the app's, where the player left it.
     case bringForward
+    /// A call uses the microphone (true), so the game leaves the audio session to the app, or it
+    /// no longer does (false), and the game sets the session up for itself again.
+    case leaveSound(Bool)
     case stop
 }
 

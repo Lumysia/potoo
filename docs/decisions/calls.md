@@ -1,8 +1,8 @@
 # Calls, room voice and game sharing
 
-Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This file is Potoo's side. Of what follows only ringing is built (`CallKeeper`, `SystemCalls`); it waits for `PotooVoice`, which fills in `Voice`.
+Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This file is Potoo's side. Ringing (`CallKeeper`, `SystemCalls`) and the voice of calls (`PotooVoice`) are built; voice in rooms, sharing a game and the screens aren't.
 
-- **One owner of sound.** A module `PotooVoice`, above the engine's session, owns the microphone and, while a call or room voice runs, the app's audio session. Talking goes on when a game starts or ends.
+- **One owner of sound.** `PotooVoice`, above the engine's session, owns the microphone and, while a call or room voice runs, the app's audio session. Talking goes on when a game starts or ends.
 - **Listening changes nothing for a game.** The microphone opens only on unmute. Until then the session stays `.playback` as the engine sets it, and voices play beside the game.
 - **The route decides how the microphone opens, with no setting**, and the page names the microphone in use:
 
@@ -12,7 +12,8 @@ Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This
 | Bluetooth headphones | play and record, default mode, A2DP only, the device's own microphone | off, because it brings back the hands-free profile and call-quality game sound |
 | Wired or USB headphones | play and record, default mode | off, no echo to remove |
 
-- **The engine gives up the session when asked.** nxnative sets `.playback` itself at a game's start and after interruptions, which would close an open microphone. It gets a switch that leaves the session to the app. Potoo asks a game's framework whether it has it; with an older build people can listen, and unmuting says the game needs an update.
+- **The microphone is set up once per call.** Muting stops sending and leaves it open, and Apple's processing stays on once the speaker needed it, because switching it off and on again leaves the microphone empty. Headphones put on after talking over the speaker therefore keep call-quality sound until the call ends.
+- **The engine gives up the session when asked** (`EngineCommand.leaveSound`). nxnative sets `.playback` itself at a game's start and after interruptions, which would close an open microphone. Once the call is over it is told to set its sound up again, since the system took the session away. With a build that can't, people can listen, and unmuting says the game needs an update.
 - **Echo of the game** depends on whether Apple's processing removes sound the game plays through its own audio unit. Apple says such sound is mixed in and lowered, not whether it is removed. If a phone shows it isn't, the engine hands its mix to `PotooVoice`, which plays it. Sharing a game's sound needs that same tap.
 - **Mac games are apps of their own.** Voice runs in Potoo; the game's sound is other audio to it.
 - **Ringing uses LiveCommunicationKit**, which Apple tells apps to use instead of CallKit. The system's screen is on iPhone and iPad only; on a Mac a call is a notification until it rings in Potoo's own window.
@@ -24,7 +25,6 @@ Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This
 - **A call that ends makes room before the next one starts.** The system has one place for a call and one audio session, so Potoo waits up to 2 seconds until both are free.
 - **No call rings for more than a minute**, whatever its sender wrote.
 - **Potoo starts with its process, not with its window** (`Launch`, `PlayersModel.run`), because iOS starts it in the background for a call. While it asks who plays, or can't open, calls are ended.
-- **The background modes `voip` and `audio` come with `PotooVoice`.** A build without a voice declares neither, shows no switch for calls and tells of none.
 - **Calls stay out of the phone's own call list**, which iCloud copies to other devices. Who called when is in the chat.
 - **The system switches the audio session on and off**, never Potoo. Answering on the system's screen starts with the microphone on, joining in Potoo starts muted.
 - **In the background** voice goes on with the audio background mode. A shared game stops there, since iOS stops the GPU: viewers read that the player left the game, and every guest's buttons are released.
@@ -32,11 +32,13 @@ Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This
 - **A shared game's picture comes from the engine**, never the screen, so nothing else can be in it: VideoToolbox HEVC, H.264 where that is missing. Engines Potoo doesn't build are captured by window with ScreenCaptureKit.
 - **Guest input** is the whole pad state with the last few, as datagrams, only into a pad the player gave that guest. After 150 ms of silence everything is released.
 
-## Checked on a real iPhone before it is promised
+## Checked on real devices before it is promised
 
 | What | Before |
 |---|---|
 | Game sound and echo with the microphone open: speaker, then Bluetooth headphones | unmuting ships |
+| Talking over the speaker, hanging up, then listening and talking in a second call; and from one call straight into another, muted | unmuting ships |
+| On a Mac, unmuting with Bluetooth headphones: the game keeps its full sound and the Mac's own microphone is used; headphones put on and taken off during the call | unmuting ships |
 | A call from Wi-Fi to mobile and back, on mobile, and through a relay only | calls ship |
 | Answering from the background with sound both ways | calls ship |
 | Answering and declining with Potoo closed and the phone locked; nothing in the system log about a push without a call | calls ship |

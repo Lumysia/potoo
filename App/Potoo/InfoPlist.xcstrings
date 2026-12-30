@@ -101,43 +101,43 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo gibt deine Stimme an ein Spiel weiter, das das Mikrofon nutzt, sobald du das in den Einstellungen des Spiels einschaltest."
+            "value": "Potoo verwendet das Mikrofon, damit deine Freunde dich in Anrufen hören, und gibt deine Stimme an ein Spiel weiter, wenn du das in den Einstellungen des Spiels einschaltest."
           }
         },
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Potoo passes your voice to a game that listens to the microphone, once you turn that on in the game’s settings."
+            "value": "Potoo uses the microphone so your friends hear you in calls, and passes your voice to a game that listens to it when you turn that on in the game’s settings."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo envía tu voz al juego que usa el micrófono cuando activas esa opción en los ajustes del juego."
+            "value": "Potoo usa el micrófono para que tus amigos te oigan en las llamadas y envía tu voz a un juego cuando activas esa opción en los ajustes del juego."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo transmet votre voix au jeu qui utilise le micro, une fois cette option activée dans les réglages du jeu."
+            "value": "Potoo utilise le micro pour que vos amis vous entendent pendant les appels, et transmet votre voix à un jeu lorsque vous activez cette option dans ses réglages."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ゲームの設定でマイクをオンにすると、Potooはマイクを使うゲームにあなたの声を届けます。"
+            "value": "Potooは、通話で友達にあなたの声を届けるためにマイクを使います。ゲームの設定でマイクをオンにすると、ゲームにも声を届けます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你在游戏设置里打开麦克风后，Potoo 会把你的声音传给需要用麦克风的游戏。"
+            "value": "Potoo 用麦克风让朋友在通话里听到你。你在游戏设置里打开麦克风后，也会把声音传给游戏。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "你在遊戲設定中開啟麥克風後，Potoo 會把你的聲音傳給需要使用麥克風的遊戲。"
+            "value": "Potoo 使用麥克風讓朋友在通話中聽到你。你在遊戲設定中開啟麥克風後，也會把聲音傳給遊戲。"
           }
         }
       }

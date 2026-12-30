@@ -51,6 +51,10 @@ struct FrameworkControl: GameControl {
         await GameWindow.shared.bringForward()
     }
 
+    func leaveSound(_ isLeft: Bool) async -> Bool {
+        await MainActor.run { game.leaveSound(isLeft) }
+    }
+
     func scanAmiibo(_ path: String) async -> AmiiboScan? {
         game.scanAmiibo(path)
     }
@@ -88,6 +92,7 @@ struct GameFramework: @unchecked Sendable {
     private let screenshotCall: Plain?
     private let amiiboCall: Scan?
     private let commandCall: Command?
+    private let soundCall: Number?
     private static let longestAnswer = 1 << 18
 
     init(_ framework: URL) throws(Reason) {
@@ -104,6 +109,7 @@ struct GameFramework: @unchecked Sendable {
         screenshotCall = image.optional("front_screenshot_take", as: Plain.self)
         amiiboCall = image.optional("dm_amiibo_scan", as: Scan.self)
         commandCall = image.optional("dm_control", as: Command.self)
+        soundCall = image.optional("dm_game_leave_sound", as: Number.self)
     }
 
     @MainActor func start() -> String? {
@@ -149,6 +155,12 @@ struct GameFramework: @unchecked Sendable {
     @MainActor func screenshot() -> Bool {
         guard let screenshotCall else { return false }
         screenshotCall()
+        return true
+    }
+
+    @MainActor func leaveSound(_ isLeft: Bool) -> Bool {
+        guard let soundCall else { return false }
+        soundCall(isLeft ? 1 : 0)
         return true
     }
 

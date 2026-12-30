@@ -53,6 +53,7 @@ public actor FakeEngineRuntime: EngineRuntime {
     private var startsPlayable = true
     private var networkFails = false
     private(set) var live: Set<SettingID> = []
+    private(set) var leavesSound = true
     private var caches: [TitleID: Int64] = [:]
 
     public init(engine: EngineID = "fake", device: DeviceRef, cloud: FakeSaveCloud? = nil, capabilities: Set<Capability> = [.onlineRooms, .cloudSaves, .resourceMods, .codeMods, .cheats, .inGameOverlay, .screenshots, .amiibo], settings: [SettingDefinition] = FakeSamples.engineSettings) {
@@ -239,6 +240,10 @@ public actor FakeEngineRuntime: EngineRuntime {
         capabilitySet = capabilities
     }
 
+    public func setLeavesSound(_ leavesSound: Bool) {
+        self.leavesSound = leavesSound
+    }
+
     public func setLiveSettings(_ settings: Set<SettingID>) {
         live = settings
     }
@@ -321,6 +326,7 @@ public actor FakeEngineSession: EngineSession {
         if case .scanAmiibo = command, !(await runtime.capabilitySet.contains(.amiibo)) {
             throw Reason.unsupported.with(["command": "scan-amiibo"])
         }
+        if case .leaveSound = command, !(await runtime.leavesSound) { throw .engineTooOldForCalls }
         received.append(command)
         if command == .stop {
             await end(.exited)

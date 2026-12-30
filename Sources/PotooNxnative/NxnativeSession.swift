@@ -11,6 +11,7 @@ protocol GameControl: Sendable {
     func scanAmiibo(_ path: String) async -> AmiiboScan?
     func command(_ line: String, patience: Duration) async -> String?
     func bringForward() async -> Bool
+    func leaveSound(_ isLeft: Bool) async -> Bool
 }
 
 enum AmiiboScan: Sendable {
@@ -29,6 +30,7 @@ extension GameControl {
     }
     func command(_ line: String, patience: Duration) async -> String? { nil }
     func command(_ line: String) async -> String? { await command(line, patience: ControlLine.patience) }
+    func leaveSound(_ isLeft: Bool) async -> Bool { true }
     func bringForward() async -> Bool { await GameProcess.bringForward(processID) }
 }
 
@@ -139,6 +141,8 @@ final class NxnativeSession: EngineSession {
             }
         case .bringForward:
             guard await control.bringForward() else { throw Reason.unsupported.with(["command": "bring-forward"]) }
+        case .leaveSound(let isLeft):
+            guard await control.leaveSound(isLeft) else { throw Reason.engineTooOldForCalls }
         case .cheatsChanged:
             guard await control.command("cheats reload")?.hasPrefix("ok") ?? false else { throw Reason.unsupported.with(["command": "cheats-changed"]) }
         case .seats(let table):

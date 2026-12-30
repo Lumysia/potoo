@@ -13,11 +13,14 @@ public struct RunningCall: Hashable, Sendable {
     public var scope: Scope
     public var phase: Phase
     public var isMuted: Bool
+    /// Why the microphone stayed off or went off although the player wants to talk.
+    public var mutedBecause: Reason?
 
-    public init(scope: Scope, phase: Phase, isMuted: Bool) {
+    public init(scope: Scope, phase: Phase, isMuted: Bool, mutedBecause: Reason? = nil) {
         self.scope = scope
         self.phase = phase
         self.isMuted = isMuted
+        self.mutedBecause = mutedBecause
     }
 }
 

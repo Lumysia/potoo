@@ -263,7 +263,10 @@ actor LiveStacks: PlayerStacks {
         done("sessions")
         let saves = app.saves
         let sending = Task { await saves.sendWaiting() }
-        let following = [sending, EngineSettings.follow(installer: app.installer, engines: device.engines, settings: app.settings)]
+        let playing = Task { [voice = app.voice, changes = app.sessions.changes()] in
+            for await change in changes { if case .started = change { await voice.gameStarted() } }
+        }
+        let following = [sending, playing, EngineSettings.follow(installer: app.installer, engines: device.engines, settings: app.settings)]
         let opened: Opened
         do {
             let ready: Opened
