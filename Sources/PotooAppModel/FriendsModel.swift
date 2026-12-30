@@ -259,6 +259,7 @@ public final class FriendsModel: BurrowActing {
     }
 
     public func forward(_ message: Message, to scope: Scope) async -> Bool {
+        guard message.isWritten else { return false }
         let sent = await perform { () async throws(BurrowError) -> MessageID in
             let drafts = try await self.attachments.drafts(of: message.attachments)
             return try await self.burrow.conversations.send(Draft(message.content, attachments: drafts), to: scope)

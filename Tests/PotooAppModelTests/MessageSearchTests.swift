@@ -67,6 +67,9 @@ struct MessageSearchTests {
         #expect(app.friendsDestination == .chat(scope))
         #expect(app.messageToShow == found)
 
+        app.friendsDestination = nil
+        #expect(app.messageToShow == nil)
+
         let view = await model.open(scope)
         #expect(await model.load(old, in: view))
         #expect(view.messages.contains { $0.id == old })

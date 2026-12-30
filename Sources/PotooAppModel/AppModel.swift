@@ -18,7 +18,11 @@ public final class AppModel {
     static let recentGameCount = 6
 
     private var opened: AppPresentation?
-    public var friendsDestination: FriendsDestination?
+    public var friendsDestination: FriendsDestination? {
+        didSet {
+            if let messageToShow, friendsDestination != .chat(messageToShow.scope) { self.messageToShow = nil }
+        }
+    }
     public var momentToShow: MomentID?
     public var messageToShow: FoundMessage?
     public let library: LibraryModel

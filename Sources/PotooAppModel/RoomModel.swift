@@ -65,8 +65,12 @@ public final class RoomModel {
     }
 
     public func canInvite(_ chat: InviteChat) -> Bool {
-        guard let state, state.isHost, case .friends = state.kind, !invited.contains(chat) else { return false }
-        return !state.seats.seats.contains { .person($0.person) == chat }
+        guard let state, state.isHost, !state.isClosed, case .friends = state.kind else { return false }
+        return !invited.contains(chat) && !isInRoom(chat)
+    }
+
+    public func isInRoom(_ chat: InviteChat) -> Bool {
+        state?.seats.seats.contains { .person($0.person) == chat } == true
     }
 
     public func invite(_ chat: InviteChat) async {

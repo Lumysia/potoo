@@ -32,7 +32,8 @@ public final class MomentsModel: BurrowActing {
     public var searchText = ""
     public private(set) var page = 0
     public private(set) var loadingFailed = false
-    public private(set) var devicesWithoutLimits: [Device] = []
+    /// The player's other devices that would show a limited post to friends added later. Nil until they have been checked.
+    public private(set) var devicesWithoutLimits: [Device]?
 
     private let hosts: BuildHostPeople
 
@@ -168,6 +169,13 @@ public final class MomentsModel: BurrowActing {
 
     public func post(_ text: String, media selection: MediaSelection, game: MomentGame? = nil, to audience: PostAudience = .allFriends) async -> Bool {
         guard canSend(text: text, media: selection, game: game), audience.hasReaders else { return false }
+        if audience.isLimited {
+            await checkDevices()
+            guard canLimitPosts else {
+                failure = .appNeedsUpdate
+                return false
+            }
+        }
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let readers = audience.readers(among: friendIDs)
         let drafts = selection.attachmentDrafts
@@ -183,6 +191,8 @@ public final class MomentsModel: BurrowActing {
         if sent { selection.discardFiles() }
         return sent
     }
+
+    public var canLimitPosts: Bool { devicesWithoutLimits?.isEmpty == true }
 
     public func checkDevices() async {
         let details = (try? await burrow.data.values(in: PerDeviceRecords<DeviceDetails>(DeviceDetails.self))) ?? [:]

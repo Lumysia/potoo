@@ -181,7 +181,7 @@ struct RoomInviteView: View {
                 .secondaryButton()
                 .buttonBorderShape(.capsule)
                 .controllerFocus(shape: .capsule)
-        } else {
+        } else if model.isInRoom(chat) {
             Text("In the Room")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)

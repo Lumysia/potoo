@@ -30,7 +30,7 @@ struct ChatSearchSheet: View {
             }
             .listStyle(.plain)
             .overlay {
-                if search.found.isEmpty, !search.query.isEmpty {
+                if search.found.isEmpty, !search.query.isEmpty, search.query == SearchQuery(text) {
                     ContentUnavailableView.search(text: text)
                 }
             }

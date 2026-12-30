@@ -153,6 +153,7 @@ struct PostCard: View {
                             .contentShape(Rectangle().inset(by: -8))
                     }
                     .buttonStyle(.plain)
+                    .controllerFocus(shape: .capsule, action: { isShowingReaders = true })
                     .accessibilityHint(Text("Shows who can see this"))
                 } else {
                     ShareLabel(share: share)

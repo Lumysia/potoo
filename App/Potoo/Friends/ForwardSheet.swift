@@ -2,6 +2,15 @@ import BurrowCore
 import PotooAppModel
 import SwiftUI
 
+extension FriendsModel {
+    @discardableResult
+    func forwardAndServe(_ message: Message, to scope: Scope) async -> Bool {
+        let sent = await forward(message, to: scope)
+        if sent, !message.attachments.isEmpty { ServingWindow.open() }
+        return sent
+    }
+}
+
 struct ForwardSheet: View {
     let message: Message
     @State var model: FriendsModel
@@ -9,7 +18,7 @@ struct ForwardSheet: View {
     var body: some View {
         NavigationStack {
             SendPicker(ownName: ChatTitle.saved.text) { scope in
-                await model.forward(message, to: scope)
+                await model.forwardAndServe(message, to: scope)
             } top: {
             }
             .navigationTitle("Forward Message")

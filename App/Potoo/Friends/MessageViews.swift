@@ -117,7 +117,7 @@ struct MessageRow: View {
     private var choiceSections: [[Choice]] {
         let actions = MessageActions(message, me: me)
         var uses: [Choice] = []
-        if !message.attachments.isEmpty {
+        if actions.hasAttachments {
             uses.append(Choice(id: "view", title: Text("View"), systemImage: "photo") { open(MediaViewing(attachments: message.attachments, index: 0)) })
         }
         if actions.canReply {
@@ -136,7 +136,7 @@ struct MessageRow: View {
             uses.append(Choice(id: "forward", title: Text("Forward…"), systemImage: "arrowshape.turn.up.right") { forward(message) })
         }
         if actions.canSave {
-            uses.append(Choice(id: "save", title: Text("Save to Saved Messages"), systemImage: "bookmark") { Task { _ = await friends.forward(message, to: .own) } })
+            uses.append(Choice(id: "save", title: Text("Save to Saved Messages"), systemImage: "bookmark") { Task { await friends.forwardAndServe(message, to: .own) } })
         }
         var ends: [Choice] = []
         if actions.canUnsend {
