@@ -53,7 +53,6 @@ private struct RoomPill: ViewModifier {
                     NowBar(now: now, badge: 28, showsDetail: true, carriesCall: Self.carriesCall, isInBar: true)
                         .padding(.horizontal, 6)
                         .frame(maxWidth: Self.widest)
-                        .controllerFocus(isInBar: true, shape: .capsule) { open(now) }
                 }
                 if now.room != nil, let chat = app.play.chat {
                     ToolbarItem(placement: .roomPill) {

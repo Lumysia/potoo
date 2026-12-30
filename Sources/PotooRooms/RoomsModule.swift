@@ -44,6 +44,8 @@ public actor RoomsModule: Rooms {
         var matched: Set<Int> = []
         var sessions: [SessionID: any EngineSession] = [:]
         var playable: Set<SessionID> = []
+        var isInVoice = false
+        var untold: Set<Told> = []
         var tasks: [Task<Void, Never>] = []
         var chat = RoomChatLog()
         var outbox: AsyncStream<RoomChatLog.Unsent>.Continuation?
@@ -61,6 +63,11 @@ public actor RoomsModule: Rooms {
         func sender(of packet: RoomPacket) -> Int? {
             packet.from == guest?.room.host ? RoomsModule.hostSeat : link.seat(of: packet.from)
         }
+    }
+
+    /// What the others show of this room, told as it stands whenever it changes.
+    enum Told: Hashable {
+        case table, playing, talkers, connected, voice
     }
 
     enum Role {
@@ -88,6 +95,8 @@ public actor RoomsModule: Rooms {
     private let serverLog: @Sendable (String) -> Void
     let sentInvites: SentInvites?
     let sayWait: Duration
+    /// How long after a notice that couldn't be sent it is sent again.
+    let repeatWait: Duration
     var parts: Parts?
     var rooms: [RoomRef: Entry] = [:]
     var hidden: Set<String> = []
@@ -104,10 +113,11 @@ public actor RoomsModule: Rooms {
     private var entering = false
     let hub = EventHub<RoomChange>()
 
-    public init(server: any RoomServer, records: RecordsModule, sentInvites: URL? = nil, sayWait: Duration = .seconds(10), serverLog: @escaping @Sendable (String) -> Void = Log("room-server").note) {
+    public init(server: any RoomServer, records: RecordsModule, sentInvites: URL? = nil, sayWait: Duration = .seconds(10), repeatWait: Duration = .seconds(2), serverLog: @escaping @Sendable (String) -> Void = Log("room-server").note) {
         self.server = server
         self.records = records
         self.sayWait = sayWait
+        self.repeatWait = repeatWait
         self.serverLog = serverLog
         self.sentInvites = sentInvites.map(SentInvites.init(file:))
     }

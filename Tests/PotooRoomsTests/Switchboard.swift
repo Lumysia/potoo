@@ -68,6 +68,7 @@ final class TestHostedRoom: BurrowCore.FriendRoom, PublicRoomHost {
     let asking: AsyncStream<BurrowCore.JoinRequest>.Continuation
     let isPublic: Bool
     let isDropping = Mutex(false)
+    let isFailing = Mutex(false)
     let silenced = Mutex<Set<PeerDevice>>([])
 
     init(id: RoomID, me: PeerDevice, limit: Int?, isPublic: Bool) {
@@ -140,7 +141,10 @@ final class TestHostedRoom: BurrowCore.FriendRoom, PublicRoomHost {
         }
     }
 
-    func send(_ message: Data, to recipient: RoomRecipient) async throws(ChannelError) { route(message, from: me, to: recipient, datagram: false) }
+    func send(_ message: Data, to recipient: RoomRecipient) async throws(ChannelError) {
+        guard !isFailing.withLock({ $0 }) else { throw .unreachable }
+        route(message, from: me, to: recipient, datagram: false)
+    }
     func sendDatagram(_ datagram: Data, to recipient: RoomRecipient) throws(ChannelError) { route(datagram, from: me, to: recipient, datagram: true) }
     func block(_ member: PeerDevice) async { mailbox.blocked.withLock { _ = $0.insert(member) } }
     func setGuestLimit(_ limit: Int?) async throws(BurrowError) { state.withLock { $0.limit = limit } }
@@ -198,7 +202,10 @@ final class TestJoinedRoom: JoinedRoom {
     var messages: AsyncStream<RoomPacket> { mailbox.messages }
     var datagrams: AsyncStream<RoomPacket> { mailbox.datagrams }
 
-    func send(_ message: Data, to recipient: RoomRecipient) async throws(ChannelError) { room.route(message, from: me, to: recipient, datagram: false) }
+    func send(_ message: Data, to recipient: RoomRecipient) async throws(ChannelError) {
+        guard !room.isFailing.withLock({ $0 }) else { throw .unreachable }
+        room.route(message, from: me, to: recipient, datagram: false)
+    }
     func sendDatagram(_ datagram: Data, to recipient: RoomRecipient) throws(ChannelError) { room.route(datagram, from: me, to: recipient, datagram: true) }
     func block(_ member: PeerDevice) async { mailbox.blocked.withLock { _ = $0.insert(member) } }
     func joinVoice() async throws(BurrowError) -> any VoiceLine { QuietLine() }

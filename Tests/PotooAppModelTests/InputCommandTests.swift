@@ -56,6 +56,14 @@ struct CommandTargetsTests {
         #expect(targets.answering() == ["list", "discard question", "confirm", "close"])
     }
 
+    @Test func theLastOneAnswersAfterEveryFallback() {
+        var targets = CommandTargets<String>()
+        targets.add("bar", layer: 0, isFallback: true)
+        targets.add("accessory", layer: 0, isFallback: true, isLast: true)
+        targets.add("page", layer: 0)
+        #expect(targets.answering() == ["page", "bar", "accessory"])
+    }
+
     @Test func aFallbackStillOnlyAnswersInTheTopLayer() {
         var targets = CommandTargets<String>()
         targets.add("home", layer: 0)

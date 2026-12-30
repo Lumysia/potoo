@@ -16,6 +16,8 @@ Potoo is young. Not every game runs, and some run with faults.
 
 ### All changes
 
+- A game controller reaches the bar above the tabs, with the running game, a call's Mute and Hang Up and what friends play: press down on the last thing on a page.
+- A room no longer shows the wrong people as connected or talking after a short loss of connection.
 - Settings has a page for calls that tries out the speaker, the headphones and the connection to one of your devices or a friend, and shares the numbers.
 - Messages can be searched: the search field in Friends also finds what was said in any chat, and Search in Chat in a chat's menu looks through that chat. Choosing a result opens the chat at that message.
 - A message can be forwarded, with its photos, videos and files, to any of your friends and groups: touch and hold it (right-click on a Mac) and choose Forward.

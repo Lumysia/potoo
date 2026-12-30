@@ -62,8 +62,8 @@ import UIKit.UIGestureRecognizerSubclass
         follow()
     }
 
-    func add(_ id: UUID, layer: Int, isFallback: Bool = false, handler: @escaping (InputCommand) -> Bool) {
-        targets.add(id, layer: layer, isFallback: isFallback)
+    func add(_ id: UUID, layer: Int, isFallback: Bool = false, isLast: Bool = false, handler: @escaping (InputCommand) -> Bool) {
+        targets.add(id, layer: layer, isFallback: isFallback, isLast: isLast)
         handlers[id] = handler
         follow()
     }
