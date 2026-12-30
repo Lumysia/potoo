@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 #if canImport(Darwin)
 import Darwin
@@ -6,9 +7,9 @@ import Darwin
 import Glibc
 #endif
 
-final class LineServer: @unchecked Sendable {
-    private let descriptor: Int32
-    private let thread: Thread
+/// The thread alone closes the listening socket: closed from outside, its number could already belong to another server.
+final class LineServer: Sendable {
+    private let isStopped = Mutex(false)
 
     init(path: String, answersPerConnection longest: Int = .max, connected: @escaping @Sendable () -> Void = {}, answer: @escaping @Sendable (String) -> String) throws {
         var address = sockaddr_un()
@@ -26,11 +27,13 @@ final class LineServer: @unchecked Sendable {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(listening, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
         }
         guard listening >= 0, bound == 0, listen(listening, 4) == 0 else { throw CocoaError(.fileWriteUnknown) }
-        descriptor = listening
-        thread = Thread {
-            while true {
+        let thread = Thread { [self] in
+            defer { close(listening) }
+            while !isStopped.withLock({ $0 }) {
+                var waiting = pollfd(fd: listening, events: Int16(POLLIN), revents: 0)
+                guard poll(&waiting, 1, 20) > 0, !isStopped.withLock({ $0 }) else { continue }
                 let client = accept(listening, nil, nil)
-                guard client >= 0 else { return }
+                guard client >= 0 else { continue }
                 connected()
                 #if canImport(Darwin)
                 let flags: Int32 = 0
@@ -54,7 +57,6 @@ final class LineServer: @unchecked Sendable {
     }
 
     func stop() {
-        shutdown(descriptor, Int32(SHUT_RDWR))
-        close(descriptor)
+        isStopped.withLock { $0 = true }
     }
 }
