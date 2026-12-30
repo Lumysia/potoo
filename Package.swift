@@ -76,7 +76,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/apple/swift-asn1.git", from: "1.7.6"),
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.2.0"),
-        .package(url: "https://github.com/potoo-app/burrow.git", revision: "4c6fa1bc51c3cbc7bd40b783d4daeabcfd3c2e5a"),
+        .package(url: "https://github.com/potoo-app/burrow.git", revision: "2259707ea130ef2e0310fc7168192a1a32bb8ac5"),
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.1"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "1.0.3"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
