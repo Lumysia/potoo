@@ -22,10 +22,13 @@ public struct SharedGame: Hashable, Sendable {
 public struct OwnShare: Hashable, Sendable {
     public var title: TitleID
     public var viewers: [PeerDevice]
+    /// The viewers who play along with their own controllers.
+    public var players: Set<PeerDevice>
 
-    public init(title: TitleID, viewers: [PeerDevice] = []) {
+    public init(title: TitleID, viewers: [PeerDevice] = [], players: Set<PeerDevice> = []) {
         self.title = title
         self.viewers = viewers
+        self.players = players
     }
 }
 
@@ -67,10 +70,17 @@ public struct WatchedGame: Sendable {
     public var pictures: AsyncStream<SharedPicture>
     /// For a screen that lost its place, such as after the app was in the background.
     public var askForWholePicture: @Sendable () -> Void
+    /// Whether the sharer lets this device play along, the current answer first.
+    public var mayPlay: AsyncStream<Bool>
+    /// Hands over what this device's controller holds. The sharer lets everything go after 150 ms
+    /// without word, so say it again while it stays the same.
+    public var hold: @Sendable (PadState) -> Void
 
-    public init(pictures: AsyncStream<SharedPicture>, askForWholePicture: @escaping @Sendable () -> Void) {
+    public init(pictures: AsyncStream<SharedPicture>, askForWholePicture: @escaping @Sendable () -> Void, mayPlay: AsyncStream<Bool> = AsyncStream { $0.finish() }, hold: @escaping @Sendable (PadState) -> Void = { _ in }) {
         self.pictures = pictures
         self.askForWholePicture = askForWholePicture
+        self.mayPlay = mayPlay
+        self.hold = hold
     }
 }
 
@@ -82,6 +92,8 @@ public protocol GameSharing: Sendable {
     /// `callDropped` outside a call, `sessionEnded` when nothing runs.
     func start() async throws(Reason)
     func stop() async
+    /// Has a viewer play along in the shared game, or stops that. `engineTooOldForGuests` for a build that can't.
+    func letPlay(_ viewer: PeerDevice, _ plays: Bool) async throws(Reason)
     /// Nil when the game isn't shared any more. One game at a time: watching another ends the first.
     func watch(_ sharer: PeerDevice) async -> WatchedGame?
     func stopWatching() async

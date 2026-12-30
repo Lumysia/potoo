@@ -159,6 +159,8 @@ public protocol PlaySessions: Sendable {
     func leaveSound(toCall: Bool) async -> Bool
     /// Hands the running game's picture and sound to `tap` (`EngineSession.share`). `sessionEnded` when nothing runs.
     func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason)
+    /// `EngineCommand.guest` for the running game. `sessionEnded` when nothing runs.
+    func guest(_ number: Int, holds pad: PadState?) async throws(Reason)
     func changes() -> AsyncStream<SessionChange>
 }
 

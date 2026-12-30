@@ -393,6 +393,9 @@ public enum EngineCommand: Hashable, Sendable {
     /// A call uses the microphone (true), so the game leaves the audio session to the app, or it
     /// no longer does (false), and the game sets the session up for itself again.
     case leaveSound(Bool)
+    /// What someone who plays along from another device holds, or nil once they are gone. Guests
+    /// are numbered from 1, each a player of their own beside those on this device.
+    case guest(Int, PadState?)
     case stop
 }
 

@@ -175,6 +175,11 @@ public actor PlaySessionsModule: PlaySessions {
         try await running.connection.share(with: tap, at: size)
     }
 
+    public func guest(_ number: Int, holds pad: PadState?) async throws(Reason) {
+        guard let running else { throw .sessionEnded }
+        try await running.connection.send(.guest(number, pad))
+    }
+
     public func scanAmiibo(_ file: URL) async throws(Reason) {
         guard let running else { throw .sessionEnded }
         try await running.connection.send(.scanAmiibo(file))

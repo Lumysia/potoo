@@ -146,6 +146,10 @@ final class NxnativeSession: EngineSession {
             guard await control.bringForward() else { throw Reason.unsupported.with(["command": "bring-forward"]) }
         case .leaveSound(let isLeft):
             guard await control.leaveSound(isLeft) else { throw Reason.engineTooOldForCalls }
+        case .guest(let number, let pad):
+            let answer = await control.command(GameLines.guest(number, holds: pad))
+            if answer?.hasPrefix("err full") == true { throw Reason.busy }
+            guard answer?.hasPrefix("ok") ?? false else { throw Reason.engineTooOldForGuests }
         case .cheatsChanged:
             guard await control.command("cheats reload")?.hasPrefix("ok") ?? false else { throw Reason.unsupported.with(["command": "cheats-changed"]) }
         case .seats(let table):

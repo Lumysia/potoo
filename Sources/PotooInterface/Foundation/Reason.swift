@@ -107,6 +107,8 @@ extension Reason {
     public static let engineTooOldForCalls = declare("engine-too-old-for-calls")
     /// The build can't hand out its picture and sound; a newer build of the game can.
     public static let engineTooOldToShare = declare("engine-too-old-to-share")
+    /// The build takes no controllers from other devices; a newer build of the game does.
+    public static let engineTooOldForGuests = declare("engine-too-old-for-guests")
     /// The player hasn't let Potoo use the microphone.
     public static let microphoneNotAllowed = declare("microphone-not-allowed")
     /// The player hasn't let Potoo record a game's window, which macOS asks for.

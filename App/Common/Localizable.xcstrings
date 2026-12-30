@@ -2545,6 +2545,46 @@
         }
       }
     },
+    "Let %@ play along": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mitspielen lassen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejar que %@ juegue también"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laisser %@ jouer aussi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@も一緒にプレイできるようにする"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让%@一起玩"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓%@一起玩"
+          }
+        }
+      }
+    },
     "Licenses": {
       "localizations": {
         "de": {
@@ -46317,6 +46357,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "這裡已登出，但你的主要裝置仍列有這部裝置。請在主要裝置的「裝置與主機」中將它移除。"
+          }
+        }
+      }
+    },
+    "This copy of the game is too old for friends to play along from their devices. Update the game, then try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Kopie des Spiels ist zu alt, als dass Freunde von ihren Geräten aus mitspielen könnten. Aktualisiere das Spiel und versuche es dann erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta copia del juego es demasiado antigua para que tus amigos jueguen contigo desde sus dispositivos. Actualiza el juego y vuelve a intentarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette copie du jeu est trop ancienne pour que vos amis jouent avec vous depuis leurs appareils. Mettez le jeu à jour, puis réessayez."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このゲームは古いため、フレンドが自分のデバイスから一緒にプレイできません。ゲームをアップデートしてから、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这份游戏版本太旧，好友无法用自己的设备一起玩。请更新游戏后重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這份遊戲版本太舊，好友無法用自己的裝置一起玩。請更新遊戲後再試一次。"
           }
         }
       }

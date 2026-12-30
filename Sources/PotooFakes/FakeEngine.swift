@@ -56,7 +56,7 @@ public actor FakeEngineRuntime: EngineRuntime {
     private(set) var leavesSound = true
     private var caches: [TitleID: Int64] = [:]
 
-    public init(engine: EngineID = "fake", device: DeviceRef, cloud: FakeSaveCloud? = nil, capabilities: Set<Capability> = [.onlineRooms, .cloudSaves, .resourceMods, .codeMods, .cheats, .inGameOverlay, .screenshots, .sharing, .amiibo], settings: [SettingDefinition] = FakeSamples.engineSettings) {
+    public init(engine: EngineID = "fake", device: DeviceRef, cloud: FakeSaveCloud? = nil, capabilities: Set<Capability> = [.onlineRooms, .cloudSaves, .resourceMods, .codeMods, .cheats, .inGameOverlay, .screenshots, .sharing, .guests, .amiibo], settings: [SettingDefinition] = FakeSamples.engineSettings) {
         self.engine = engine
         self.device = device
         clouds = cloud.map { [$0] } ?? []
@@ -329,6 +329,7 @@ public actor FakeEngineSession: EngineSession {
             throw Reason.unsupported.with(["command": "scan-amiibo"])
         }
         if case .leaveSound = command, !(await runtime.leavesSound) { throw .engineTooOldForCalls }
+        if case .guest = command, !(await runtime.capabilitySet.contains(.guests)) { throw .engineTooOldForGuests }
         received.append(command)
         if command == .stop {
             await end(.exited)
