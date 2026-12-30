@@ -44,7 +44,7 @@ public actor LiveSharing: GameSharing {
     private let name: @Sendable (TitleID) async -> String
     private let makeEncoder: @Sendable () -> any PictureEncoder
     private nonisolated let hub = EventHub<Sharing>()
-    private var line: (any VoiceLine)?
+    private(set) var line: (any VoiceLine)?
     private var call = 0
     private var shown = Sharing()
     private var own: Own?
@@ -130,7 +130,7 @@ public actor LiveSharing: GameSharing {
         guard own == nil, !isStarting else { return }
         isStarting = true
         defer { isStarting = false }
-        guard let line else { throw .callDropped }
+        let line = line
         let call = call
         guard let session = await sessions.current() else { throw .sessionEnded }
         guard session.capabilities.contains(.sharing) else { throw Reason.unsupported.with(["command": "share"]) }
@@ -140,7 +140,7 @@ public actor LiveSharing: GameSharing {
             throw error
         }
         await turn?.value
-        guard self.call == call else { throw .callDropped }
+        guard let line, self.call == call else { throw .callDropped }
         guard await sessions.current()?.id == session.id else { throw .sessionEnded }
         guard self.call == call else { throw .callDropped }
         let share: any ShareLine
