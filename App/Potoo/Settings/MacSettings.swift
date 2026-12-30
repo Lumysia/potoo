@@ -33,7 +33,7 @@ struct MacSettings: View {
             Tab("Notifications", systemImage: "bell.badge", value: Pane.notifications) {
                 pane {
                     if let app = players.app {
-                        NotificationsView(model: app.notifications())
+                        NotificationsView(model: app.notifications(), ringing: app.identity.isOnline ? app.ringing : nil)
                     } else {
                         PlayerSettingsUnavailable(phase: players.phase)
                     }

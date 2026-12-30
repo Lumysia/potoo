@@ -11,13 +11,15 @@ public struct LiveDeviceData: DeviceData {
     let volumes: URL
     let keychain: KeychainLeftovers
     let shared: URL?
+    let standby: (any Standby)?
 
     /// `shared` is the folder this copy shares with its notification extension.
-    public init(root: URL, library: URL?, keychain: KeychainLeftovers, shared: URL? = nil, volumes: URL = FolderPresence.volumes) {
+    public init(root: URL, library: URL?, keychain: KeychainLeftovers, shared: URL? = nil, standby: (any Standby)? = nil, volumes: URL = FolderPresence.volumes) {
         self.root = root
         self.library = library
         self.keychain = keychain
         self.shared = shared
+        self.standby = standby
         self.volumes = volumes
     }
 
@@ -43,6 +45,7 @@ public struct LiveDeviceData: DeviceData {
     }
 
     public func erase() async throws(Reason) {
+        try? await standby?.setOpensAtLogin(false)
         if GamesFolder.exists(root) {
             try GamesFolder.rename(root, to: root.deletingLastPathComponent().appending(path: Self.prefix(of: root) + UUID().uuidString))
         }

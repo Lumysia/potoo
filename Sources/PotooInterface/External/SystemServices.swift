@@ -173,6 +173,22 @@ public protocol OwnerCheck: Sendable {
     func confirm(for purpose: String) async throws(Reason)
 }
 
+/// Whether the system opens the app when the person logs in.
+public enum LoginItem: Hashable, Sendable {
+    case off
+    /// The player still has to allow it in System Settings, or turned it off there.
+    case needsApproval
+    case on
+}
+
+/// Keeps the app there without a window, so that it can ring the player's other devices.
+public protocol Standby: Sendable {
+    func setOpensAtLogin(_ on: Bool) async throws(Reason)
+    func loginItem() async -> LoginItem
+    /// Asks the system not to slow the app down while nobody sees it. The Mac may still sleep.
+    func keepRunning(_ on: Bool) async
+}
+
 /// The system services the app layer and modules use, gathered once at startup.
 public struct SystemServices: Sendable {
     public var storage: any AppStorage
@@ -184,8 +200,10 @@ public struct SystemServices: Sendable {
     public var owner: any OwnerCheck
     /// Nil where the system has no call screen for apps, as on a Mac.
     public var calls: (any SystemCalls)?
+    /// Nil but on a Mac.
+    public var standby: (any Standby)?
 
-    public init(storage: any AppStorage, notifier: any Notifier, device: any DeviceStatus, controllers: any GameControllers, pictures: any PlayerPictures, photos: any PlayerPhotos, owner: any OwnerCheck, calls: (any SystemCalls)? = nil) {
+    public init(storage: any AppStorage, notifier: any Notifier, device: any DeviceStatus, controllers: any GameControllers, pictures: any PlayerPictures, photos: any PlayerPhotos, owner: any OwnerCheck, calls: (any SystemCalls)? = nil, standby: (any Standby)? = nil) {
         self.storage = storage
         self.notifier = notifier
         self.device = device
@@ -194,5 +212,6 @@ public struct SystemServices: Sendable {
         self.photos = photos
         self.owner = owner
         self.calls = calls
+        self.standby = standby
     }
 }

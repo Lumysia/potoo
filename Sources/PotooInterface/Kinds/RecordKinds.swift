@@ -332,12 +332,15 @@ public struct DeviceDetails: RecordKind {
     /// The id the device's play records carry (`PlayRecord.device`), so another device can tell
     /// whose they are; nil until the device has opened a version that says it.
     public var recordsAs: DeviceRef?
+    /// Whether it rings the person's other devices while they are closed.
+    public var ringsOthers: Bool?
 
-    public init(deviceClass: DeviceClass, os: OSVersion, linked: Date, recordsAs: DeviceRef? = nil) {
+    public init(deviceClass: DeviceClass, os: OSVersion, linked: Date, recordsAs: DeviceRef? = nil, ringsOthers: Bool? = nil) {
         self.deviceClass = deviceClass
         self.os = os
         self.linked = linked
         self.recordsAs = recordsAs
+        self.ringsOthers = ringsOthers
     }
 
     public var recordKey: String { "" }

@@ -35,7 +35,7 @@ public actor OwnDevice {
     public static func announce(_ info: DeviceInfo, to burrow: Burrow, now: Date = Date()) async throws(Reason) {
         do {
             let known = try await burrow.data.values(in: details)[burrow.identity.thisDevice]
-            let current = DeviceDetails(deviceClass: info.deviceClass, os: info.os, linked: known?.linked ?? now, recordsAs: info.id)
+            let current = DeviceDetails(deviceClass: info.deviceClass, os: info.os, linked: known?.linked ?? now, recordsAs: info.id, ringsOthers: known?.ringsOthers)
             if current != known { try await burrow.data.set(current, in: details) }
             try await settleRing(on: burrow)
         } catch {

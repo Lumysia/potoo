@@ -4,7 +4,7 @@ import Observation
 import PotooBell
 import PotooInterface
 
-/// The ways friends ring this device while Potoo is closed.
+/// The ways this device is rung while Potoo is closed, and by whom.
 @Observable
 public final class BellWays: BurrowActing {
     public nonisolated static let relaySetting: SettingID = "app.bell.relay"
@@ -15,6 +15,10 @@ public final class BellWays: BurrowActing {
     private static let log = Log("bell")
 
     public private(set) var bells: [Bell] = []
+    public private(set) var holders = BellHolders.friends
+    /// The player's Macs, and those of them that ring the player's other devices.
+    public private(set) var macs: Set<Device.ID> = []
+    public private(set) var ringingMacs: Set<Device.ID> = []
     public private(set) var isRelayOn = true
     /// Whether what was pasted last isn't an address from Potoo Bell.
     public private(set) var isPasteRefused = false
@@ -24,6 +28,7 @@ public final class BellWays: BurrowActing {
     private let services: AppServices
     @ObservationIgnored private var token: Data?
     @ObservationIgnored private var changing: Task<Bool, Never>?
+    @ObservationIgnored private var deviceDetails: [Device.ID: DeviceDetails] = [:]
 
     init(identity: IdentityModel, services: AppServices) {
         self.identity = identity
@@ -32,6 +37,8 @@ public final class BellWays: BurrowActing {
 
     /// A Mac has no Potoo Bell page and no ntfy app.
     public var isOffered: Bool { services.system.device.device.deviceClass != .mac }
+
+    public var offersHolders: Bool { holders == .ownDevices || !macs.isEmpty }
 
     public var hasRelay: Bool { services.bellRelay != nil && services.bell != nil }
 
@@ -90,9 +97,9 @@ public final class BellWays: BurrowActing {
                 return Self.log.problem("step=register reason=\(error.code)")
             }
         }
-        await change { bells in
-            bells.removeAll { if case .relay = $0 { true } else { false } }
-            if let bell { bells.append(.relay(bell)) }
+        await change { options in
+            options.bells.removeAll { if case .relay = $0 { true } else { false } }
+            if let bell, options.bellHolders == .friends { options.bells.append(.relay(bell)) }
         }
     }
 
@@ -116,9 +123,9 @@ public final class BellWays: BurrowActing {
 
     @discardableResult
     private func replaceWeb(with bell: WebPushBell?) async -> Bool {
-        await change { bells in
-            bells.removeAll { if case .webPush = $0 { true } else { false } }
-            if let bell { bells.append(.webPush(bell)) }
+        await change { options in
+            options.bells.removeAll { if case .webPush = $0 { true } else { false } }
+            if let bell { options.bells.append(.webPush(bell)) }
         }
     }
 
@@ -135,9 +142,9 @@ public final class BellWays: BurrowActing {
     }
 
     public func use(_ address: URL?) async {
-        await change { bells in
-            bells.removeAll { if case .post = $0 { true } else { false } }
-            if let address { bells.append(.post(address)) }
+        await change { options in
+            options.bells.removeAll { if case .post = $0 { true } else { false } }
+            if let address { options.bells.append(.post(address)) }
         }
     }
 
@@ -145,24 +152,62 @@ public final class BellWays: BurrowActing {
 
     public func reload() async {
         guard let burrow = identity.burrow else { return }
-        bells = await burrow.network.settings().options.bells
+        let options = await burrow.network.settings().options
+        (bells, holders) = (options.bells, options.bellHolders)
+    }
+
+    /// Friends knew the addresses so far, so the player's own devices get new ones.
+    public func setHolders(_ holders: BellHolders) async {
+        await change { options in
+            guard options.bellHolders != holders else { return }
+            if holders == .ownDevices { options.bells = [] }
+            options.bellHolders = holders
+        }
+        await settle()
+    }
+
+    public func followMacs() async {
+        guard let burrow = identity.burrow else { return }
+        await withTaskGroup { group in
+            group.addTask { await self.followDetails(on: burrow) }
+            group.addTask { await self.followDevices(on: burrow) }
+        }
+    }
+
+    private func followDetails(on burrow: Burrow) async {
+        let values = burrow.data.changes(in: OwnRinging.details)
+        take((try? await burrow.data.values(in: OwnRinging.details)) ?? [:], on: burrow)
+        for await known in values { take(known, on: burrow) }
+    }
+
+    private func followDevices(on burrow: Burrow) async {
+        for await _ in Observations({ burrow.identity.devices.all.map(\.id) }) { take(deviceDetails, on: burrow) }
+    }
+
+    private func take(_ details: [Device.ID: DeviceDetails], on burrow: Burrow) {
+        deviceDetails = details
+        let listed = Set(burrow.identity.devices.all.map(\.id))
+        let known = details.filter { listed.contains($0.key) && $0.value.deviceClass == .mac }
+        macs = Set(known.keys)
+        ringingMacs = Set(known.filter { $0.value.ringsOthers == true }.keys)
     }
 
     /// One change after the other, since each starts from what the one before left.
     @discardableResult
-    private func change(_ edit: @escaping (inout [Bell]) -> Void) async -> Bool {
+    private func change(_ edit: @escaping (inout NetworkOptions) -> Void) async -> Bool {
         guard let burrow = identity.burrow else { return false }
         let before = changing
         let change = Task { () -> Bool in
             _ = await before?.value
             var options = await burrow.network.settings().options
-            let known = options.bells
-            edit(&options.bells)
+            let known = options
+            edit(&options)
             options.bells.sort { $0.rank < $1.rank }
-            guard options.bells != known else { bells = known; return true }
+            guard options != known else { (bells, holders) = (known.bells, known.bellHolders); return true }
             let changed = options
             let isDone = await perform(function: "bells") { () async throws(BurrowError) in try await burrow.network.update(changed) } != nil
-            bells = isDone ? changed.bells : known
+            let now = isDone ? changed : known
+            (bells, holders) = (now.bells, now.bellHolders)
             return isDone
         }
         changing = change
