@@ -14,7 +14,7 @@ extension S2ArmBuilder {
         do throws(Reason) {
             guard job.codeMods.isEmpty else { throw Reason.unsupported.with(["mods": "code"]) }
             if let setting = job.manifest.options.keys.sorted().first { throw Reason.unsupported.with(["setting": setting.rawValue]) }
-            app = try await releases.app(job.manifest.engineCommit)
+            app = try await self.app(job.manifest.engineCommit)
             for folder in ["out", "tmp", "run"] {
                 let folder = job.workFolder.appending(path: folder, directoryHint: .isDirectory)
                 try FileCloner.remove(folder)

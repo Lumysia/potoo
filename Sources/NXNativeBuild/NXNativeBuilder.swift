@@ -4,9 +4,11 @@ import PotooBuildHost
 import PotooConsole
 import PotooInterface
 import PotooNxnative
+import PotooParts
 
 public struct NXNativeBuilder: EngineBuilder {
     public static let id: EngineID = "nxnative"
+    public let needsConsoleKeys = true
     public let packageFormats = Set<PackageFormat>([.nsp, .xci, .nup])
 
     public let traits = EngineTraits(
@@ -170,14 +172,14 @@ public struct NXNativeBuilder: EngineBuilder {
         return isNew
     }
 
-    private static func shaderLibraries(of artifact: ArtifactManifest) -> [NxnativeArtifact.Entry]? {
-        guard let libraries = try? NxnativeArtifact(engineData: artifact.engineData).entries.filter({ $0.path.hasPrefix("shaders/") }),
+    private static func shaderLibraries(of artifact: ArtifactManifest) -> [PartList.Entry]? {
+        guard let libraries = try? PartList(engineData: artifact.engineData).entries.filter({ $0.path.hasPrefix("shaders/") }),
               libraries.allSatisfy({ $0.path.hasPrefix(BuildOutput.nvnShaderLibraries) }) else { return nil }
         return libraries
     }
 
     public func makesPipelines(_ artifact: ArtifactManifest) -> Bool {
-        guard let built = try? NxnativeArtifact(engineData: artifact.engineData),
+        guard let built = try? PartList(engineData: artifact.engineData),
               let layout = BuildOutput.layouts.first(where: { layout in built.entries.contains { $0.path == layout.code } }),
               layout.pipelines != nil else { return false }
         return built.entries.contains { $0.path.hasPrefix(BuildOutput.nvnShaderLibraries) }
@@ -195,9 +197,7 @@ public struct NXNativeBuilder: EngineBuilder {
     }
 
     public func engineData(for parts: [(part: EnginePart, chunk: Chunk)]) throws(Reason) -> Data {
-        try NxnativeArtifact(entries: parts.map {
-            NxnativeArtifact.Entry(path: $0.part.path, chunk: $0.chunk.digest, form: $0.part.isArchive ? .archive : .file, variant: $0.part.variant)
-        }).engineData()
+        try PartList(parts).engineData()
     }
 
     private func packShaders(for job: EngineJob, in folder: URL, events: @escaping @Sendable (EngineBuildEvent) -> Void) async {

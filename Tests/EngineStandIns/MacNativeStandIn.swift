@@ -4,6 +4,7 @@ import PotooGameApps
 import PotooInterface
 import PotooNxnative
 @testable import PotooMacNative
+import PotooParts
 
 package struct MacNativeStandIn: StandIn {
     static let script = """
@@ -40,7 +41,7 @@ package struct MacNativeStandIn: StandIn {
 
     package init(root: URL, kinds: Set<SaveKind>, separatesDeviceSave: Bool) throws {
         self.root = root
-        let entries = [NxnativeArtifact.Entry(path: "game", chunk: "port", form: .archive)]
+        let entries = [PartList.Entry(path: "game", chunk: "port", form: .archive)]
         let made = root.appendingPathComponent("made/macnative", isDirectory: true), contents = made.appendingPathComponent("Game.app/Contents", isDirectory: true)
         try Self.install(Data(Self.script.utf8), at: contents.appendingPathComponent("MacOS/lantern"), runs: true)
         try Self.install(PropertyListSerialization.data(fromPropertyList: ["CFBundleExecutable": "lantern"], format: .xml, options: 0), at: contents.appendingPathComponent("Info.plist"))
@@ -48,9 +49,9 @@ package struct MacNativeStandIn: StandIn {
         try Self.install(Self.control(kinds), at: made.appendingPathComponent(MacNativePort.control))
         let chunk = root.appendingPathComponent("made/port.tar")
         try FolderArchive.write(made, to: chunk)
-        let manifest = ArtifactManifest(engine: .macNative, engineCommit: "2a0dc186", title: Self.title, gameBuild: "lantern-1", buildKey: "key", chunks: [], engineData: try NxnativeArtifact(entries: entries).engineData())
+        let manifest = ArtifactManifest(engine: .macNative, engineCommit: "2a0dc186", title: Self.title, gameBuild: "lantern-1", buildKey: "key", chunks: [], engineData: try PartList(entries: entries).engineData())
         build = InstalledBuild(request: "request-1", artifact: manifest, files: ["port": chunk], folder: root.appendingPathComponent("installs/macnative", isDirectory: true))
-        try Placement.lay(entries, of: build, in: build.folder)
+        try PartList(entries: entries).lay(build, in: build.folder)
     }
 
     package func runtime(beside nxnative: NxnativeRuntime, pace: SessionPace) -> any EngineRuntime { runtime(saves: nxnative, keeper: KeeperProgram.standIn(in: root), pace: pace) }

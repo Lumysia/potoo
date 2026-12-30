@@ -3,6 +3,7 @@ import Foundation
 import PotooBuildHost
 import PotooInterface
 import PotooNxnative
+import PotooParts
 
 struct ShaderPacks {
     static let packedShare = 0.24
@@ -48,7 +49,7 @@ struct ShaderPacks {
     }
 
     static func library(of build: EarlierBuild) -> [[String]] {
-        guard let entries = try? NxnativeArtifact(engineData: build.engineData).entries.filter({ $0.path.hasPrefix(BuildOutput.nvnShaderLibraries) }) else { return [] }
+        guard let entries = try? PartList(engineData: build.engineData).entries.filter({ $0.path.hasPrefix(BuildOutput.nvnShaderLibraries) }) else { return [] }
         let files = Dictionary(entries.compactMap { entry in build.files[entry.chunk].map { (entry.path, $0.path) } }, uniquingKeysWith: { first, _ in first })
         return entries.filter { $0.path.hasSuffix(".img") }.compactMap { image in
             let base = image.path.dropLast(4) + Self.base
@@ -57,7 +58,7 @@ struct ShaderPacks {
         }
     }
 
-    static func nextLibrary(after artifact: ArtifactManifest, entries: [NxnativeArtifact.Entry], wasPacked: Bool, isRemade: Bool) -> [NextBuild.Part] {
+    static func nextLibrary(after artifact: ArtifactManifest, entries: [PartList.Entry], wasPacked: Bool, isRemade: Bool) -> [NextBuild.Part] {
         let bases = Set(entries.filter { $0.path.hasSuffix(base) }.map(\.chunk))
         return artifact.chunks.filter { $0.role == .shaderLibrary }.flatMap { chunk -> [NextBuild.Part] in
             if bases.contains(chunk.digest) { return [NextBuild.Part(chunk: chunk, isRemade: false)] }

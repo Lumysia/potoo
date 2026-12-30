@@ -3,6 +3,7 @@ import PotooBuildHost
 import PotooGameApps
 import PotooInterface
 import PotooNxnative
+import PotooParts
 @testable import PotooS2Arm
 
 package struct S2ArmStandIn: StandIn {
@@ -56,16 +57,16 @@ package struct S2ArmStandIn: StandIn {
         for (name, data) in [("game/ctl/control.nacp", Self.control(kinds)), ("game/exefs/main", Data("NSO0".utf8)), ("shaders/a.metallib", Data("a".utf8))] {
             try Self.install(data, at: made.appendingPathComponent(name))
         }
-        var files: [Digest: URL] = [:], entries: [NxnativeArtifact.Entry] = []
+        var files: [Digest: URL] = [:], entries: [PartList.Entry] = []
         for (name, path) in [("engine", S2ArmGame.app), ("game", S2ArmGame.game), ("shaders", "\(S2ArmGame.game)/shaders")] {
             let chunk = made.appendingPathComponent("\(name).tar")
             try FolderArchive.write(made.appendingPathComponent(name, isDirectory: true), to: chunk)
             files[Digest(name)] = chunk
-            entries.append(NxnativeArtifact.Entry(path: path, chunk: Digest(name), form: .archive))
+            entries.append(PartList.Entry(path: path, chunk: Digest(name), form: .archive))
         }
-        let manifest = ArtifactManifest(engine: .s2arm, engineCommit: "56915d99", title: Self.title, gameBuild: "lantern-1", buildKey: "key", chunks: [], engineData: try NxnativeArtifact(entries: entries).engineData())
+        let manifest = ArtifactManifest(engine: .s2arm, engineCommit: "56915d99", title: Self.title, gameBuild: "lantern-1", buildKey: "key", chunks: [], engineData: try PartList(entries: entries).engineData())
         build = InstalledBuild(request: "request-1", artifact: manifest, files: files, folder: root.appendingPathComponent("installs/s2arm", isDirectory: true))
-        try Placement.lay(entries, of: build, in: build.folder)
+        try PartList(entries: entries).lay(build, in: build.folder)
         if kinds == [.device] { mark(.device) }
     }
 
