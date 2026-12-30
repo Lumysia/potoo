@@ -23,13 +23,11 @@ package struct PSPEngine: GameAppEngine {
     private let form: PSPForm
     /// Nil where the engine only comes with a game.
     private let shared: (any PSPSharedEngine)?
-    private let signer: (any BundleSigner)?
     private let rooms: PSPRooms
 
-    package init(_ form: PSPForm = .here, shared: (any PSPSharedEngine)? = nil, signer: (any BundleSigner)? = nil, rooms: PSPRooms = PSPRooms()) {
+    package init(_ form: PSPForm = .here, shared: (any PSPSharedEngine)? = nil, rooms: PSPRooms = PSPRooms()) {
         self.form = form
         self.shared = shared
-        self.signer = signer
         self.rooms = rooms
     }
 
@@ -56,20 +54,16 @@ package struct PSPEngine: GameAppEngine {
 
     package func runs(on device: DeviceClass) -> Bool { (device == .mac) == (form == .app) }
 
-    /// The shared framework, if a game in `install` plays with it. One that came with the game goes first where the
-    /// device can run it.
+    /// The shared framework, if a game in `install` came without one.
     private func sharedFramework(for install: URL) -> URL? {
         guard form == .framework, let shared else { return nil }
-        let brought = Self.brought(to: install)
-        return signer != nil && FileManager.default.fileExists(atPath: brought.path) && signer?.blocker(ofBundle: brought) == nil ? nil : shared.framework
+        return FileManager.default.fileExists(atPath: Self.brought(to: install).path) ? nil : shared.framework
     }
 
     private static func brought(to install: URL) -> URL { install.appendingPathComponent(PSPGame.framework, isDirectory: true) }
 
     package func codeInApp(of install: URL) -> URL? {
-        guard form == .framework else { return nil }
-        guard let framework = sharedFramework(for: install) else { return Self.brought(to: install) }
-        return shared?.isSignedHere == true ? framework : nil
+        form == .framework ? sharedFramework(for: install) ?? Self.brought(to: install) : nil
     }
 
     package func ready(for install: URL) async throws(Reason) {

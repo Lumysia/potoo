@@ -24,32 +24,25 @@ struct Engine {
     var code: Set<Code>
     var writesCode: CodeWriting
     var prepared: Set<Preparing>
-    var framework: String?
-    /// What gets the code when it is downloaded without a build host.
-    var downloader: [String] = []
 }
 
 let engines = [
     Engine(flag: "ENGINE_NXNATIVE", modules: ["PotooConsole", "PotooKeeping", "PotooNxnative", "PotooRoomServer", "PotooSigning", "PotooSystem"], platforms: [.iOS, .macOS], code: [.downloaded], writesCode: .never, prepared: [.onABuildHost]),
     Engine(flag: "ENGINE_MACNATIVE", modules: ["PotooGameApps", "PotooKeeping", "PotooMacNative", "PotooNxnative"], platforms: [.macOS], code: [.downloaded], writesCode: .never, prepared: [.onABuildHost]),
     Engine(flag: "ENGINE_S2ARM", modules: ["PotooGameApps", "PotooKeeping", "PotooNxnative", "PotooS2Arm"], platforms: [.macOS], code: [.downloaded], writesCode: .never, prepared: [.onABuildHost]),
-    Engine(flag: "ENGINE_PPSSPP", modules: ["NxnativeSaveSync", "PotooGameApps", "PotooInProcess", "PotooKeeping", "PotooLoopback", "PotooPPSSPP", "PotooPSP", "PotooParts"], platforms: [.iOS, .macOS], code: [.inTheApp, .downloaded], writesCode: .canDoWithout, prepared: [.onTheDevice, .onABuildHost], framework: "PPSSPP", downloader: ["EngineReleases"]),
+    Engine(flag: "ENGINE_PPSSPP", modules: ["EngineReleases", "NxnativeSaveSync", "PotooGameApps", "PotooInProcess", "PotooKeeping", "PotooLoopback", "PotooPPSSPP", "PotooPSP", "PotooParts"], platforms: [.iOS, .macOS], code: [.downloaded], writesCode: .canDoWithout, prepared: [.onTheDevice, .onABuildHost]),
 ]
 
 func linkedEngines(_ name: String, code: Set<Engine.Code>, prepared ways: Set<Engine.Preparing>, where fits: (Engine) -> Bool = { _ in true }) -> Target {
     let linked = engines.filter { !$0.code.isDisjoint(with: code) && !$0.prepared.isDisjoint(with: ways) && fits($0) }
-    let downloads = { (engine: Engine) in code.contains(.downloaded) && engine.code.contains(.downloaded) }
-    let needs = { (engine: Engine) in engine.modules + (downloads(engine) ? engine.downloader : []) }
-    let modules = Set(linked.flatMap(needs)).sorted().map { module in
-        let platforms = [Platform.iOS, .macOS].filter { platform in linked.contains { needs($0).contains(module) && $0.platforms.contains(platform) } }
+    let modules = Set(linked.flatMap(\.modules)).sorted().map { module in
+        let platforms = [Platform.iOS, .macOS].filter { platform in linked.contains { $0.modules.contains(module) && $0.platforms.contains(platform) } }
         return Target.Dependency.target(name: module, condition: .when(platforms: platforms))
     }
     var flags = linked.map { SwiftSetting.define($0.flag, .when(platforms: $0.platforms)) }
     if ways.contains(.onABuildHost), linked.contains(where: { $0.prepared.contains(.onABuildHost) }) { flags.append(.define("BUILD_HOSTS")) }
-    flags += linked.filter(downloads).map { .define("\($0.flag)_DOWNLOADED", .when(platforms: $0.platforms)) }
-    if linked.contains(where: downloads) { flags.append(.define("DOWNLOADED_CODE")) }
-    let frameworks = linked.filter { !downloads($0) }.compactMap(\.framework).map { Target.Dependency.target(name: $0, condition: .when(platforms: [.iOS])) }
-    return .target(name: name, dependencies: ["PotooInterface"] + modules + frameworks, swiftSettings: concurrency + flags)
+    if code.contains(.downloaded), linked.contains(where: { $0.code.contains(.downloaded) }) { flags.append(.define("DOWNLOADED_CODE")) }
+    return .target(name: name, dependencies: ["PotooInterface"] + modules, swiftSettings: concurrency + flags)
 }
 
 let package = Package(
@@ -180,7 +173,6 @@ let package = Package(
             dependencies: ["PotooBell", "PotooBuildClient", "PotooAppModel", "PotooSystem", "PotooLibrary", "PotooInstall", "PotooPlay", "PotooSaves", "PotooSettings", "PotooICloud", "PotooSaveSync", "PotooVoice", "PotooWorkshop", .target(name: "PotooMacHost", condition: .when(platforms: [.macOS])), "PotooPlayers", "PotooRooms", "PotooBurrow", "PotooBuildFolder", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowAssembly", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")],
             swiftSettings: appLayer
         ),
-        .binaryTarget(name: "PPSSPP", url: "https://github.com/potoo-app/psp-engine/releases/download/2.0.2-potoo.1/PPSSPP.xcframework.zip", checksum: "761204bc01a28a05722b4b44caf58f53a8363f1cf8eb7f58d7962272a30d3a0e"),
         linkedEngines("PotooEnginesOpen", code: [.inTheApp, .downloaded], prepared: [.onTheDevice, .onABuildHost]),
         linkedEngines("PotooEnginesStore", code: [.inTheApp], prepared: [.onTheDevice]) { $0.writesCode != .always },
         .testTarget(name: "PotooEnginesStoreTests", dependencies: ["PotooEnginesStore", "PotooFakes", "PotooInterface"], swiftSettings: concurrency),
