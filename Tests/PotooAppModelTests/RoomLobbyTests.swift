@@ -93,12 +93,16 @@ struct RoomLobbyTests {
         #expect(model.lobby?.start == .ready)
         #expect(model.lobby?.places.count == 4)
 
-        let friend = FakeScenario.friend
+        let friend = InviteChat.person(FakeScenario.friend)
         #expect(model.canInvite(friend))
         await model.invite(friend)
         #expect(model.failure == nil)
         #expect(model.invited == [friend])
         #expect(!model.canInvite(friend))
+        let group = InviteChat.group("lobby")
+        #expect(model.canInvite(group))
+        await model.invite(group)
+        #expect(model.invited == [friend, group] && !model.canInvite(group))
 
         await play.start(in: id)
         await model.reload()

@@ -1,4 +1,5 @@
 #if os(iOS)
+import BurrowCore
 import PotooAppModel
 import PotooBurrow
 import PotooInterface
@@ -15,7 +16,15 @@ struct InGameFriendsView: View {
                     Section("Chats") {
                         ForEach(model.otherChats) { chat in
                             NavigationLink(value: InGameOverlayModel.Page.chat(chat.id)) {
-                                ChatRow(chat: chat)
+                                HStack {
+                                    ChatRow(chat: chat)
+                                    if let group = invitable(chat) { invitation(group) }
+                                }
+                            }
+                            .accessibilityActions {
+                                if let group = invitable(chat), overlay.canInvite(group) {
+                                    AsyncButton("Invite") { await overlay.invite(group) }
+                                }
                             }
                             .listRowSeparator(chat.id == model.otherChats.last?.id ? .hidden : .automatic, edges: .bottom)
                         }
@@ -24,9 +33,9 @@ struct InGameFriendsView: View {
                 ForEach(model.sections) { section in
                     Section(section.status.title) {
                         ForEach(section.rows) { row in
-                            let person = PersonRef(row.person.id)
+                            let person = InviteChat.person(PersonRef(row.person.id))
                             NavigationLink(value: InGameOverlayModel.Page.chat(row.scope)) {
-                                friend(row, person)
+                                FriendRowContent(row: row) { invitation(person) }
                             }
                             .accessibilityActions {
                                 if overlay.canInvite(person) {
@@ -60,17 +69,21 @@ struct InGameFriendsView: View {
         .task { await model.follow() }
     }
 
-    private func friend(_ row: FriendRow, _ person: PersonRef) -> some View {
-        FriendRowContent(row: row) {
-            if overlay.invited.contains(person) {
-                Text("Invited")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            } else if overlay.canInvite(person) {
-                AsyncButton("Invite") { await overlay.invite(person) }
-                    .secondaryButton()
-                    .buttonBorderShape(.capsule)
-            }
+    private func invitable(_ chat: ChatListItem) -> InviteChat? {
+        guard case .group(let id) = chat.id, model.groups.contains(where: { $0.id == chat.id }) else { return nil }
+        return .group(GroupRef(id))
+    }
+
+    @ViewBuilder
+    private func invitation(_ chat: InviteChat) -> some View {
+        if overlay.invited.contains(chat) {
+            Text("Invited")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        } else if overlay.canInvite(chat) {
+            AsyncButton("Invite") { await overlay.invite(chat) }
+                .secondaryButton()
+                .buttonBorderShape(.capsule)
         }
     }
 }

@@ -1,3 +1,4 @@
+import BurrowCore
 import PotooAppModel
 import PotooBurrow
 import PotooInterface
@@ -158,7 +159,11 @@ struct RoomInviteView: View {
             }
         } row: { row in
             FriendPickerRow(row: row) {
-                accessory(PersonRef(row.id))
+                accessory(.person(PersonRef(row.id)))
+            }
+        } group: { chat in
+            GroupPickerRow(chat: chat) {
+                if case .group(let id) = chat.id { accessory(.group(GroupRef(id))) }
             }
         }
         .navigationTitle("Invite Friends")
@@ -166,13 +171,13 @@ struct RoomInviteView: View {
     }
 
     @ViewBuilder
-    private func accessory(_ person: PersonRef) -> some View {
-        if model.invited.contains(person) {
+    private func accessory(_ chat: InviteChat) -> some View {
+        if model.invited.contains(chat) {
             Text("Invited")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-        } else if model.canInvite(person) {
-            AsyncButton("Invite") { await model.invite(person) }
+        } else if model.canInvite(chat) {
+            AsyncButton("Invite") { await model.invite(chat) }
                 .secondaryButton()
                 .buttonBorderShape(.capsule)
                 .controllerFocus(shape: .capsule)

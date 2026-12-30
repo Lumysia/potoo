@@ -10,7 +10,7 @@ public final class InGameOverlayModel: Identifiable {
     public let adjustments: SettingsModel?
     public var failure: Reason?
     public private(set) var hostedRoom: RoomState?
-    public private(set) var invited: Set<PersonRef> = []
+    public private(set) var invited: Set<InviteChat> = []
     public var path: [Page] = []
 
     public enum Page: Hashable, Sendable {
@@ -55,16 +55,16 @@ public final class InGameOverlayModel: Identifiable {
         }
     }
 
-    public func canInvite(_ person: PersonRef) -> Bool {
-        guard let hostedRoom, !invited.contains(person) else { return false }
-        return !hostedRoom.seats.seats.contains { $0.person == person }
+    public func canInvite(_ chat: InviteChat) -> Bool {
+        guard let hostedRoom, !invited.contains(chat) else { return false }
+        return !hostedRoom.seats.seats.contains { .person($0.person) == chat }
     }
 
-    public func invite(_ person: PersonRef) async {
+    public func invite(_ chat: InviteChat) async {
         guard let hostedRoom else { return }
         do throws(Reason) {
-            _ = try await services.rooms.invite(.person(person), to: hostedRoom.id)
-            invited.insert(person)
+            _ = try await services.rooms.invite(chat, to: hostedRoom.id)
+            invited.insert(chat)
         } catch {
             failure = error
         }

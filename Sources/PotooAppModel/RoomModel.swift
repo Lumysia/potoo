@@ -9,7 +9,7 @@ public final class RoomModel {
     public private(set) var diagnostics: RoomDiagnostics?
     public private(set) var link: URL?
     public private(set) var lobby: RoomLobby?
-    public private(set) var invited: Set<PersonRef> = []
+    public private(set) var invited: Set<InviteChat> = []
     public var failure: Reason?
 
     private let services: AppServices
@@ -64,15 +64,15 @@ public final class RoomModel {
         lobby = state.map { RoomLobby(state: $0, diagnostics: diagnostics, session: session) }
     }
 
-    public func canInvite(_ person: PersonRef) -> Bool {
-        guard let state, state.isHost, case .friends = state.kind, !invited.contains(person) else { return false }
-        return !state.seats.seats.contains { $0.person == person }
+    public func canInvite(_ chat: InviteChat) -> Bool {
+        guard let state, state.isHost, case .friends = state.kind, !invited.contains(chat) else { return false }
+        return !state.seats.seats.contains { .person($0.person) == chat }
     }
 
-    public func invite(_ person: PersonRef) async {
+    public func invite(_ chat: InviteChat) async {
         do throws(Reason) {
-            _ = try await services.rooms.invite(.person(person), to: id)
-            invited.insert(person)
+            _ = try await services.rooms.invite(chat, to: id)
+            invited.insert(chat)
         } catch {
             failure = error
         }

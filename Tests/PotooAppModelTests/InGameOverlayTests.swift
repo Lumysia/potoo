@@ -118,12 +118,12 @@ struct InGameOverlayTests {
 
         await overlay.refreshHostedRoom()
         #expect(overlay.hostedRoom?.id == room)
-        #expect(overlay.canInvite(FakeScenario.friend))
+        #expect(overlay.canInvite(.person(FakeScenario.friend)))
 
-        await overlay.invite(FakeScenario.friend)
+        await overlay.invite(.person(FakeScenario.friend))
         #expect(overlay.failure == nil)
-        #expect(overlay.invited == [FakeScenario.friend])
-        #expect(!overlay.canInvite(FakeScenario.friend))
+        #expect(overlay.invited == [.person(FakeScenario.friend)])
+        #expect(!overlay.canInvite(.person(FakeScenario.friend)))
         #expect(await scenario.world.messages(RoomInvite.self, for: FakeScenario.friend).last?.content.pass.room == room)
     }
 
@@ -140,7 +140,7 @@ struct InGameOverlayTests {
 
         await overlay.refreshHostedRoom()
         #expect(overlay.hostedRoom == nil)
-        #expect(!overlay.canInvite(FakeScenario.friend))
+        #expect(!overlay.canInvite(.person(FakeScenario.friend)))
     }
 
     @Test func quittingEndsTheSessionAndTheOverlayWithIt() async throws {
