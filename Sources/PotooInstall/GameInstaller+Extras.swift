@@ -4,7 +4,7 @@ import PotooInterface
 
 extension GameInstaller {
     func archiveArrived(_ chunk: Chunk, for request: BuildRequestID) async {
-        guard chunk.variant == nil || chunk.variant == device.gpuArchitecture else { return }
+        guard chunk.role == .pipelines, chunk.variant == nil || chunk.variant == device.gpuArchitecture else { return }
         let kept = try? await transact { db -> Bool in
             let joined = try InstallTables.records(db).contains { record in
                 [record.current, record.fallback].contains { $0?.request == request && $0?.extras.contains(chunk) == true }

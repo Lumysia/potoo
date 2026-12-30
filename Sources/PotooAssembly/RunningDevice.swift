@@ -36,8 +36,8 @@ struct RunningDevice: Sendable {
         let thisMacChunks: (any ThisMacChunks)? = nil
         #endif
         let roots = BurrowPlace.fileRoots(storage: parts.storage)
-        let clients = BuildClients(folders: parts.folders) { BurrowBuildClient(roots: roots) }
-        let installer = try GameInstaller(database: parts.installs, device: parts.device, library: games, client: clients, engines: parts.engines, storage: parts.storage, workshopKinds: parts.workshopKinds, workshop: parts.workshop, thisMacChunks: thisMacChunks, announceCableWants: Self.cableWants)
+        let clients = BuildClients(folders: parts.folders, asksFriends: parts.linked.usesBuildHosts) { BurrowBuildClient(roots: roots) }
+        let installer = try GameInstaller(database: parts.installs, device: parts.device, library: games, client: clients, engines: parts.engines, takesDownloadedCode: parts.linked.takesDownloadedCode, storage: parts.storage, workshopKinds: parts.workshopKinds, workshop: parts.workshop, thisMacChunks: thisMacChunks, announceCableWants: Self.cableWants)
         self.games = games
         downloads = DeviceDownloads(clients: clients, installer: installer)
         drives = Task {

@@ -20509,6 +20509,46 @@
         }
       }
     },
+    "Friends and rooms need an online identity. This device becomes your main device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für Freunde und Räume brauchst du eine Online-Identität. Dieses Gerät wird dein Hauptgerät."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para tener amigos y salas necesitas una identidad en línea. Este será tu dispositivo principal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les amis et les salons nécessitent une identité en ligne. Cet appareil devient votre appareil principal."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレンドとルームにはオンラインIDが必要です。このデバイスがメインデバイスになります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友和房间需要联机身份。这台设备会成为你的主设备。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友和房間需要線上身分。這部裝置會成為你的主要裝置。"
+          }
+        }
+      }
+    },
     "Friends, rooms and build hosts need an online identity. This device becomes your main device.": {
       "localizations": {
         "de": {
@@ -52700,6 +52740,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "稍後設定"
+          }
+        }
+      }
+    },
+    "Your name, friends and chats come with it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name, Freunde und Chats kommen mit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te acompañan tu nombre, tus amigos y tus chats."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre nom, vos amis et vos discussions vous suivent."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前、フレンド、チャットも引き継がれます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的名字、好友和聊天都会一起带过来。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的名字、好友和聊天都會一起帶過來。"
           }
         }
       }

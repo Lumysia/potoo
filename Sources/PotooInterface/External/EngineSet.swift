@@ -31,6 +31,8 @@ public struct EngineSet: Sendable {
     public var mods: ByPlatform<any ModLayout>
     /// Whether one of them gets its games from a build host.
     public var usesBuildHosts = false
+    /// Whether one of them runs code that comes with a game rather than with the app.
+    public var takesDownloadedCode = false
     public var systemFiles: (any SystemFiles)?
     public var gameSigning: (any GameSigning)?
     public var cheats: (any CheatLibrary)?

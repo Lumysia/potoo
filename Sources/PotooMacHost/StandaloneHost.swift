@@ -1,7 +1,6 @@
 #if os(macOS)
 import Foundation
 import PotooAppModel
-import PotooConsole
 import PotooInterface
 import PotooSystem
 
@@ -14,11 +13,12 @@ import PotooSystem
     private let app = HostApp.buildHost
     private let host: LocalBuildHost
 
-    public init() {
+    /// `console` keeps the console's files beside the keys file it is given.
+    public init(console files: (_ keysFile: URL) -> any SystemFiles) {
         host = LocalBuildHost(of: app)
         model = ThisMacHostModel(host: host)
         activity = BuildHostActivityModel(host: host)
-        console = SystemFilesModel(files: ConsoleSystemFiles(keysFile: app.consoleKeys, systemFolder: app.consoleKeys.deletingLastPathComponent()))
+        console = SystemFilesModel(files: files(app.consoleKeys))
         Log.send(to: LiveLog(folder: app.folder.appending(path: "Logs", directoryHint: .isDirectory), subsystem: app.identifier))
     }
 

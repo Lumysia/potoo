@@ -16,7 +16,7 @@ struct StoreEnginesTests {
         #expect(set.engines.isEmpty)
         #expect(set.platforms.isEmpty)
         #expect(set.roomServers.isEmpty)
-        #expect(!set.usesBuildHosts)
+        #expect(!set.usesBuildHosts && !set.takesDownloadedCode)
         #expect(set.gameSigning == nil)
         #expect(set.systemFiles == nil)
         #expect(set.cheats == nil)

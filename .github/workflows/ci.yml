@@ -194,5 +194,8 @@ jobs:
       - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme Potoo -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
       - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme Potoo -destination 'generic/platform=macOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
       - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme PotooHost -destination 'generic/platform=macOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+      - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme PotooStore -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+      - name: the App Store copy carries only what it may
+        run: python3 ../.github/scripts/store-check.py build/Build/Products/Debug-iphoneos/PotooStore.app
       - name: every string in the code has a row
         run: python3 ../.github/scripts/strings-check.py build
