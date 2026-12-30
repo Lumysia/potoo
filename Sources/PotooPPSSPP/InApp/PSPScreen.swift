@@ -64,6 +64,8 @@ final class PSPScreen: UIViewController {
         showControls()
     }
 
+    func guest(_ number: Int, holds pad: PadState?) { input.guests[number] = pad }
+
     func rest() {
         isHeldBack = true
         input.stop()

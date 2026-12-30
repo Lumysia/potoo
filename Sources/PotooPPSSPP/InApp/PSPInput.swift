@@ -1,11 +1,17 @@
 #if os(iOS)
 import GameController
+import PotooInterface
 import TouchController
 
 /// The buttons held on every controller, the one on the screen included.
 @MainActor final class PSPInput {
     var onPadsChange: () -> Void = {}
     var isHeldBack = false {
+        didSet { send() }
+    }
+
+    /// What friends hold who were given a controller while they watch.
+    var guests: [Int: PadState] = [:] {
         didSet { send() }
     }
 
@@ -54,6 +60,10 @@ import TouchController
         for pad in isHeldBack ? [] : GCController.controllers().compactMap(\.extendedGamepad) {
             held.formUnion(Self.buttons(of: pad))
             stick += SIMD2(pad.leftThumbstick.xAxis.value, pad.leftThumbstick.yAxis.value)
+        }
+        for pad in isHeldBack ? [] : Array(guests.values) {
+            held.formUnion(PSPButtons(pad.buttons))
+            stick += SIMD2(Float(pad.leftStick.x), Float(pad.leftStick.y)) / Float(PadState.Stick.most)
         }
         engine.press(held, stick: stick.clamped(lowerBound: SIMD2(repeating: -1), upperBound: SIMD2(repeating: 1)))
     }

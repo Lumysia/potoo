@@ -12,6 +12,7 @@ import Testing
         var starts = true
         var isPaused: Bool?
         var soundRestarts = 0
+        var canShare = true
         var told: (@Sendable (PSPEvent, Int64, String) -> Void)?
 
         func start(_ config: String, paused: Bool, menu: @escaping @Sendable () -> Void, told: @escaping @Sendable (PSPEvent, Int64, String) -> Void) -> Bool {
@@ -23,6 +24,8 @@ import Testing
         func pause(_ paused: Bool) { isPaused = paused }
         func restartSound() { soundRestarts += 1 }
         func holdInput(_ hold: Bool) {}
+        func guest(_ number: Int, holds pad: PadState?) {}
+        func share(with tap: (any GameTap)?, at size: GamePictureSize) -> Bool { canShare }
         func end() async {}
     }
 
@@ -79,6 +82,15 @@ import Testing
         #expect(stage.soundRestarts == 0)
         await game.leaveSound(false)
         #expect(stage.soundRestarts == 1)
+    }
+
+    @Test func anEngineFromBeforeSharingSaysTheGameNeedsAnUpdate() async throws {
+        let stage = Stage(), game = game(on: stage)
+        #expect(plays(Front(game: game)))
+        try await game.checkSharing()
+        stage.canShare = false
+        await #expect(throws: Reason.engineTooOldToShare) { try await game.checkSharing() }
+        await #expect(throws: Reason.engineTooOldToShare) { try await game.share(with: nil, at: GamePictureSize(side: 720, framesPerSecond: 30)) }
     }
 
     @Test func aGameWithoutAWindowDoesNotStart() {

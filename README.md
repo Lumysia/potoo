@@ -107,7 +107,7 @@ A setup guide opens the first time you start Potoo and takes you through this st
 **On the device you want to play on**
 
 1. If it isn't that Mac, choose Use the Identity from Another Device. It shows a code; on the Mac, open Me › Devices and Hosts › Add Device and scan it or paste its link.
-2. In Library, choose Add Game and pick one. Preparing a Switch game can take from minutes to hours the first time, and you can close the app meanwhile. A PSP game is ready as soon as it has downloaded.
+2. In Library, choose Add Game and pick one. Preparing a Switch game can take from minutes to hours the first time, and you can close the app meanwhile. A PSP game is ready as soon as it has downloaded. An iPhone or iPad can also add PSP games from their files, without a Mac: Choose Files… is on the same page.
 3. Press Play. A controller works best.
 
 ## Build host
@@ -160,7 +160,7 @@ You can change the relays and servers under Network in Potoo's settings.
 
 **Does it need a jailbreak or JIT?** No. Switch games are compiled ahead of time on the Mac. PSP games run in an emulator, which does without JIT on iPhone and iPad.
 
-**Can I prepare games without a Mac?** No. The compilers for Switch games are Apple's, and PSP games come from the same build host. A friend's Mac can do it for you.
+**Can I prepare games without a Mac?** PSP games, yes: an iPhone or iPad adds them from their files. Switch games, no, because their compilers are Apple's. A friend's Mac can do it for you.
 
 **A game doesn't start or looks wrong.** Check that Potoo and its engine are up to date, then [open an issue](../../issues) with the game's version, your device and the engine shown on the game's page.
 
@@ -197,6 +197,6 @@ To build Potoo itself you need [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 
 ## Credits and license
 
-Switch games run on [our fork](https://github.com/potoo-app/nxnative) of [nxnative](https://github.com/seedds/nxnative), and on a Mac also on [MacNativeGames](https://github.com/ly05010419/MacNativeGames) and [S2Arm](https://github.com/jhaizhou-ops/S2Arm). PSP games run on [PPSSPP](https://github.com/hrydgard/ppsspp), with [our changes](https://github.com/potoo-app/ppsspp) to play inside Potoo. Friends, chat and rooms run on [Burrow](https://github.com/potoo-app/burrow). The app's Licenses page lists every open source project inside.
+Switch games run on [our fork](https://github.com/potoo-app/nxnative) of [nxnative](https://github.com/seedds/nxnative), and on a Mac also on [MacNativeGames](https://github.com/ly05010419/MacNativeGames) and [S2Arm](https://github.com/jhaizhou-ops/S2Arm). PSP games run on [PPSSPP](https://github.com/hrydgard/ppsspp), which [psp-engine](https://github.com/potoo-app/psp-engine) builds for Potoo. Friends, chat and rooms run on [Burrow](https://github.com/potoo-app/burrow). The app's Licenses page lists every open source project inside.
 
 Potoo is licensed under [AGPL-3.0-or-later](LICENSE). It isn't affiliated with Nintendo or Sony. The games in the screenshots are made up.

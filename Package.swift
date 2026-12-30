@@ -43,7 +43,7 @@ func linkedEngines(_ name: String, code: Set<Engine.Code>, prepared ways: Set<En
     var flags = linked.map { SwiftSetting.define($0.flag, .when(platforms: $0.platforms)) }
     if ways.contains(.onABuildHost), linked.contains(where: { $0.prepared.contains(.onABuildHost) }) { flags.append(.define("BUILD_HOSTS")) }
     if code.contains(.downloaded), linked.contains(where: { $0.code.contains(.downloaded) }) { flags.append(.define("DOWNLOADED_CODE")) }
-    let frameworks = code == [.inTheApp] ? linked.compactMap(\.framework).map { Target.Dependency.target(name: $0, condition: .when(platforms: [.iOS])) } : []
+    let frameworks = linked.compactMap(\.framework).map { Target.Dependency.target(name: $0, condition: .when(platforms: [.iOS])) }
     return .target(name: name, dependencies: ["PotooInterface"] + modules + frameworks, swiftSettings: concurrency + flags)
 }
 

@@ -1,9 +1,10 @@
 @testable import EngineStandIns
 import Foundation
-import PotooGameApps
+@testable import PotooGameApps
 import PotooInterface
 import PotooKeeping
 import PotooNxnative
+import PotooPSP
 import PotooTestSupport
 import Synchronization
 import Testing
@@ -84,5 +85,26 @@ import Testing
         #expect(blocked == [.mac])
         _ = try await stand.play(stand.plan("frame exit:0"), on: runtime)
         #expect(try !Wire.decode(PSPApp.Config.self, from: Data(#require(stand.read("config")).utf8)).jit)
+    }
+
+    @Test(arguments: [true, false]) func anAppsOwnEnginePlaysWhatTheDeviceMayNotLoad(mayLoad: Bool) async throws {
+        let stand = try PSPStandIn(), carried = stand.root.appendingPathComponent("PPSSPP.framework"), engine = PSPEngine(.framework, carried: carried, signer: Signer(mayLoad: mayLoad))
+        defer { stand.remove() }
+        try PSPStandIn.install(Data(), at: carried.appendingPathComponent("PPSSPP"))
+        #expect(engine.codeInApp(of: stand.build.folder) == nil)
+        let brought = stand.build.folder.appendingPathComponent(PSPGame.framework, isDirectory: true)
+        try PSPStandIn.install(Data(), at: brought.appendingPathComponent("PPSSPP"))
+        #expect(engine.codeInApp(of: stand.build.folder)?.path == (mayLoad ? brought.path : nil))
+        let launch = try engine.game(in: stand.build.folder, title: stand.places.appendingPathComponent("titles/game", isDirectory: true)).launch([GamePlayer(id: "me", name: "Me", isPlaying: true)], in: nil, inheriting: [:])
+        #expect(launch.program.path == (mayLoad ? brought : carried).appendingPathComponent("PPSSPP").path)
+        let config = try Wire.decode(PSPApp.Config.self, from: Data(contentsOf: URL(fileURLWithPath: launch.arguments[0])))
+        #expect(config.assets == (mayLoad ? stand.build.folder : carried).appendingPathComponent(PSPGame.assets).path)
+    }
+
+    private struct Signer: BundleSigner {
+        let mayLoad: Bool
+
+        func prepare(bundle: URL) throws(Reason) {}
+        func blocker(ofBundle bundle: URL) -> Reason? { mayLoad ? nil : .unsupported }
     }
 }

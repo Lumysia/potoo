@@ -28,8 +28,8 @@ package final class PSPGames: GameLauncher {
         let held = try alive.hold()
         await turns.play()
         let (game, plays) = await MainActor.run { [turns] in
-            let screen = PSPScreen(engine)
-            let game = InAppGame(DeviceStage(engine: engine, screen: screen, sound: PSPSound(engine), lan: lan), log: launch.output) { exit in
+            let screen = PSPScreen(engine), shared = PSPShared()
+            let game = InAppGame(DeviceStage(engine: engine, screen: screen, sound: PSPSound(engine, shared: shared), shared: shared, lan: lan), log: launch.output) { exit in
                 AliveLock.letGo(held)
                 turns.rest()
                 exited(exit)
@@ -72,6 +72,7 @@ private struct DeviceStage: PSPStage {
     let engine: PPSSPPLibrary
     let screen: PSPScreen
     let sound: PSPSound
+    let shared: PSPShared
     let lan: PSPLan?
 
     func start(_ config: String, paused: Bool, menu: @escaping @Sendable () -> Void, told: @escaping @Sendable (PSPEvent, Int64, String) -> Void) -> Bool {
@@ -91,9 +92,20 @@ private struct DeviceStage: PSPStage {
 
     func holdInput(_ hold: Bool) { screen.holdInput(hold) }
 
+    func guest(_ number: Int, holds pad: PadState?) { screen.guest(number, holds: pad) }
+
+    var canShare: Bool { engine.canShare }
+
+    func share(with tap: (any GameTap)?, at size: GamePictureSize) -> Bool {
+        shared.tap(tap)
+        return engine.share(with: shared, at: tap == nil ? nil : size)
+    }
+
     func end() async {
         sound.stop()
         screen.rest()
+        shared.tap(nil)
+        _ = engine.share(with: shared, at: nil)
         let engine = engine
         await withCheckedContinuation { ended in
             DispatchQueue.global(qos: .userInitiated).async {

@@ -4,7 +4,7 @@ import PotooBuildHost
 import PotooInterface
 
 public struct PSPConfig: Codable, Sendable {
-    public static let releases = GitHubReleases("potoo-app/ppsspp")
+    public static let releases = GitHubReleases("potoo-app/psp-engine")
     static let archive = "potoo-ppsspp.tar.gz"
     static let environment = ToolEnvironment(path: "/usr/bin:/bin")
 
