@@ -16,6 +16,7 @@ Potoo is young. Not every game runs, and some run with faults.
 
 ### All changes
 
+- Invite Friends in a room, and the friends in the in-game menu on iPhone and iPad, can invite a whole group at once. The invitation goes into the group's chat.
 - New Post asks who can see it: all friends, all except some, only the friends you choose, or one group. Friends you left out don't get the post, nor its likes and comments, and friends you add later get only the posts for all friends. Tap the audience under your name on your own post to see who it reaches. You can also post before you have any friends.
 - Cheats, Add Game and the friends in the in-game menu have a search field. Cheats are found by name or section. The amiibo page chooses a game on a page of its own that can be searched, and searching Activity also finds posts by their game.
 - Invite Friends, New Group, Add People and sharing a mod pick friends from the same list, sorted as the Friends tab is, with your favorites first and a search field on top. Search also finds a friend you gave a nickname by their own name. A mod can be sent to several friends and groups without opening the sheet again.
