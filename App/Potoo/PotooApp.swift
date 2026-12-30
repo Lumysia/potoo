@@ -1,6 +1,5 @@
 import PotooAppModel
 import PotooAssembly
-import PotooEnginesOpen
 import PotooInterface
 import PotooSigning
 import SwiftUI
@@ -126,7 +125,7 @@ struct PotooApp: App {
         if updates == nil { updates = .ofPotoo { players } }
         #endif
         do throws(Reason) {
-            let players = PlayersModel(stacks: try Assembly.live(root: Assembly.defaultRoot, deviceClass: .current, engines: linkedEngines, hasICloud: AppSignature.running.hasICloud, firstPlayerName: String(localized: "Player 1"), pictures: PlayerPictureRenderer()))
+            let players = PlayersModel(stacks: try Assembly.live(root: Assembly.defaultRoot, deviceClass: .current, engines: Flavour.engines, hasICloud: AppSignature.running.hasICloud, firstPlayerName: String(localized: "Player 1"), pictures: PlayerPictureRenderer()))
             startup = .ready(players)
             waitingLinks.forEach(players.open)
             waitingLinks = []

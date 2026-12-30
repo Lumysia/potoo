@@ -35,41 +35,25 @@ struct GuidePageView: View {
         case .recoveryPhrase:
             IdentitySteps(model: app.identity) { ProgressView() }
                 .identityAlerts(app.identity)
-        case .buildHost:
-            if let hosts = guide.parts.hosts { GuideBuildHost(guide: guide, hosts: hosts) }
+        case .buildHost, .macNeeds, .gameFolders, .firstGame:
+            FeaturePage.guide(page, guide)
         case .storage:
             #if os(macOS)
             GamesLocationSettings(model: players.gamesLocation, players: players, isInGuide: true)
                 .guideContinues(guide)
             #endif
-        case .macNeeds:
-            #if os(macOS)
-            if let mac = guide.parts.hosts?.thisMac {
-                GuideMacNeeds(model: mac, console: guide.parts.systemFiles).guideContinues(guide)
-            }
-            #endif
         case .consoleFiles:
             if let files = guide.parts.systemFiles {
-                ConsoleFilesView(model: files).guideContinues(guide)
+                FeaturePage.consoleFiles(files).guideContinues(guide)
             }
-        case .gameFolders:
-            #if os(macOS)
-            if let mac = guide.parts.hosts?.thisMac {
-                SettingsForm { ThisMacFolders(model: mac) }
-                    .thisMacFailures(mac)
-                    .guideContinues(guide)
-            }
-            #endif
         case .gameSigning:
             if let signing = app.gameSigning {
-                GameSigningView(model: signing).guideContinues(guide)
+                FeaturePage.gameSigning(signing).guideContinues(guide)
             }
         case .saves:
             if let sync = app.saveSync {
                 SettingsForm { SaveSyncRows(model: sync) }.guideContinues(guide)
             }
-        case .firstGame:
-            GuideFirstGame(guide: guide, games: guide.parts.games)
         case .sharing:
             GuideSharing(model: app.settings(for: nil)).guideContinues(guide)
         case .notifications:
@@ -93,7 +77,9 @@ private struct GuideWelcome: View {
         SettingsForm {
             Section {
                 GuidePoint(symbol: "gamecontroller", title: "Your Games", text: "Your own games run natively on Mac, iPhone and iPad.")
-                GuidePoint(symbol: "desktopcomputer", title: "Built on a Mac", text: "Your Mac, or a friend’s, builds each game for your devices.")
+                if guide.parts.app.usesBuildHosts {
+                    GuidePoint(symbol: "desktopcomputer", title: "Built on a Mac", text: "Your Mac, or a friend’s, builds each game for your devices.")
+                }
                 GuidePoint(symbol: "person.2", title: "With Friends", text: "Chat and play together, without an account.")
             }
         }
@@ -198,7 +184,9 @@ private struct GuideIdentity: View {
     var body: some View {
         SettingsForm {
             Section {
-                GuidePoint(symbol: "desktopcomputer", title: "Games", text: "Build hosts send games only to people they know.")
+                if guide.parts.app.usesBuildHosts {
+                    GuidePoint(symbol: "desktopcomputer", title: "Games", text: "Build hosts send games only to people they know.")
+                }
                 GuidePoint(symbol: "person.2", title: "Friends", text: "Chat, play together and see what friends play.")
                 GuidePoint(symbol: "lock", title: "No Account", text: "There’s no email address or password. The identity is made here and kept on your devices.")
             }
@@ -208,22 +196,6 @@ private struct GuideIdentity: View {
             GuideButton(title: "Create Online Identity") { await guide.parts.app.identity.create(name: name, deviceName: DeviceName.current) },
             GuideButton(title: "Set Up Later") { await guide.proceed() }
         )
-    }
-}
-
-private struct GuideFirstGame: View {
-    let guide: GuideModel
-    let games: AddGameModel
-
-    var body: some View {
-        SettingsForm {
-            #if os(macOS)
-            if guide.lacksEngine, let mac = guide.parts.hosts?.thisMac { ThisMacEngines(model: mac, console: guide.parts.systemFiles) }
-            #endif
-            GameShelves(model: games)
-        }
-        .failureAlert(Binding(get: { games.failure }, set: { games.failure = $0 }))
-        .guideContinues(guide)
     }
 }
 

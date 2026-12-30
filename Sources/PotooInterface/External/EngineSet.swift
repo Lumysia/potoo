@@ -29,6 +29,8 @@ public struct EngineSet: Sendable {
     public var roomServers: [any RoomServer]
     /// How each platform's mods lie in a folder; a platform without one takes no mods.
     public var mods: ByPlatform<any ModLayout>
+    /// Whether one of them gets its games from a build host.
+    public var usesBuildHosts = false
     public var systemFiles: (any SystemFiles)?
     public var gameSigning: (any GameSigning)?
     public var cheats: (any CheatLibrary)?

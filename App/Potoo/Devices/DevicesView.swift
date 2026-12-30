@@ -57,14 +57,16 @@ struct DevicesView: View {
             } footer: {
                 Text("Up to \(DevicesModel.limit) devices. Your main device approves and removes them.")
             }
-            Section {
-                PageLink {
-                    BuildHostsView(model: app.buildHosts(on: model.burrow))
-                } label: {
-                    Label("Build Hosts", systemImage: "desktopcomputer")
+            if let hosts = app.buildHosts(on: model.burrow) {
+                Section {
+                    PageLink {
+                        FeaturePage.buildHosts(hosts)
+                    } label: {
+                        Label("Build Hosts", systemImage: "desktopcomputer")
+                    }
+                } footer: {
+                    Text("The Macs that build games for your devices.")
                 }
-            } footer: {
-                Text("The Macs that build games for your devices.")
             }
         }
         .busyScope()

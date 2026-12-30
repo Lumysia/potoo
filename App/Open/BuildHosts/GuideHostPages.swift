@@ -2,7 +2,37 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-struct GuideBuildHost: View {
+struct GuideHostPage: View {
+    let page: GuidePage
+    let guide: GuideModel
+
+    var body: some View {
+        switch page {
+        case .buildHost:
+            if let hosts = guide.parts.hosts { GuideBuildHost(guide: guide, hosts: hosts) }
+        case .firstGame:
+            GuideFirstGame(guide: guide, games: guide.parts.games)
+        case .macNeeds:
+            #if os(macOS)
+            if let mac = guide.parts.hosts?.thisMac {
+                GuideMacNeeds(model: mac, console: guide.parts.systemFiles).guideContinues(guide)
+            }
+            #endif
+        case .gameFolders:
+            #if os(macOS)
+            if let mac = guide.parts.hosts?.thisMac {
+                SettingsForm { ThisMacFolders(model: mac) }
+                    .thisMacFailures(mac)
+                    .guideContinues(guide)
+            }
+            #endif
+        default:
+            EmptyView()
+        }
+    }
+}
+
+private struct GuideBuildHost: View {
     let guide: GuideModel
     let hosts: BuildHostsModel
     @State private var devices: DevicesModel?
@@ -53,6 +83,22 @@ struct GuideBuildHost: View {
     }
 }
 
+private struct GuideFirstGame: View {
+    let guide: GuideModel
+    let games: AddGameModel
+
+    var body: some View {
+        SettingsForm {
+            #if os(macOS)
+            if guide.lacksEngine, let mac = guide.parts.hosts?.thisMac { ThisMacEngines(model: mac, console: guide.parts.systemFiles) }
+            #endif
+            GameShelves(model: games)
+        }
+        .failureAlert(Binding(get: { games.failure }, set: { games.failure = $0 }))
+        .guideContinues(guide)
+    }
+}
+
 private struct GuideStep: View {
     let number: Int
     let text: LocalizedStringKey
@@ -73,7 +119,7 @@ extension View {
     }
 }
 
-struct GuideMacNeeds: View {
+private struct GuideMacNeeds: View {
     let model: ThisMacHostModel
     let console: SystemFilesModel?
     @Environment(\.openURL) private var openURL
