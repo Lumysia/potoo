@@ -275,6 +275,21 @@ private final class Hearing: @unchecked Sendable {
     }
 }
 
+extension Permission {
+    public static let microphone = Permission(
+        "Microphone", title: "Microphone", purpose: "Talk in calls, and in games that listen", symbol: "microphone",
+        settings: .macPrivacy("Privacy_Microphone"),
+        state: {
+            switch AVAudioApplication.shared.recordPermission {
+            case .granted: .allowed
+            case .undetermined: .notAsked
+            default: .denied
+            }
+        },
+        request: { _ = await AVAudioApplication.requestRecordPermission() }
+    )
+}
+
 extension LiveVoice {
     /// `isSwitchedBySystem` says whether the system's call screen switches the audio session on.
     public init(isSwitchedBySystem: Bool, leaveSound: @escaping @Sendable (_ toCall: Bool) async -> Bool) {

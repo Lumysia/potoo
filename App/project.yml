@@ -39,7 +39,6 @@ settingGroups:
     INFOPLIST_KEY_NSFaceIDUsageDescription: Potoo uses Face ID to make sure it’s you before it shows your recovery phrase, changes your devices or removes your identity.
     INFOPLIST_KEY_NSLocalNetworkUsageDescription: Potoo looks for your friends’ devices on the same network or close by, so you can chat and play together directly.
     INFOPLIST_KEY_NSMicrophoneUsageDescription: Potoo uses the microphone so your friends hear you in calls, and passes your voice to a game that listens to it when you turn that on in the game’s settings.
-    INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: Potoo adds the screenshots you take in a game to your photo library. It can’t see your photos.
     INFOPLIST_KEY_UILaunchScreen_Generation: YES
     INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
     INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
@@ -100,6 +99,7 @@ targets:
         PRODUCT_NAME: Potoo
         "LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": "$(inherited) @executable_path/../Frameworks"
         INFOPLIST_FILE: Config/Info.plist
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: Potoo adds the screenshots you take in a game to your photo library. It can’t see your photos.
         "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
   PotooHost:
     type: application

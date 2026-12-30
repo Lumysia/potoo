@@ -239,6 +239,7 @@ struct SettingsHome: View {
             PageLink("Game Defaults") { SettingsView(model: app.settings(for: nil)) }
             PageLink("Appearance") { AppearanceView(model: app.appearance) }
             PageLink("Notifications") { NotificationsView(model: app.notifications(), bells: app.identity.isOnline ? app.bells : nil) }
+            PageLink("Permissions") { PermissionsView(model: app.permissions) }
             if app.callTests.isOffered || app.identity.burrow != nil {
                 PageLink("Calls") { CallTestsView(tests: app.callTests, burrow: app.identity.burrow) }
             }

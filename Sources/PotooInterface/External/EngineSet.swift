@@ -39,6 +39,8 @@ public struct EngineSet: Sendable {
     public var gameSigning: (any GameSigning)?
     public var cheats: (any CheatLibrary)?
     public var amiibo: (any AmiiboLibrary)?
+    /// What they need of the system beyond what Potoo itself asks for.
+    public var permissions: [Permission] = []
 
     public init(
         engines: [EngineDescriptor] = [], preparers: [any GamePreparer] = [], platforms: [GamePlatform] = [], roomServers: [any RoomServer] = [], mods: ByPlatform<any ModLayout> = ByPlatform([]),

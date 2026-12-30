@@ -1,9 +1,6 @@
 import PotooAppModel
 import PotooInterface
 import SwiftUI
-#if os(macOS)
-import ServiceManagement
-#endif
 
 struct NotificationsView: View {
     @Bindable var model: NotificationsModel
@@ -23,7 +20,7 @@ struct NotificationsView: View {
                 }
             case .denied:
                 Section {
-                    Button("Turn On in System Settings…") { openSystemSettings() }
+                    Button("Turn On in System Settings…") { PermissionSettings.notifications.open(with: openURL) }
                 } footer: {
                     Text("Notifications from Potoo are turned off in System Settings.")
                 }
@@ -49,28 +46,20 @@ struct NotificationsView: View {
         .task(id: scenePhase) { await model.reload() }
         .failureAlert($model.failure)
     }
-
-    private func openSystemSettings() {
-        #if os(macOS)
-        let link = "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(Bundle.main.bundleIdentifier ?? "")"
-        #else
-        let link = UIApplication.openNotificationSettingsURLString
-        #endif
-        if let url = URL(string: link) { openURL(url) }
-    }
 }
 
 private struct OwnRingingSection: View {
     @Bindable var ringing: OwnRinging
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         Section {
             Toggle(OwnRinging.definition.title.shown, isOn: Binding(get: { ringing.isOn }, set: { on in Task { await ringing.set(on) } }))
             #if os(macOS)
             if ringing.needsApproval {
-                Button("Allow in System Settings…") { SMAppService.openSystemSettingsLoginItems() }
-                    .controllerFocus { SMAppService.openSystemSettingsLoginItems() }
+                Button("Allow in System Settings…") { PermissionSettings.macLoginItems.open(with: openURL) }
+                    .controllerFocus { PermissionSettings.macLoginItems.open(with: openURL) }
             }
             #endif
         } footer: {

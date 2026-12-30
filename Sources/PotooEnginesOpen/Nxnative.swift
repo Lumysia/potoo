@@ -16,6 +16,7 @@ extension EngineLinking {
         let runtime = NxnativeRuntime(saves: saves, signer: signer, keeper: keeper)
         #else
         let runtime = NxnativeRuntime(saves: saves, signer: signer, history: place.history)
+        set.permissions.append(.screenshots)
         #endif
         set.engines.append(EngineDescriptor(id: runtime.engine, name: "nxnative", runtime: runtime, savesOf: [GamePlatform.nintendoSwitch.id]))
         set.platforms.append(.nintendoSwitch)

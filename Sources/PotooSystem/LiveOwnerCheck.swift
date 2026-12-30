@@ -15,7 +15,13 @@ public struct LiveOwnerCheck: OwnerCheck {
             } onCancel: {
                 context.invalidate()
             }
+            #if os(iOS)
+            FaceID.noteChecked()
+            #endif
         } catch let error as LAError {
+            #if os(iOS)
+            FaceID.noteChecked(error)
+            #endif
             throw Self.reason(error)
         } catch {
             throw Reason(error)

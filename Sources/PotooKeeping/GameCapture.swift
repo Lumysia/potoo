@@ -3,6 +3,7 @@ import PotooInterface
 import AppKit
 import CoreMedia
 import Foundation
+import PotooSystem
 @preconcurrency import ScreenCaptureKit
 #endif
 
@@ -36,7 +37,7 @@ package actor GameCapture {
     /// Whether the window can be handed over, asking the player for the permission where it is missing.
     @discardableResult
     package func check(_ pid: Int32?) async throws(Reason) -> Int32 {
-        guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else { throw Reason.screenRecordingNotAllowed }
+        guard ScreenRecording.isAllowed || ScreenRecording.ask() else { throw Reason.screenRecordingNotAllowed }
         guard let pid, let game = await GameProcess.shown(by: pid) else { throw Reason.sessionEnded }
         return game
     }

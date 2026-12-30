@@ -13,14 +13,12 @@ public final class GuideModel: Identifiable {
         public let hosts: BuildHostsModel?
         public let systemFiles: SystemFilesModel?
         public let games: AddGameModel
-        public let notifications: NotificationsModel
 
         init(_ app: AppModel) {
             self.app = app
             hosts = app.identity.burrow.flatMap(app.buildHosts)
             systemFiles = app.systemFiles()
             games = app.addGame()
-            notifications = app.notifications()
         }
     }
 
@@ -107,7 +105,7 @@ public final class GuideModel: Identifiable {
         }
         if hostCode != nil { facts.pending.insert(.buildHost) }
         facts.hasGames = !parts.games.owned.isEmpty
-        facts.noticesAreDecided = parts.notifications.permission != .undecided
+        facts.noticesAreDecided = app.permissions.isAsking(for: .notifications) || ![nil, .notAsked].contains(app.permissions.state(of: .notifications))
         facts.hasAccent = app.appearance.accent != .system
         return facts
     }
@@ -117,8 +115,7 @@ public final class GuideModel: Identifiable {
         let parts = parts
         async let hosts: Void? = parts.hosts?.follow()
         async let games: Void = parts.games.follow()
-        async let notifications: Void = parts.notifications.follow()
-        _ = await (hosts, games, notifications)
+        _ = await (hosts, games)
     }
 
     /// Goes on from the page on screen: to the next one that applies here and, on a first run,
@@ -131,7 +128,7 @@ public final class GuideModel: Identifiable {
         await load()
         guard page == leaving else { return }
         guard leaving != .last else { return finish() }
-        if leaving == .notifications, !isReplay { progress.asksForNotices = facts.noticesAreDecided }
+        if leaving == .permissions, !isReplay { progress.asksForNotices = facts.noticesAreDecided }
         go(to: next(after: leaving))
     }
 
@@ -214,7 +211,7 @@ public final class GuideModel: Identifiable {
         await parts.hosts?.thisMac?.reload()
         await parts.systemFiles?.reload()
         await parts.games.reload()
-        await parts.notifications.reload()
+        await parts.app.permissions.reload(only: .notifications)
         await parts.app.gameSigning?.reload()
     }
 

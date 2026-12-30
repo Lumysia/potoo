@@ -17,7 +17,8 @@ public enum GuidePage: String, CaseIterable, Hashable, Sendable {
     case saves
     case firstGame
     case sharing
-    case notifications
+    /// Stored under the name it began with.
+    case permissions = "notifications"
     case accent
     case controller
     case ready
@@ -74,7 +75,7 @@ struct GuideFacts: Hashable, Sendable {
         case .macNeeds, .consoleFiles, .gameFolders: isBuildHost
         case .gameSigning: signingIsRequired
         case .firstGame: isOnline && hasBuildHost
-        case .welcome, .you, .storage, .notifications, .accent, .controller, .ready: true
+        case .welcome, .you, .storage, .permissions, .accent, .controller, .ready: true
         }
     }
 
@@ -89,9 +90,8 @@ struct GuideFacts: Hashable, Sendable {
         case .gameFolders: hasGameFolders
         case .gameSigning: canSign
         case .firstGame: hasGames
-        case .notifications: noticesAreDecided
         case .accent: hasAccent
-        case .welcome, .start, .bringIdentity, .identity, .recoveryPhrase, .storage, .saves, .sharing, .controller, .ready: false
+        case .welcome, .start, .bringIdentity, .identity, .recoveryPhrase, .storage, .saves, .sharing, .permissions, .controller, .ready: false
         }
     }
 
@@ -102,7 +102,8 @@ struct GuideFacts: Hashable, Sendable {
         case .buildHost: !hasBuildHost && !hasAskedHost
         case .macNeeds: enginesNeedHelp
         case .saves: saveSyncNeedsPerson
-        case .consoleFiles, .gameFolders, .gameSigning, .firstGame, .notifications: !isSettled(page)
+        case .consoleFiles, .gameFolders, .gameSigning, .firstGame: !isSettled(page)
+        case .permissions: !noticesAreDecided
         case .welcome, .start, .bringIdentity, .you, .recoveryPhrase, .storage, .sharing, .accent, .controller, .ready: false
         }
     }
