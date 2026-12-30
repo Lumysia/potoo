@@ -15,12 +15,24 @@ public final class AddGameModel {
     public private(set) var shelves: [Shelf] = []
     public private(set) var owned: Set<TitleID> = []
     public private(set) var isLoaded = false
+    public private(set) var isTakingFiles = false
     public var failure: Reason?
 
     private let services: AppServices
 
     public init(services: AppServices) {
         self.services = services
+    }
+
+    /// Endings of the game files this device can add by itself; empty where it can't.
+    public var fileEndings: [String] { services.gameFiles?.fileEndings.sorted() ?? [] }
+
+    public func add(_ files: [URL]) async -> Bool {
+        guard let gameFiles = services.gameFiles, !files.isEmpty, !isTakingFiles else { return false }
+        isTakingFiles = true
+        defer { isTakingFiles = false }
+        failure = await attempt { try await self.services.add(files, through: gameFiles) }
+        return failure == nil
     }
 
     public func follow() async {

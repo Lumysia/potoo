@@ -104,9 +104,9 @@ public enum FakeSamples {
 
     public static let engine = EngineTraits(engine: "fake", name: "Fake engine", targets: DeviceClass.allCases.map { EngineTarget(device: $0, minimumOS: OSVersion(26)) }, buildsOn: [.macOS, .linux])
 
-    public static func catalog(published: Date = Date()) -> HostCatalog {
+    public static func catalog(of games: [HostGame] = [lanternValley, harborRacers], published: Date = Date()) -> HostCatalog {
         HostCatalog(
-            games: [lanternValley, harborRacers],
+            games: games,
             engines: [EngineOffer(traits: engine, versions: [EngineVersion(name: "1.0", commit: "0123abcd")], current: "0123abcd")],
             published: published
         )

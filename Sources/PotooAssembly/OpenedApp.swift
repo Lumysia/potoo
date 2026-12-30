@@ -179,6 +179,7 @@ public struct OpenedApp: Sendable {
             slot: player.slot,
             players: players,
             usesBuildHosts: parts.linked.usesBuildHosts,
+            gameFiles: parts.picked,
             bell: parts.bell,
             bellRelay: BellRelay.ofThisCopy,
             voice: voice,

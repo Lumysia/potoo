@@ -29,6 +29,8 @@ public struct EngineSet: Sendable {
     public var roomServers: [any RoomServer]
     /// How each platform's mods lie in a folder; a platform without one takes no mods.
     public var mods: ByPlatform<any ModLayout>
+    /// Those of them that take games from files on this device.
+    public var preparers: [any GamePreparer]
     /// Whether one of them gets its games from a build host.
     public var usesBuildHosts = false
     /// Whether one of them runs code that comes with a game rather than with the app.
@@ -39,10 +41,11 @@ public struct EngineSet: Sendable {
     public var amiibo: (any AmiiboLibrary)?
 
     public init(
-        engines: [EngineDescriptor] = [], platforms: [GamePlatform] = [], roomServers: [any RoomServer] = [], mods: ByPlatform<any ModLayout> = ByPlatform([]),
+        engines: [EngineDescriptor] = [], preparers: [any GamePreparer] = [], platforms: [GamePlatform] = [], roomServers: [any RoomServer] = [], mods: ByPlatform<any ModLayout> = ByPlatform([]),
         systemFiles: (any SystemFiles)? = nil, gameSigning: (any GameSigning)? = nil, cheats: (any CheatLibrary)? = nil, amiibo: (any AmiiboLibrary)? = nil
     ) {
         self.engines = engines
+        self.preparers = preparers
         self.platforms = platforms
         self.roomServers = roomServers
         self.mods = mods

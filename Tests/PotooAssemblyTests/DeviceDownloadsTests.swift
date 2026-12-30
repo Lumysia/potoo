@@ -52,7 +52,7 @@ struct DeviceDownloadsTests {
         try await games.add(Self.game, from: PersonRef(host))
         try await games.choose(PlayChoice(title: Self.title, host: PersonRef(host), base: "base", chosen: Date(timeIntervalSince1970: 1_000)))
         let folders = try FolderBuildClient(folder: storage.root.appending(path: "Builds"), state: storage.root.appending(path: "requests.json"))
-        clients = BuildClients(folders: folders, asksFriends: true) {
+        clients = BuildClients(onDevice: [folders], asksFriends: true) {
             BurrowBuildClient(roots: roots) { _ in
                 fetches.start()
                 return AsyncStream { $0.finish() }

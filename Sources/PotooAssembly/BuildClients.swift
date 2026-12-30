@@ -6,7 +6,7 @@ import PotooInterface
 
 actor BuildClients: BuildServiceClient {
     enum Carrier: Hashable {
-        case folder
+        case device
         case player(PlayerID)
     }
 
@@ -22,7 +22,7 @@ actor BuildClients: BuildServiceClient {
         let offer: Digest?
     }
 
-    private let folders: FolderBuildClient
+    private let onDevice: [any DeviceHost]
     private let asksFriends: Bool
     private let makeClient: @Sendable () -> BurrowBuildClient
     private var playing: Side
@@ -32,8 +32,8 @@ actor BuildClients: BuildServiceClient {
     private let hub = EventHub<BuildClientChange>()
     private let pipelines = ReplayLog<PipelineUpdate>(supersedes: ==)
 
-    init(folders: FolderBuildClient, asksFriends: Bool, burrow makeClient: @escaping @Sendable () -> BurrowBuildClient) {
-        self.folders = folders
+    init(onDevice: [any DeviceHost], asksFriends: Bool, burrow makeClient: @escaping @Sendable () -> BurrowBuildClient) {
+        self.onDevice = onDevice
         self.asksFriends = asksFriends
         self.makeClient = makeClient
         playing = Side(player: nil, client: makeClient())
@@ -103,8 +103,8 @@ actor BuildClients: BuildServiceClient {
     func carriers(of requests: Set<BuildRequestID>) async -> [BuildRequestID: Carrier] {
         var carriers: [BuildRequestID: Carrier] = [:]
         for request in requests {
-            if await folders.hasAsked(request) {
-                carriers[request] = .folder
+            if await deviceHost(asked: request) != nil {
+                carriers[request] = .device
             } else if let player = await side(asking: request)?.player {
                 carriers[request] = .player(player)
             }
@@ -113,11 +113,13 @@ actor BuildClients: BuildServiceClient {
     }
 
     func hosts() async -> [BuildHost] {
-        await playing.client.hosts() + folders.hosts()
+        var hosts = await playing.client.hosts()
+        for host in onDevice { hosts += await host.hosts() }
+        return hosts
     }
 
     func catalog(of host: PersonRef) async -> HostCatalog? {
-        if FolderBuildClient.isFolder(host) { return await folders.catalog(of: host) }
+        if let here = deviceHost(serving: host) { return await here.catalog(of: host) }
         let current = await playing.client.catalog(of: host)
         guard let earlier = heard[host]?.catalog else { return current }
         return current.map { $0.published < earlier.published ? earlier : $0 } ?? earlier
@@ -128,7 +130,7 @@ actor BuildClients: BuildServiceClient {
     }
 
     func cancel(_ request: BuildRequestID) async throws(Reason) {
-        try await folders.cancel(request)
+        for host in onDevice { try await host.cancel(request) }
         do {
             try await client(asking: request).cancel(request)
         } catch .notFound {
@@ -139,7 +141,7 @@ actor BuildClients: BuildServiceClient {
     nonisolated func updates(of request: BuildRequest, from host: PersonRef) -> AsyncStream<BuildUpdate> {
         let (stream, continuation) = AsyncStream.makeStream(of: BuildUpdate.self)
         let task = Task {
-            let source: any BuildServiceClient = FolderBuildClient.isFolder(host) ? folders : await client(asking: request.id)
+            let source: any BuildServiceClient = if let here = deviceHost(serving: host) { here } else { await client(asking: request.id) }
             for await update in source.updates(of: request, from: host) {
                 continuation.yield(update)
             }
@@ -150,7 +152,7 @@ actor BuildClients: BuildServiceClient {
     }
 
     nonisolated func pipelineUpdates() -> AsyncStream<PipelineUpdate> {
-        Self.merged([pipelines.stream(), folders.pipelineUpdates()])
+        Self.merged([pipelines.stream()] + onDevice.map { $0.pipelineUpdates() })
     }
 
     func fetch(_ chunk: Chunk, of request: BuildRequestID, to destination: URL, progress: @escaping @Sendable (TransferProgress) -> Void) async throws(Reason) {
@@ -182,11 +184,12 @@ actor BuildClients: BuildServiceClient {
     }
 
     func removeBuildFolder(_ host: PersonRef) async throws(Reason) {
-        try await folders.removeBuildFolder(host)
+        guard let here = deviceHost(serving: host) else { throw .unknownHost }
+        try await here.removeBuildFolder(host)
     }
 
     nonisolated func changes() -> AsyncStream<BuildClientChange> {
-        Self.merged([hub.subscribe(), folders.changes()])
+        Self.merged([hub.subscribe()] + onDevice.map { $0.changes() })
     }
 
     private func side(asking request: BuildRequestID) async -> Side? {
@@ -199,14 +202,23 @@ actor BuildClients: BuildServiceClient {
     }
 
     private func client(reaching host: PersonRef) async throws(Reason) -> any BuildServiceClient {
-        if FolderBuildClient.isFolder(host) { return folders }
+        if let here = deviceHost(serving: host) { return here }
         guard asksFriends else { throw .noEngineForDevice }
         for side in [playing] + staying where await side.client.catalog(of: host) != nil { return side.client }
         return playing.client
     }
 
     private func side(of chunk: Digest, in request: BuildRequestID) async -> any BuildServiceClient {
-        BurrowBuildClient.recognizes(chunk) ? await client(asking: request) : folders
+        guard !BurrowBuildClient.recognizes(chunk) else { return await client(asking: request) }
+        if let here = await deviceHost(asked: request) ?? onDevice.first { return here }
+        return playing.client
+    }
+
+    private nonisolated func deviceHost(serving host: PersonRef) -> (any DeviceHost)? { onDevice.first { $0.serves(host) } }
+
+    private func deviceHost(asked request: BuildRequestID) async -> (any DeviceHost)? {
+        for host in onDevice where await host.hasAsked(request) { return host }
+        return nil
     }
 
     private static func merged<Element: Sendable>(_ streams: [AsyncStream<Element>]) -> AsyncStream<Element> {

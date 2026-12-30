@@ -125,7 +125,7 @@ public final class AppModel {
 
     public var usesBuildHosts: Bool { services.usesBuildHosts }
 
-    public var canAddGames: Bool { services.usesBuildHosts }
+    public var canAddGames: Bool { services.usesBuildHosts || services.gameFiles != nil }
 
     private func leadsSomewhere(_ route: AppRoute) -> Bool {
         switch route {
