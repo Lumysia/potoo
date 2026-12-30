@@ -30,6 +30,10 @@ public struct LiveNotifier: Notifier {
         center.removeDeliveredNotifications(withIdentifiers: delivered)
     }
 
+    public func badge(_ count: Int) async {
+        try? await UNUserNotificationCenter.current().setBadgeCount(count)
+    }
+
     public func permission() async -> NoticePermission {
         Self.permission(of: await UNUserNotificationCenter.current().notificationSettings())
     }
@@ -52,6 +56,8 @@ public struct LiveNotifier: Notifier {
     public func post(_ notification: AppNotification) async {}
 
     public func withdraw(_ thread: String) async {}
+
+    public func badge(_ count: Int) async {}
 
     public func permission() async -> NoticePermission { .denied }
 

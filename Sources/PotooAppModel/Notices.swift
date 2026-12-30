@@ -69,6 +69,14 @@ public struct NoticeText: Hashable, Sendable {
     }
 }
 
+extension Burrow {
+    /// The unread messages of chats that aren't muted and the friend requests to answer.
+    var waitingCount: Int {
+        let unread = conversations.list.items.filter { !$0.isMuted }.map(\.unread).reduce(0, +)
+        return unread + friends.directory.requests.count
+    }
+}
+
 public typealias NoticeWording = @MainActor (Notice) -> NoticeText
 
 @MainActor
@@ -131,6 +139,7 @@ public final class Notices {
             following = Task {
                 if let burrow = self.identity.burrow { return await self.follow(burrow) }
                 await before?.value
+                await self.notifier.badge(0)
                 await self.ringing.rest()
             }
         }
@@ -147,6 +156,7 @@ public final class Notices {
                 for await event in events { await self.take(event, on: burrow) }
             }
             group.addTask { await self.followRead(on: burrow) }
+            group.addTask { await self.followWaiting(on: burrow) }
             group.addTask { await self.followRequests(on: burrow) }
             group.addTask { await self.followDeviceRequests(on: burrow) }
             group.addTask { await self.followSecurity(on: burrow, since: known) }
@@ -227,6 +237,10 @@ public final class Notices {
             }
             known = unread
         }
+    }
+
+    private func followWaiting(on burrow: Burrow) async {
+        for await count in Observations({ burrow.waitingCount }) { await notifier.badge(count) }
     }
 
     private func followRequests(on burrow: Burrow) async {

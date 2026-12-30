@@ -152,9 +152,7 @@ public final class AppModel {
     }
 
     public var friendsBadge: Int {
-        guard let burrow = identity.burrow else { return 0 }
-        let unread = burrow.conversations.list.items.filter { !$0.isMuted }.map(\.unread).reduce(0, +)
-        return unread + burrow.friends.directory.requests.count
+        identity.burrow?.waitingCount ?? 0
     }
 
     public func open(_ route: AppRoute) {
