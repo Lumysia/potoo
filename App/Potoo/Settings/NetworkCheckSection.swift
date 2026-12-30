@@ -84,7 +84,8 @@ private extension NetworkReport {
 
     private var router: LocalizedStringResource {
         guard let directPaths, directPaths.ipv4 || directPaths.ipv6 else { return "Not Checked" }
-        return directPaths.portVaries ? "Makes direct connections hard" : "Allows direct connections"
+        guard let varies = directPaths.portVaries else { return "Not Checked" }
+        return varies ? "Makes direct connections hard" : "Allows direct connections"
     }
 
     private var local: LocalizedStringResource {

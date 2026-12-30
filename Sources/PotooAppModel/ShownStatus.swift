@@ -76,8 +76,8 @@ extension MessageWait {
 }
 
 extension NetworkReport {
-    /// The device has a network, but nothing Potoo needs answers through it.
+    /// The device has a network, but no relay answers through it.
     public var isBlocked: Bool {
-        !servers.isEmpty && !servers.contains(where: \.isAnswering) && (dhtNodes ?? 0) == 0
+        !servers.isEmpty && (outlook == .cutOff || outlook == .signInNeeded)
     }
 }

@@ -13,6 +13,7 @@ public final class NetworkModel: BurrowActing {
     private var tested: Tested?
     public var failure: BurrowError?
     private let options: NetworkOptionChanges
+    private var relayChanges = 0
 
     private struct Tested {
         var url: URL
@@ -28,11 +29,17 @@ public final class NetworkModel: BurrowActing {
     public func reload() async {
         let settings = await burrow.network.settings()
         if servers != settings.servers { report = nil }
-        (servers, isRelayOnly) = (settings.servers, settings.options.relayOnly)
+        servers = settings.servers
+        health = health.reduce(into: [:]) { kept, known in
+            let listed = Set(servers[known.key, default: []].map(\.url))
+            kept[known.key] = known.value.filter { listed.contains($0.key) }
+        }
+        if relayChanges == 0 { isRelayOnly = settings.options.relayOnly }
     }
 
     /// Keeps `health` current until the page goes away or its servers change.
     public func followHealth() async {
+        guard !servers.isEmpty else { return }
         for await answers in burrow.network.health() {
             for answer in answers { health[answer.list, default: [:]][answer.url] = answer }
         }
@@ -43,12 +50,13 @@ public final class NetworkModel: BurrowActing {
     }
 
     public func setRelayOnly(_ isOn: Bool) async {
-        let was = isRelayOnly
         (isRelayOnly, failure, report) = (isOn, nil, nil)
-        let changed = await perform { () async throws(BurrowError) in
+        relayChanges += 1
+        await perform { () async throws(BurrowError) in
             try await options.make(on: burrow) { $0.relayOnly = isOn }.get()
         }
-        isRelayOnly = changed?.relayOnly ?? was
+        relayChanges -= 1
+        await reload()
     }
 
     public func check() async {
@@ -63,7 +71,7 @@ public final class NetworkModel: BurrowActing {
 
     public func test(_ url: URL, for list: ServerList) async {
         tested = Tested(url: url, list: list)
-        let result = await burrow.network.probe(url, for: list, token: nil)
+        let result = await burrow.network.probe(url, for: list)
         if tested?.url == url, tested?.list == list { tested?.result = result }
     }
 
