@@ -21,20 +21,31 @@ package struct PSPEngine: GameAppEngine {
     package let id: EngineID = .ppsspp
     package let minimumOS = OSVersion(26)
     private let form: PSPForm
-    /// The framework of an app that brings the engine itself; nil where it comes with each game.
+    /// The framework of an app that brings the engine itself; nil where it only comes with a game.
     private let carried: URL?
+    private let signer: (any BundleSigner)?
     private let rooms: PSPRooms
 
-    package init(_ form: PSPForm = .here, carried: URL? = nil, rooms: PSPRooms = PSPRooms()) {
+    package init(_ form: PSPForm = .here, carried: URL? = nil, signer: (any BundleSigner)? = nil, rooms: PSPRooms = PSPRooms()) {
         self.form = form
         self.carried = carried
+        self.signer = signer
         self.rooms = rooms
     }
 
     package var capabilities: Set<Capability> {
-        var capabilities: Set<Capability> = [.cheats, .resourceMods, .localWireless, .onlineRooms]
-        capabilities.insert(form == .framework ? .inGameOverlay : .sharing)
+        var capabilities: Set<Capability> = [.cheats, .resourceMods, .localWireless, .onlineRooms, .sharing]
+        if form == .framework { capabilities.formUnion([.inGameOverlay, .guests]) }
         return capabilities
+    }
+
+    /// Cheats go by a disc's id, which homebrew has none of its own of.
+    package func capabilities(of title: TitleID) -> Set<Capability> {
+        PSPCode.disc(of: title) == nil ? capabilities.subtracting([.cheats]) : capabilities
+    }
+
+    package func sharedPlay(of build: InstalledBuild) -> SharedPlay? {
+        PSPRegions(in: (codeInApp(of: build.folder) == nil ? carried : nil) ?? build.folder)?.sharedPlay(of: build)
     }
 
     package var outsideSaves: (any OutsideSaves)? { PSPSaves() }
@@ -46,11 +57,15 @@ package struct PSPEngine: GameAppEngine {
     package func runs(on device: DeviceClass) -> Bool { (device == .mac) == (form == .app) }
 
     package func codeInApp(of install: URL) -> URL? {
-        form == .framework && carried == nil ? install.appendingPathComponent(PSPGame.framework, isDirectory: true) : nil
+        guard form == .framework else { return nil }
+        let brought = install.appendingPathComponent(PSPGame.framework, isDirectory: true)
+        guard carried != nil else { return brought }
+        guard let signer, FileManager.default.fileExists(atPath: brought.path), signer.blocker(ofBundle: brought) == nil else { return nil }
+        return brought
     }
 
     package func game(in install: URL, title: URL) throws(Reason) -> any GameApp {
-        try PSPApp(in: install, title: title, form: form, carried: carried)
+        try PSPApp(in: install, title: title, form: form, carried: codeInApp(of: install) == nil ? carried : nil)
     }
 
     package func home(_ name: String, title: URL) -> any GameAppHome {

@@ -26,7 +26,6 @@ enum PSPGroupMessage: Equatable {
     struct Login: Equatable {
         var console: PSPNetworkAddress
         var name: Data
-        var game: Data
     }
 
     case ping
@@ -58,7 +57,7 @@ enum PSPGroupMessage: Equatable {
         case 1:
             let name = Data(body.dropFirst(Self.addressSize).prefix(Self.nameSize)), game = Data(body.suffix(Self.gameSize))
             guard name.first != 0, game.allSatisfy({ Self.isDigit($0) || Self.isCapital($0) }) else { return nil }
-            self = .login(Login(console: PSPNetworkAddress(body.prefix(Self.addressSize)), name: name.dropLast() + [0], game: game))
+            self = .login(Login(console: PSPNetworkAddress(body.prefix(Self.addressSize)), name: name.dropLast() + [0]))
         case 2:
             let name = body.prefix { $0 != 0 }
             guard name.allSatisfy({ Self.isDigit($0) || Self.isCapital($0 & ~0x20) }) else { return nil }

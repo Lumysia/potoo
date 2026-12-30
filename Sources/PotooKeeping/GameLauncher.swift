@@ -10,6 +10,8 @@ package protocol RunningGame: Sendable {
     /// A call takes the app's audio session, or has given it back. A game of its own process has its own.
     func leaveSound(_ isLeft: Bool) async
     func bringForward() async -> Bool
+    /// `EngineCommand.guest` for this game.
+    func guest(_ number: Int, holds pad: PadState?) async throws(Reason)
     func overlayRequests() -> AsyncStream<Void>
     /// `EngineSession.checkSharing` and `share` for this game.
     func checkSharing() async throws(Reason)
@@ -20,6 +22,8 @@ extension RunningGame {
     package func checkSharing() async throws(Reason) { throw .unsupported.with(["command": "share"]) }
 
     package func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) { throw .unsupported.with(["command": "share"]) }
+
+    package func guest(_ number: Int, holds pad: PadState?) async throws(Reason) { throw .unsupported.with(["command": "guest"]) }
 
     package func leaveSound(_ isLeft: Bool) async {}
 }

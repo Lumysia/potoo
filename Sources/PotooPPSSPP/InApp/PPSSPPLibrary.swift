@@ -1,4 +1,5 @@
 #if os(iOS)
+import CoreVideo
 import Foundation
 import PotooInProcess
 import PotooInterface
@@ -17,6 +18,8 @@ struct PPSSPPLibrary: @unchecked Sendable {
     private typealias SetLan = @convention(c) (UnsafeRawPointer?) -> Void
     private typealias Read = @convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>?, UnsafeMutablePointer<CChar>, Int32) -> Int32
     private typealias Unpack = @convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>) -> Int32
+    private typealias Picture = @convention(c) (UnsafeMutableRawPointer?, UnsafeMutableRawPointer?, UInt64) -> Void
+    private typealias Share = @convention(c) (Int32, Int32, Picture?, UnsafeMutableRawPointer?) -> Bool
     private typealias Plain = @convention(c) () -> Void
 
     private static let api: Int32 = 1
@@ -31,6 +34,7 @@ struct PPSSPPLibrary: @unchecked Sendable {
     private let lanCall: SetLan
     private let readCall: Read
     private let unpackCall: Unpack
+    private let shareCall: Share?
     private let link: PSPEngineLink
 
     init(_ binary: URL) throws(Reason) {
@@ -45,6 +49,7 @@ struct PPSSPPLibrary: @unchecked Sendable {
         lanCall = try image.symbol("potoo_engine_lan", as: SetLan.self)
         readCall = try image.symbol("potoo_engine_read", as: Read.self)
         unpackCall = try image.symbol("potoo_engine_unpack", as: Unpack.self)
+        shareCall = image.optional("potoo_engine_share", as: Share.self)
         link = try PSPEngineLink(image)
         endCall = try image.symbol("potoo_engine_end", as: Plain.self)
     }
@@ -73,6 +78,18 @@ struct PPSSPPLibrary: @unchecked Sendable {
     func fill(_ sound: UnsafeMutablePointer<Int16>, frames: Int, rate: Double) { _ = audioCall(sound, Int32(frames), Int32(rate)) }
 
     func pause(_ paused: Bool) { pauseCall(paused) }
+
+    var canShare: Bool { shareCall != nil }
+
+    /// `shared` has to stay until the pictures are stopped with a nil `size`.
+    func share(with shared: PSPShared, at size: GamePictureSize?) -> Bool {
+        guard let shareCall else { return false }
+        guard let size else { return shareCall(0, 0, nil, nil) }
+        return shareCall(Int32(size.side), Int32(size.framesPerSecond), { context, buffer, time in
+            guard let context, let buffer else { return }
+            Unmanaged<PSPShared>.fromOpaque(context).takeUnretainedValue().picture(Unmanaged<CVPixelBuffer>.fromOpaque(buffer).takeUnretainedValue(), at: time)
+        }, Unmanaged.passUnretained(shared).toOpaque())
+    }
 
     /// What a file is, while no game runs.
     func read(_ file: URL, art: URL) -> Data {

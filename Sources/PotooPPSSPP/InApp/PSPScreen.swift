@@ -1,4 +1,5 @@
 #if os(iOS)
+import PotooInterface
 import QuartzCore
 import UIKit
 
@@ -63,6 +64,8 @@ final class PSPScreen: UIViewController {
         input.isHeldBack = hold
         showControls()
     }
+
+    func guest(_ number: Int, holds pad: PadState?) { input.guests[number] = pad }
 
     func rest() {
         isHeldBack = true

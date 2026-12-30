@@ -11,9 +11,9 @@ struct FakeRelease {
     private static let files = [
         "host/potoo-reader": """
         #!/bin/sh
-        if [ "$1" = --unpack ]; then mkdir -p "$3/data" && cp "$2" "$3/data/file"; exit; fi
+        if [ "$1" = --unpack ]; then mkdir -p "$3/data" && cp "$2" "$3/data/file"; grep -q packed "$2" && cp "$2" "$3/EBOOT.PBP"; exit 0; fi
         grep -q damaged "$1" && exit 1
-        echo picture > "$2/icon.png"
+        echo picture | tee "$2/icon.png" > "$2/picture.png"
         cat "$1"
         """,
         "ios/PPSSPP.framework/PPSSPP": "for iPhone",

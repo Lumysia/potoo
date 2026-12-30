@@ -9,6 +9,6 @@ package struct CarriedPSPEngine: Sendable {
     package init?(in app: Bundle) {
         guard let framework = app.privateFrameworksURL?.appendingPathComponent("PPSSPP.framework", isDirectory: true), let bundle = Bundle(url: framework) else { return nil }
         self.framework = framework
-        version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        version = bundle.object(forInfoDictionaryKey: "PotooEngineVersion") as? String ?? ""
     }
 }

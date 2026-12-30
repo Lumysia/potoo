@@ -10,18 +10,20 @@ import PotooInterface
     private var changes: NSObjectProtocol?
     private var isPaused = false
 
-    init(_ engine: PPSSPPLibrary) {
+    init(_ engine: PPSSPPLibrary, shared: PSPShared) {
         guard let format = AVAudioFormat(standardFormatWithSampleRate: Self.rate, channels: 2) else { return }
-        let source = Self.source(engine, format)
+        let source = Self.source(engine, shared, format)
         output.attach(source)
         output.connect(source, to: output.mainMixerNode, format: format)
     }
 
-    private nonisolated static func source(_ engine: PPSSPPLibrary, _ format: AVAudioFormat) -> AVAudioSourceNode {
+    private nonisolated static func source(_ engine: PPSSPPLibrary, _ shared: PSPShared, _ format: AVAudioFormat) -> AVAudioSourceNode {
         let mixed = Mixed(longest * 2)
-        return AVAudioSourceNode(format: format) { _, _, frames, buffers in
+        return AVAudioSourceNode(format: format) { _, now, frames, buffers in
             let channels = UnsafeMutableAudioBufferListPointer(buffers), count = min(Int(frames), longest)
             engine.fill(mixed.samples, frames: count, rate: rate)
+            let time = UInt64(AVAudioTime.seconds(forHostTime: now.pointee.mHostTime) * 1e9)
+            shared.sound(GameSoundPiece(output: 0, samples: mixed.samples, frames: count, channels: 2, rate: Int(rate), time: time))
             for (channel, buffer) in channels.enumerated() {
                 guard let to = buffer.mData?.assumingMemoryBound(to: Float.self) else { continue }
                 for frame in 0..<count { to[frame] = Float(mixed.samples[frame * 2 + min(channel, 1)]) / 32768 }

@@ -17,7 +17,8 @@ import Testing
         func unpack(_ file: URL, to folder: URL) async throws(Reason) {
             do {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                try FileManager.default.copyItem(at: file, to: folder.appendingPathComponent(file.lastPathComponent))
+                let isPacked = try PSPFile(said: Data(contentsOf: file)).isPacked
+                try FileManager.default.copyItem(at: file, to: folder.appendingPathComponent(isPacked ? "EBOOT.PBP" : file.lastPathComponent))
             } catch {
                 throw Reason(error)
             }
@@ -28,10 +29,10 @@ import Testing
     private let root = FileManager.default.temporaryDirectory.appendingPathComponent("psp-files-\(UUID().uuidString)", isDirectory: true)
     private let preparer = PSPPreparer(Reader(), version: "1.0")
 
-    private func file(_ name: String, _ kind: String, version: String, titled: String = "Lantern Valley") throws -> PickedFile {
+    private func file(_ name: String, _ kind: String, version: String, titled: String = "Lantern Valley", packed: Bool = false) throws -> PickedFile {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let file = root.appendingPathComponent(name)
-        try Data(#"{"kind":"\#(kind)","icon":false,"DISC_ID":"ULUS10041","TITLE":"\#(titled)","APP_VER":"\#(version)"}"#.utf8).write(to: file)
+        try Data(#"{"kind":"\#(kind)","packed":\#(packed),"icon":false,"DISC_ID":"ULUS10041","TITLE":"\#(titled)","APP_VER":"\#(version)"}"#.utf8).write(to: file)
         return PickedFile(url: file, digest: try Digest.sha256(ofFile: file))
     }
 
@@ -86,6 +87,14 @@ import Testing
         let again = try await prepare([try file("better.chd", "disc", version: "1.00")], onto: try installed(game))
         #expect(again.gameBuild == "ULUS10041-1.02" && again.update == update.digest)
         #expect(again.parts.map(\.path) == ["addons/0", "update", "addons/1", "game.chd"])
+    }
+
+    @Test func aWholeGameInAPackageIsTakenOutOfIt() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let bought = try file("bought.pkg", "package", version: "1.00", packed: true)
+        let game = try await prepare([bought])
+        #expect(game.base == bought.digest && game.gameBuild == "ULUS10041-1.00")
+        #expect(game.parts.map(\.path) == ["game.pbp"] && game.parts.map(\.isArchive) == [false])
     }
 
     @Test func anUpdateAloneNeedsItsGame() async throws {

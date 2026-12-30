@@ -14,13 +14,18 @@ enum PSPEvent: Int32 {
 }
 
 /// The engine with its picture, its sound and what the player presses.
-@MainActor protocol PSPStage {
+@MainActor protocol PSPStage: Sendable {
     /// `told` is called on the engine's own thread until `end` returns.
     func start(_ config: String, paused: Bool, menu: @escaping @Sendable () -> Void, told: @escaping @Sendable (PSPEvent, Int64, String) -> Void) -> Bool
     func pause(_ paused: Bool)
     /// After a call, which ends the app's audio session and the game's sound with it.
     func restartSound()
     func holdInput(_ hold: Bool)
+    /// The console has one player, so everybody presses its buttons. `pad` is nil once the guest left.
+    func guest(_ number: Int, holds pad: PadState?)
+    /// False for a build of the engine from before it could.
+    var canShare: Bool { get }
+    func share(with tap: (any GameTap)?, at size: GamePictureSize) -> Bool
     /// Returns once everything is saved, stopped and freed.
     func end() async
 }
@@ -115,6 +120,16 @@ enum PSPEvent: Int32 {
 
     nonisolated func leaveSound(_ isLeft: Bool) async {
         if !isLeft { await MainActor.run { stage.restartSound() } }
+    }
+
+    nonisolated func guest(_ number: Int, holds pad: PadState?) async throws(Reason) { await stage.guest(number, holds: pad) }
+
+    nonisolated func checkSharing() async throws(Reason) {
+        guard await stage.canShare else { throw Reason.engineTooOldToShare }
+    }
+
+    nonisolated func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) {
+        guard await stage.share(with: tap, at: size) else { throw Reason.engineTooOldToShare }
     }
 
     nonisolated func bringForward() async -> Bool { await front?.bringForward() ?? false }

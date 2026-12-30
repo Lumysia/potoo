@@ -124,7 +124,8 @@ public struct RoomCompatibility: Codable, Hashable, Sendable {
 public struct SharedPlay: Codable, Hashable, Sendable {
     /// Each id once, sorted.
     public let ids: [String]
-    /// The version the game shows players, which paired games carry alike; their build ids differ.
+    /// What paired games that fit together say alike, such as the version they show players; their
+    /// build ids differ.
     public let version: String
 
     public init?(ids: some Sequence<String>, version: String?) {

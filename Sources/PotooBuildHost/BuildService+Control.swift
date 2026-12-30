@@ -115,6 +115,11 @@ extension BuildService {
         }
         for (source, description) in zip(sources.map(\.digest), found) {
             try database.writing { db in try SourceEngineRow(source: source.rawValue, engine: engine.id.rawValue, reads: description != nil).save(db) }
+            if let banner = description?.banner, let title = description?.title {
+                let stored = try layout.chunks.adopt(banner)
+                try await offer(stored: stored)
+                try database.writing { db in try ShopArtRow(title: title.rawValue, kind: .banner, stored: stored.rawValue).save(db) }
+            }
             guard !shown.contains(source.rawValue), let images = description?.covers else { continue }
             var covers: [String: CoverImage] = [:]
             for (tag, file) in images {

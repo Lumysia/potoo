@@ -95,6 +95,8 @@ final class GameAppSession: EngineSession {
             await game.leaveSound(isLeft)
         case .bringForward:
             guard await game.bringForward() else { throw Reason.unsupported.with(["command": "bring-forward"]) }
+        case .guest(let number, let pad):
+            try await game.guest(number, holds: pad)
         case .setting(let setting, let value):
             try home.change(setting, to: value)
         default:

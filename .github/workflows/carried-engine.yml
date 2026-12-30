@@ -1,0 +1,99 @@
+name: Carried engine
+
+on:
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+
+permissions:
+  contents: read
+
+jobs:
+  newest:
+    name: look for a newer PPSSPP
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      version: ${{ steps.newest.outputs.version }}
+      url: ${{ steps.newest.outputs.url }}
+      checksum: ${{ steps.newest.outputs.checksum }}
+      take: ${{ steps.newest.outputs.take }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - id: newest
+        run: |
+          read -r version url digest < <(gh api repos/potoo-app/psp-engine/releases/latest \
+            --jq '"\(.tag_name) " + (.assets[] | select(.name == "PPSSPP.xcframework.zip") | "\(.browser_download_url) \(.digest)")')
+          checksum=${digest#sha256:}
+          [[ $checksum =~ ^[0-9a-f]{64}$ ]]
+          open=$(gh issue list --state open --limit 200 --json title --jq '.[].title')
+          take=true
+          if grep -qF "$checksum" Package.swift || grep -qxF "PPSSPP $version doesn't build in Potoo" <<< "$open"; then take=false; fi
+          printf '%s\n' "version=$version" "url=$url" "checksum=$checksum" "take=$take" | tee -a "$GITHUB_OUTPUT"
+
+  take:
+    name: build with it and pin it
+    needs: newest
+    if: needs.newest.outputs.take == 'true'
+    runs-on: macos-26
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      VERSION: ${{ needs.newest.outputs.version }}
+      URL: ${{ needs.newest.outputs.url }}
+      CHECKSUM: ${{ needs.newest.outputs.checksum }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - run: |
+          perl -pi -e 's/(binaryTarget\(name: "PPSSPP", url: ")[^"]+(", checksum: ")[^"]+/$1$ENV{URL}$2$ENV{CHECKSUM}/' Package.swift
+          grep -F "$URL" Package.swift | grep -F "$CHECKSUM"
+      - run: command -v xcodegen || brew install xcodegen
+      - name: build Potoo and the App Store copy
+        working-directory: App
+        run: |
+          xcodegen generate
+          for scheme in Potoo PotooStore; do
+            xcodebuild build -quiet -project Potoo.xcodeproj -scheme $scheme -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+          done
+          python3 ../.github/scripts/store-check.py build/Build/Products/Debug-iphoneos/PotooStore.app
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "build: carry PPSSPP $VERSION" Package.swift
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+  broken:
+    name: say that it doesn't build
+    needs: [newest, take]
+    if: failure() && needs.newest.outputs.take == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.newest.outputs.version }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - run: |
+          failed=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs" --jq '[.jobs[].steps[]? | select(.conclusion == "failure")] | length')
+          if [ "$failed" -gt 0 ]; then
+            gh issue create --title "PPSSPP $VERSION doesn't build in Potoo" --body "Potoo keeps the PPSSPP it has. $RUN has the failure. The daily job tries this release again once this issue is closed."
+          fi
