@@ -121,6 +121,18 @@ public final class AppModel {
         }
     }
 
+    public var usesBuildHosts: Bool { services.usesBuildHosts }
+
+    public var canAddGames: Bool { services.usesBuildHosts }
+
+    private func leadsSomewhere(_ route: AppRoute) -> Bool {
+        switch route {
+        case .addGame: canAddGames
+        case .addBuildHost: usesBuildHosts
+        case .section, .me, .game, .downloads, .addFriend, .newMoment, .play, .join, .friend, .chat, .groupChat, .room: true
+        }
+    }
+
     public var friendsBadge: Int {
         guard let burrow = identity.burrow else { return 0 }
         let unread = burrow.conversations.list.items.filter { !$0.isMuted }.map(\.unread).reduce(0, +)
@@ -128,6 +140,7 @@ public final class AppModel {
     }
 
     public func open(_ route: AppRoute) {
+        guard leadsSomewhere(route) else { return }
         guard identity.isOnline || !route.needsOnlineIdentity else {
             identity.begin(resuming: route)
             return
@@ -309,8 +322,9 @@ public final class AppModel {
         DevicesModel(burrow: burrow, owner: services.system.owner)
     }
 
-    public func buildHosts(on burrow: Burrow) -> BuildHostsModel {
-        BuildHostsModel(burrow: burrow, services: services)
+    /// Nil in a copy of the app whose engines get no games from build hosts.
+    public func buildHosts(on burrow: Burrow) -> BuildHostsModel? {
+        services.usesBuildHosts ? BuildHostsModel(burrow: burrow, services: services) : nil
     }
 
     public func notifications() -> NotificationsModel {

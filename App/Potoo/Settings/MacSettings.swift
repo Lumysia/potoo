@@ -45,17 +45,17 @@ struct MacSettings: View {
             if let app = players.app {
                 if let console = app.systemFiles() {
                     Tab("Console", systemImage: "externaldrive", value: Pane.console) {
-                        pane { ConsoleFilesView(model: console).environment(app) }
+                        pane { FeaturePage.consoleFiles(console).environment(app) }
                     }
                 }
                 if let signing = app.gameSigning {
                     Tab("Signing", systemImage: "signature", value: Pane.signing) {
-                        pane { GameSigningView(model: signing).environment(app) }
+                        pane { FeaturePage.gameSigning(signing).environment(app) }
                     }
                 }
                 if let amiibo = app.amiibo() {
                     Tab("amiibo", systemImage: "dot.radiowaves.left.and.right", value: Pane.amiibo) {
-                        pane { AmiiboView(model: amiibo).environment(app).fillsPresentationHeight() }
+                        pane { FeaturePage.amiibo(amiibo).environment(app).fillsPresentationHeight() }
                     }
                 }
                 if let burrow = app.identity.burrow {

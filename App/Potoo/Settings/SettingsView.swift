@@ -36,7 +36,7 @@ struct SettingsView: View {
                             PageLink("Find a Value") { ValueSearchView(model: search) }
                         }
                         if let amiibo = model.amiibo {
-                            PageLink("amiibo") { AmiiboView(model: amiibo) }
+                            PageLink("amiibo") { FeaturePage.amiibo(amiibo) }
                         }
                     }
                 }

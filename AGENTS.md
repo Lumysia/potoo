@@ -30,7 +30,8 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 | `Sources/PotooMacHost` | A Mac app's side of the build host that runs beside it: starting, following and removing it, for Potoo and for the app that is only a build host |
 | `Sources/PotooConvert`, `potoo-convert` | A one-time tool that turns earlier installs into Potoo's |
 | `Tests/` | One test target per module; `PotooEnginesTests` holds what every engine has to do, run on each through its stand-in in `EngineStandIns`; `PotooFakesTests` runs the main flows end to end on fakes; `PotooTestSupport` is the one way to wait for a condition and to get a temporary folder |
-| `App/` | The apps: `project.yml` (XcodeGen), the views of Potoo in `App/Potoo`, of the Mac app that is only a build host in `App/Host`, and what both show in `App/Common`, with the String Catalogs |
+| `App/` | The apps: `project.yml` (XcodeGen), the views of Potoo in `App/Potoo`, of the Mac app that is only a build host in `App/Host`, what both show in `App/Common`, with the String Catalogs, and the pages about this Mac as a build host in `App/Hosts` |
+| `App/Open` | The pages only some engines need (build hosts, game signing and amiibo), a folder each, and `Flavour.swift`, which lists them with the engines. A screen in `App/Potoo` reaches them through `FeaturePage` and never by name |
 | `docs/glossary.md`, `docs/glossary/` | The interface's core terms in every language, and each language's style |
 
 The app target in `App/` references the package as a local one.

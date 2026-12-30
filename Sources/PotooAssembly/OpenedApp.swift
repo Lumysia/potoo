@@ -172,6 +172,7 @@ public struct OpenedApp: Sendable {
             player: player.id,
             slot: player.slot,
             players: players,
+            usesBuildHosts: parts.linked.usesBuildHosts,
             thisMac: thisMacHost,
             systemFiles: parts.linked.systemFiles,
             gameSigning: parts.linked.gameSigning,

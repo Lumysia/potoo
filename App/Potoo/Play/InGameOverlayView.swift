@@ -159,7 +159,7 @@ struct InGameOverlayView: View {
             }
         case .amiibo:
             if let amiibo = overlay.amiibo {
-                AmiiboView(model: amiibo)
+                FeaturePage.amiibo(amiibo)
             }
         }
     }

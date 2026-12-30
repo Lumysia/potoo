@@ -47,6 +47,7 @@ public enum TestWorld {
             player: player.id,
             slot: player.slot,
             players: players ?? FakePlayers([player]),
+            usesBuildHosts: true,
             systemFiles: FakeSystemFiles(),
             gameSigning: FakeGameSigning(),
             cheats: FakeCheatLibrary(),

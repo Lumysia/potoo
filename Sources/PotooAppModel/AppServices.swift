@@ -23,6 +23,8 @@ public struct AppServices: Sendable {
     public var player: PlayerID
     public var slot: UserSlot
     public var players: any Players
+    /// Whether an engine here gets its games from a build host.
+    public var usesBuildHosts: Bool
     public var thisMac: (any ThisMacHost)?
     public var systemFiles: (any SystemFiles)?
     public var gameSigning: (any GameSigning)?
@@ -49,6 +51,7 @@ public struct AppServices: Sendable {
         player: PlayerID,
         slot: UserSlot,
         players: any Players,
+        usesBuildHosts: Bool,
         thisMac: (any ThisMacHost)? = nil,
         systemFiles: (any SystemFiles)? = nil,
         gameSigning: (any GameSigning)? = nil,
@@ -77,6 +80,7 @@ public struct AppServices: Sendable {
         self.player = player
         self.slot = slot
         self.players = players
+        self.usesBuildHosts = usesBuildHosts
         self.thisMac = thisMac
         self.systemFiles = systemFiles
         self.gameSigning = gameSigning

@@ -57,7 +57,7 @@ private struct PresentedSheet: View {
             DownloadsView(app: app, showsDone: true)
                 .sheetSize()
         case .addGame:
-            AddGameView(model: app.addGame(), hosts: app.identity.burrow.map { app.buildHosts(on: $0) })
+            FeaturePage.addGame(app.addGame(), app.identity.burrow.flatMap(app.buildHosts))
                 .sheetSize()
                 .growsFrom(app.library.isEmpty ? nil : .addGame, in: origins)
         case .addFriend(let code):
@@ -67,8 +67,8 @@ private struct PresentedSheet: View {
                     .growsFrom(.addFriend, in: origins)
             }
         case .addBuildHost(let code):
-            if let burrow = app.identity.burrow {
-                AddBuildHostSheet(model: app.buildHosts(on: burrow), code: code)
+            if let hosts = app.identity.burrow.flatMap(app.buildHosts) {
+                FeaturePage.addBuildHost(hosts, code)
                     .sheetSize()
             }
         case .newMoment:
@@ -79,7 +79,7 @@ private struct PresentedSheet: View {
             }
         case .gameSigning:
             if let signing = app.gameSigning {
-                GameSigningSheet(model: signing)
+                FeaturePage.gameSigningSheet(signing)
                     .sheetSize()
             }
         case .gameSettings(let request):
