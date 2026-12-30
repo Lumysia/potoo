@@ -10,18 +10,22 @@ package protocol PSPFileReader: Sendable {
     func unpack(_ file: URL, to folder: URL) async throws(Reason)
 }
 
-/// Takes PSP games from files on this device, for an app that carries the engine.
+/// Takes PSP games from files on this device, with the engine every game here shares.
 package struct PSPPreparer: GamePreparer {
     /// Raised when the parts made of the same files change.
     private static let packing = "files-1"
 
-    package let offer: EngineOffer
     package let fileEndings = [PackageFormat.pspDisc, .pspPackage, .pspUpdate].reduce(into: Set<String>()) { $0.formUnion($1.endings) }
     private let reader: any PSPFileReader
+    private let version: @Sendable () -> String
 
-    package init(_ reader: any PSPFileReader, version: String) {
+    package init(_ reader: any PSPFileReader, version: @escaping @Sendable () -> String) {
         self.reader = reader
-        offer = EngineOffer(traits: .ppsspp, versions: [EngineVersion(name: version, commit: Self.packing)], current: Self.packing)
+        self.version = version
+    }
+
+    package var offer: EngineOffer {
+        EngineOffer(traits: .ppsspp, versions: [EngineVersion(name: version(), commit: Self.packing)], current: Self.packing)
     }
 
     package func title(of file: URL) async throws(Reason) -> TitleID? {

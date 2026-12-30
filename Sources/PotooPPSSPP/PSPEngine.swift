@@ -21,15 +21,13 @@ package struct PSPEngine: GameAppEngine {
     package let id: EngineID = .ppsspp
     package let minimumOS = OSVersion(26)
     private let form: PSPForm
-    /// The framework of an app that brings the engine itself; nil where it only comes with a game.
-    private let carried: URL?
-    private let signer: (any BundleSigner)?
+    /// Nil where the engine only comes with a game.
+    private let shared: (any PSPSharedEngine)?
     private let rooms: PSPRooms
 
-    package init(_ form: PSPForm = .here, carried: URL? = nil, signer: (any BundleSigner)? = nil, rooms: PSPRooms = PSPRooms()) {
+    package init(_ form: PSPForm = .here, shared: (any PSPSharedEngine)? = nil, rooms: PSPRooms = PSPRooms()) {
         self.form = form
-        self.carried = carried
-        self.signer = signer
+        self.shared = shared
         self.rooms = rooms
     }
 
@@ -45,7 +43,7 @@ package struct PSPEngine: GameAppEngine {
     }
 
     package func sharedPlay(of build: InstalledBuild) -> SharedPlay? {
-        PSPRegions(in: (codeInApp(of: build.folder) == nil ? carried : nil) ?? build.folder)?.sharedPlay(of: build)
+        PSPRegions(in: sharedFramework(for: build.folder) ?? build.folder)?.sharedPlay(of: build)
     }
 
     package var outsideSaves: (any OutsideSaves)? { PSPSaves() }
@@ -56,16 +54,25 @@ package struct PSPEngine: GameAppEngine {
 
     package func runs(on device: DeviceClass) -> Bool { (device == .mac) == (form == .app) }
 
+    /// The shared framework, if a game in `install` came without one.
+    private func sharedFramework(for install: URL) -> URL? {
+        guard form == .framework, let shared else { return nil }
+        return FileManager.default.fileExists(atPath: Self.brought(to: install).path) ? nil : shared.framework
+    }
+
+    private static func brought(to install: URL) -> URL { install.appendingPathComponent(PSPGame.framework, isDirectory: true) }
+
     package func codeInApp(of install: URL) -> URL? {
-        guard form == .framework else { return nil }
-        let brought = install.appendingPathComponent(PSPGame.framework, isDirectory: true)
-        guard carried != nil else { return brought }
-        guard let signer, FileManager.default.fileExists(atPath: brought.path), signer.blocker(ofBundle: brought) == nil else { return nil }
-        return brought
+        form == .framework ? sharedFramework(for: install) ?? Self.brought(to: install) : nil
+    }
+
+    package func ready(for install: URL) async throws(Reason) {
+        guard sharedFramework(for: install) != nil else { return }
+        _ = try await shared?.ready()
     }
 
     package func game(in install: URL, title: URL) throws(Reason) -> any GameApp {
-        try PSPApp(in: install, title: title, form: form, carried: codeInApp(of: install) == nil ? carried : nil)
+        try PSPApp(in: install, title: title, form: form, shared: sharedFramework(for: install))
     }
 
     package func home(_ name: String, title: URL) -> any GameAppHome {

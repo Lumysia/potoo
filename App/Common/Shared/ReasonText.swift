@@ -152,8 +152,8 @@ extension View {
 }
 
 extension ChoiceList {
-    static func failure(_ message: Text) -> ChoiceList {
-        ChoiceList(id: "failure", title: Text("Couldn’t Finish"), message: message, choices: [], startsOnCancel: true, cancelTitle: Text("OK"))
+    static func failure(_ message: Text, choices: [Choice] = []) -> ChoiceList {
+        ChoiceList(id: "failure", title: Text("Couldn’t Finish"), message: message, choices: choices, startsOnCancel: true, cancelTitle: Text("OK"))
     }
 }
 

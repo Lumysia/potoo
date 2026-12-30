@@ -1,10 +1,12 @@
+import EngineReleases
 import EngineTools
 import Foundation
 import PotooBuildHost
 import PotooInterface
+import PotooPSP
 
 public struct PSPConfig: Codable, Sendable {
-    public static let releases = GitHubReleases("potoo-app/psp-engine")
+    public static let releases = GitHubReleases(PSPGame.engineRepository)
     static let archive = "potoo-ppsspp.tar.gz"
     static let environment = ToolEnvironment(path: "/usr/bin:/bin")
 
@@ -20,11 +22,8 @@ public struct PSPConfig: Codable, Sendable {
     }
 
     public static func newest(of releases: GitHubReleases) async throws(Reason) -> EngineRelease {
-        for release in try await releases.list() where !release.isPrerelease {
-            guard let archive = release.asset(archive) else { continue }
-            return EngineRelease(version: EngineVersion(name: release.tag, commit: try await releases.commit(of: release)), app: archive)
-        }
-        throw Reason.needsNewerApp
+        let (release, archive) = try await releases.newest(with: archive)
+        return EngineRelease(version: EngineVersion(name: release.tag, commit: try await releases.commit(of: release)), app: archive)
     }
 
     public static func released(_ versions: [EngineRelease]) -> PSPConfig {

@@ -4,13 +4,13 @@ import PotooInterface
 import PotooKeeping
 import PotooPSP
 
-/// The engine an app carries, as the reader of its own files.
+/// The engine as the reader of its own files.
 package struct PSPEngineReader: PSPFileReader {
-    private let binary: URL
+    private let shared: any PSPSharedEngine
     private let turns: PSPEngineTurns
 
-    package init(_ framework: URL, turns: PSPEngineTurns) {
-        binary = framework.appendingPathComponent("PPSSPP")
+    package init(_ shared: any PSPSharedEngine, turns: PSPEngineTurns) {
+        self.shared = shared
         self.turns = turns
     }
 
@@ -29,8 +29,9 @@ package struct PSPEngineReader: PSPFileReader {
     }
 
     private func use<T: Sendable>(_ work: @escaping @Sendable (PPSSPPLibrary) throws(Reason) -> T) async throws(Reason) -> T {
-        try await turns.read { () async throws(Reason) in
-            try await offThePool { [binary] () throws(Reason) in try work(try PPSSPPLibrary(binary)) }
+        let framework = try await shared.ready()
+        return try await turns.read { () async throws(Reason) in
+            try await offThePool { () throws(Reason) in try work(try PPSSPPLibrary(framework.appendingPathComponent("PPSSPP"))) }
         }
     }
 }

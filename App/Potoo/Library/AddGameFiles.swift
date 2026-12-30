@@ -27,7 +27,24 @@ struct AddGameFilesView: View {
                     Button("Cancel") { dismiss() }
                 }
             }
-            .failureAlert($model.failure)
+            .addingFailure(of: model)
+        }
+    }
+}
+
+extension View {
+    /// Says why a game couldn't be added, with the way to game signing where that is what is missing.
+    func addingFailure(of model: AddGameModel) -> some View { modifier(AddingFailure(model: model)) }
+}
+
+private struct AddingFailure: ViewModifier {
+    @Bindable var model: AddGameModel
+    @Environment(AppModel.self) private var app
+
+    func body(content: Content) -> some View {
+        content.question($model.failure, style: .alert) { reason in
+            let needsSigning = reason.asksForCertificate && app.gameSigning != nil
+            return ChoiceList.failure(Text(reason.message), choices: needsSigning ? [Choice(id: "signing", title: Text("Set Up Game Signing")) { app.present(.gameSigning) }] : [])
         }
     }
 }

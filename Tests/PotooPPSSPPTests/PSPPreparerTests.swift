@@ -27,7 +27,7 @@ import Testing
 
     private static let title: TitleID = "PSP-ULUS10041"
     private let root = FileManager.default.temporaryDirectory.appendingPathComponent("psp-files-\(UUID().uuidString)", isDirectory: true)
-    private let preparer = PSPPreparer(Reader(), version: "1.0")
+    private let preparer = PSPPreparer(Reader()) { "1.0" }
 
     private func file(_ name: String, _ kind: String, version: String, titled: String = "Lantern Valley", packed: Bool = false) throws -> PickedFile {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

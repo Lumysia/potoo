@@ -22,6 +22,7 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 | `Sources/PotooPSP` | What a PSP game is: its ids, its file formats and where its parts go |
 | `Sources/PotooParts` | The parts a build is made of and how a device lays them in the game's folder |
 | `Sources/PotooInProcess` | Runs an engine's game inside the app on iPhone and iPad: a fresh copy of its framework for each start, its window, and the end that lets the next game start |
+| `Sources/EngineReleases` | The releases of an engine on GitHub, and a framework a device downloads from them, signs and keeps up to date |
 | `Sources/PotooGameApps`, `PotooMacNative`, `PotooS2Arm`, `PotooPPSSPP` | Engines whose games are apps of their own on a Mac: one runtime that starts them and plays the saves `PotooKeeping` keeps, and what each of MacNativeGames, S2Arm and PPSSPP needs of it. PPSSPP also runs inside Potoo on iPhone and iPad through the same runtime |
 | `Sources/PotooSessionProgram`, `App/SessionTool` | The program Potoo starts with each of those games, which keeps and sends its saves while Potoo is closed |
 | `Sources/PotooVoice` | Voice and shared games in calls: Burrow's call lines, the microphone and speaker, the audio session beside a running game, and a game's picture and sound on their way to the others |

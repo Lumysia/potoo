@@ -4,7 +4,7 @@
 
 - [psp-engine](https://github.com/potoo-app/psp-engine) builds it: PPSSPP's release as it is, and beside it the library Potoo loads, which PPSSPP's own build takes in through a hook. A fork was tried first and dropped, because every PPSSPP release then meant merging by hand.
 - It follows PPSSPP by itself. A new PPSSPP release is built and tested, and published if everything passes, so a build host has it without anybody doing something. If it doesn't pass, hosts keep the last good one.
-- The copy inside the app for iPhone and iPad follows too. A daily job builds Potoo with the newest engine release and commits the new pin to `main` only after that build, so `main` never holds one that doesn't build. If it fails, the job opens an issue and leaves the pin.
+- Potoo on iPhone and iPad downloads the framework when a PSP game first needs it, checks it against the digest GitHub gives for the release, and signs it like a game's own code (`DownloadedFramework`). It looks for a newer release once a day and signs that one before it takes the old one's place, for the next game. So the engine is updated without the app, and who plays no PSP games never downloads it. A release that an older Potoo can't load needs another file name, because Potoo passes over releases without the file it asks for.
 - An engine version is a release of that repository, named after PPSSPP's (`2.0.2-potoo.1`), with everything in one archive: the reader and library for the host, the framework for iPhone and iPad, the Mac app, and PPSSPP's assets. Building it on the host was passed on, since a host would need PPSSPP's whole toolchain for the same bytes.
 
 On the build host (`PSPBuild`):
@@ -40,7 +40,7 @@ On iPhone and iPad (the same module, `InApp`):
 - Leaving the app pauses the game, and iOS may suspend Potoo soon after, so what was saved is kept and sent before it says it is ready for that.
 - One loaded copy of the framework plays one game after another, because ending a game frees everything. It needs no fresh copy for each start, as nxnative's does.
 - PPSSPP may not generate code there, so it interprets the game's.
-- Every copy for iPhone and iPad carries the framework, and makes a game's parts from files on the device itself (`PSPPreparer`): the disc as it is, and what the engine unpacks of an update or add-on. The engine is loaded once, so it looks into files only while no game runs. The folder of such a game has no engine, and a new version of the engine asks for no files again.
-- A game from a build host brings an engine too, usually a newer one, and plays with it where the device can sign it. Elsewhere it plays with the app's own, so PSP games need no signing. The App Store copy may load no code that comes later and always plays with its own.
+- An iPhone or iPad makes a game's parts from files on the device itself (`PSPPreparer`): the disc as it is, and what the engine unpacks of an update or add-on. The engine is loaded once, so it looks into files only while no game runs. The folder of such a game has no engine, and a new version of the engine asks for no files again.
+- A game from a build host brings its engine and plays with it. The games made on the device share one (`PSPSharedEngine`). Either needs the certificate from Game Signing, as a Switch game does, and nothing is downloaded before there is one.
 - While friends watch, the engine hands over its picture and `PSPSound` the sound, each as it is shown and played. The console has one player, so a friend who gets a controller presses the same buttons as the player.
 - The buttons on the screen are the system's `TouchController`, which looks and feels like other games' and reaches the game as one more controller. They go away while a real controller is connected.

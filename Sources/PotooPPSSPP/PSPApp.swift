@@ -33,17 +33,17 @@ struct PSPApp: GameApp {
     private let install: URL
     private let file: String
     private let form: PSPForm
-    private let carried: URL?
+    private let shared: URL?
 
-    init(in install: URL, title: URL, form: PSPForm, carried: URL?) throws(Reason) {
+    init(in install: URL, title: URL, form: PSPForm, shared: URL?) throws(Reason) {
         place = PSPHome(title: title)
         self.install = install
         self.form = form
-        self.carried = carried
+        self.shared = shared
         let names = (try? FileManager.default.contentsOfDirectory(atPath: install.path)) ?? []
         guard let file = names.first(where: { PSPGame.isFile($0) }) else { throw Reason.notInstalled.with(["missing": "game"]) }
         self.file = file
-        guard FileManager.default.fileExists(atPath: program.path) else { throw Reason.damagedFile.with(["missing": "launcher"]) }
+        guard shared != nil || FileManager.default.fileExists(atPath: program.path) else { throw Reason.damagedFile.with(["missing": "launcher"]) }
     }
 
     var home: any GameAppHome { place }
@@ -51,11 +51,11 @@ struct PSPApp: GameApp {
     private var program: URL {
         switch form {
         case .app: install.appendingPathComponent(PSPGame.app).appendingPathComponent("Contents/MacOS/PPSSPP")
-        case .framework: (carried ?? install.appendingPathComponent(PSPGame.framework)).appendingPathComponent("PPSSPP")
+        case .framework: (shared ?? install.appendingPathComponent(PSPGame.framework)).appendingPathComponent("PPSSPP")
         }
     }
 
-    private var assets: URL { (carried ?? install).appendingPathComponent(PSPGame.assets) }
+    private var assets: URL { (shared ?? install).appendingPathComponent(PSPGame.assets) }
 
     func canKeep(_ kinds: Set<SaveKind>) -> Bool { kinds == [.player] }
 

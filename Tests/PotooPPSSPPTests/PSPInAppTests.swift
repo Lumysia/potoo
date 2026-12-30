@@ -87,24 +87,33 @@ import Testing
         #expect(try !Wire.decode(PSPApp.Config.self, from: Data(#require(stand.read("config")).utf8)).jit)
     }
 
-    @Test(arguments: [true, false]) func anAppsOwnEnginePlaysWhatTheDeviceMayNotLoad(mayLoad: Bool) async throws {
-        let stand = try PSPStandIn(), carried = stand.root.appendingPathComponent("PPSSPP.framework"), engine = PSPEngine(.framework, carried: carried, signer: Signer(mayLoad: mayLoad))
+    @Test func aGameThatCameWithoutTheEnginePlaysWithTheSharedOne() async throws {
+        let stand = try PSPStandIn(), shared = Shared(framework: stand.root.appendingPathComponent("PPSSPP.framework"))
         defer { stand.remove() }
-        try PSPStandIn.install(Data(), at: carried.appendingPathComponent("PPSSPP"))
-        #expect(engine.codeInApp(of: stand.build.folder) == nil)
-        let brought = stand.build.folder.appendingPathComponent(PSPGame.framework, isDirectory: true)
-        try PSPStandIn.install(Data(), at: brought.appendingPathComponent("PPSSPP"))
-        #expect(engine.codeInApp(of: stand.build.folder)?.path == (mayLoad ? brought.path : nil))
-        let launch = try engine.game(in: stand.build.folder, title: stand.places.appendingPathComponent("titles/game", isDirectory: true)).launch([GamePlayer(id: "me", name: "Me", isPlaying: true)], in: nil, inheriting: [:])
-        #expect(launch.program.path == (mayLoad ? brought : carried).appendingPathComponent("PPSSPP").path)
-        let config = try Wire.decode(PSPApp.Config.self, from: Data(contentsOf: URL(fileURLWithPath: launch.arguments[0])))
-        #expect(config.assets == (mayLoad ? stand.build.folder : carried).appendingPathComponent(PSPGame.assets).path)
+        let engine = PSPEngine(.framework, shared: shared), install = stand.build.folder, title = stand.places.appendingPathComponent("titles/game", isDirectory: true)
+        let brought = install.appendingPathComponent(PSPGame.framework, isDirectory: true)
+        for isBrought in [false, true] {
+            if isBrought { try PSPStandIn.install(Data(), at: brought.appendingPathComponent("PPSSPP")) }
+            try await engine.ready(for: install)
+            #expect(shared.uses.withLock { $0 } == 1)
+            #expect(engine.codeInApp(of: install)?.path == (isBrought ? brought : shared.framework).path)
+            let launch = try engine.game(in: install, title: title).launch([GamePlayer(id: "me", name: "Me", isPlaying: true)], in: nil, inheriting: [:])
+            #expect(launch.program.path == (isBrought ? brought : shared.framework).appendingPathComponent("PPSSPP").path)
+            let config = try Wire.decode(PSPApp.Config.self, from: Data(contentsOf: URL(fileURLWithPath: launch.arguments[0])))
+            #expect(config.assets == (isBrought ? install : shared.framework).appendingPathComponent(PSPGame.assets).path)
+        }
     }
 
-    private struct Signer: BundleSigner {
-        let mayLoad: Bool
+    private final class Shared: PSPSharedEngine {
+        let framework: URL
+        let version = "1.0"
+        let uses = Mutex(0)
 
-        func prepare(bundle: URL) throws(Reason) {}
-        func blocker(ofBundle bundle: URL) -> Reason? { mayLoad ? nil : .unsupported }
+        init(framework: URL) { self.framework = framework }
+
+        func ready() async throws(Reason) -> URL {
+            uses.withLock { $0 += 1 }
+            return framework
+        }
     }
 }

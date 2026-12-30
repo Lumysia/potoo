@@ -19,6 +19,8 @@ package protocol GameAppEngine: Sendable {
     func runs(on device: DeviceClass) -> Bool
     /// The code the app itself loads, which has to be signed on this device.
     func codeInApp(of install: URL) -> URL?
+    /// Gets what a game in `install` still needs of the engine, before it is placed and before each start.
+    func ready(for install: URL) async throws(Reason)
     func game(in install: URL, title: URL) throws(Reason) -> any GameApp
     func home(_ name: String, title: URL) -> any GameAppHome
     func saveKinds(in install: URL) -> Set<SaveKind>
@@ -27,6 +29,10 @@ package protocol GameAppEngine: Sendable {
     func onlineServices(in install: URL) -> Set<OnlineService>
     /// Gives the game that starts next the room's network.
     func join(_ room: GameRoom) throws(Reason) -> any GameAppRoom
+}
+
+extension GameAppEngine {
+    package func ready(for install: URL) async throws(Reason) {}
 }
 
 package protocol GameApp: Sendable {
