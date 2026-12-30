@@ -138,9 +138,10 @@ final class EngineSetups: Sendable {
 
     func check(_ settings: LocalHostSettings?) throws(Reason) -> EngineCheck {
         let engines = try followed(settings).map(\.adapter.engine), checks = engines.compactMap(lastCheck)
+        let problems = state.withLock { $0.problems }
         return EngineCheck(
             last: checks.count == engines.count ? checks.min() : nil,
-            problem: state.withLock { state in engines.lazy.compactMap { state.problems[$0] }.first }
+            problem: engines.lazy.compactMap { problems[$0] }.first
         )
     }
 
