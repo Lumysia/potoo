@@ -4,7 +4,7 @@ import PotooInterface
 extension NoticeKind {
     public var setting: SettingID { SettingID(rawValue: "app.notifications.\(rawValue)") }
 
-    public static let definitions = allCases.map(\.definition)
+    public static let definitions = allCases.filter(\.hasSwitch).map(\.definition)
 
     public var definition: SettingDefinition {
         SettingDefinition(
@@ -29,6 +29,11 @@ extension NoticeKind {
         case .friendRequest: "Friend requests"
         case .friendAccepted: "Accepted friend requests"
         case .roomChat: "Room chat"
+        case .roomRequest: "People asking to join your room"
+        case .comment: "Comments"
+        case .groupAdded: "Being added to a group"
+        case .deviceRequest: "Devices asking to join"
+        case .security: "Security warnings"
         case .game: "Games ready, stopped or with an update"
         }
     }
@@ -48,7 +53,7 @@ public final class NotificationsModel {
     public init(services: AppServices) {
         notifier = services.system.notifier
         settings = services.settings
-        kinds = NoticeKind.allCases.filter { $0 != .call || services.voice != nil }
+        kinds = NoticeKind.allCases.filter { $0.hasSwitch && ($0 != .call || services.voice != nil) }
     }
 
     public func follow() async {
@@ -62,7 +67,7 @@ public final class NotificationsModel {
     public func reload() async {
         permission = await notifier.permission()
         var off: Set<NoticeKind> = []
-        for kind in NoticeKind.allCases where await settings.value(of: kind.setting, for: nil)?.value == .bool(false) {
+        for kind in NoticeKind.allCases.filter(\.hasSwitch) where await settings.value(of: kind.setting, for: nil)?.value == .bool(false) {
             off.insert(kind)
         }
         self.off = off

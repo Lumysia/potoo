@@ -80,7 +80,7 @@ final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
             [UNNotificationAction(identifier: Button.join.rawValue, title: String(localized: "Join"), options: .foreground, icon: UNNotificationActionIcon(systemImageName: "person.2.fill")), markRead]
         case .friendRequest:
             [UNNotificationAction(identifier: Button.accept.rawValue, title: String(localized: "Accept"), options: [], icon: UNNotificationActionIcon(systemImageName: "person.crop.circle.badge.checkmark"))]
-        case .call, .unsent, .friendAccepted, .roomChat, .game:
+        case .call, .unsent, .friendAccepted, .roomChat, .roomRequest, .comment, .groupAdded, .deviceRequest, .game, .security:
             []
         }
         return UNNotificationCategory(identifier: kind.rawValue, actions: actions, intentIdentifiers: [], options: [])

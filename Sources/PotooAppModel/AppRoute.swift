@@ -48,11 +48,13 @@ nonisolated public enum AppRoute: Hashable, Sendable {
     case addBuildHost(FriendCode?)
     case newMoment
     case bell
+    case devices
     case play(TitleID)
     case join(RoomPass)
     case friend(PersonRef)
     case chat(PersonRef)
     case groupChat(GroupRef)
+    case moment(MomentID)
     case room(RoomRef)
 
     public static let scheme = RoomPass.linkScheme
@@ -76,6 +78,10 @@ nonisolated public enum AppRoute: Hashable, Sendable {
         case ("add-build-host", 1): self = .addBuildHost(try Self.friendCode(path[0]))
         case ("new-moment", 0): self = .newMoment
         case ("bell", 0): self = .bell
+        case ("devices", 0): self = .devices
+        case ("moment", 1):
+            guard let moment = MomentID(path[0]) else { throw .malformed }
+            self = .moment(moment)
         case ("me", 0): self = .me
         case (_, 0):
             guard let section = AppSection(rawValue: host) else { throw .malformed }
@@ -95,6 +101,8 @@ nonisolated public enum AppRoute: Hashable, Sendable {
         case .addBuildHost(let code): code.map { Self.link("add-build-host", $0.description) } ?? Self.link("add-build-host")
         case .newMoment: Self.link("new-moment")
         case .bell: Self.link("bell")
+        case .devices: Self.link("devices")
+        case .moment(let moment): Self.link("moment", moment.description)
         case .play(let title): Self.link("play", title.rawValue)
         case .join(let pass): (try? pass.link()) ?? Self.link("join")
         case .friend(let person): Self.link("friend", person.rawValue)
@@ -106,7 +114,7 @@ nonisolated public enum AppRoute: Hashable, Sendable {
 
     public var needsOnlineIdentity: Bool {
         switch self {
-        case .addGame, .addFriend, .addBuildHost, .newMoment, .bell, .join, .friend, .chat, .groupChat, .room: true
+        case .addGame, .addFriend, .addBuildHost, .newMoment, .bell, .devices, .moment, .join, .friend, .chat, .groupChat, .room: true
         case .section, .me, .game, .downloads, .play: false
         }
     }
@@ -114,14 +122,14 @@ nonisolated public enum AppRoute: Hashable, Sendable {
     public var actsAtOnce: Bool {
         switch self {
         case .play, .join: true
-        case .section, .me, .game, .downloads, .addGame, .addFriend, .addBuildHost, .newMoment, .bell, .friend, .chat, .groupChat, .room: false
+        case .section, .me, .game, .downloads, .addGame, .addFriend, .addBuildHost, .newMoment, .bell, .devices, .moment, .friend, .chat, .groupChat, .room: false
         }
     }
 
     public var friendCode: FriendCode? {
         switch self {
         case .addFriend(let code), .addBuildHost(let code): code
-        case .section, .me, .game, .downloads, .addGame, .newMoment, .bell, .play, .join, .friend, .chat, .groupChat, .room: nil
+        case .section, .me, .game, .downloads, .addGame, .newMoment, .bell, .devices, .moment, .play, .join, .friend, .chat, .groupChat, .room: nil
         }
     }
 

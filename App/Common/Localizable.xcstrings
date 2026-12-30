@@ -6808,7 +6808,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quelqu’un t’appelle dans Potoo"
+            "value": "Quelqu’un vous appelle dans Potoo"
           }
         },
         "ja": {
@@ -25772,7 +25772,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvre la page dans Safari, ajoute-la à l’écran d’accueil, copie son adresse et colle-la ici. Ses notifications disent qu’il y a du nouveau, pas qui a écrit. Apple voit l’heure, l’adresse IP de ton ami et quelles notifications sont des appels."
+            "value": "Ouvrez la page dans Safari, ajoutez-la à l’écran d’accueil, copiez son adresse et collez-la ici. Ses notifications disent qu’il y a du nouveau, pas qui a écrit. Apple voit l’heure, l’adresse IP de votre ami et quelles notifications sont des appels."
           }
         },
         "ja": {
@@ -29463,7 +29463,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abonne-toi à ce sujet dans l’app ntfy. Après une nouvelle adresse, abonne-toi à nouveau."
+            "value": "Abonnez-vous à ce sujet dans l’app ntfy. Après une nouvelle adresse, abonnez-vous à nouveau."
           }
         },
         "ja": {
@@ -35517,7 +35517,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce n’est pas une adresse de Potoo Bell. Copie-la là-bas à nouveau, puis colle-la ici."
+            "value": "Ce n’est pas une adresse de Potoo Bell. Copiez-la là-bas à nouveau, puis collez-la ici."
           }
         },
         "ja": {
@@ -35957,7 +35957,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les appareils de tes amis envoient des messages chiffrés via un relais et Apple, et seul cet appareil peut les lire. Le relais voit l’adresse push de cet appareil, l’heure et l’adresse IP de ton ami. Apple voit l’adresse push et l’heure."
+            "value": "Les appareils de vos amis envoient des messages chiffrés via un relais et Apple, et seul cet appareil peut les lire. Le relais voit l’adresse push de cet appareil, l’heure et l’adresse IP de votre ami. Apple voit l’adresse push et l’heure."
           }
         },
         "ja": {
@@ -36278,7 +36278,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sera envoyé à ton retour en ligne"
+            "value": "Sera envoyé à votre retour en ligne"
           }
         },
         "ja": {
@@ -50908,7 +50908,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tes jeux de cet hôte"
+            "value": "Vos jeux de cet hôte"
           }
         },
         "ja": {
@@ -50993,13 +50993,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld de tes jeux"
+                  "value": "%lld de vos jeux"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld de tes jeux"
+                  "value": "%lld de vos jeux"
                 }
               }
             }
@@ -53761,7 +53761,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvre Potoo pour que ton message à %@ puisse être envoyé."
+            "value": "Ouvrez Potoo pour que votre message à %@ puisse être envoyé."
           }
         },
         "ja": {
@@ -53801,7 +53801,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvre Potoo pour que tes messages puissent être envoyés."
+            "value": "Ouvrez Potoo pour que vos messages puissent être envoyés."
           }
         },
         "ja": {
@@ -54961,7 +54961,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo n’arrive pas à joindre ses serveurs depuis ce réseau. Essaie un autre réseau, ou active ou désactive ton VPN."
+            "value": "Potoo n’arrive pas à joindre ses serveurs depuis ce réseau. Essayez un autre réseau, ou activez ou désactivez votre VPN."
           }
         },
         "ja": {
@@ -56081,7 +56081,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pour une nouvelle adresse, choisis Nouvelle adresse dans Potoo Bell et colle-la ici. L’ancienne ne fonctionne plus."
+            "value": "Pour une nouvelle adresse, choisissez Nouvelle adresse dans Potoo Bell et collez-la ici. L’ancienne ne fonctionne plus."
           }
         },
         "ja": {
@@ -56361,7 +56361,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ntfy est une app gratuite de l’App Store. Ses notifications disent qu’il y a du nouveau, pas qui a écrit. Le serveur ntfy voit l’heure et l’adresse IP de ton ami. Toute personne qui connaît le sujet peut aussi voir quand ça sonne, sauf si tu le réserves sur ton propre serveur ou avec un compte ntfy payant."
+            "value": "ntfy est une app gratuite de l’App Store. Ses notifications disent qu’il y a du nouveau, pas qui a écrit. Le serveur ntfy voit l’heure et l’adresse IP de votre ami. Toute personne qui connaît le sujet peut aussi voir quand ça sonne, sauf si vous le réservez sur votre propre serveur ou avec un compte ntfy payant."
           }
         },
         "ja": {
@@ -57406,7 +57406,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "T’appelle."
+            "value": "Vous appelle."
           }
         },
         "ja": {
@@ -59026,6 +59026,486 @@
           "stringUnit": {
             "state": "translated",
             "value": "通話的連線中斷了。"
+          }
+        }
+      }
+    },
+    "Commented on your post": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hat deinen Beitrag kommentiert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ha comentado tu publicación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A commenté votre publication"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたの投稿にコメントしました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "评论了你的动态"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在你的貼文留言"
+          }
+        }
+      }
+    },
+    "Replied to your comment": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hat auf deinen Kommentar geantwortet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ha respondido a tu comentario"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A répondu à votre commentaire"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたのコメントに返信しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复了你的评论"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回覆了你的留言"
+          }
+        }
+      }
+    },
+    "%@ added you to this group.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat dich zu dieser Gruppe hinzugefügt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ te ha añadido a este grupo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vous a ajouté à ce groupe."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@さんがあなたをこのグループに追加しました。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 把你加入了这个群组。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 將你加入了這個群組。"
+          }
+        }
+      }
+    },
+    "%@ wants to join your devices.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ möchte zu deinen Geräten hinzugefügt werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ quiere unirse a tus dispositivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ souhaite rejoindre vos appareils."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”があなたのデバイスへの追加を求めています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”想加入你的设备。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」想加入你的裝置。"
+          }
+        }
+      }
+    },
+    "Security Warning": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sicherheitswarnung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advertencia de seguridad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alerte de sécurité"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セキュリティ警告"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全警告"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全性警告"
+          }
+        }
+      }
+    },
+    "Your identity was replaced twice. Someone else may have your recovery phrase.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Identität wurde zweimal ersetzt. Vielleicht kennt jemand anderes deine Wiederherstellungsphrase."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu identidad se ha reemplazado dos veces. Puede que otra persona tenga tu frase de recuperación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre identité a été remplacée deux fois. Quelqu’un d’autre a peut-être votre phrase de récupération."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたのIDが2回置き換えられました。ほかの人が復元フレーズを知っている可能性があります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的身份被替换了两次。可能有其他人掌握了你的恢复词。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的身分被替換了兩次。可能有其他人握有你的復原詞組。"
+          }
+        }
+      }
+    },
+    "%@ may have been copied. Remove it from your devices, then add it again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wurde möglicherweise kopiert. Entferne es aus deinen Geräten und füge es dann wieder hinzu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puede que %@ se haya copiado. Elimínalo de tus dispositivos y vuelve a añadirlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a peut-être été copié. Retirez-le de vos appareils, puis ajoutez-le à nouveau."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”が複製された可能性があります。デバイスから削除して、もう一度追加してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”可能被复制了。请把它从你的设备中移除，然后重新添加。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」可能已被複製。請將它從你的裝置中移除，然後重新加入。"
+          }
+        }
+      }
+    },
+    "A device joined your devices. If you didn’t add it, remove it on your main device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Gerät gehört jetzt zu deinen Geräten. Wenn du es nicht hinzugefügt hast, entferne es auf deinem Hauptgerät."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un dispositivo se ha unido a los tuyos. Si no lo has añadido tú, elimínalo en tu dispositivo principal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un appareil a rejoint vos appareils. Si vous ne l’avez pas ajouté, retirez-le sur votre appareil principal."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイスが追加されました。心当たりがない場合は、メインデバイスで削除してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有一台设备加入了你的设备。如果不是你添加的，请在主设备上移除它。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有一部裝置加入了你的裝置。如果不是你加入的，請在主要裝置上移除它。"
+          }
+        }
+      }
+    },
+    "%@ joined your devices. If you didn’t add it, remove it on your main device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gehört jetzt zu deinen Geräten. Wenn du es nicht hinzugefügt hast, entferne es auf deinem Hauptgerät."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ se ha unido a tus dispositivos. Si no lo has añadido tú, elimínalo en tu dispositivo principal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a rejoint vos appareils. Si vous ne l’avez pas ajouté, retirez-le sur votre appareil principal."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”がデバイスに追加されました。心当たりがない場合は、メインデバイスで削除してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”加入了你的设备。如果不是你添加的，请在主设备上移除它。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」加入了你的裝置。如果不是你加入的，請在主要裝置上移除它。"
+          }
+        }
+      }
+    },
+    "New Device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Gerät"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuevo dispositivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvel appareil"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいデバイス"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新设备"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新裝置"
+          }
+        }
+      }
+    },
+    "A device wants to join your devices.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Gerät möchte zu deinen Geräten hinzugefügt werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un dispositivo quiere unirse a tus dispositivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un appareil souhaite rejoindre vos appareils."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイスがあなたのデバイスへの追加を求めています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有一台设备想加入你的设备。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有一部裝置想加入你的裝置。"
+          }
+        }
+      }
+    },
+    "One of your devices may have been copied. Remove it from your devices, then add it again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eines deiner Geräte wurde möglicherweise kopiert. Entferne es aus deinen Geräten und füge es dann wieder hinzu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puede que uno de tus dispositivos se haya copiado. Elimínalo de tus dispositivos y vuelve a añadirlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un de vos appareils a peut-être été copié. Retirez-le de vos appareils, puis ajoutez-le à nouveau."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイスの1台が複製された可能性があります。デバイスから削除して、もう一度追加してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的一台设备可能被复制了。请把它从你的设备中移除，然后重新添加。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的一部裝置可能已被複製。請將它從你的裝置中移除，然後重新加入。"
           }
         }
       }

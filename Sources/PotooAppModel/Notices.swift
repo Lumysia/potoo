@@ -32,6 +32,11 @@ public enum Notice: Sendable {
     case friendRequest(PersonName)
     case friendAccepted(PersonName)
     case roomLine(RoomLine, game: String)
+    case comment(MomentComment, author: PersonName, isReply: Bool)
+    case groupAdded(String, by: PersonName)
+    case deviceRequest(String)
+    case roomRequest(game: String)
+    case security(SecurityNotice)
     case game(String, GameNotice)
 
     public var kind: NoticeKind {
@@ -43,6 +48,11 @@ public enum Notice: Sendable {
         case .friendRequest: .friendRequest
         case .friendAccepted: .friendAccepted
         case .roomLine: .roomChat
+        case .comment: .comment
+        case .groupAdded: .groupAdded
+        case .deviceRequest: .deviceRequest
+        case .roomRequest: .roomRequest
+        case .security: .security
         case .game: .game
         }
     }
@@ -74,12 +84,13 @@ public final class Notices {
 
     private let identity: IdentityModel
     private let library: LibraryModel
-    private let play: PlayModel
+    let play: PlayModel
     private let services: AppServices
     private let keeper: PocketKeeper?
     private let bells: BellWays
     private(set) var calls: CallKeeper?
     private var asked: Set<PersonID> = []
+    var momentOnScreen: MomentID?
 
     init(identity: IdentityModel, library: LibraryModel, play: PlayModel, bells: BellWays, services: AppServices) {
         self.identity = identity
@@ -102,8 +113,9 @@ public final class Notices {
     func follow() async {
         async let friends: Void = followBurrows()
         async let room: Void = followRoomChat()
+        async let guests: Void = followRoomRequests()
         async let games: Void = followGames()
-        _ = await (friends, room, games)
+        _ = await (friends, room, guests, games)
     }
 
     /// The extension counted on its own while the app was away, for other players too.
@@ -128,6 +140,7 @@ public final class Notices {
 
     private func follow(_ burrow: Burrow) async {
         let events = burrow.events()
+        let known = SecurityState(burrow)
         await withTaskGroup { group in
             group.addTask { await self.calls?.follow(burrow) }
             if await mayAsk() { _ = await notifier.askPermission() }
@@ -136,6 +149,8 @@ public final class Notices {
             }
             group.addTask { await self.followRead(on: burrow) }
             group.addTask { await self.followRequests(on: burrow) }
+            group.addTask { await self.followDeviceRequests(on: burrow) }
+            group.addTask { await self.followSecurity(on: burrow, since: known) }
             group.addTask { await self.bells.follow() }
             if let keeper = self.keeper { group.addTask { await keeper.follow(burrow) } }
         }
@@ -157,6 +172,13 @@ public final class Notices {
         case .friendAccepted(let person):
             guard asked.remove(person) == nil else { return }
             await post(.friendAccepted(burrow.friends.directory.name(of: person)), thread: Self.thread(of: person), link: AppRoute.chat(PersonRef(person)).url)
+        case .commentReceived(let comment, let moment, let isMuted):
+            guard !isMuted else { return }
+            await announce(comment, on: moment, by: burrow)
+        case .addedToGroup(let group, let person):
+            await announceAdding(to: group, by: person, on: burrow)
+        case .identityConflict(burrow.identity.me):
+            await warnOfOwnIdentity()
         default:
             break
         }
@@ -251,7 +273,11 @@ public final class Notices {
         }
     }
 
-    private func post(_ notice: Notice, thread: String, link: URL?, action: URL? = nil, after delay: Duration = .zero) async {
+    func withdraw(_ thread: String) async {
+        await notifier.withdraw(thread)
+    }
+
+    func post(_ notice: Notice, thread: String, link: URL?, action: URL? = nil, after delay: Duration = .zero) async {
         guard let wording, await isOn(notice.kind) else { return }
         let text = wording(notice)
         await notifier.post(AppNotification(thread: thread, kind: notice.kind, title: text.title, subtitle: text.subtitle, body: text.body, link: link, action: action, delay: delay))
@@ -259,7 +285,8 @@ public final class Notices {
     }
 
     private func isOn(_ kind: NoticeKind) async -> Bool {
-        await services.settings.value(of: kind.setting, for: nil)?.value != .bool(false)
+        guard kind.hasSwitch else { return true }
+        return await services.settings.value(of: kind.setting, for: nil)?.value != .bool(false)
     }
 
     static let unsentThread = "not-sent"

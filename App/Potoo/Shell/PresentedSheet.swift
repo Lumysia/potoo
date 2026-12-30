@@ -87,6 +87,11 @@ private struct PresentedSheet: View {
         case .bell:
             BellSheet(bells: app.bells)
                 .sheetSize()
+        case .devices:
+            if let burrow = app.identity.burrow {
+                DevicesSheet(model: app.devices(on: burrow))
+                    .sheetSize()
+            }
         case .gameSigning:
             if let signing = app.gameSigning {
                 FeaturePage.gameSigningSheet(signing)

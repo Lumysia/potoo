@@ -19,6 +19,7 @@ public enum AppPresentation: Hashable, Identifiable, Sendable {
     case addBuildHost(FriendCode?)
     case newMoment
     case bell
+    case devices
     case gameSigning
     case gameSettings(GameSettingsRequest)
     case profile(PersonRef)

@@ -3,6 +3,23 @@ import PotooInterface
 import SwiftUI
 import BurrowCore
 
+struct DevicesSheet: View {
+    let model: DevicesModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            DevicesView(model: model)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                            .controllerFocus(isInBar: true) { dismiss() }
+                    }
+                }
+        }
+    }
+}
+
 struct DevicesView: View {
     @Environment(AppModel.self) private var app
     @State private var model: DevicesModel
