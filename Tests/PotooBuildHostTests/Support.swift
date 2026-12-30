@@ -1,5 +1,6 @@
 import Foundation
 import PotooBuildHost
+import PotooConsole
 import PotooInterface
 import PotooTestSupport
 import Synchronization
@@ -34,11 +35,12 @@ final class TestEngine: EngineBuilder {
         var shopOffline = false
         var shopAsks: [ShopArt.Kind: [TitleID]] = [:]
         var described: [String] = []
+        var readings: [String: String] = [:]
         var remade: Set<ChunkRole>? = [.code]
         var combining: Set<String> = []
     }
 
-    init(_ engine: EngineID = "test-engine", buildsOn: [HostSystem] = [.current], isUnmodified: Bool = false, packageFormats: Set<PackageFormat> = Set(PackageFormat.allCases)) {
+    init(_ engine: EngineID = "test-engine", buildsOn: [HostSystem] = [.current], isUnmodified: Bool = false, packageFormats: Set<PackageFormat> = [.nsp, .xci, .nup]) {
         self.packageFormats = packageFormats
         self.isUnmodified = isUnmodified
         traits = EngineTraits(engine: engine, name: "Test Engine", targets: DeviceClass.allCases.map { EngineTarget(device: $0, minimumOS: OSVersion(26)) }, buildsOn: buildsOn)
@@ -81,6 +83,7 @@ final class TestEngine: EngineBuilder {
         return remade.map { NextBuild.parts(after: artifact, remade: $0) }
     }
 
+    func read(_ content: String, as other: String) { state.withLock { $0.readings[content] = other } }
     var described: [String] { state.withLock { $0.described } }
 
     var builds: [EngineJob] { state.withLock { $0.builds } }
@@ -165,7 +168,8 @@ final class TestEngine: EngineBuilder {
     func describe(_ files: [PackageSource], at commit: String, control art: URL) async throws(Reason) -> [SourceDescription?] {
         state.withLock { $0.described += files.map(\.url.lastPathComponent) }
         return try files.enumerated().map { index, file throws(Reason) in
-            let text = (try? String(contentsOf: file.url, encoding: .utf8)) ?? ""
+            let content = (try? String(contentsOf: file.url, encoding: .utf8)) ?? ""
+            let text = state.withLock { $0.readings[content] } ?? content
             if text == Self.unreadable { throw Reason.damagedFile }
             let fields = text.split(separator: " ")
             guard fields.count >= 3, let kind = SourceDescription.Kind(rawValue: String(fields[1])), let version = Int64(fields[2]) else { return nil }

@@ -172,7 +172,7 @@ struct BuildHostServerTests {
 
 private struct FailingEngine: EngineBuilder {
     let traits = EngineTraits(engine: "test-engine", name: "Test Engine", targets: [EngineTarget(device: .iPhone, minimumOS: OSVersion(26))], buildsOn: [.current])
-    let packageFormats: Set<PackageFormat> = [.nsp]
+    let packageFormats: Set<PackageFormat> = [PackageFormat("nsp", endings: ["nsp"])]
 
     func isGame(_ application: URL) -> Bool { false }
     func isReady(_ commit: String) -> Bool { true }

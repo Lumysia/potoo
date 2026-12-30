@@ -1,5 +1,6 @@
 import Foundation
 import PotooBuildHost
+import PotooConsole
 import PotooInterface
 @testable import PotooNxnative
 @testable import S2ArmBuild

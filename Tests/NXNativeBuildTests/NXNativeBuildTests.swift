@@ -2,6 +2,7 @@ import EngineTools
 import Foundation
 @testable import NXNativeBuild
 import PotooBuildHost
+import PotooConsole
 import PotooInterface
 import PotooNxnative
 import PotooTestSupport
