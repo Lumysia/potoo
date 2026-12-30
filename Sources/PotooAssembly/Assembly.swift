@@ -74,12 +74,14 @@ public enum Assembly {
     nonisolated static func data(root: URL) -> LiveDeviceData {
         #if os(macOS)
         let library: URL? = URL.libraryDirectory
+        let standby: (any Standby)? = LiveStandby()
         #else
         let library: URL? = nil
+        let standby: (any Standby)? = nil
         #endif
         let shared = BellPlace.group.map { KeychainLeftovers.SharedItems(group: $0, service: KeychainBellSecrets.service) }
         let keychain = KeychainLeftovers(items: SystemKeychainItems(), bundle: Bundle.main.bundleIdentifier ?? AppBundle.identifier, shared: shared)
-        return LiveDeviceData(root: root, library: library, keychain: keychain, shared: BellPlace.ofThisCopy?.pocket.folder)
+        return LiveDeviceData(root: root, library: library, keychain: keychain, shared: BellPlace.ofThisCopy?.pocket.folder, standby: standby)
     }
 
     public static func open(root: URL, deviceClass: DeviceClass, engines: LinkedEngines, hasICloud: Bool, firstPlayerName: String) async throws(Reason) -> OpenedApp {
@@ -92,7 +94,12 @@ public enum Assembly {
         let linked = engines(EnginePlace(root: root, caches: caches(root: root), screenshots: screenshots, history: HistoryWriter(ICloudFiles()), files: shared))
         let storage = try LiveStorage(root: root)
         let device = try LiveDeviceStatus.info(deviceClass: deviceClass, idFile: root.appendingPathComponent("device-id"))
-        let system = SystemServices(storage: storage, notifier: LiveNotifier(), device: LiveDeviceStatus(device: device), controllers: LiveControllers(), pictures: pictures, photos: LivePlayerPhotos(storage: storage), owner: LiveOwnerCheck(), calls: calls)
+        #if os(macOS)
+        let standby: (any Standby)? = LiveStandby()
+        #else
+        let standby: (any Standby)? = nil
+        #endif
+        let system = SystemServices(storage: storage, notifier: LiveNotifier(), device: LiveDeviceStatus(device: device), controllers: LiveControllers(), pictures: pictures, photos: LivePlayerPhotos(storage: storage), owner: LiveOwnerCheck(), calls: calls, standby: standby)
         let databases = root.appendingPathComponent("Databases", isDirectory: true)
         try LibraryMerge.run(device: databases.appendingPathComponent("library.sqlite"), players: PlayerPlace.libraries(in: root))
         let workshopKinds = try Registry(WorkshopKind.standard)

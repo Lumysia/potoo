@@ -1,3 +1,4 @@
+import BurrowCore
 import PotooAppModel
 import SwiftUI
 
@@ -8,14 +9,37 @@ struct BellView: View {
 
     var body: some View {
         SettingsForm {
-            if bells.hasRelay { relay }
+            if bells.offersHolders { holders }
+            if bells.hasRelay, !isOwn { relay }
             web
             ntfy
         }
         .busyScope()
         .navigationTitle("When Potoo Is Closed")
         .task { await bells.reload() }
+        .task { await bells.followMacs() }
         .failureAlert(bells.failure) { bells.failure = nil }
+    }
+
+    private var isOwn: Bool { bells.holders == .ownDevices }
+
+    private var holders: some View {
+        Section {
+            Picker("Who Rings", selection: Binding(get: { bells.holders }, set: { holders in Task { await bells.setHolders(holders) } })) {
+                Text("Friends’ Devices").tag(BellHolders.friends)
+                Text("My Mac").tag(BellHolders.ownDevices)
+            }
+        } footer: {
+            if isOwn {
+                if bells.ringingMacs.isEmpty {
+                    Text("None of your Macs rings yet. Turn on Ring My Other Devices there, in Settings › Notifications.").foregroundStyle(Theme.failure)
+                } else if bells.bells.isEmpty {
+                    Text("Friends knew your earlier address. Set up a new one below, which only your devices will know.")
+                } else {
+                    Text("Only your devices know the address. While your Mac sleeps or is off, nothing rings, not even for a call.")
+                }
+            }
+        }
     }
 
     private var relay: some View {
@@ -49,7 +73,7 @@ struct BellView: View {
             } else if bells.isWebOn {
                 Text("For a new address, choose New Address in Potoo Bell and paste it here. The old one stops working.")
             } else {
-                Text("Open the page in Safari, add it to your Home Screen, copy its address and paste it here. Its notifications say that something is new, not who wrote. Apple sees the time, your friend’s IP address and which notifications are calls.")
+                Text(isOwn ? "Open the page in Safari, add it to your Home Screen, copy its address and paste it here. Its notifications say that something is new, not who wrote. Apple sees the time, your Mac’s IP address and which notifications are calls." : "Open the page in Safari, add it to your Home Screen, copy its address and paste it here. Its notifications say that something is new, not who wrote. Apple sees the time, your friend’s IP address and which notifications are calls.")
             }
         }
     }
@@ -88,7 +112,7 @@ struct BellView: View {
             Text(verbatim: "ntfy")
         } footer: {
             if bells.address == nil {
-                Text("ntfy is a free app from the App Store. Its notifications say that something is new, not who wrote. The ntfy server sees the time and your friend’s IP address. Anyone who knows the topic can also see when it rings, unless you reserve it on your own server or with a paid ntfy account.")
+                Text(isOwn ? "ntfy is a free app from the App Store. Its notifications say that something is new, not who wrote. The ntfy server sees the time and your Mac’s IP address. Anyone who knows the topic can also see when it rings, unless you reserve it on your own server or with a paid ntfy account." : "ntfy is a free app from the App Store. Its notifications say that something is new, not who wrote. The ntfy server sees the time and your friend’s IP address. Anyone who knows the topic can also see when it rings, unless you reserve it on your own server or with a paid ntfy account.")
             } else {
                 Text("Subscribe to this topic in the ntfy app. After a new address, subscribe again.")
             }

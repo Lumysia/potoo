@@ -32,6 +32,7 @@ public final class AppModel {
     public let gameSigning: GameSigningModel?
     public let notices: Notices
     public let bells: BellWays
+    public let ringing: OwnRinging
     public let handingOver: HandingOver
     public let connection: Connection
     public var reopen: ((AppRoute?) -> Void)?
@@ -57,7 +58,8 @@ public final class AppModel {
         identity = IdentityModel(opened: services.burrow, players: services.players, player: services.player)
         recoveryPhrase = RecoveryPhraseModel(identity: identity, owner: services.system.owner)
         bells = BellWays(identity: identity, services: services)
-        notices = Notices(identity: identity, library: library, play: play, bells: bells, services: services)
+        ringing = OwnRinging(identity: identity, services: services)
+        notices = Notices(identity: identity, library: library, play: play, bells: bells, ringing: ringing, services: services)
         handingOver = HandingOver(identity: identity, notices: notices, hostPeople: hostPeople)
         connection = Connection(device: services.system.device)
         identity.onFinish { [weak self] route in

@@ -59430,6 +59430,406 @@
         }
       }
     },
+    "Open the page in Safari, add it to your Home Screen, copy its address and paste it here. Its notifications say that something is new, not who wrote. Apple sees the time, your Mac’s IP address and which notifications are calls.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne die Seite in Safari, füge sie zum Home-Bildschirm hinzu, kopiere ihre Adresse und füge sie hier ein. Ihre Mitteilungen sagen, dass es etwas Neues gibt, nicht von wem. Apple sieht die Uhrzeit, die IP-Adresse deines Mac und welche Mitteilungen Anrufe sind."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre la página en Safari, añádela a la pantalla de inicio, copia su dirección y pégala aquí. Sus notificaciones dicen que hay algo nuevo, no quién escribió. Apple ve la hora, la dirección IP de tu Mac y qué notificaciones son llamadas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez la page dans Safari, ajoutez-la à l’écran d’accueil, copiez son adresse et collez-la ici. Ses notifications disent qu’il y a du nouveau, pas qui a écrit. Apple voit l’heure, l’adresse IP de votre Mac et quelles notifications sont des appels."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safariでこのページを開いてホーム画面に追加し、アドレスをコピーしてここにペーストしてください。通知に出るのは新着があることだけで、誰からかは出ません。Appleには、時刻、MacのIPアドレス、どの通知が通話かが見えます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Safari 中打开这个页面，添加到主屏幕，拷贝它的地址，再粘贴到这里。它的通知只说有新消息，不说是谁发的。Apple 能看到时间、你的 Mac 的 IP 地址，以及哪些通知是通话。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Safari 中打開這個頁面，加入主畫面，拷貝它的位址，再貼到這裡。它的通知只說有新訊息，不說是誰傳的。Apple 會看到時間、你的 Mac 的 IP 位址，以及哪些通知是通話。"
+          }
+        }
+      }
+    },
+    "ntfy is a free app from the App Store. Its notifications say that something is new, not who wrote. The ntfy server sees the time and your Mac’s IP address. Anyone who knows the topic can also see when it rings, unless you reserve it on your own server or with a paid ntfy account.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ntfy ist eine kostenlose App aus dem App Store. Ihre Mitteilungen sagen, dass es etwas Neues gibt, nicht von wem. Der ntfy-Server sieht die Uhrzeit und die IP-Adresse deines Mac. Wer das Thema kennt, sieht auch, wann es klingelt, außer du reservierst es auf einem eigenen Server oder mit einem bezahlten ntfy-Konto."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ntfy es una app gratuita del App Store. Sus notificaciones dicen que hay algo nuevo, no quién escribió. El servidor de ntfy ve la hora y la dirección IP de tu Mac. Quien conozca el tema también puede ver cuándo suena, a menos que lo reserves en tu propio servidor o con una cuenta de pago de ntfy."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ntfy est une app gratuite de l’App Store. Ses notifications disent qu’il y a du nouveau, pas qui a écrit. Le serveur ntfy voit l’heure et l’adresse IP de votre Mac. Toute personne qui connaît le sujet peut aussi voir quand ça sonne, sauf si vous le réservez sur votre propre serveur ou avec un compte ntfy payant."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ntfyはApp Storeの無料アプリです。通知に出るのは新着があることだけで、誰からかは出ません。ntfyのサーバには、時刻とMacのIPアドレスが見えます。自分のサーバか有料のntfyアカウントでトピックを予約しない限り、トピックを知っている人にも、いつ通知が来たかが見えます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ntfy 是 App Store 上的免费 App。它的通知只说有新消息，不说是谁发的。ntfy 服务器能看到时间和你的 Mac 的 IP 地址。知道这个主题的人也能看到它什么时候响，除非你在自己的服务器上或用付费的 ntfy 账户保留它。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ntfy 是 App Store 上的免費 App。它的通知只說有新訊息，不說是誰傳的。ntfy 伺服器會看到時間和你的 Mac 的 IP 位址。知道這個主題的人也會看到它何時響起，除非你在自己的伺服器上或用付費的 ntfy 帳號保留它。"
+          }
+        }
+      }
+    },
+    "Who Rings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wer klingelt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quién avisa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui prévient"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "知らせるデバイス"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由谁通知"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由誰通知"
+          }
+        }
+      }
+    },
+    "Friends’ Devices": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geräte deiner Freunde"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dispositivos de amigos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appareils des amis"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレンドのデバイス"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友的设备"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友的裝置"
+          }
+        }
+      }
+    },
+    "My Mac": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Mac"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mon Mac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分のMac"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我的 Mac"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我的 Mac"
+          }
+        }
+      }
+    },
+    "None of your Macs rings yet. Turn on Ring My Other Devices there, in Settings › Notifications.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch klingelt keiner deiner Macs. Schalte dort unter „Einstellungen“ › „Mitteilungen“ die Option „Meine anderen Geräte klingeln lassen“ ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguno de tus Mac avisa todavía. Activa allí Avisar a mis otros dispositivos, en Ajustes › Notificaciones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun de vos Mac ne prévient encore. Activez Prévenir mes autres appareils sur votre Mac, dans Réglages › Notifications."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "知らせるように設定したMacがまだありません。Macの“設定”›“通知”で“自分のほかのデバイスに知らせる”をオンにしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的 Mac 都还没有开启通知。请在 Mac 的“设置”›“通知”中打开“通知我的其他设备”。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的 Mac 都還沒有開啟通知。請在 Mac 的「設定」›「通知」中打開「通知我的其他裝置」。"
+          }
+        }
+      }
+    },
+    "Friends knew your earlier address. Set up a new one below, which only your devices will know.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freunde kannten deine frühere Adresse. Richte unten eine neue ein, die nur deine Geräte kennen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus amigos conocían tu dirección anterior. Configura abajo una nueva, que solo conocerán tus dispositivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos amis connaissaient votre ancienne adresse. Configurez-en une nouvelle ci-dessous, que seuls vos appareils connaîtront."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以前のアドレスはフレンドが知っていました。自分のデバイスだけが知る新しいアドレスを、下で設定してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友知道你以前的地址。请在下面设置一个新的，只有你的设备会知道。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友知道你以前的位址。請在下面設定一個新的，只有你的裝置會知道。"
+          }
+        }
+      }
+    },
+    "Only your devices know the address. While your Mac sleeps or is off, nothing rings, not even for a call.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur deine Geräte kennen die Adresse. Solange dein Mac schläft oder aus ist, klingelt nichts, auch nicht bei einem Anruf."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo tus dispositivos conocen la dirección. Mientras tu Mac está en reposo o apagado, nada avisa, ni siquiera de una llamada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seuls vos appareils connaissent l’adresse. Quand votre Mac est en veille ou éteint, rien ne sonne, même pour un appel."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アドレスを知っているのは自分のデバイスだけです。Macがスリープ中や電源オフの間は、通話も含めて何も通知されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有你的设备知道这个地址。Mac 睡眠或关机时不会有任何通知，来电也没有。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有你的裝置知道這個位址。Mac 睡眠或關機時不會有任何通知，來電也沒有。"
+          }
+        }
+      }
+    },
+    "Allow in System Settings…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den Systemeinstellungen erlauben …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir en Ajustes del Sistema…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser dans Réglages Système…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム設定で許可…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在系统设置中允许…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在系統設定中允許⋯"
+          }
+        }
+      }
+    },
+    "Rings your devices that are set to My Mac under When Potoo Is Closed, as long as Potoo runs, also after you close its window. Only while this is on, Potoo opens at login, without a window. While this Mac sleeps or its lid is shut, nothing rings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lässt deine Geräte klingeln, bei denen unter „Wenn Potoo geschlossen ist“ „Mein Mac“ gewählt ist, solange Potoo läuft, auch wenn du sein Fenster schließt. Nur solange dies eingeschaltet ist, öffnet sich Potoo bei der Anmeldung, ohne Fenster. Solange dieser Mac schläft oder zugeklappt ist, klingelt nichts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisa a tus dispositivos que tienen elegido Mi Mac en Cuando Potoo está cerrado mientras Potoo funciona, también después de cerrar su ventana. Solo mientras esto está activado, Potoo se abre al iniciar sesión, sin ventana. Mientras este Mac está en reposo o con la tapa cerrada, nada avisa."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prévient vos appareils réglés sur Mon Mac dans Quand Potoo est fermé, tant que Potoo tourne, même après la fermeture de sa fenêtre. Seulement quand cette option est activée, Potoo s’ouvre à l’ouverture de session, sans fenêtre. Quand ce Mac est en veille ou que son écran est rabattu, rien ne sonne."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooの動作中、“Potooを閉じているとき”で“自分のMac”を選んだデバイスに知らせます。ウインドウを閉じたあとも知らせます。オンの間だけ、Potooはログイン時にウインドウなしで開きます。このMacがスリープ中やふたを閉じている間は、何も通知されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 运行时，通知那些在“Potoo 关闭时”中选了“我的 Mac”的设备，关闭窗口后也一样。只有打开此项时，Potoo 才会在登录时打开，并且不带窗口。这台 Mac 睡眠或合上盖子时，不会有任何通知。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 執行時，通知那些在「Potoo 關閉時」中選了「我的 Mac」的裝置，關閉視窗後也一樣。只有開啟此項時，Potoo 才會在登入時打開，並且不帶視窗。這部 Mac 睡眠或闔上螢幕時，不會有任何通知。"
+          }
+        }
+      }
+    },
     "A device wants to join your devices.": {
       "localizations": {
         "de": {

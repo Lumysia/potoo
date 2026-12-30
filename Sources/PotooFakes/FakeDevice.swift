@@ -10,6 +10,7 @@ public struct FakeDevice: Sendable {
     public let controllers: FakeControllers
     public let owner: FakeOwnerCheck
     public let calls = FakeSystemCalls()
+    public let standby = FakeStandby()
     public let engine: FakeEngineRuntime
     public let engines: EngineRegistry
     public let workshopKinds: Registry<WorkshopKind>
@@ -24,7 +25,7 @@ public struct FakeDevice: Sendable {
     public let sessions: FakePlaySessions
 
     public var system: SystemServices {
-        SystemServices(storage: storage, notifier: notifier, device: deviceStatus, controllers: controllers, pictures: FakePlayerPictures(), photos: FakePlayerPhotos(), owner: owner, calls: calls)
+        SystemServices(storage: storage, notifier: notifier, device: deviceStatus, controllers: controllers, pictures: FakePlayerPictures(), photos: FakePlayerPhotos(), owner: owner, calls: calls, standby: info.deviceClass == .mac ? standby : nil)
     }
 
     public func sessions(as slot: UserSlot, world: FakeWorld) -> FakePlaySessions {
