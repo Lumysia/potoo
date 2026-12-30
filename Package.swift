@@ -173,7 +173,7 @@ let package = Package(
             dependencies: ["PotooBell", "PotooBuildClient", "PotooAppModel", "PotooSystem", "PotooLibrary", "PotooInstall", "PotooPlay", "PotooSaves", "PotooSettings", "PotooICloud", "PotooSaveSync", "PotooVoice", "PotooWorkshop", .target(name: "PotooMacHost", condition: .when(platforms: [.macOS])), "PotooPlayers", "PotooRooms", "PotooBurrow", "PotooBuildFolder", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowAssembly", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")],
             swiftSettings: appLayer
         ),
-        .binaryTarget(name: "PPSSPP", url: "https://github.com/potoo-app/ppsspp/releases/download/potoo-1/PPSSPP.xcframework.zip", checksum: "f347281bf9914e66951d2382b9bc98799a42fc6a39b3e93dec5fadbdd0da236b"),
+        .binaryTarget(name: "PPSSPP", url: "https://github.com/potoo-app/psp-engine/releases/download/2.0.2-potoo.1/PPSSPP.xcframework.zip", checksum: "761204bc01a28a05722b4b44caf58f53a8363f1cf8eb7f58d7962272a30d3a0e"),
         linkedEngines("PotooEnginesOpen", code: [.inTheApp, .downloaded], prepared: [.onTheDevice, .onABuildHost]),
         linkedEngines("PotooEnginesStore", code: [.inTheApp], prepared: [.onTheDevice]) { $0.writesCode != .always },
         .testTarget(name: "PotooEnginesStoreTests", dependencies: ["PotooEnginesStore", "PotooFakes", "PotooInterface"], swiftSettings: concurrency),
