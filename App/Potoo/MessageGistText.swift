@@ -11,6 +11,7 @@ extension MessageGist {
         case .attachments(let count): String(localized: "\(count) attachments")
         case .invitation: String(localized: "Invitation to play")
         case .mod: String(localized: "Mod")
+        case .call: String(localized: "Voice call")
         case .withdrawn: String(localized: "Message withdrawn")
         case .unknown: String(localized: "Something this version of Potoo can’t show")
         case .unsaid: String(localized: "New message")

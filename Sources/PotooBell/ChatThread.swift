@@ -14,6 +14,8 @@ extension Scope {
 
     public var invitationThread: String { "invitations-" + thread }
 
+    public var callThread: String { "call-" + thread }
+
     /// The app's link to this chat; Saved Messages has none.
     public var link: URL? {
         switch self {

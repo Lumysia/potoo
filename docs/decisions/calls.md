@@ -1,6 +1,6 @@
 # Calls, room voice and game sharing
 
-Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This file is Potoo's side. Nothing below is built yet.
+Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This file is Potoo's side. Of what follows only ringing is built (`CallKeeper`, `SystemCalls`); it waits for `PotooVoice`, which fills in `Voice`.
 
 - **One owner of sound.** A module `PotooVoice`, above the engine's session, owns the microphone and, while a call or room voice runs, the app's audio session. Talking goes on when a game starts or ends.
 - **Listening changes nothing for a game.** The microphone opens only on unmute. Until then the session stays `.playback` as the engine sets it, and voices play beside the game.
@@ -15,6 +15,18 @@ Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This
 - **The engine gives up the session when asked.** nxnative sets `.playback` itself at a game's start and after interruptions, which would close an open microphone. It gets a switch that leaves the session to the app. Potoo asks a game's framework whether it has it; with an older build people can listen, and unmuting says the game needs an update.
 - **Echo of the game** depends on whether Apple's processing removes sound the game plays through its own audio unit. Apple says such sound is mixed in and lowered, not whether it is removed. If a phone shows it isn't, the engine hands its mix to `PotooVoice`, which plays it. Sharing a game's sound needs that same tap.
 - **Mac games are apps of their own.** Voice runs in Potoo; the game's sound is other audio to it.
+- **Ringing uses LiveCommunicationKit**, which Apple tells apps to use instead of CallKit. The system's screen is on iPhone and iPad only; on a Mac a call is a notification until it rings in Potoo's own window.
+- **One conversation is one call.** Two people can start at the same moment, the app and the notification extension can both hear of it, and either may be first. The first writes the call's id into the shared folder and the other takes it from there (`BellPocket.ring`). It stays there after the call was dealt with until its minute is up, so a late push of the same call doesn't ring again.
+- **A call to a closed Potoo** is opened by the notification extension, which has the system start Potoo and ring. Apple allows that only to an app that may hide pushes. Without that permission the call is one notification with the ringtone.
+- **A push counts as unread only when its notification is shown.** One for a call that rings already, was dealt with, or can't be taken here is hidden. Where Apple doesn't let Potoo hide pushes, a hidden one would show the push's own words, so it stays a silent notification until the system has taken a first call from the extension.
+- **What the extension reported is always shown and always ended**: at the end of its 60 seconds, or at once when it is for a player who isn't open or for a call this device already dealt with. Otherwise iOS stops starting Potoo for calls. PushKit is told that a push is dealt with only after its call was reported, or iOS ends the app.
+- **A reported call is checked.** Potoo has Burrow catch up and asks what became of the call: taken or declined on another device ends it silently, a caller who left makes it missed, but only 10 seconds later, when their device had time to be reached. Declining works before the call itself has arrived, and iOS keeps Potoo running until the other devices were told.
+- **A call that ends makes room before the next one starts.** The system has one place for a call and one audio session, so Potoo waits up to 2 seconds until both are free.
+- **No call rings for more than a minute**, whatever its sender wrote.
+- **Potoo starts with its process, not with its window** (`Launch`, `PlayersModel.run`), because iOS starts it in the background for a call. While it asks who plays, or can't open, calls are ended.
+- **The background modes `voip` and `audio` come with `PotooVoice`.** A build without a voice declares neither, shows no switch for calls and tells of none.
+- **Calls stay out of the phone's own call list**, which iCloud copies to other devices. Who called when is in the chat.
+- **The system switches the audio session on and off**, never Potoo. Answering on the system's screen starts with the microphone on, joining in Potoo starts muted.
 - **In the background** voice goes on with the audio background mode. A shared game stops there, since iOS stops the GPU: viewers read that the player left the game, and every guest's buttons are released.
 - **States people see:** connecting, direct, through a relay, reconnecting, and a reason when it fails; who is talking on their seat; Mute as the toggle `GlassCircleLook` describes, on the room's page and in the in-game menu, always in the same place.
 - **A shared game's picture comes from the engine**, never the screen, so nothing else can be in it: VideoToolbox HEVC, H.264 where that is missing. Engines Potoo doesn't build are captured by window with ScreenCaptureKit.
@@ -27,4 +39,12 @@ Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This
 | Game sound and echo with the microphone open: speaker, then Bluetooth headphones | unmuting ships |
 | A call from Wi-Fi to mobile and back, on mobile, and through a relay only | calls ship |
 | Answering from the background with sound both ways | calls ship |
+| Answering and declining with Potoo closed and the phone locked; nothing in the system log about a push without a call | calls ship |
+| App and extension reporting one call with the same id: one ringing screen, no penalty for the second report | calls ship |
+| Joining, muting and hanging up in Potoo while the system's screen shows the call (`ConversationManager.perform`) | calls ship |
+| Going from one running call straight to another: the second has sound | calls ship |
+| Tapping Answer or Decline the moment the call appears on the locked phone | calls ship |
+| Declining on the locked phone: the Mac stops ringing at once | calls ship |
+| Taking a call on the Mac: the phone stops ringing and shows no missed call | calls ship |
+| Name, picture and ringtone of the notification without Apple's permission | calls ship |
 | 20 minutes of a heavy game while encoding 1080p60: frame rate, heat, battery | game sharing ships |

@@ -56,7 +56,7 @@ final class PocketKeeper {
                 let avatar = PlayerAvatar(of: group.id, photo: group.avatar)
                 groups.append(PocketPage.Group(id: group.id, name: group.name, picture: await picture(of: avatar), isMuted: group.isMuted, members: Set(group.members.map(\.person))))
             }
-            let page = PocketPage(player: services.player, name: await playerName(), friends: friends, groups: groups, off: seen.off)
+            let page = PocketPage(player: services.player, name: await playerName(), friends: friends, groups: groups, off: seen.off, takesCalls: services.voice != nil)
             guard page != kept, !Task.isCancelled else { continue }
             attempt("page") { () throws(Reason) in try place.pocket.keep(page) }
             kept = page

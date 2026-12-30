@@ -39,13 +39,16 @@ public struct PocketPage: Codable, Hashable, Sendable {
     public var friends: [Contact]
     public var groups: [Group]
     public var off: Set<NoticeKind>
+    /// Whether this copy can answer a call, so that one may ring.
+    public var takesCalls: Bool
 
-    public init(player: PlayerID, name: String, friends: [Contact], groups: [Group], off: Set<NoticeKind> = []) {
+    public init(player: PlayerID, name: String, friends: [Contact], groups: [Group], off: Set<NoticeKind> = [], takesCalls: Bool = false) {
         self.player = player
         self.name = name
         self.friends = friends
         self.groups = groups
         self.off = off
+        self.takesCalls = takesCalls
     }
 
     var pictures: Set<String> { Set(friends.compactMap(\.picture) + groups.compactMap(\.picture)) }

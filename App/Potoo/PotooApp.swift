@@ -1,20 +1,15 @@
 import PotooAppModel
-import PotooAssembly
 import PotooInterface
 import SwiftUI
-#if os(macOS)
-import PotooUpdates
-#else
+#if os(iOS)
 import PotooSystem
 #endif
 
 @main
 struct PotooApp: App {
-    @State private var startup = Startup.starting
-    @State private var waitingLinks: [URL] = []
+    @State private var launch = Launch.shared
     @Environment(\.scenePhase) private var scenePhase
     #if os(macOS)
-    @State private var updates: AppUpdates?
     @NSApplicationDelegateAdaptor private var quitting: QuitDelegate
     #else
     @UIApplicationDelegateAdaptor private var pushDelegate: PushDelegate
@@ -22,17 +17,17 @@ struct PotooApp: App {
 
     init() {
         NoticeDelegate.shared.install()
+        Launch.shared.begin()
     }
 
     var body: some Scene {
         WindowGroup(id: Self.mainWindow) {
             Group {
-                switch startup {
+                switch launch.phase {
                 case .starting:
                     ProgressView()
                 case .ready(let players):
                     PlayersRoot(players: players)
-                        .task { await players.follow() }
                         .onChange(of: players.app.map(ObjectIdentifier.init), initial: true) {
                             if scenePhase == .active, let app = players.app { handOver(app, as: .active) }
                             #if os(macOS)
@@ -56,8 +51,7 @@ struct PotooApp: App {
                 case .failed(let reason):
                     StartFailure(reason: reason) {
                         AsyncButton("Try Again") {
-                            startup = .starting
-                            await start()
+                            await launch.tryAgain()
                         }
                         .defaultButton()
                     }
@@ -66,20 +60,17 @@ struct PotooApp: App {
             #if os(macOS)
             .frame(minWidth: PresentationSize.mainWindowMinimum.width, minHeight: PresentationSize.mainWindowMinimum.height)
             #endif
-            .task { await start() }
-            .onOpenURL { url in
-                if case .ready(let players) = startup { players.open(url) } else { waitingLinks.append(url) }
-            }
+            .onOpenURL { launch.open($0) }
         }
         #if os(macOS)
-        .commands { AppCommands(players: players, updates: updates) }
+        .commands { AppCommands(players: players, updates: launch.updates) }
         .defaultSize(PresentationSize.mainWindow)
         #else
         .commands { AppCommands(players: players) }
         #endif
         #if os(macOS)
         Window("Build Host", id: BuildHostWindow.id) {
-            if case .ready(let players) = startup, let app = players.app, let model = app.buildHostActivity() {
+            if case .ready(let players) = launch.phase, let app = players.app, let model = app.buildHostActivity() {
                 BuildHostWindow(model: model, whereToStart: "Start it in Me › Devices and Hosts › Build Hosts › This Mac as a Build Host.")
                     .appModels(app, players: players)
             }
@@ -92,11 +83,11 @@ struct PotooApp: App {
         .commandsRemoved()
         .defaultSize(width: 520, height: 620)
         Settings {
-            switch startup {
+            switch launch.phase {
             case .starting:
                 MacSettingsStarting(failure: nil)
             case .ready(let players):
-                MacSettings(players: players, updates: updates)
+                MacSettings(players: players, updates: launch.updates)
             case .failed(let reason):
                 MacSettingsStarting(failure: reason)
             }
@@ -109,9 +100,7 @@ struct PotooApp: App {
     /// is new in every build.
     private static let mainWindow = "main"
 
-    private var players: PlayersModel? {
-        if case .ready(let players) = startup { players } else { nil }
-    }
+    private var players: PlayersModel? { launch.players }
 
     private func handOver(_ app: AppModel, as phase: ScenePhase) {
         switch phase {
@@ -129,37 +118,13 @@ struct PotooApp: App {
             break
         }
     }
-
-    private func start() async {
-        guard case .starting = startup else { return }
-        #if os(macOS)
-        if updates == nil { updates = .ofPotoo { players } }
-        #endif
-        do throws(Reason) {
-            let players = PlayersModel(stacks: try Assembly.live(root: Assembly.defaultRoot, deviceClass: .current, engines: Flavour.engines, hasICloud: Flavour.hasICloud, firstPlayerName: String(localized: "Player 1"), pictures: PlayerPictureRenderer()))
-            startup = .ready(players)
-            waitingLinks.forEach(players.open)
-            waitingLinks = []
-            WorkKeeper.shared.follow(players)
-            await players.start(resuming: LaunchOptions().route)
-        } catch {
-            Log("startup").problem("phase=open reason=\(error)")
-            startup = .failed(error)
-        }
-    }
 }
 
 struct PlayersRoot: View {
     let players: PlayersModel
 
     var body: some View {
-        page
-            .setupGuide(players)
-            .task(id: players.app.map(ObjectIdentifier.init)) {
-                guard let app = players.app else { return }
-                NoticeDelegate.shared.serve(app)
-                await app.run()
-            }
+        page.setupGuide(players)
     }
 
     @ViewBuilder
@@ -232,22 +197,6 @@ struct StartFailure<Actions: View>: View {
 extension StartFailure where Actions == EmptyView {
     init(reason: Reason) {
         self.init(reason: reason) {}
-    }
-}
-
-private enum Startup {
-    case starting
-    case ready(PlayersModel)
-    case failed(Reason)
-}
-
-private struct LaunchOptions {
-    var route: AppRoute?
-
-    init(defaults: UserDefaults = .standard) {
-        if let link = defaults.string(forKey: "PotooRoute"), let url = URL(string: link) {
-            route = try? AppRoute(url: url)
-        }
     }
 }
 

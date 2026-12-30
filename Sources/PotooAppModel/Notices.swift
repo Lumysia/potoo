@@ -27,6 +27,8 @@ public enum Notice: Sendable {
     case message(Message, chat: ChatTitle, sender: PersonName?)
     case unsent(ChatTitle?)
     case invitation(RoomPass, chat: ChatTitle, sender: PersonName)
+    /// The caller is nil where it is the chat itself.
+    case call(ChatTitle, caller: PersonName?, isMissed: Bool)
     case friendRequest(PersonName)
     case friendAccepted(PersonName)
     case roomLine(RoomLine, game: String)
@@ -37,6 +39,7 @@ public enum Notice: Sendable {
         case .message: .message
         case .unsent: .unsent
         case .invitation: .invitation
+        case .call: .call
         case .friendRequest: .friendRequest
         case .friendAccepted: .friendAccepted
         case .roomLine: .roomChat
@@ -75,6 +78,7 @@ public final class Notices {
     private let services: AppServices
     private let keeper: PocketKeeper?
     private let bells: BellWays
+    private(set) var calls: CallKeeper?
     private var asked: Set<PersonID> = []
 
     init(identity: IdentityModel, library: LibraryModel, play: PlayModel, bells: BellWays, services: AppServices) {
@@ -84,6 +88,13 @@ public final class Notices {
         self.services = services
         self.bells = bells
         keeper = services.bell.map { PocketKeeper(place: $0, services: services) }
+        calls = CallKeeper(
+            services: services,
+            name: { [weak self] in self?.callText($0, from: nil, isMissed: false)?.title ?? "" },
+            rings: { [weak self] in await self?.isOn(.call) ?? false },
+            tell: { [weak self] in await self?.postCall(in: $0, from: $1, isMissed: $2) },
+            withdraw: { [notifier = services.system.notifier] in await notifier.withdraw($0.callThread) }
+        )
     }
 
     private var notifier: any Notifier { services.system.notifier }
@@ -109,6 +120,7 @@ public final class Notices {
                 if let burrow = self.identity.burrow { return await self.follow(burrow) }
                 await before?.value
                 await self.keeper?.clear()
+                if self.services.voice != nil, !Task.isCancelled { await self.services.system.calls?.turnAway() }
             }
         }
         following?.cancel()
@@ -116,8 +128,9 @@ public final class Notices {
 
     private func follow(_ burrow: Burrow) async {
         let events = burrow.events()
-        if await mayAsk() { _ = await notifier.askPermission() }
         await withTaskGroup { group in
+            group.addTask { await self.calls?.follow(burrow) }
+            if await mayAsk() { _ = await notifier.askPermission() }
             group.addTask {
                 for await event in events { await self.take(event, on: burrow) }
             }
@@ -132,7 +145,11 @@ public final class Notices {
         switch event {
         case .messageReceived(let message, let isMuted, let isFromMe):
             guard !isMuted, !isFromMe, message.id.scope != .own else { return }
-            Task { await self.announce(message, on: burrow) }
+            if CallStart(message.content) != nil {
+                _ = services.bell?.pocket.claim(message.id, for: services.player)
+            } else {
+                Task { await self.announce(message, on: burrow) }
+            }
         case .friendRequestReceived(let introduction):
             let person = introduction.person
             asked.insert(person)
@@ -170,12 +187,28 @@ public final class Notices {
         await notifier.withdraw(Self.unsentThread)
     }
 
+    private func call(in scope: Scope, from caller: PersonID?, isMissed: Bool) -> Notice? {
+        guard let burrow = identity.burrow else { return nil }
+        let shown: PersonName? = if case .group = scope { caller.map(burrow.friends.directory.name(of:)) } else { nil }
+        return .call(burrow.conversations.list.title(of: scope), caller: shown, isMissed: isMissed)
+    }
+
+    private func callText(_ scope: Scope, from caller: PersonID?, isMissed: Bool) -> NoticeText? {
+        call(in: scope, from: caller, isMissed: isMissed).flatMap { wording?($0) }
+    }
+
+    private func postCall(in scope: Scope, from caller: PersonID?, isMissed: Bool) async {
+        guard let notice = call(in: scope, from: caller, isMissed: isMissed) else { return }
+        await post(notice, thread: scope.callThread, link: AppRoute(chat: scope)?.url)
+    }
+
     private func followRead(on burrow: Burrow) async {
         var known: [Scope: Int] = [:]
         for await unread in Observations({ burrow.conversations.list.summaries.mapValues(\.unread) }) {
             for (scope, count) in unread where count == 0 && known[scope] != 0 {
                 await notifier.withdraw(scope.thread)
                 await notifier.withdraw(scope.invitationThread)
+                await notifier.withdraw(scope.callThread)
             }
             known = unread
         }

@@ -1,23 +1,24 @@
 #if os(iOS)
 import UIKit
 
-@MainActor final class BackgroundTime {
+/// About half a minute the system leaves the app running after the player left it.
+@MainActor public final class BackgroundTime {
     private var task = UIBackgroundTaskIdentifier.invalid
 
-    init(_ name: String) {
+    public init(_ name: String) {
         task = UIApplication.shared.beginBackgroundTask(withName: name) { self.end() }
     }
 
-    func end() {
+    public func end() {
         guard task != .invalid else { return }
         UIApplication.shared.endBackgroundTask(task)
         task = .invalid
     }
 }
 #else
-@MainActor final class BackgroundTime {
-    init(_ name: String) {}
+@MainActor public final class BackgroundTime {
+    public init(_ name: String) {}
 
-    func end() {}
+    public func end() {}
 }
 #endif

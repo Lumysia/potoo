@@ -11,6 +11,7 @@ public enum MessageGist: Hashable, Sendable {
     case attachments(Int)
     case invitation
     case mod
+    case call
     case withdrawn
     case unknown
     /// Too large for the bell that told of it.
@@ -35,6 +36,7 @@ public enum MessageGist: Hashable, Sendable {
             self = switch payload.kind.rawValue {
             case RoomInvite.descriptor.name: .invitation
             case WorkshopEntry.descriptor.name: .mod
+            case CallStart.kind.rawValue: .call
             default: .unknown
             }
         }

@@ -223,6 +223,7 @@ struct NoticesTests {
         let body = switch notice {
         case .unsent: ""
         case .message(let message, _, _): if case .text(let text) = message.content { text } else { "" }
+        case .call(_, _, let isMissed): isMissed ? "missed" : "calling"
         case .invitation(let pass, _, _): pass.gameName
         case .friendRequest(let name), .friendAccepted(let name): name.ofOther ?? ""
         case .roomLine(let line, _): if case .text(let text) = line.body { text } else { "" }

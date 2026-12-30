@@ -17,12 +17,15 @@ struct MessageNotification {
         content.categoryIdentifier = note.kind.rawValue
         content.userInfo = [AppNotification.linkKey: note.link?.absoluteString, AppNotification.actionKey: note.action?.absoluteString].compactMapValues { $0 }
         NotificationService.show(note.badge, on: content)
+        if note.call != nil { content.sound = .defaultRingtone }
         return (try? content.updating(from: intent)) ?? content
     }
 
     private var groupName: String { note.group?.name ?? String(localized: "Group") }
 
     private var text: String {
+        if note.call != nil { return String(localized: "Is calling you.") }
+        if note.isMissedCall { return String(localized: "Missed call") }
         if let game = note.game { return String(localized: "Invites you to play \(game).") }
         return note.isCut ? note.gist.text + "…" : note.gist.text
     }
