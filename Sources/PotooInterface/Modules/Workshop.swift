@@ -147,8 +147,8 @@ public struct ModContents: Hashable, Sendable {
     }
 }
 
-/// How an engine's mods lie on disk. The workshop keeps mods as folders in this layout and asks
-/// here what each one is, so no other module knows an engine's file names.
+/// How the mods of a platform's games lie on disk. The workshop keeps mods as folders in this
+/// layout and asks here what each one is, so no other module knows a platform's file names.
 public protocol ModLayout: Sendable {
     /// The mods inside a folder the player picked, however deep; empty when there are none.
     func mods(in folder: URL) -> [FoundMod]

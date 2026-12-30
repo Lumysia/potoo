@@ -22,7 +22,11 @@ struct CheatsView: View {
                     FoldedRows(rows: list.cheats.folded) { row($0) }
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Cheats come from community collections and can break a game or its save data. A game you’re playing follows every change within a moment. Touch and hold a cheat to edit or duplicate it.")
+                        if list.hasCollections {
+                            Text("Cheats come from community collections and can break a game or its save data. A game you’re playing follows every change within a moment. Touch and hold a cheat to edit or duplicate it.")
+                        } else {
+                            Text("Cheats can break a game or its save data. A game you’re playing follows every change within a moment. Touch and hold a cheat to edit or duplicate it.")
+                        }
                         if !list.sources.isEmpty {
                             Text("From \(Self.links(to: list.sources))")
                         }
@@ -37,6 +41,12 @@ struct CheatsView: View {
             if model.list?.cheats.isEmpty ?? true {
                 if model.isFetching || model.list == nil {
                     ProgressView()
+                } else if model.list?.hasCollections == false {
+                    ContentUnavailableView {
+                        Label("No Cheats Yet", systemImage: "wand.and.stars")
+                    } description: {
+                        Text("Add a cheat with its code, and it shows up here.")
+                    }
                 } else {
                     ContentUnavailableView {
                         Label("No Cheats for This Version", systemImage: "wand.and.stars")
@@ -53,10 +63,12 @@ struct CheatsView: View {
                     .controllerFocus(isInBar: true, action: newCheat)
                     .disabled(model.list == nil)
                     .neutralTint()
-                AsyncButton("Check Again", systemImage: "arrow.clockwise") { await model.refresh() }
-                    .controllerFocus(isInBar: true)
-                    .disabled(model.isFetching)
-                    .neutralTint()
+                if model.list?.hasCollections ?? true {
+                    AsyncButton("Check Again", systemImage: "arrow.clockwise") { await model.refresh() }
+                        .controllerFocus(isInBar: true)
+                        .disabled(model.isFetching)
+                        .neutralTint()
+                }
             }
         }
         .presentsSheet(item: $editing) { editing in

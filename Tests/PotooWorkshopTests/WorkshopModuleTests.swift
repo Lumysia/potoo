@@ -18,7 +18,7 @@ struct WorkshopModuleTests {
 
         init(capabilities: Set<Capability> = [.resourceMods, .codeMods], platform: Platform = .iOS, version: String? = nil) async throws {
             root = FileManager.default.temporaryDirectory.appendingPathComponent("workshop-tests-\(UUID().uuidString)", isDirectory: true)
-            workshop = WorkshopModule(folder: root.appendingPathComponent("Mods"), scratch: root.appendingPathComponent("scratch"), layout: ConsoleMods(), kinds: try Registry(WorkshopKind.standard), platform: platform)
+            workshop = WorkshopModule(folder: root.appendingPathComponent("Mods"), scratch: root.appendingPathComponent("scratch"), layouts: ByPlatform([(.nintendoSwitch, ConsoleMods())]), kinds: try Registry(WorkshopKind.standard), platform: platform)
             library = FakeGameLibrary(world: FakeWorld(), person: "player")
             await workshop.use(library, version: { _ in version }) { _ in capabilities }
         }
@@ -36,6 +36,14 @@ struct WorkshopModuleTests {
         func finish() {
             try? FileManager.default.removeItem(at: root)
         }
+    }
+
+    @Test("a game of a platform without mods takes none")
+    func anotherPlatformsGame() async throws {
+        let rig = try await Rig()
+        defer { rig.finish() }
+        let picked = try rig.picked("Night Sky", ["romfs/sky/night.bin": "stars"])
+        await #expect(throws: Reason.noModFound) { try await rig.workshop.add(from: picked, to: "OTHER-1") }
     }
 
     @Test("a mod's game files and code patches become one entry with a part for each")

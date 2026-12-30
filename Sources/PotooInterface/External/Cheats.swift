@@ -75,12 +75,18 @@ public struct CheatList: Hashable, Sendable {
     public var sources: [CheatSource]
     /// The game's other builds that the collections have cheats for, newest version first.
     public var otherBuilds: [CheatBuild]
+    /// Whether there are collections to look the game up at; without any, its cheats are the player's own.
+    public var hasCollections: Bool
+    /// An instruction as the game's cheat sites write them, for whoever types one.
+    public var codeExample: String
 
-    public init(cheats: [Cheat] = [], checked: Date? = nil, sources: [CheatSource] = [], otherBuilds: [CheatBuild] = []) {
+    public init(cheats: [Cheat] = [], checked: Date? = nil, sources: [CheatSource] = [], otherBuilds: [CheatBuild] = [], hasCollections: Bool = true, codeExample: String = "") {
         self.cheats = cheats
         self.checked = checked
         self.sources = sources
         self.otherBuilds = otherBuilds
+        self.hasCollections = hasCollections
+        self.codeExample = codeExample
     }
 }
 
@@ -100,8 +106,46 @@ public protocol CheatLibrary: LaunchOverlays {
     /// Keeps a cheat of the player's own for a build: a new one, or in place of `replacing`. A
     /// source's cheat saved under its own name is shown as the player's version from then on, and
     /// looking the source up again never changes it. `cheatNameInvalid`, `cheatNameTaken` when
-    /// another cheat of the build has the name, `cheatCodeInvalid` with the `line` that isn't code.
+    /// another cheat of the build has the name, `cheatCodeInvalid` with the `line` that isn't code and an `example` of one that is.
     func save(_ draft: CheatDraft, replacing: Cheat.ID?, of title: TitleID, build: GameBuildID) async throws(Reason)
     /// Deletes a cheat of the player's own; the source's cheat it stood for is back.
     func remove(_ cheat: Cheat.ID, of title: TitleID, build: GameBuildID) async throws(Reason)
+}
+
+/// The cheats of every platform's games, each kept by its platform's own library.
+public struct PlatformCheats: CheatLibrary {
+    private let libraries: ByPlatform<any CheatLibrary>
+
+    public init(_ libraries: ByPlatform<any CheatLibrary>) {
+        self.libraries = libraries
+    }
+
+    public func cheats(of title: TitleID, build: GameBuildID) async throws(Reason) -> CheatList {
+        try await libraries[title]?.cheats(of: title, build: build) ?? CheatList(hasCollections: false)
+    }
+
+    public func fetch(_ title: TitleID, anew: Bool) async throws(Reason) {
+        try await libraries[title]?.fetch(title, anew: anew)
+    }
+
+    public func turn(_ cheat: Cheat.ID, on: Bool, of title: TitleID, build: GameBuildID) async throws(Reason) {
+        try await library(of: title).turn(cheat, on: on, of: title, build: build)
+    }
+
+    public func save(_ draft: CheatDraft, replacing: Cheat.ID?, of title: TitleID, build: GameBuildID) async throws(Reason) {
+        try await library(of: title).save(draft, replacing: replacing, of: title, build: build)
+    }
+
+    public func remove(_ cheat: Cheat.ID, of title: TitleID, build: GameBuildID) async throws(Reason) {
+        try await library(of: title).remove(cheat, of: title, build: build)
+    }
+
+    public func overlays(for title: TitleID, build: GameBuildID) async throws(Reason) -> [LaunchOverlay] {
+        try await libraries[title]?.overlays(for: title, build: build) ?? []
+    }
+
+    private func library(of title: TitleID) throws(Reason) -> any CheatLibrary {
+        guard let library = libraries[title] else { throw Reason.unsupported.with(["cheats": title.rawValue]) }
+        return library
+    }
 }

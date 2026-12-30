@@ -12619,42 +12619,42 @@
         }
       }
     },
-    "One instruction per line, as the game’s cheat sites write them: 8-digit hexadecimal words such as 04000000 00123456 0000270F. It applies to the version of the game on this device.": {
+    "One instruction per line, as the game’s cheat sites write them: 8-digit hexadecimal words such as %@. It applies to the version of the game on this device.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Anweisung pro Zeile, so wie auf Cheat-Websites: 8-stellige hexadezimale Wörter wie 04000000 00123456 0000270F. Der Cheat gilt für die Spielversion auf diesem Gerät."
+            "value": "Eine Anweisung pro Zeile, so wie auf Cheat-Websites: 8-stellige hexadezimale Wörter wie %@. Der Cheat gilt für die Spielversion auf diesem Gerät."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una instrucción por línea, tal como aparecen en las webs de trucos: palabras hexadecimales de 8 dígitos como 04000000 00123456 0000270F. Se aplica a la versión del juego que hay en este dispositivo."
+            "value": "Una instrucción por línea, tal como aparecen en las webs de trucos: palabras hexadecimales de 8 dígitos como %@. Se aplica a la versión del juego que hay en este dispositivo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une instruction par ligne, comme sur les sites de triches : des mots hexadécimaux de 8 chiffres, par exemple 04000000 00123456 0000270F. Elle s’applique à la version du jeu présente sur cet appareil."
+            "value": "Une instruction par ligne, comme sur les sites de triches : des mots hexadécimaux de 8 chiffres, par exemple %@. Elle s’applique à la version du jeu présente sur cet appareil."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "チートのサイトに載っている形式で、1行に1つずつ命令を入力します。04000000 00123456 0000270Fのような8桁の16進数です。このデバイスにあるゲームのバージョンに適用されます。"
+            "value": "チートのサイトに載っている形式で、1行に1つずつ命令を入力します。%@のような8桁の16進数です。このデバイスにあるゲームのバージョンに適用されます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "每行一条指令，写法和金手指网站上的一样：由 8 位十六进制数组成，例如 04000000 00123456 0000270F。它只对这台设备上的游戏版本生效。"
+            "value": "每行一条指令，写法和金手指网站上的一样：由 8 位十六进制数组成，例如 %@。它只对这台设备上的游戏版本生效。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "每行一個指令，寫法和金手指網站上的相同：由 8 位數的十六進位數字組成，例如 04000000 00123456 0000270F。只適用於這部裝置上的遊戲版本。"
+            "value": "每行一個指令，寫法和金手指網站上的相同：由 8 位數的十六進位數字組成，例如 %@。只適用於這部裝置上的遊戲版本。"
           }
         }
       }
@@ -12779,42 +12779,42 @@
         }
       }
     },
-    "Line %@ isn’t code. Each line is made of 8-digit hexadecimal words, like 04000000 00123456 0000270F.": {
+    "Line %@ isn’t code. Each line is made of 8-digit hexadecimal words, like %@.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeile %@ ist kein Code. Jede Zeile besteht aus 8-stelligen hexadezimalen Wörtern wie 04000000 00123456 0000270F."
+            "value": "Zeile %@ ist kein Code. Jede Zeile besteht aus 8-stelligen hexadezimalen Wörtern wie %@."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La línea %@ no es código. Cada línea se compone de palabras hexadecimales de 8 dígitos, como 04000000 00123456 0000270F."
+            "value": "La línea %@ no es código. Cada línea se compone de palabras hexadecimales de 8 dígitos, como %@."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La ligne %@ n’est pas du code. Chaque ligne se compose de mots hexadécimaux de 8 chiffres, comme 04000000 00123456 0000270F."
+            "value": "La ligne %@ n’est pas du code. Chaque ligne se compose de mots hexadécimaux de 8 chiffres, comme %@."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@行目はコードではありません。各行は04000000 00123456 0000270Fのような8桁の16進数で入力します。"
+            "value": "%@行目はコードではありません。各行は%@のような8桁の16進数で入力します。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "第 %@ 行不是代码。每行都由 8 位十六进制数组成，例如 04000000 00123456 0000270F。"
+            "value": "第 %@ 行不是代码。每行都由 8 位十六进制数组成，例如 %@。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "第 %@ 行不是代碼。每行都由 8 位數的十六進位數字組成，例如 04000000 00123456 0000270F。"
+            "value": "第 %@ 行不是代碼。每行都由 8 位數的十六進位數字組成，例如 %@。"
           }
         }
       }
@@ -38383,6 +38383,86 @@
         }
       }
     },
+    "No Cheats Yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Cheats"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay trucos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune triche pour l’instant"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チートはまだありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有金手指"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒有金手指"
+          }
+        }
+      }
+    },
+    "Add a cheat with its code, and it shows up here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge einen Cheat mit seinem Code hinzu, dann erscheint er hier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade un truco con su código y aparecerá aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez une triche avec son code et elle apparaîtra ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードを入力してチートを追加すると、ここに表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加一条带代码的金手指，它就会出现在这里。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入一條附代碼的金手指，就會顯示在這裡。"
+          }
+        }
+      }
+    },
     "The collections have no cheats for this game yet.": {
       "localizations": {
         "de": {
@@ -38619,6 +38699,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "金手指來自社群整理的合集，可能會損壞遊戲或存檔。正在玩的遊戲會立刻套用每項更改。按住金手指可以編輯或製作副本。"
+          }
+        }
+      }
+    },
+    "Cheats can break a game or its save data. A game you’re playing follows every change within a moment. Touch and hold a cheat to edit or duplicate it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cheats können ein Spiel oder seine Spielstände beschädigen. In einem laufenden Spiel wirkt jede Änderung fast sofort. Halte einen Cheat gedrückt, um ihn zu bearbeiten oder zu duplizieren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los trucos pueden dañar un juego o sus partidas guardadas. Los cambios se aplican casi al instante en el juego que tengas abierto. Mantén pulsado un truco para editarlo o duplicarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les triches peuvent endommager un jeu ou ses sauvegardes. Chaque modification s’applique presque aussitôt au jeu en cours. Touchez une triche de façon prolongée pour la modifier ou la dupliquer."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チートはゲームやセーブデータを壊すことがあります。プレイ中のゲームには、変更がすぐに反映されます。編集や複製をするには、チートをタッチして押さえたままにします。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金手指可能让游戏出错或损坏存档。正在玩的游戏会马上跟着每一处改动变化。按住一条金手指可以编辑或复制。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金手指可能會損壞遊戲或存檔。正在玩的遊戲會立刻套用每項更改。按住金手指可以編輯或製作副本。"
           }
         }
       }

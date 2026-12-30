@@ -5,7 +5,7 @@ import PotooInterface
 public actor WorkshopModule: Workshop {
     public let folder: URL
     let scratch: URL
-    let layout: any ModLayout
+    private let layouts: ByPlatform<any ModLayout>
     private let kinds: Registry<WorkshopKind>
     private let platform: Platform
     var sharing: Sharing?
@@ -26,12 +26,12 @@ public actor WorkshopModule: Workshop {
     /// `settling` is how long files put into the folder by hand must lie still to count as copied
     /// whole; `trash` takes what they came in once they are added.
     public init(
-        folder: URL, scratch: URL, layout: any ModLayout, kinds: Registry<WorkshopKind>, platform: Platform,
+        folder: URL, scratch: URL, layouts: ByPlatform<any ModLayout>, kinds: Registry<WorkshopKind>, platform: Platform,
         settling: Duration = .seconds(2), trash: @escaping @Sendable (URL) throws -> Void = WorkshopModule.moveToTrash
     ) {
         self.folder = folder
         self.scratch = scratch
-        self.layout = layout
+        self.layouts = layouts
         self.kinds = kinds
         self.platform = platform
         self.settling = settling
@@ -47,6 +47,10 @@ public actor WorkshopModule: Workshop {
 
     public nonisolated func folder(of title: TitleID) -> URL {
         folder.appendingPathComponent(title.rawValue, isDirectory: true)
+    }
+
+    func layout(of title: TitleID) -> any ModLayout {
+        layouts[title] ?? NoMods()
     }
 
     public func items(for title: TitleID?) async -> [WorkshopItem] {
@@ -67,7 +71,7 @@ public actor WorkshopModule: Workshop {
     public func add(from source: URL, to title: TitleID) async throws(Reason) -> [WorkshopEntry] {
         let opened = try ModSource(source, scratch: scratch)
         defer { opened.discard() }
-        let found = layout.mods(in: opened.folder)
+        let found = layout(of: title).mods(in: opened.folder)
         try Self.check(found, for: title)
         var entries: [WorkshopEntry] = []
         for mod in found {
@@ -138,7 +142,7 @@ public actor WorkshopModule: Workshop {
             let named = Set(folders.compactMap { ModIdentity.read(in: $0)?.id })
             return folders.compactMap { folder in
                 let earlier = names[Self.key(folder)].flatMap { named.contains($0.id) ? nil : $0 }
-                return try? StoredMod.read(folder, of: title, layout: layout, replacing: earlier)
+                return try? StoredMod.read(folder, of: title, layout: layout(of: title), replacing: earlier)
             }
         }
     }
@@ -189,7 +193,7 @@ public actor WorkshopModule: Workshop {
             } else if let kept {
                 try ModIdentity(id: kept.id, added: kept.added, author: kept.author).write(in: incoming)
             }
-            if let shared, try StoredMod.read(incoming, of: title, layout: layout).entry.parts != shared.parts {
+            if let shared, try StoredMod.read(incoming, of: title, layout: layout(of: title)).entry.parts != shared.parts {
                 throw Reason.damagedFile.with(["entry": shared.id.rawValue])
             }
             try FolderSwap.put(incoming, at: destination)
@@ -197,7 +201,7 @@ public actor WorkshopModule: Workshop {
             try? FileManager.default.removeItem(at: incoming)
             throw Reason(error)
         }
-        return try StoredMod.read(destination, of: title, layout: layout)
+        return try StoredMod.read(destination, of: title, layout: layout(of: title))
     }
 
     private static func sharedFile(_ one: StoredMod, _ other: StoredMod) -> String? {

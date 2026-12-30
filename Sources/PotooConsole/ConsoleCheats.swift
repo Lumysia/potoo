@@ -29,7 +29,8 @@ public actor ConsoleCheats: CheatLibrary {
             cheats: cheats,
             checked: checked(in: folder),
             sources: fromCollections.filter { !$0.1.choices.isEmpty }.map(\.0.source),
-            otherBuilds: otherBuilds(than: name, in: folder)
+            otherBuilds: otherBuilds(than: name, in: folder),
+            codeExample: CheatFile.codeExample
         )
     }
 

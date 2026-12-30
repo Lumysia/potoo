@@ -24,7 +24,7 @@ struct HandPlacedTests {
 
         static func module(_ root: URL, hasTrash: Bool = true) throws -> WorkshopModule {
             let trash = root.appendingPathComponent("Trash", isDirectory: true)
-            return WorkshopModule(folder: root.appendingPathComponent("Mods"), scratch: root.appendingPathComponent("scratch"), layout: ConsoleMods(), kinds: try Registry(WorkshopKind.standard), platform: .iOS, settling: .milliseconds(50)) { item in
+            return WorkshopModule(folder: root.appendingPathComponent("Mods"), scratch: root.appendingPathComponent("scratch"), layouts: ByPlatform([(.nintendoSwitch, ConsoleMods())]), kinds: try Registry(WorkshopKind.standard), platform: .iOS, settling: .milliseconds(50)) { item in
                 guard hasTrash else { throw Reason.unsupported }
                 try FileManager.default.moveItem(at: item, to: trash.appendingPathComponent(item.lastPathComponent))
             }

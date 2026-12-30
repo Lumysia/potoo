@@ -84,7 +84,7 @@ struct ModsModelTests {
         let picked = Picked()
         defer { picked.remove() }
         var services = try await TestWorld.services(.preview, deviceClass: .iPhone)
-        let workshop = WorkshopModule(folder: picked.folder.appending(path: "Mods"), scratch: picked.folder.appending(path: "scratch"), layout: ConsoleMods(), kinds: services.workshopKinds, platform: .iOS, settling: .milliseconds(20))
+        let workshop = WorkshopModule(folder: picked.folder.appending(path: "Mods"), scratch: picked.folder.appending(path: "scratch"), layouts: ByPlatform([(.nintendoSwitch, ConsoleMods())]), kinds: services.workshopKinds, platform: .iOS, settling: .milliseconds(20))
         services.workshop = workshop
         let title = Self.title
         #expect(await services.installer.state(of: title).update?.changes.contains(.codeMods) != true)
@@ -122,7 +122,7 @@ struct ModsModelTests {
         let picked = Picked()
         defer { picked.remove() }
         var services = try await TestWorld.services(.preview, deviceClass: .iPhone)
-        let workshop = WorkshopModule(folder: picked.folder.appending(path: "Mods"), scratch: picked.folder.appending(path: "scratch"), layout: ConsoleMods(), kinds: services.workshopKinds, platform: .iOS)
+        let workshop = WorkshopModule(folder: picked.folder.appending(path: "Mods"), scratch: picked.folder.appending(path: "scratch"), layouts: ByPlatform([(.nintendoSwitch, ConsoleMods())]), kinds: services.workshopKinds, platform: .iOS)
         services.workshop = workshop
         let model = ModsModel(title: Self.title, services: services)
         await model.reload()

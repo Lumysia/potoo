@@ -76,7 +76,7 @@ extension WorkshopModule {
         try await Self.finish(sharing.burrow.files.fetch(offered.archive.file, to: location))
         let opened = try ModSource(sharing.incoming.folder.appendingPathComponent(location.path), scratch: scratch)
         defer { opened.discard() }
-        let found = layout.mods(in: opened.folder)
+        let found = layout(of: title).mods(in: opened.folder)
         guard found.count == 1 else { throw Reason.damagedFile.with(["entry": id.rawValue]) }
         _ = try place(found[0], of: title, as: offered.entry)
         hub.send(.items)

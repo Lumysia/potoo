@@ -45,7 +45,7 @@ struct CheatEditor: View {
                         Text(problem.message)
                             .foregroundStyle(Theme.failure)
                     } else {
-                        Text("One instruction per line, as the game’s cheat sites write them: 8-digit hexadecimal words such as 04000000 00123456 0000270F. It applies to the version of the game on this device.")
+                        Text("One instruction per line, as the game’s cheat sites write them: 8-digit hexadecimal words such as \(model.list?.codeExample ?? ""). It applies to the version of the game on this device.")
                     }
                 }
             }
