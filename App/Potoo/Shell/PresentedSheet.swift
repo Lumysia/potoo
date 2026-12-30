@@ -30,6 +30,7 @@ private struct SheetPresenter: ViewModifier {
             profileOrigin = nil
         } content: { sheet in
             PresentedSheet(sheet: sheet, app: app, profileOrigin: profileOrigin)
+                .takesReports()
                 .launchFeedback(app.play, inFront: app.presented == sheet)
         }
     }

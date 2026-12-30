@@ -182,6 +182,7 @@ public struct OpenedApp: Sendable {
             gameFiles: parts.picked,
             bell: parts.bell,
             bellRelay: BellRelay.ofThisCopy,
+            reportAddress: (Bundle.main.object(forInfoDictionaryKey: "PotooReportAddress") as? String).flatMap { $0.isEmpty ? nil : $0 },
             voice: voice,
             thisMac: thisMacHost,
             systemFiles: parts.linked.systemFiles,

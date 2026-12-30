@@ -189,6 +189,7 @@ private struct FriendsView: View {
             }
             .presentsSheet(item: $groupInfo) { target in
                 GroupInfoView(id: target.id, friends: model, pictures: players.pictures)
+                    .takesReports()
                     .sheetSize()
             }
             .failureAlert(model.failure, covered: app.presented != nil || isAddingGroup || groupInfo != nil) { model.failure = nil }

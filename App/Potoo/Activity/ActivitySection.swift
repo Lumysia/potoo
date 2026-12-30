@@ -47,6 +47,7 @@ private struct ActivityFeed: View {
     @State private var focus: FeedItem?
     @State private var roomGames: [Game] = []
     @Environment(\.showChoices) private var showChoices
+    @Environment(\.report) private var report
     @Environment(AppModel.self) private var app
     @Environment(\.sheetOrigins) private var origins
 
@@ -221,7 +222,7 @@ private struct ActivityFeed: View {
             switch focus {
             case .post(let id):
                 guard let moment = model.shown.first(where: { $0.id == id }) else { return false }
-                showChoices(PostCard.actions(for: moment, model: model, compose: { composing = $0 }, delete: { deleting = $0 }))
+                showChoices(PostCard.actions(for: moment, model: model, report: report, compose: { composing = $0 }, delete: { deleting = $0 }))
             default:
                 return false
             }
