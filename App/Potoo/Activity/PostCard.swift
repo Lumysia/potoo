@@ -246,13 +246,12 @@ struct PostCard: View {
         let liked = model.isLiked(moment)
         return HStack(spacing: 20) {
             Button(action: like) {
-                Label {
-                    count(moment.likes.count)
-                } icon: {
-                    Image(systemName: liked ? "heart.fill" : "heart")
+                HStack(spacing: 6) {
+                    PostActionIcon(systemName: liked ? "heart.fill" : "heart")
                         .foregroundStyle(liked ? Theme.like : .primary)
                         .symbolEffect(.bounce, value: liked)
                         .contentTransition(.symbolEffect(.replace))
+                    count(moment.likes.count)
                 }
                 .foregroundStyle(liked ? Theme.like : .secondary)
             }
@@ -263,11 +262,10 @@ struct PostCard: View {
             Button {
                 compose(.comment(moment))
             } label: {
-                Label {
-                    count(moment.comments.count)
-                } icon: {
-                    Image(systemName: "bubble.right")
+                HStack(spacing: 6) {
+                    PostActionIcon(systemName: "bubble.right")
                         .foregroundStyle(.primary)
+                    count(moment.comments.count)
                 }
                 .foregroundStyle(.secondary)
             }
@@ -276,13 +274,14 @@ struct PostCard: View {
             .controllerFocus(shape: .capsule) { compose(.comment(moment)) }
             Spacer(minLength: 0)
             if !moment.text.isEmpty {
-                ShareLink(item: moment.text)
-                    .labelStyle(.iconOnly)
-                    .foregroundStyle(.primary)
+                ShareLink(item: moment.text) {
+                    PostActionIcon(systemName: "square.and.arrow.up")
+                }
+                .foregroundStyle(.primary)
+                .accessibilityLabel(Text("Share"))
             }
         }
         .font(.body.weight(.medium))
-        .labelIconToTitleSpacing(6)
         .buttonStyle(.plain)
         .frame(minHeight: 32)
     }
@@ -347,6 +346,19 @@ private extension MomentsModel {
             choices.append(Choice(id: "delete", title: Text("Delete Comment"), systemImage: "trash", role: .destructive, perform: delete))
         }
         return ChoiceList(id: "comment-\(comment.id)", title: comment.text.isEmpty ? Text("Comment") : Text(verbatim: comment.text), choices: choices)
+    }
+}
+
+private struct PostActionIcon: View {
+    let systemName: String
+    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 20
+
+    var body: some View {
+        Image(systemName: systemName)
+            .resizable()
+            .scaledToFit()
+            .frame(width: side, height: side)
+            .contentShape(Rectangle().inset(by: -8))
     }
 }
 

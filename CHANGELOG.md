@@ -16,6 +16,7 @@ Potoo is young. Not every game runs, and some run with faults.
 
 ### All changes
 
+- Like, Comment and Share under a post are the same size and sit on one line.
 - Potoo for Mac updates itself. It looks for a new version once a day and shows what's new, though not while you play, are in a room or download a game. A Mac that builds games finishes the build it is on before its host is updated. Potoo › Check for Updates… looks right away. Settings › Updates turns the daily look off, or lets Potoo install new versions by itself.
 - The build host on a Mac can be removed, with a button on its page. It shows how much its engines, settings and finished builds take, keeps the builds unless you choose otherwise, and leaves the build hosts of the people who use it. Your game files stay.
 - Potoo Build Host is a second, small Mac app for a Mac that only prepares games. It has the build host's page and nothing else, updates itself, and can be on the same Mac as Potoo.
