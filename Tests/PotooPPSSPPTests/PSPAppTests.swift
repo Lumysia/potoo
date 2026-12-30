@@ -56,6 +56,31 @@ import Testing
         #expect(FileManager.default.fileExists(atPath: cheats.appendingPathComponent("ULUS10041.ini").path))
     }
 
+    @Test func theMemoryStickShowsTheUpdateAndAddOnsBesideTheGamesOwnFiles() throws {
+        let game = try PSPStandIn()
+        defer { game.remove() }
+        func write(_ text: String, _ file: URL) throws {
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: file)
+        }
+        let install = game.build.folder, memory = game.root.appendingPathComponent("stick", isDirectory: true)
+        let home = PSPHome(title: game.root.appendingPathComponent("PSP-ULUS10041", isDirectory: true))
+        let folder = memory.appendingPathComponent("PSP/GAME/ULUS10041", isDirectory: true)
+        try write("first", install.appendingPathComponent("addons/0/data/a.bin"))
+        try write("second", install.appendingPathComponent("addons/1/data/a.bin"))
+        try write("patch", install.appendingPathComponent("update/PBOOT.PBP"))
+        try write("mine", folder.appendingPathComponent("data/own.bin"))
+        func seen(_ path: String) -> String? { try? String(contentsOf: folder.appendingPathComponent(path), encoding: .utf8) }
+        for _ in 0 ..< 2 {
+            try home.plug(install, into: memory)
+            #expect(seen("PBOOT.PBP") == "patch" && seen("data/a.bin") == "second" && seen("data/own.bin") == "mine")
+        }
+        try FileManager.default.removeItem(at: install.appendingPathComponent("update"))
+        try FileManager.default.removeItem(at: install.appendingPathComponent("addons"))
+        try home.plug(install, into: memory)
+        #expect(try FileManager.default.subpathsOfDirectory(atPath: folder.path).sorted() == ["data", "data/own.bin"])
+    }
+
     @Test func aGamePlaysOnFromThePlayersSaveAndPutsItBack() async throws {
         let game = try PSPStandIn()
         defer { game.remove() }

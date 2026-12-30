@@ -218,3 +218,6 @@ Known leftovers, each with what would close it.
 - A PSP game's cover is the wide icon from its disc, cropped to the tile, and its banner is empty. The game's own background picture (`PIC1.PNG`) would fill the banner.
 - PPSSPP knows which regional versions of a PSP game can play together (`default_crosslinks` in `Core/HLE/proAdhocServer.cpp`). Potoo asks for the same disc id and version, so friends with discs from two regions can't meet. The engine could tell Potoo a game's pairs, as nxnative's shared play does.
 - Every PSP game offers Play Together, also one without an ad hoc mode, because nothing on the disc says whether it has one.
+- A whole PSP game sold as a `.pkg` is passed over; only updates and add-ons are read from one. The `.pbp` inside it would be the game.
+- PSP add-ons copied off a memory stick are folders of loose files, which Potoo doesn't find. Only `.pkg` add-ons are added.
+- Translations for PSP games come as patches for the disc (`.xdelta`, `.ppf`). Potoo plays a disc that is already patched, but doesn't apply one. The disc keeps its id and version, so a room can't tell a patched disc from the original.

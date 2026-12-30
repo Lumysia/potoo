@@ -2025,42 +2025,42 @@
         }
       }
     },
-    "Potoo finds game files in these folders and their subfolders, however they’re arranged: NSP, XCI and NUP for Switch, and ISO, CSO, CHD and PBP for PSP. Updates and add-on content are matched to their games. Your files are never moved or changed.": {
+    "Potoo finds game files in these folders and their subfolders, however they’re arranged: NSP, XCI and NUP for Switch, and ISO, CSO, CHD, PBP and PKG for PSP. Updates and add-on content are matched to their games. Your files are never moved or changed.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo findet Spieldateien in diesen Ordnern und ihren Unterordnern, egal wie sie sortiert sind: NSP, XCI und NUP für die Switch, ISO, CSO, CHD und PBP für die PSP. Updates und Zusatzinhalte werden den passenden Spielen zugeordnet. Deine Dateien werden nie bewegt oder geändert."
+            "value": "Potoo findet Spieldateien in diesen Ordnern und ihren Unterordnern, egal wie sie sortiert sind: NSP, XCI und NUP für die Switch, ISO, CSO, CHD, PBP und PKG für die PSP. Updates und Zusatzinhalte werden den passenden Spielen zugeordnet. Deine Dateien werden nie bewegt oder geändert."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo encuentra los archivos de juego en estas carpetas y sus subcarpetas, estén como estén organizados: NSP, XCI y NUP de Switch, e ISO, CSO, CHD y PBP de PSP. Las actualizaciones y el contenido adicional se asocian a sus juegos. Tus archivos nunca se mueven ni se modifican."
+            "value": "Potoo encuentra los archivos de juego en estas carpetas y sus subcarpetas, estén como estén organizados: NSP, XCI y NUP de Switch, e ISO, CSO, CHD, PBP y PKG de PSP. Las actualizaciones y el contenido adicional se asocian a sus juegos. Tus archivos nunca se mueven ni se modifican."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo trouve les fichiers de jeu dans ces dossiers et leurs sous-dossiers, quelle que soit leur organisation : NSP, XCI et NUP pour la Switch, ISO, CSO, CHD et PBP pour la PSP. Les mises à jour et les contenus additionnels sont associés à leurs jeux. Vos fichiers ne sont jamais déplacés ni modifiés."
+            "value": "Potoo trouve les fichiers de jeu dans ces dossiers et leurs sous-dossiers, quelle que soit leur organisation : NSP, XCI et NUP pour la Switch, ISO, CSO, CHD, PBP et PKG pour la PSP. Les mises à jour et les contenus additionnels sont associés à leurs jeux. Vos fichiers ne sont jamais déplacés ni modifiés."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potooは、これらのフォルダとその中のフォルダからゲームファイルを探します。整理のしかたは自由です。対応する形式は、SwitchのNSP、XCI、NUPと、PSPのISO、CSO、CHD、PBPです。更新データと追加コンテンツは対応するゲームにまとめられます。ファイルが移動または変更されることはありません。"
+            "value": "Potooは、これらのフォルダとその中のフォルダからゲームファイルを探します。整理のしかたは自由です。対応する形式は、SwitchのNSP、XCI、NUPと、PSPのISO、CSO、CHD、PBP、PKGです。更新データと追加コンテンツは対応するゲームにまとめられます。ファイルが移動または変更されることはありません。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo 会在这些文件夹和它们的子文件夹里查找游戏文件，怎么摆放都可以：Switch 的 NSP、XCI 和 NUP，以及 PSP 的 ISO、CSO、CHD 和 PBP。更新和追加内容会自动归到对应的游戏下。你的文件不会被移动或修改。"
+            "value": "Potoo 会在这些文件夹和它们的子文件夹里查找游戏文件，怎么摆放都可以：Switch 的 NSP、XCI 和 NUP，以及 PSP 的 ISO、CSO、CHD、PBP 和 PKG。更新和追加内容会自动归到对应的游戏下。你的文件不会被移动或修改。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo 會在這些檔案夾及其子檔案夾中尋找遊戲檔案，不限排列方式：Switch 的 NSP、XCI 和 NUP，以及 PSP 的 ISO、CSO、CHD 和 PBP。更新和追加內容會對應到所屬的遊戲。你的檔案不會被移動或更改。"
+            "value": "Potoo 會在這些檔案夾及其子檔案夾中尋找遊戲檔案，不限排列方式：Switch 的 NSP、XCI 和 NUP，以及 PSP 的 ISO、CSO、CHD、PBP 和 PKG。更新和追加內容會對應到所屬的遊戲。你的檔案不會被移動或更改。"
           }
         }
       }
