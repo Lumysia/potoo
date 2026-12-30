@@ -35,6 +35,15 @@ import Testing
         #expect(platforms.platform(of: "0042") == nil && platforms.platform(of: "042")?.id == "numbers")
     }
 
+    @Test func eachPlatformHasItsOwn() {
+        let one = GamePlatform(id: "one", name: "One"), other = GamePlatform(id: "other", name: "Other")
+        let words = ByPlatform([(one, "first"), (other, "second")])
+        #expect(words["ONE-1"] == "first")
+        #expect(words["OTHER-1"] == "second")
+        #expect(words["THIRD-1"] == nil)
+        #expect(ByPlatform([(one, "a"), (one, "b")])["ONE-1"] == nil)
+    }
+
     @Test func aBareCodeNeverLooksLikeAnotherPlatformsTitle() {
         #expect(!GamePlatform.unprefixed(id: "any", name: "Any", isCode: { _ in true }).has("KITE-LANTERN"))
     }

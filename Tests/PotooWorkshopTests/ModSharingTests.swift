@@ -174,6 +174,6 @@ struct ModSharingTests {
     }
 
     private func workshop(in folder: URL) throws -> WorkshopModule {
-        WorkshopModule(folder: folder.appendingPathComponent("Mods"), scratch: folder.appendingPathComponent("scratch"), layout: ConsoleMods(), kinds: try Registry(WorkshopKind.standard), platform: .iOS)
+        WorkshopModule(folder: folder.appendingPathComponent("Mods"), scratch: folder.appendingPathComponent("scratch"), layouts: ByPlatform([(.nintendoSwitch, ConsoleMods())]), kinds: try Registry(WorkshopKind.standard), platform: .iOS)
     }
 }

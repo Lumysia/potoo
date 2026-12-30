@@ -2,6 +2,8 @@ import Foundation
 import PotooInterface
 
 struct CheatFile {
+    static let codeExample = "04000000 00123456 0000270F"
+
     struct Entry: Equatable {
         var name: String
         var isAlways = false
@@ -122,7 +124,7 @@ struct CheatFile {
             switch words(in: String(line)) {
             case .none: continue
             case .code: lines.append(line.split { $0 == " " || $0 == "\t" }.joined(separator: " ").uppercased())
-            case .other: throw Reason.cheatCodeInvalid.with(["line": String(number + 1)])
+            case .other: throw Reason.cheatCodeInvalid.with(["line": String(number + 1), "example": codeExample])
             }
         }
         guard !lines.isEmpty else { throw Reason.cheatCodeInvalid.with(["line": "0"]) }

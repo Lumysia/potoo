@@ -89,7 +89,7 @@ extension Reason {
         case Reason.notAmiibo.code: "That file isn’t an amiibo."
         case Reason.cheatNameInvalid.code: "Give the cheat a name without brackets."
         case Reason.cheatNameTaken.code: "Another cheat of this game already has this name."
-        case Reason.cheatCodeInvalid.code: details["line"] == "0" ? "Enter at least one line of code." : "Line \(details["line"] ?? "") isn’t code. Each line is made of 8-digit hexadecimal words, like 04000000 00123456 0000270F."
+        case Reason.cheatCodeInvalid.code: details["line"] == "0" ? "Enter at least one line of code." : "Line \(details["line"] ?? "") isn’t code. Each line is made of 8-digit hexadecimal words, like \(details["example"] ?? "")."
         case Reason.noModFound.code: "No mod was found there. A mod is a folder with a romfs or exefs folder inside, or a .zip file of one."
         case Reason.archiveUnreadable.code: "That file couldn’t be opened. Only .zip archives work here. Expand other archives first, then add the folder."
         case Reason.modForAnotherGame.code: "“\(details["mod"] ?? "")” is made for another game."

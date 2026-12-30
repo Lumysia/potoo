@@ -116,8 +116,8 @@ struct CheatTests {
     func aTypedCheatIsCheckedTheWayTheEngineCutsWords() throws {
         let entry = try CheatFile.entry(name: "  Big Wallet ", code: "\n04000000 00123456 0000270f\n  0400000000123460 00000001  \n")
         #expect(entry.text == "[Big Wallet]\n04000000 00123456 0000270F\n0400000000123460 00000001\n")
-        #expect(throws: Reason.cheatCodeInvalid.with(["line": "2"])) { try CheatFile.entry(name: "A", code: "04000000 00123456 0000270F\n0400000 00123456") }
-        #expect(throws: Reason.cheatCodeInvalid.with(["line": "1"])) { try CheatFile.entry(name: "A", code: "set gold to 9999") }
+        #expect(throws: Reason.cheatCodeInvalid.with(["line": "2", "example": CheatFile.codeExample])) { try CheatFile.entry(name: "A", code: "04000000 00123456 0000270F\n0400000 00123456") }
+        #expect(throws: Reason.cheatCodeInvalid.with(["line": "1", "example": CheatFile.codeExample])) { try CheatFile.entry(name: "A", code: "set gold to 9999") }
         #expect(throws: Reason.cheatCodeInvalid.with(["line": "0"])) { try CheatFile.entry(name: "A", code: " \n") }
         #expect(throws: Reason.cheatNameInvalid) { try CheatFile.entry(name: " ", code: "04000000 00123456 0000270F") }
         #expect(throws: Reason.cheatNameInvalid) { try CheatFile.entry(name: "A [new]", code: "04000000 00123456 0000270F") }
@@ -207,7 +207,7 @@ struct CheatTests {
         let cheats = ConsoleCheats(files: files, web: web.source) { clock.now }
         let everyFile = CheatCollection.all.count * CheatCollection.Document.allCases.count
 
-        #expect(try await cheats.cheats(of: Self.title, build: Self.build) == CheatList())
+        #expect(try await cheats.cheats(of: Self.title, build: Self.build) == CheatList(codeExample: CheatFile.codeExample))
         #expect(try await cheats.overlays(for: Self.title, build: Self.build).isEmpty)
         try await cheats.fetch(Self.title, anew: false)
         try await cheats.fetch(Self.title, anew: false)

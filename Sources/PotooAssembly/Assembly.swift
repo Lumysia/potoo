@@ -45,7 +45,7 @@ struct DeviceParts: Sendable {
     let players: PlayersModule
     let systemFiles: ConsoleSystemFiles
     let signer: DeviceSigner
-    let cheats: ConsoleCheats
+    let cheats: PlatformCheats
     let amiibo: ConsoleAmiibo
 
     var installed: InstalledBuilds {
@@ -114,12 +114,12 @@ public enum Assembly {
             library: try database("library", in: databases),
             installs: try database("install", in: databases),
             saves: try database("saves", in: databases),
-            workshop: WorkshopModule(folder: mods(root: root), scratch: caches(root: root).appendingPathComponent("mods", isDirectory: true), layout: ConsoleMods(), kinds: workshopKinds, platform: deviceClass.platform),
+            workshop: WorkshopModule(folder: mods(root: root), scratch: caches(root: root).appendingPathComponent("mods", isDirectory: true), layouts: ByPlatform([(.nintendoSwitch, ConsoleMods())]), kinds: workshopKinds, platform: deviceClass.platform),
             workshopKinds: workshopKinds,
             players: try PlayersModule(database: try database("players", in: databases), firstName: firstPlayerName),
             systemFiles: ConsoleSystemFiles(keysFile: LocalHostSettings.consoleKeys(in: root), systemFolder: places.system),
             signer: signer,
-            cheats: ConsoleCheats(files: shared),
+            cheats: PlatformCheats(ByPlatform([(.nintendoSwitch, ConsoleCheats(files: shared))])),
             amiibo: ConsoleAmiibo(files: shared, cache: caches(root: root).appendingPathComponent("amiibo", isDirectory: true))
         )
     }

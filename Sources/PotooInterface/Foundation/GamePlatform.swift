@@ -71,6 +71,21 @@ public struct GamePlatform: Registrable {
     }
 }
 
+/// What each platform has of its own for one job, found by a game's title.
+public struct ByPlatform<Value: Sendable>: Sendable {
+    private let values: [(platform: GamePlatform, value: Value)]
+
+    public init(_ values: [(GamePlatform, Value)]) {
+        self.values = values.map { (platform: $0.0, value: $0.1) }
+    }
+
+    /// Nil when no platform here claims the title, or several do.
+    public subscript(title: TitleID) -> Value? {
+        let claiming = values.filter { $0.platform.has(title) }
+        return claiming.count == 1 ? claiming[0].value : nil
+    }
+}
+
 public typealias GamePlatforms = Registry<GamePlatform>
 
 extension Registry where Entry == GamePlatform {
