@@ -186,7 +186,7 @@ public protocol EngineBuilder: Sendable {
 
     /// False when there is none to find; throws only when the answer is unknown, so the host asks
     /// again later.
-    func art(_ kind: ShopArt.Kind, of title: TitleID, to file: URL) async throws(Reason) -> Bool
+    func art(_ kind: ArtKind, of title: TitleID, to file: URL) async throws(Reason) -> Bool
 
     func build(_ job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EngineOutput
 

@@ -82,8 +82,8 @@ public struct S2ArmBuilder: EngineBuilder {
         return found
     }
 
-    public func art(_ kind: ShopArt.Kind, of title: TitleID, to file: URL) async throws(Reason) -> Bool {
-        try await ShopArt.fetch(kind, of: title, to: file)
+    public func art(_ kind: ArtKind, of title: TitleID, to file: URL) async throws(Reason) -> Bool {
+        try await GamePlatform.nintendoSwitch.art(kind, of: title, to: file)
     }
 
     public func nextParts(after artifact: ArtifactManifest, at commit: String) async -> [NextBuild.Part]? {
