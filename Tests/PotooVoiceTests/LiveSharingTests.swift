@@ -133,8 +133,9 @@ struct LiveSharingTests {
 
     @Test func aBuildThatCannotShareSaysSo() async throws {
         let world = try await World()
-        let friend = try await world.callWithFriend()
         await world.device.engine.setCapabilities([])
+        await #expect(throws: Reason.engineTooOldToShare) { try await world.sharing.start() }
+        let friend = try await world.callWithFriend()
         await #expect(throws: Reason.engineTooOldToShare) { try await world.sharing.start() }
         #expect(world.shown.own == nil)
         #expect(try await first(friend.shares) { _ in true }.isEmpty)
@@ -220,6 +221,7 @@ private final class World {
             break
         }
         #expect(isConnected.withLock { $0 })
+        try await eventually { await sharing.line != nil }
         return line
     }
 
