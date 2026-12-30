@@ -78,6 +78,6 @@ extension MessageWait {
 extension NetworkReport {
     /// The device has a network, but nothing Potoo needs answers through it.
     public var isBlocked: Bool {
-        !items.isEmpty && !items.contains { $0.health == .working }
+        !servers.isEmpty && !servers.contains(where: \.isAnswering) && (dhtNodes ?? 0) == 0
     }
 }

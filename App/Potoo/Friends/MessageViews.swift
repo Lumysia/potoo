@@ -221,11 +221,11 @@ struct MessageRow: View {
     private func textContent(_ text: String, hasMedia: Bool) -> some View {
         let link = message.text == nil ? nil : MessageLinks.link(in: text)
         if let link, MessageLinks.isOnlyLink(text) {
-            LinkPreviewView(url: link) { bubbleText(text, tail: bubble.endsRun && !hasMedia) }
+            LinkPreviewView(url: link, burrow: friends.burrow) { bubbleText(text, tail: bubble.endsRun && !hasMedia) }
         } else {
             VStack(alignment: bubble.isMine ? .trailing : .leading, spacing: 4) {
                 bubbleText(text, tail: bubble.endsRun && !hasMedia && link == nil)
-                if let link { LinkPreviewView(url: link) { EmptyView() } }
+                if let link { LinkPreviewView(url: link, burrow: friends.burrow) { EmptyView() } }
             }
         }
     }

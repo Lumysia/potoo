@@ -39,6 +39,7 @@ public final class AppModel {
     public let callTests: CallTests
     public let connectionTestAnswers: ConnectionTestAnswers
     public let bells: BellWays
+    private let networkOptions = NetworkOptionChanges()
     public let ringing: OwnRinging
     public let handingOver: HandingOver
     public let connection: Connection
@@ -64,7 +65,7 @@ public final class AppModel {
         appearance = AppearanceModel(settings: services.settings)
         identity = IdentityModel(opened: services.burrow, players: services.players, player: services.player)
         recoveryPhrase = RecoveryPhraseModel(identity: identity, owner: services.system.owner)
-        bells = BellWays(identity: identity, services: services)
+        bells = BellWays(identity: identity, services: services, options: networkOptions)
         ringing = OwnRinging(identity: identity, services: services)
         notices = Notices(identity: identity, library: library, play: play, bells: bells, ringing: ringing, services: services)
         calls = services.voice.map { CallModel(voice: $0, games: services.sharing, sessions: services.sessions, rooms: services.rooms) }
@@ -355,7 +356,7 @@ public final class AppModel {
     }
 
     public func network(on burrow: Burrow) -> NetworkModel {
-        NetworkModel(burrow: burrow)
+        NetworkModel(burrow: burrow, options: networkOptions)
     }
 
     public func devices(on burrow: Burrow) -> DevicesModel {

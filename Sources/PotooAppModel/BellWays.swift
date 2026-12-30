@@ -9,9 +9,11 @@ import PotooInterface
 public final class BellWays: BurrowActing {
     public nonisolated static let relaySetting: SettingID = "app.bell.relay"
     public static let page = URL(string: "https://potoo-app.github.io/potoo/bell/")!
-    public static let ntfy = "ntfy.sh"
+    public nonisolated static let ntfy = "ntfy.sh"
     /// Where the only browser that can hold Potoo Bell's page gets its notifications from.
-    static let webHost = "web.push.apple.com"
+    nonisolated static let webHost = "web.push.apple.com"
+    /// Push services no friend runs, so ringing through them shows a friend nothing.
+    public nonisolated static let knownHosts: Set<String> = [ntfy, webHost]
     private static let log = Log("bell")
 
     public private(set) var bells: [Bell] = []
@@ -26,13 +28,14 @@ public final class BellWays: BurrowActing {
 
     private let identity: IdentityModel
     private let services: AppServices
+    private let options: NetworkOptionChanges
     @ObservationIgnored private var token: Data?
-    @ObservationIgnored private var changing: Task<Bool, Never>?
     @ObservationIgnored private var deviceDetails: [Device.ID: DeviceDetails] = [:]
 
-    init(identity: IdentityModel, services: AppServices) {
+    init(identity: IdentityModel, services: AppServices, options: NetworkOptionChanges) {
         self.identity = identity
         self.services = services
+        self.options = options
     }
 
     /// A Mac has no Potoo Bell page and no ntfy app.
@@ -192,26 +195,18 @@ public final class BellWays: BurrowActing {
         ringingMacs = Set(known.filter { $0.value.ringsOthers == true }.keys)
     }
 
-    /// One change after the other, since each starts from what the one before left.
     @discardableResult
     private func change(_ edit: @escaping (inout NetworkOptions) -> Void) async -> Bool {
         guard let burrow = identity.burrow else { return false }
-        let before = changing
-        let change = Task { () -> Bool in
-            _ = await before?.value
-            var options = await burrow.network.settings().options
-            let known = options
-            edit(&options)
-            options.bells.sort { $0.rank < $1.rank }
-            guard options != known else { (bells, holders) = (known.bells, known.bellHolders); return true }
-            let changed = options
-            let isDone = await perform(function: "bells") { () async throws(BurrowError) in try await burrow.network.update(changed) } != nil
-            let now = isDone ? changed : known
-            (bells, holders) = (now.bells, now.bellHolders)
-            return isDone
+        let changed = await perform(function: "bells") { () async throws(BurrowError) in
+            try await options.make(on: burrow) { options in
+                edit(&options)
+                options.bells.sort { $0.rank < $1.rank }
+            }.get()
         }
-        changing = change
-        return await change.value
+        guard let changed else { return false }
+        (bells, holders) = (changed.bells, changed.bellHolders)
+        return true
     }
 }
 
