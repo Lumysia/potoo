@@ -39,6 +39,7 @@ public enum FreeSpace {
 /// notification, under the kind's raw value as the category.
 public enum NoticeKind: String, Codable, Hashable, Sendable, CaseIterable {
     case message
+    case call
     case unsent = "not-sent"
     case invitation
     case friendRequest = "friend-request"
@@ -173,8 +174,10 @@ public struct SystemServices: Sendable {
     public var pictures: any PlayerPictures
     public var photos: any PlayerPhotos
     public var owner: any OwnerCheck
+    /// Nil where the system has no call screen for apps, as on a Mac.
+    public var calls: (any SystemCalls)?
 
-    public init(storage: any AppStorage, notifier: any Notifier, device: any DeviceStatus, controllers: any GameControllers, pictures: any PlayerPictures, photos: any PlayerPhotos, owner: any OwnerCheck) {
+    public init(storage: any AppStorage, notifier: any Notifier, device: any DeviceStatus, controllers: any GameControllers, pictures: any PlayerPictures, photos: any PlayerPhotos, owner: any OwnerCheck, calls: (any SystemCalls)? = nil) {
         self.storage = storage
         self.notifier = notifier
         self.device = device
@@ -182,5 +185,6 @@ public struct SystemServices: Sendable {
         self.pictures = pictures
         self.photos = photos
         self.owner = owner
+        self.calls = calls
     }
 }

@@ -13,9 +13,13 @@ struct BellDeskTests {
     private let player: PlayerID = "player-1"
     private var friend: Person { fake.burrow.friends.directory.friends[0] }
 
-    private func keep(off: Set<NoticeKind> = [], isMuted: Bool = false, groups: [PocketPage.Group] = [], open: PlayerID = "player-1") async throws {
+    private func start(_ until: Date) -> MessageContent {
+        MessageContent.app(AppPayload(kind: CallStart.kind, version: CallStart.version, bytes: Data([0x1b]) + withUnsafeBytes(of: UInt64(until.timeIntervalSince1970 * 1000).bigEndian) { Data($0) }))
+    }
+
+    private func keep(off: Set<NoticeKind> = [], isMuted: Bool = false, groups: [PocketPage.Group] = [], open: PlayerID = "player-1", takesCalls: Bool = false) async throws {
         try place.pocket.open(open)
-        try place.pocket.keep(PocketPage(player: player, name: "Mia", friends: [PocketPage.Contact(id: friend.id, name: "Wren", isMuted: isMuted)], groups: groups, off: off))
+        try place.pocket.keep(PocketPage(player: player, name: "Mia", friends: [PocketPage.Contact(id: friend.id, name: "Wren", isMuted: isMuted)], groups: groups, off: off, takesCalls: takesCalls))
         try place.secrets.keep(try await fake.burrow.network.bellReader(), of: player)
         try place.pocket.settle(unread: 2)
     }
@@ -69,11 +73,65 @@ struct BellDeskTests {
         #expect(shown.group?.name == "Finals" && !shown.isQuiet && shown.link == Scope.group(id).link)
     }
 
+    @Test func aCallRingsOnceForItsConversationWhileItIsFresh() async throws {
+        try await keep(takesCalls: true)
+        let first = try #require(note(try bell(start(.now + 60))))
+        #expect(first.kind == .call && first.badge == nil && !first.tellsNothing && first.thread == Scope.pair(friend.id).callThread)
+        #expect(first.call?.name == "Wren" && first.call?.link == Scope.pair(friend.id).link && first.call?.player == player)
+        let second = try #require(note(try bell(start(.now + 60))))
+        #expect(second.call == nil && second.isQuiet && second.tellsNothing)
+        let id = try #require(first.call).id
+        place.pocket.stopRing(id, in: .pair(friend.id), for: player)
+        #expect(note(try bell(start(.now + 55)))?.call == nil, "a bell of the call that was dealt with")
+        let late = try #require(note(try bell(start(.now - 1))))
+        #expect(late.call == nil && late.gist == .call && late.isMissedCall && !late.isQuiet && !late.tellsNothing)
+
+        let call = try #require(first.call)
+        #expect(try SystemCall(payload: call.payload()).id == call.id)
+        try await keep()
+        let voiceless = try #require(note(try bell(start(.now + 60))))
+        #expect(voiceless.call == nil && voiceless.isQuiet && voiceless.tellsNothing)
+    }
+
+    @Test func aCallCountsOnlyWhenANotificationTellsOfIt() async throws {
+        try await keep(takesCalls: true)
+        let call = try #require(note(try bell(start(.now + 60))))
+        #expect(note(try bell(.text("Ready?")))?.badge == 3, "the system rang for the call, so nothing is unread")
+        let refused = BellDesk(place).refused(call)
+        #expect(refused.badge == 4 && refused.call != nil)
+        #expect(place.pocket.ring(in: .pair(friend.id), for: player, until: .now + 60).isNotice)
+    }
+
+    @Test func aPushOfACallThatComesTwiceIsNoMissedCall() async throws {
+        try await keep(takesCalls: true)
+        let bell = try bell(start(.now + 60))
+        #expect(note(bell)?.call != nil)
+        guard case .note(let again) = BellDesk(place).open(bell, now: .now + 90) else { throw CancellationError() }
+        #expect(again.isRepeat && again.tellsNothing && again.badge == nil)
+    }
+
+    @Test func aCallNeverRingsForLongerThanAMinute() async throws {
+        try await keep(takesCalls: true)
+        let call = try #require(note(try bell(start(.now + 3600)))?.call)
+        #expect(call.until < .now + 61)
+    }
+
     @Test func aBellForAPlayerWhoIsNotOpenTellsOnlyWhoseItIs() async throws {
         try await keep(open: "player-2")
         #expect(BellDesk(place).open(try bell(.text("Secret"))) == .other(player: "Mia", badge: 3))
+        _ = BellDesk(place).open(try bell(start(.now + 60)))
+        #expect(place.pocket.ring(in: .pair(friend.id), for: player, until: .now + 60).isFirst)
         place.forget(player)
         #expect(BellDesk(place).open(try bell(.text("Secret"))) == .unknown)
+    }
+
+    @Test func whoeverHearsOfACallFirstNamesItForAll() async throws {
+        let (pocket, scope) = (place.pocket, Scope.pair(friend.id))
+        let ends = Date.now + 60
+        let tasks = (0..<16).map { _ in Task.detached { pocket.ring(in: scope, for: "player-1", until: ends) } }
+        var claims: [RingClaim] = []
+        for task in tasks { claims.append(await task.value) }
+        #expect(claims.filter(\.isFirst).count == 1 && Set(claims.map(\.id)).count == 1)
     }
 
     @Test func aForgottenPlayersPicturesGoUnlessAnotherPlayerUsesThem() throws {

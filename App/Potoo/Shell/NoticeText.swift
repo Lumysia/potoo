@@ -14,6 +14,8 @@ extension Notice {
             NoticeText(title: String(localized: "Not Sent Yet"), body: String(localized: "Open Potoo so your messages can be sent."))
         case .invitation(let pass, let chat, let sender):
             NoticeText(title: sender.text, subtitle: chat.isPerson ? nil : chat.text, body: String(localized: "Invites you to play \(pass.gameName)."))
+        case .call(let chat, let caller, let isMissed):
+            NoticeText(title: chat.text, subtitle: caller?.text, body: isMissed ? String(localized: "Missed call") : String(localized: "Is calling you."))
         case .friendRequest(let name):
             NoticeText(title: String(localized: "Friend Request"), body: String(localized: "\(name.text) wants to be your friend."))
         case .friendAccepted(let name):

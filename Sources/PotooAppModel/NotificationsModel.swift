@@ -23,6 +23,7 @@ extension NoticeKind {
     private var title: LocalizedText {
         switch self {
         case .message: "Messages"
+        case .call: "Calls"
         case .unsent: "Messages not sent yet"
         case .invitation: "Invitations to play"
         case .friendRequest: "Friend requests"
@@ -39,12 +40,15 @@ public final class NotificationsModel {
     public private(set) var off: Set<NoticeKind> = []
     public var failure: Reason?
 
+    /// What there is to be told of here.
+    public let kinds: [NoticeKind]
     private let notifier: any Notifier
     private let settings: any SettingsStore
 
     public init(services: AppServices) {
         notifier = services.system.notifier
         settings = services.settings
+        kinds = NoticeKind.allCases.filter { $0 != .call || services.voice != nil }
     }
 
     public func follow() async {

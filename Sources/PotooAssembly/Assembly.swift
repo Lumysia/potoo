@@ -51,7 +51,7 @@ struct DeviceParts: Sendable {
 public enum Assembly {
     public typealias LinkedEngines = (EnginePlace) -> EngineSet
 
-    public static func live(root: URL, deviceClass: DeviceClass, engines: LinkedEngines, hasICloud: Bool, iCloudContainer: String? = nil, firstPlayerName: String, pictures: any PlayerPictures) throws(Reason) -> any PlayerStacks {
+    public static func live(root: URL, deviceClass: DeviceClass, engines: LinkedEngines, hasICloud: Bool, iCloudContainer: String? = nil, firstPlayerName: String, pictures: any PlayerPictures, calls: (any SystemCalls)? = nil) throws(Reason) -> any PlayerStacks {
         let cleared = data(root: root).startAfresh()
         let log = LiveLog(folder: caches(root: root).appendingPathComponent("logs", isDirectory: true), subsystem: Bundle.main.bundleIdentifier ?? "potoo")
         Log.send(to: log)
@@ -60,7 +60,7 @@ public enum Assembly {
         #if os(macOS)
         Task { await LocalBuildHost(of: .potoo).registerUpdatedProgram() }
         #endif
-        return LiveStacks(device: try device(root: root, deviceClass: deviceClass, engines: engines, hasICloud: hasICloud, iCloudContainer: iCloudContainer, firstPlayerName: firstPlayerName, pictures: pictures))
+        return LiveStacks(device: try device(root: root, deviceClass: deviceClass, engines: engines, hasICloud: hasICloud, iCloudContainer: iCloudContainer, firstPlayerName: firstPlayerName, pictures: pictures, calls: calls))
     }
 
     nonisolated static func data(root: URL) -> LiveDeviceData {
@@ -79,12 +79,12 @@ public enum Assembly {
         return try OpenedApp.open(try await device.players.active(), on: device, running: try await RunningDevice(device))
     }
 
-    static func device(root: URL, deviceClass: DeviceClass, engines: LinkedEngines, hasICloud: Bool, iCloudContainer: String?, firstPlayerName: String, pictures: any PlayerPictures) throws(Reason) -> DeviceParts {
+    static func device(root: URL, deviceClass: DeviceClass, engines: LinkedEngines, hasICloud: Bool, iCloudContainer: String?, firstPlayerName: String, pictures: any PlayerPictures, calls: (any SystemCalls)? = nil) throws(Reason) -> DeviceParts {
         let shared = ICloudSharedFiles(container: iCloudContainer, local: console(root: root))
         let linked = engines(EnginePlace(root: root, caches: caches(root: root), screenshots: screenshots, history: HistoryWriter(ICloudFiles()), files: shared))
         let storage = try LiveStorage(root: root)
         let device = try LiveDeviceStatus.info(deviceClass: deviceClass, idFile: root.appendingPathComponent("device-id"))
-        let system = SystemServices(storage: storage, notifier: LiveNotifier(), device: LiveDeviceStatus(device: device), controllers: LiveControllers(), pictures: pictures, photos: LivePlayerPhotos(storage: storage), owner: LiveOwnerCheck())
+        let system = SystemServices(storage: storage, notifier: LiveNotifier(), device: LiveDeviceStatus(device: device), controllers: LiveControllers(), pictures: pictures, photos: LivePlayerPhotos(storage: storage), owner: LiveOwnerCheck(), calls: calls)
         let databases = root.appendingPathComponent("Databases", isDirectory: true)
         try LibraryMerge.run(device: databases.appendingPathComponent("library.sqlite"), players: PlayerPlace.libraries(in: root))
         let workshopKinds = try Registry(WorkshopKind.standard)

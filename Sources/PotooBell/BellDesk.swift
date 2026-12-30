@@ -25,7 +25,14 @@ public struct BellNote: Hashable, Sendable {
     public var isQuiet: Bool
     /// Whether the app showed this message first; its notification then goes for this one.
     public var isRepeat: Bool
+    /// A call whose ringing was over before its bell came.
+    public var isMissedCall: Bool
     public var badge: Int?
+    /// The call to ring for, when this is the first of its bells.
+    public var call: SystemCall?
+
+    /// A call that rings or was dealt with already, or that nothing here is to tell of.
+    public var tellsNothing: Bool { kind == .call && call == nil && (isRepeat || !isMissedCall) }
 }
 
 public enum BellAnswer: Hashable, Sendable {
@@ -49,13 +56,23 @@ public struct BellDesk: Sendable {
     public func open(_ bell: Data, now: Date = Date()) -> BellAnswer {
         for page in place.pocket.all() {
             guard let notice = place.secrets.reader(of: page.player)?.open(bell) else { continue }
-            guard let note = note(of: notice, on: page, now: now) else { return .unknown }
-            return place.pocket.isOpen(page.player) ? .note(note) : .other(player: page.name, badge: note.badge)
+            let isOpen = place.pocket.isOpen(page.player)
+            guard let note = note(of: notice, on: page, isOpen: isOpen, now: now) else { return .unknown }
+            return isOpen ? .note(note) : .other(player: page.name, badge: note.badge)
         }
         return .unknown
     }
 
-    private func note(of notice: BellNotice, on page: PocketPage, now: Date) -> BellNote? {
+    /// What tells of a call the system didn't ring for: a notification, for the app too.
+    public func refused(_ note: BellNote) -> BellNote {
+        guard let call = note.call else { return note }
+        place.pocket.showAsNotice(call.id, in: note.message.scope, for: call.player)
+        var note = note
+        note.badge = place.pocket.badge(with: note.message)
+        return note
+    }
+
+    private func note(of notice: BellNotice, on page: PocketPage, isOpen: Bool, now: Date) -> BellNote? {
         guard let sender = page.friends.first(where: { $0.id == notice.author }) else { return nil }
         let scope = notice.message.scope
         var group: PocketPage.Group?
@@ -66,10 +83,19 @@ public struct BellDesk: Sendable {
             if let group, !group.members.contains(notice.author) { return nil }
         }
         let pass = notice.content?.invitation
-        let kind: NoticeKind = pass == nil ? .message : .invitation
+        let start = notice.content.flatMap(CallStart.init)
+        let kind: NoticeKind = if pass != nil { .invitation } else if start != nil { .call } else { .message }
         let isRepeat = !place.pocket.claim(notice.message, for: page.player)
         let isStale = now.timeIntervalSince(notice.sentAt) > Self.life
-        let isQuiet = isRepeat || isStale || page.off.contains(kind) || group?.isMuted ?? (!isInGroup && sender.isMuted)
+        var isQuiet = isRepeat || isStale || page.off.contains(kind) || group?.isMuted ?? (!isInGroup && sender.isMuted)
+        var call: SystemCall?
+        let end = start.map { min($0.ringsUntil, now.addingTimeInterval(CallStart.ringing / .seconds(1))) }
+        if !isQuiet, isOpen, page.takesCalls, let end, end > now, let link = scope.link {
+            let ring = place.pocket.ring(in: scope, for: page.player, until: end, now: now)
+            if ring.isFirst { call = SystemCall(id: ring.id, name: group?.name ?? sender.name, link: link, player: page.player, until: end) }
+        }
+        let isMissedCall = end.map { $0 <= now } ?? false
+        if isOpen, start != nil, call == nil, !isMissedCall { isQuiet = true }
         return BellNote(
             message: notice.message,
             kind: kind,
@@ -79,12 +105,22 @@ public struct BellDesk: Sendable {
             gist: notice.content.map { MessageGist($0, mediaTypes: notice.attachments) } ?? .unsaid,
             game: pass?.gameName,
             isCut: notice.isCut,
-            thread: pass == nil ? scope.thread : scope.invitationThread,
+            thread: thread(of: kind, in: scope),
             link: scope.link,
             action: pass.flatMap { try? $0.link() },
             isQuiet: isQuiet,
             isRepeat: isRepeat,
-            badge: isQuiet ? nil : place.pocket.badge(with: notice.message)
+            isMissedCall: isMissedCall,
+            badge: isQuiet || call != nil ? nil : place.pocket.badge(with: notice.message),
+            call: call
         )
+    }
+
+    private func thread(of kind: NoticeKind, in scope: Scope) -> String {
+        switch kind {
+        case .invitation: scope.invitationThread
+        case .call: scope.callThread
+        default: scope.thread
+        }
     }
 }

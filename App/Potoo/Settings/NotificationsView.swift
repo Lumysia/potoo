@@ -27,7 +27,7 @@ struct NotificationsView: View {
                 EmptyView()
             }
             Section {
-                ForEach(NoticeKind.allCases, id: \.self) { kind in
+                ForEach(model.kinds, id: \.self) { kind in
                     Toggle(kind.definition.title.shown, isOn: Binding(get: { !model.off.contains(kind) }, set: { on in Task { await model.set(kind, on: on) } }))
                 }
             } footer: {
