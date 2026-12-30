@@ -26,7 +26,7 @@ struct BuildHostsModelTests {
         services.buildClient = FakeBuildServiceClient(world: world, person: "player", hosts: known + extraHosts)
         services.thisMac = thisMac
         let app = AppModel(services: services)
-        return Rig(app: app, fake: fake, model: try #require(app.buildHosts(on: fake.burrow)), services: services, world: world)
+        return Rig(app: app, fake: fake, model: app.buildHosts(on: fake.burrow), services: services, world: world)
     }
 
     func friend(_ fake: FakeBurrow, _ profile: Profile) async throws -> PersonID {
@@ -72,7 +72,7 @@ struct BuildHostsModelTests {
         let device = try await FakeDevice.make(world: world, person: FakeScenario.player, cloud: FakeSaveCloud(), hosts: [friend, folder])
         let app = AppModel(services: TestWorld.services(on: device))
         let burrow = try #require(app.identity.burrow)
-        let model = try #require(app.buildHosts(on: burrow))
+        let model = app.buildHosts(on: burrow)
         let following = Task { await model.follow() }
         defer { following.cancel() }
         try await eventually { !model.folders.isEmpty }

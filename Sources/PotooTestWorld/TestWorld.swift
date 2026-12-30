@@ -48,7 +48,6 @@ public enum TestWorld {
             player: player.id,
             slot: player.slot,
             players: players ?? FakePlayers([player]),
-            usesBuildHosts: true,
             voice: voice,
             sharing: sharing,
             soundTesting: soundTesting,

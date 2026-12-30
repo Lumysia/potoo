@@ -2,36 +2,6 @@ import PotooAppModel
 import SwiftUI
 import UniformTypeIdentifiers
 
-struct AddGameFilesView: View {
-    @State private var model: AddGameModel
-    @Environment(\.dismiss) private var dismiss
-
-    init(model: AddGameModel) {
-        _model = State(initialValue: model)
-    }
-
-    var body: some View {
-        NavigationStack {
-            ContentUnavailableView {
-                Label("Add from File", systemImage: "doc.badge.plus")
-            } description: {
-                AddGameFilesText()
-            } actions: {
-                AddGameFilesButton(model: model) { dismiss() }
-                    .buttonStyle(.borderedProminent)
-            }
-            .navigationTitle("Add Game")
-            .toolbarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-            }
-            .addingFailure(of: model)
-        }
-    }
-}
-
 extension View {
     /// Says why a game couldn't be added, with the way to game signing where that is what is missing.
     func addingFailure(of model: AddGameModel) -> some View { modifier(AddingFailure(model: model)) }

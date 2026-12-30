@@ -10,7 +10,6 @@ public actor GameInstaller: Installer {
     let library: any DeviceGames
     let client: any BuildServiceClient
     let engines: EngineRegistry
-    let takesDownloadedCode: Bool
     let workshopKinds: Registry<WorkshopKind>
     let workshop: (any Workshop)?
     let now: @Sendable () -> Date
@@ -38,7 +37,6 @@ public actor GameInstaller: Installer {
         library: any DeviceGames,
         client: any BuildServiceClient,
         engines: EngineRegistry,
-        takesDownloadedCode: Bool,
         storage: any AppStorage,
         workshopKinds: Registry<WorkshopKind>,
         workshop: (any Workshop)? = nil,
@@ -53,7 +51,6 @@ public actor GameInstaller: Installer {
         self.library = library
         self.client = client
         self.engines = engines
-        self.takesDownloadedCode = takesDownloadedCode
         self.workshopKinds = workshopKinds
         self.workshop = workshop
         self.now = now

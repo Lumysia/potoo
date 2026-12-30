@@ -24,8 +24,6 @@ public struct AppServices: Sendable {
     public var player: PlayerID
     public var slot: UserSlot
     public var players: any Players
-    /// Whether an engine here gets its games from a build host.
-    public var usesBuildHosts: Bool
     /// Nil where no engine takes games from files on this device.
     public var gameFiles: (any GameFiles)?
     /// Nil where this copy can't take part in calls.
@@ -59,7 +57,6 @@ public struct AppServices: Sendable {
         player: PlayerID,
         slot: UserSlot,
         players: any Players,
-        usesBuildHosts: Bool,
         gameFiles: (any GameFiles)? = nil,
         voice: (any Voice)? = nil,
         sharing: (any GameSharing)? = nil,
@@ -92,7 +89,6 @@ public struct AppServices: Sendable {
         self.player = player
         self.slot = slot
         self.players = players
-        self.usesBuildHosts = usesBuildHosts
         self.gameFiles = gameFiles
         self.voice = voice
         self.sharing = sharing

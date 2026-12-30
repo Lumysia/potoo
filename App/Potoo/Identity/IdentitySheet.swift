@@ -79,7 +79,6 @@ private extension Optional<IdentityModel.Step> {
 
 private struct ChooseIdentityView: View {
     let model: IdentityModel
-    @Environment(AppModel.self) private var app: AppModel?
     @Environment(PlayersModel.self) private var players: PlayersModel?
     @State private var name = ""
 
@@ -98,11 +97,7 @@ private struct ChooseIdentityView: View {
             } header: {
                 Text("New to Potoo Online")
             } footer: {
-                if app?.usesBuildHosts == true {
-                    Text("Friends, rooms and build hosts need an online identity. This device becomes your main device.")
-                } else {
-                    Text("Friends and rooms need an online identity. This device becomes your main device.")
-                }
+                Text("Friends, rooms and build hosts need an online identity. This device becomes your main device.")
             }
             Section {
                 Button(action: link) {

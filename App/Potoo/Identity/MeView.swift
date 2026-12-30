@@ -244,7 +244,7 @@ struct SettingsHome: View {
                 PageLink("Calls") { CallTestsView(tests: app.callTests, burrow: app.identity.burrow) }
             }
             if let amiibo = app.amiibo() {
-                PageLink("amiibo") { FeaturePage.amiibo(amiibo) }
+                PageLink("amiibo") { AmiiboView(model: amiibo) }
             }
             PageLink {
                 SettingsForm {
@@ -260,10 +260,10 @@ struct SettingsHome: View {
                 }
             }
             if let console = app.systemFiles() {
-                PageLink("Console Files") { FeaturePage.consoleFiles(console) }
+                PageLink("Console Files") { ConsoleFilesView(model: console) }
             }
             if let signing = app.gameSigning {
-                PageLink("Game Signing") { FeaturePage.gameSigning(signing) }
+                PageLink("Game Signing") { GameSigningView(model: signing) }
             }
             if let burrow = app.identity.burrow {
                 PageLink("Network") { NetworkView(model: app.network(on: burrow)) }

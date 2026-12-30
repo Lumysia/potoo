@@ -23,12 +23,6 @@ public func linkedEngines(at place: EnginePlace) -> EngineSet {
     set.mods = ByPlatform(link.mods)
     if !link.cheats.isEmpty { set.cheats = PlatformCheats(ByPlatform(link.cheats)) }
     #endif
-    #if BUILD_HOSTS
-    set.usesBuildHosts = true
-    #endif
-    #if DOWNLOADED_CODE
-    set.takesDownloadedCode = true
-    #endif
     return set
 }
 

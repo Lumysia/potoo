@@ -31,7 +31,7 @@ struct LibraryView: View {
         .sectionSearch(text: $model.searchText)
         .toolbarWithMeButton {
             DownloadsToolbarItem(app: app, section: .library)
-            if !model.isEmpty, app.canAddGames {
+            if !model.isEmpty {
                 ToolbarItem {
                     Button("Add Game", systemImage: BarItem.addGame.symbol, action: addGame)
                         .controllerFocus(isInBar: true, shape: .circle, action: addGame)
@@ -241,17 +241,11 @@ struct NoGamesYet: View {
         ContentUnavailableView {
             Label("No Games Yet", systemImage: "gamecontroller")
         } description: {
-            if app.usesBuildHosts {
-                Text("Games you add from a build host appear here.")
-            } else if app.canAddGames {
-                Text("Games you add from a file appear here.")
-            }
+            Text("Games you add from a build host appear here.")
         } actions: {
-            if app.canAddGames {
-                Button("Add Game", action: add)
-                    .buttonStyle(.borderedProminent)
-                    .controllerFocus(isDefault: true, shape: .capsule, action: add)
-            }
+            Button("Add Game", action: add)
+                .buttonStyle(.borderedProminent)
+                .controllerFocus(isDefault: true, shape: .capsule, action: add)
             if let players, players.guideWaits {
                 AsyncButton("Continue Setup") { await players.showGuide(continuing: true) }
                     .controllerFocus(shape: .capsule)

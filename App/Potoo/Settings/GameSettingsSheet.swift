@@ -107,7 +107,7 @@ struct GameSettingsPart: View {
         case .valueSearch:
             if let search = settings.valueSearch { ValueSearchView(model: search) }
         case .amiibo:
-            if let amiibo = settings.amiibo { FeaturePage.amiibo(amiibo) }
+            if let amiibo = settings.amiibo { AmiiboView(model: amiibo) }
         }
     }
 }

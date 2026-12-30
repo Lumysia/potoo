@@ -116,7 +116,6 @@ extension GameInstaller {
     private func install(_ artifact: ArtifactManifest, _ preparation: PreparationRecord) async throws(Reason) {
         let title = preparation.title
         let request = preparation.request.id
-        guard takesDownloadedCode || !artifact.chunks(for: device).contains(where: { $0.role == .code }) else { throw .noEngineForDevice }
         let needed = artifact.uniqueChunks(for: device)
         let missing = needed.filter { !folder.has($0.digest) }
         let line = "title=\(title.rawValue) request=\(request.rawValue)"

@@ -144,16 +144,10 @@ public final class AppModel {
         }
     }
 
-    public var usesBuildHosts: Bool { services.usesBuildHosts }
-
-    public var canAddGames: Bool { services.usesBuildHosts || services.gameFiles != nil }
-
     private func leadsSomewhere(_ route: AppRoute) -> Bool {
         switch route {
-        case .addGame: canAddGames
-        case .addBuildHost: usesBuildHosts
         case .bell: bells.isOffered
-        case .section, .me, .game, .downloads, .addFriend, .newMoment, .devices, .moment, .play, .join, .friend, .chat, .groupChat, .room: true
+        case .section, .me, .game, .addGame, .addBuildHost, .downloads, .addFriend, .newMoment, .devices, .moment, .play, .join, .friend, .chat, .groupChat, .room: true
         }
     }
 
@@ -369,9 +363,8 @@ public final class AppModel {
         DevicesModel(burrow: burrow, owner: services.system.owner)
     }
 
-    /// Nil in a copy of the app whose engines get no games from build hosts.
-    public func buildHosts(on burrow: Burrow) -> BuildHostsModel? {
-        services.usesBuildHosts ? BuildHostsModel(burrow: burrow, services: services) : nil
+    public func buildHosts(on burrow: Burrow) -> BuildHostsModel {
+        BuildHostsModel(burrow: burrow, services: services)
     }
 
     public func notifications() -> NotificationsModel {

@@ -82,6 +82,6 @@ struct FriendCodeLinkTests {
         let friends = app.friends(on: fake.burrow)
         #expect(await friends.lookUp(code: link)?.person == ines)
         #expect(friends.failure == nil)
-        #expect(await app.buildHosts(on: fake.burrow)?.lookUp(code: link)?.introduction.person == ines)
+        #expect(await app.buildHosts(on: fake.burrow).lookUp(code: link)?.introduction.person == ines)
     }
 }

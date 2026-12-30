@@ -43,7 +43,6 @@ struct GuideFacts: Hashable, Sendable {
     var isOnline = false
     var isBringingIdentity = false
     var holdsUnsavedPhrase = false
-    var usesBuildHosts = false
     var hasBuildHost = false
     var hasAskedHost = false
     var isBuildHost = false
@@ -69,8 +68,7 @@ struct GuideFacts: Hashable, Sendable {
         case .start, .identity: !isOnline
         case .bringIdentity: !isOnline && isBringingIdentity
         case .recoveryPhrase: holdsUnsavedPhrase
-        case .buildHost: isOnline && usesBuildHosts
-        case .sharing: isOnline
+        case .buildHost, .sharing: isOnline
         case .saves: isOnline && canSyncSaves
         case .macNeeds, .consoleFiles, .gameFolders: isBuildHost
         case .gameSigning: signingIsRequired

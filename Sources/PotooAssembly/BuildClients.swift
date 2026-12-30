@@ -23,7 +23,6 @@ actor BuildClients: BuildServiceClient {
     }
 
     private let onDevice: [any DeviceHost]
-    private let asksFriends: Bool
     private let makeClient: @Sendable () -> BurrowBuildClient
     private var playing: Side
     private var staying: [Side] = []
@@ -32,9 +31,8 @@ actor BuildClients: BuildServiceClient {
     private let hub = EventHub<BuildClientChange>()
     private let pipelines = ReplayLog<PipelineUpdate>(supersedes: ==)
 
-    init(onDevice: [any DeviceHost], asksFriends: Bool, burrow makeClient: @escaping @Sendable () -> BurrowBuildClient) {
+    init(onDevice: [any DeviceHost], burrow makeClient: @escaping @Sendable () -> BurrowBuildClient) {
         self.onDevice = onDevice
-        self.asksFriends = asksFriends
         self.makeClient = makeClient
         playing = Side(player: nil, client: makeClient())
     }
@@ -73,7 +71,7 @@ actor BuildClients: BuildServiceClient {
     func connect(_ burrow: Burrow, of player: PlayerID) async -> Bool {
         guard playing.player == player else { return false }
         playing.burrow = burrow
-        if asksFriends { await playing.client.connect(burrow) }
+        await playing.client.connect(burrow)
         return true
     }
 
@@ -203,7 +201,6 @@ actor BuildClients: BuildServiceClient {
 
     private func client(reaching host: PersonRef) async throws(Reason) -> any BuildServiceClient {
         if let here = deviceHost(serving: host) { return here }
-        guard asksFriends else { throw .noEngineForDevice }
         for side in [playing] + staying where await side.client.catalog(of: host) != nil { return side.client }
         return playing.client
     }
