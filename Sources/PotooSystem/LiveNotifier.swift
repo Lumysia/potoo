@@ -5,9 +5,6 @@ import UserNotifications
 #endif
 
 public struct LiveNotifier: Notifier {
-    public static let linkKey = "link"
-    public static let actionKey = "action"
-
     public init() {}
 
     #if canImport(UserNotifications)
@@ -21,7 +18,7 @@ public struct LiveNotifier: Notifier {
         content.threadIdentifier = notification.thread
         content.categoryIdentifier = notification.kind.rawValue
         content.sound = notification.kind == .roomChat ? nil : .default
-        content.userInfo = [Self.linkKey: notification.link?.absoluteString, Self.actionKey: notification.action?.absoluteString].compactMapValues { $0 }
+        content.userInfo = [AppNotification.linkKey: notification.link?.absoluteString, AppNotification.actionKey: notification.action?.absoluteString].compactMapValues { $0 }
         let trigger = notification.delay > .zero ? UNTimeIntervalNotificationTrigger(timeInterval: notification.delay / .seconds(1), repeats: false) : nil
         try? await center.add(UNNotificationRequest(identifier: notification.thread, content: content, trigger: trigger))
     }
@@ -29,7 +26,12 @@ public struct LiveNotifier: Notifier {
     public func withdraw(_ thread: String) async {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [thread])
-        center.removeDeliveredNotifications(withIdentifiers: [thread])
+        let delivered = await center.deliveredNotifications().filter { $0.request.content.threadIdentifier == thread }.map(\.request.identifier)
+        center.removeDeliveredNotifications(withIdentifiers: delivered)
+    }
+
+    public func badge(_ count: Int) async {
+        try? await UNUserNotificationCenter.current().setBadgeCount(count)
     }
 
     public func permission() async -> NoticePermission {
@@ -54,6 +56,8 @@ public struct LiveNotifier: Notifier {
     public func post(_ notification: AppNotification) async {}
 
     public func withdraw(_ thread: String) async {}
+
+    public func badge(_ count: Int) async {}
 
     public func permission() async -> NoticePermission { .denied }
 

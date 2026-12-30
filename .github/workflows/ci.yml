@@ -66,6 +66,7 @@ jobs:
               - 'Sources/NXNativeBuild/**'
               - 'Sources/PotooAppModel/**'
               - 'Sources/PotooAssembly/**'
+              - 'Sources/PotooBell/**'
               - 'Sources/PotooBuildClient/**'
               - 'Sources/PotooBuildHost/**'
               - 'Sources/PotooCable/**'

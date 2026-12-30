@@ -1,5 +1,6 @@
 import BurrowCore
 import Foundation
+import PotooBell
 import PotooInterface
 
 public struct AppServices: Sendable {
@@ -25,6 +26,8 @@ public struct AppServices: Sendable {
     public var players: any Players
     /// Whether an engine here gets its games from a build host.
     public var usesBuildHosts: Bool
+    /// What this copy shares with its notification extension, nil where it has none.
+    public var bell: BellPlace?
     public var thisMac: (any ThisMacHost)?
     public var systemFiles: (any SystemFiles)?
     public var gameSigning: (any GameSigning)?
@@ -52,6 +55,7 @@ public struct AppServices: Sendable {
         slot: UserSlot,
         players: any Players,
         usesBuildHosts: Bool,
+        bell: BellPlace? = nil,
         thisMac: (any ThisMacHost)? = nil,
         systemFiles: (any SystemFiles)? = nil,
         gameSigning: (any GameSigning)? = nil,
@@ -81,6 +85,7 @@ public struct AppServices: Sendable {
         self.slot = slot
         self.players = players
         self.usesBuildHosts = usesBuildHosts
+        self.bell = bell
         self.thisMac = thisMac
         self.systemFiles = systemFiles
         self.gameSigning = gameSigning

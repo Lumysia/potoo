@@ -37,7 +37,7 @@ public enum FreeSpace {
 
 /// What a notification is about. Each kind has its own switch, and its own buttons on the
 /// notification, under the kind's raw value as the category.
-public enum NoticeKind: String, Hashable, Sendable, CaseIterable {
+public enum NoticeKind: String, Codable, Hashable, Sendable, CaseIterable {
     case message
     case unsent = "not-sent"
     case invitation
@@ -51,6 +51,10 @@ public enum NoticeKind: String, Hashable, Sendable, CaseIterable {
 /// replaces it. Tapping it opens `link`, which the app layer routes like any other entry point;
 /// `action` is where its kind's own button leads, as joining the room an invitation is for.
 public struct AppNotification: Hashable, Sendable {
+    /// Under which names a shown notification carries `link` and `action`.
+    public static let linkKey = "link"
+    public static let actionKey = "action"
+
     public var thread: String
     public var kind: NoticeKind
     public var title: String
@@ -85,6 +89,8 @@ public protocol Notifier: Sendable {
     func post(_ notification: AppNotification) async
     /// Takes away what `thread` shows or is about to show, from Notification Center too.
     func withdraw(_ thread: String) async
+    /// The number on the app's icon; none at 0.
+    func badge(_ count: Int) async
     func permission() async -> NoticePermission
     /// Asks the player while they haven't decided; after that it returns their answer, which
     /// only the system's settings change.

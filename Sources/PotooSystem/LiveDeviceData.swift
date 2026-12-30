@@ -10,11 +10,14 @@ public struct LiveDeviceData: DeviceData {
     let library: URL?
     let volumes: URL
     let keychain: KeychainLeftovers
+    let shared: URL?
 
-    public init(root: URL, library: URL?, keychain: KeychainLeftovers, volumes: URL = FolderPresence.volumes) {
+    /// `shared` is the folder this copy shares with its notification extension.
+    public init(root: URL, library: URL?, keychain: KeychainLeftovers, shared: URL? = nil, volumes: URL = FolderPresence.volumes) {
         self.root = root
         self.library = library
         self.keychain = keychain
+        self.shared = shared
         self.volumes = volumes
     }
 
@@ -45,6 +48,7 @@ public struct LiveDeviceData: DeviceData {
         }
         try finish()
         try traces.remove()
+        if let shared { try GamesFolder.remove(shared) }
         keychain.clear()
     }
 

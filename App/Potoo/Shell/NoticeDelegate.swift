@@ -1,4 +1,5 @@
 import PotooAppModel
+import PotooBell
 import PotooInterface
 import PotooSystem
 import SwiftUI
@@ -36,13 +37,14 @@ final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        notification.request.content.categoryIdentifier == NoticeKind.unsent.rawValue ? [] : [.banner, .list, .sound]
+        let content = notification.request.content
+        return content.categoryIdentifier == NoticeKind.unsent.rawValue || content.userInfo[BellNote.quietKey] != nil ? [] : [.banner, .list, .sound]
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let info = response.notification.request.content.userInfo
-        let link = (info[LiveNotifier.linkKey] as? String).flatMap(URL.init(string:))
-        let action = (info[LiveNotifier.actionKey] as? String).flatMap(URL.init(string:))
+        let link = (info[AppNotification.linkKey] as? String).flatMap(URL.init(string:))
+        let action = (info[AppNotification.actionKey] as? String).flatMap(URL.init(string:))
         let answer: NoticeAnswer? = switch response.actionIdentifier {
         case UNNotificationDefaultActionIdentifier: .open
         case Button.reply.rawValue: (response as? UNTextInputNotificationResponse).map { .reply($0.userText) }

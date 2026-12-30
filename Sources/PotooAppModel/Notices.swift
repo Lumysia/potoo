@@ -1,6 +1,7 @@
 import BurrowCore
 import Foundation
 import Observation
+import PotooBell
 import PotooBurrow
 import PotooInterface
 
@@ -72,6 +73,7 @@ public final class Notices {
     private let library: LibraryModel
     private let play: PlayModel
     private let services: AppServices
+    private let keeper: PocketKeeper?
     private var asked: Set<PersonID> = []
 
     init(identity: IdentityModel, library: LibraryModel, play: PlayModel, services: AppServices) {
@@ -79,6 +81,7 @@ public final class Notices {
         self.library = library
         self.play = play
         self.services = services
+        keeper = services.bell.map { PocketKeeper(place: $0, services: services) }
     }
 
     private var notifier: any Notifier { services.system.notifier }
@@ -90,11 +93,21 @@ public final class Notices {
         _ = await (friends, room, games)
     }
 
+    /// The extension counted on its own while the app was away, for other players too.
+    public func settleBadge() async {
+        await keeper?.settleBadge(unread: identity.burrow?.conversations.list.unreadTotal ?? 0)
+    }
+
     private func followBurrows() async {
         var following: Task<Void, Never>?
         for await _ in Observations({ self.identity.burrow.map(ObjectIdentifier.init) }) {
-            following?.cancel()
-            following = identity.burrow.map { burrow in Task { await self.follow(burrow) } }
+            let before = following
+            before?.cancel()
+            following = Task {
+                if let burrow = self.identity.burrow { return await self.follow(burrow) }
+                await before?.value
+                await self.keeper?.clear()
+            }
         }
         following?.cancel()
     }
@@ -108,6 +121,7 @@ public final class Notices {
             }
             group.addTask { await self.followRead(on: burrow) }
             group.addTask { await self.followRequests(on: burrow) }
+            if let keeper = self.keeper { group.addTask { await keeper.follow(burrow) } }
         }
     }
 
@@ -130,15 +144,16 @@ public final class Notices {
 
     private func announce(_ message: Message, on burrow: Burrow) async {
         try? await Task.sleep(for: settle)
+        let isFirst = services.bell?.pocket.claim(message.id, for: services.player) ?? true
         let scope = message.id.scope
         let list = burrow.conversations.list
-        guard let summary = list.summaries[scope], summary.unread > 0, let route = AppRoute(chat: scope) else { return }
+        guard isFirst, let summary = list.summaries[scope], summary.unread > 0, let route = AppRoute(chat: scope) else { return }
         let sender = burrow.friends.directory.name(of: message.sender)
-        if let pass = Self.invitation(in: message) {
-            await post(.invitation(pass, chat: list.title(of: scope), sender: sender), thread: Self.thread(invitationsIn: scope), link: route.url, action: AppRoute.join(pass).url)
+        if let pass = message.content.invitation {
+            await post(.invitation(pass, chat: list.title(of: scope), sender: sender), thread: scope.invitationThread, link: route.url, action: AppRoute.join(pass).url)
         } else if summary.last?.id == message.id {
             let shownSender: PersonName? = if case .group = scope { sender } else { nil }
-            await post(.message(message, chat: list.title(of: scope), sender: shownSender), thread: Self.thread(of: scope), link: route.url)
+            await post(.message(message, chat: list.title(of: scope), sender: shownSender), thread: scope.thread, link: route.url)
         }
     }
 
@@ -156,8 +171,8 @@ public final class Notices {
         var known: [Scope: Int] = [:]
         for await unread in Observations({ burrow.conversations.list.summaries.mapValues(\.unread) }) {
             for (scope, count) in unread where count == 0 && known[scope] != 0 {
-                await notifier.withdraw(Self.thread(of: scope))
-                await notifier.withdraw(Self.thread(invitationsIn: scope))
+                await notifier.withdraw(scope.thread)
+                await notifier.withdraw(scope.invitationThread)
             }
             known = unread
         }
@@ -211,24 +226,7 @@ public final class Notices {
         await services.settings.value(of: kind.setting, for: nil)?.value != .bool(false)
     }
 
-    private static func invitation(in message: Message) -> RoomPass? {
-        guard case .app(let payload) = message.content, payload.kind.rawValue == RoomInvite.descriptor.name else { return nil }
-        return (try? RoomInvite.decoded(from: payload.bytes, version: payload.version))?.pass
-    }
-
     static let unsentThread = "not-sent"
-
-    static func thread(of scope: Scope) -> String {
-        switch scope {
-        case .own: "chat-saved"
-        case .pair(let person): "chat-\(person)"
-        case .group(let group): "group-\(group)"
-        }
-    }
-
-    static func thread(invitationsIn scope: Scope) -> String {
-        "invitations-" + thread(of: scope)
-    }
 
     static func thread(of person: PersonID) -> String {
         "friend-\(person)"

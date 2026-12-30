@@ -1,5 +1,6 @@
 import BurrowCore
 import Foundation
+import PotooBell
 
 nonisolated public enum MediaLimits {
     public static let momentItems = 9
@@ -12,22 +13,6 @@ nonisolated public enum MediaLimits {
     public static let displayQuality = 0.8
     public static let displayWorthBytes: Int64 = 512 * 1024
     public static let kept = AttachmentKeeping(mediaTypes: ["image/", "video/"], largestFile: 16 * 1024 * 1024, space: 2 * 1024 * 1024 * 1024)
-}
-
-nonisolated public enum MediaKind: Hashable, Sendable {
-    case image
-    case video
-    case other
-
-    public init(mediaType: String) {
-        if mediaType.hasPrefix("image/") {
-            self = .image
-        } else if mediaType.hasPrefix("video/") {
-            self = .video
-        } else {
-            self = .other
-        }
-    }
 }
 
 nonisolated public struct MediaDraft: Identifiable, Hashable, Sendable {
