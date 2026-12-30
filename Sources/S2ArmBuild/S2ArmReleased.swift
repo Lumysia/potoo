@@ -1,3 +1,4 @@
+import EngineReleases
 import EngineTools
 import PotooInterface
 
@@ -6,11 +7,8 @@ extension S2ArmConfig {
 
     /// The commit is the tag's: the one the app names is of a repository nobody outside can see.
     public static func newest(of releases: GitHubReleases) async throws(Reason) -> EngineRelease {
-        for release in try await releases.list() where !release.isPrerelease {
-            guard let app = release.asset("S2Arm-mac-arm64.dmg") else { continue }
-            return EngineRelease(version: EngineVersion(name: release.tag, commit: try await releases.commit(of: release)), app: app)
-        }
-        throw Reason.needsNewerApp
+        let (release, app) = try await releases.newest(with: "S2Arm-mac-arm64.dmg")
+        return EngineRelease(version: EngineVersion(name: release.tag, commit: try await releases.commit(of: release)), app: app)
     }
 
     public static func released(_ versions: [EngineRelease], keys: String) -> S2ArmConfig {

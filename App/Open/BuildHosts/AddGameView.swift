@@ -74,7 +74,7 @@ struct AddGameView: View {
             }
             .pageLinks()
             .task { await model.follow() }
-            .failureAlert($model.failure)
+            .addingFailure(of: model)
         }
     }
 }

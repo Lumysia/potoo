@@ -25,25 +25,30 @@ struct Engine {
     var writesCode: CodeWriting
     var prepared: Set<Preparing>
     var framework: String?
+    /// What gets the code when it is downloaded without a build host.
+    var downloader: [String] = []
 }
 
 let engines = [
     Engine(flag: "ENGINE_NXNATIVE", modules: ["PotooConsole", "PotooKeeping", "PotooNxnative", "PotooRoomServer", "PotooSigning", "PotooSystem"], platforms: [.iOS, .macOS], code: [.downloaded], writesCode: .never, prepared: [.onABuildHost]),
     Engine(flag: "ENGINE_MACNATIVE", modules: ["PotooGameApps", "PotooKeeping", "PotooMacNative", "PotooNxnative"], platforms: [.macOS], code: [.downloaded], writesCode: .never, prepared: [.onABuildHost]),
     Engine(flag: "ENGINE_S2ARM", modules: ["PotooGameApps", "PotooKeeping", "PotooNxnative", "PotooS2Arm"], platforms: [.macOS], code: [.downloaded], writesCode: .never, prepared: [.onABuildHost]),
-    Engine(flag: "ENGINE_PPSSPP", modules: ["NxnativeSaveSync", "PotooGameApps", "PotooInProcess", "PotooKeeping", "PotooLoopback", "PotooPPSSPP", "PotooPSP", "PotooParts"], platforms: [.iOS, .macOS], code: [.inTheApp, .downloaded], writesCode: .canDoWithout, prepared: [.onTheDevice, .onABuildHost], framework: "PPSSPP"),
+    Engine(flag: "ENGINE_PPSSPP", modules: ["NxnativeSaveSync", "PotooGameApps", "PotooInProcess", "PotooKeeping", "PotooLoopback", "PotooPPSSPP", "PotooPSP", "PotooParts"], platforms: [.iOS, .macOS], code: [.inTheApp, .downloaded], writesCode: .canDoWithout, prepared: [.onTheDevice, .onABuildHost], framework: "PPSSPP", downloader: ["EngineReleases"]),
 ]
 
 func linkedEngines(_ name: String, code: Set<Engine.Code>, prepared ways: Set<Engine.Preparing>, where fits: (Engine) -> Bool = { _ in true }) -> Target {
     let linked = engines.filter { !$0.code.isDisjoint(with: code) && !$0.prepared.isDisjoint(with: ways) && fits($0) }
-    let modules = Set(linked.flatMap(\.modules)).sorted().map { module in
-        let platforms = [Platform.iOS, .macOS].filter { platform in linked.contains { $0.modules.contains(module) && $0.platforms.contains(platform) } }
+    let downloads = { (engine: Engine) in code.contains(.downloaded) && engine.code.contains(.downloaded) }
+    let needs = { (engine: Engine) in engine.modules + (downloads(engine) ? engine.downloader : []) }
+    let modules = Set(linked.flatMap(needs)).sorted().map { module in
+        let platforms = [Platform.iOS, .macOS].filter { platform in linked.contains { needs($0).contains(module) && $0.platforms.contains(platform) } }
         return Target.Dependency.target(name: module, condition: .when(platforms: platforms))
     }
     var flags = linked.map { SwiftSetting.define($0.flag, .when(platforms: $0.platforms)) }
     if ways.contains(.onABuildHost), linked.contains(where: { $0.prepared.contains(.onABuildHost) }) { flags.append(.define("BUILD_HOSTS")) }
-    if code.contains(.downloaded), linked.contains(where: { $0.code.contains(.downloaded) }) { flags.append(.define("DOWNLOADED_CODE")) }
-    let frameworks = linked.compactMap(\.framework).map { Target.Dependency.target(name: $0, condition: .when(platforms: [.iOS])) }
+    flags += linked.filter(downloads).map { .define("\($0.flag)_DOWNLOADED", .when(platforms: $0.platforms)) }
+    if linked.contains(where: downloads) { flags.append(.define("DOWNLOADED_CODE")) }
+    let frameworks = linked.filter { !downloads($0) }.compactMap(\.framework).map { Target.Dependency.target(name: $0, condition: .when(platforms: [.iOS])) }
     return .target(name: name, dependencies: ["PotooInterface"] + modules + frameworks, swiftSettings: concurrency + flags)
 }
 
@@ -129,20 +134,22 @@ let package = Package(
             dependencies: ["PotooInterface", "PotooOutbox", .product(name: "GRDB", package: "GRDB.swift"), .product(name: "Subprocess", package: "swift-subprocess")],
             swiftSettings: concurrency
         ),
+        .target(name: "EngineReleases", dependencies: ["PotooInterface", .product(name: "ZIPFoundation", package: "ZIPFoundation")], swiftSettings: concurrency),
+        .testTarget(name: "EngineReleasesTests", dependencies: ["EngineReleases", "PotooInterface", "PotooTestSupport", .product(name: "ZIPFoundation", package: "ZIPFoundation")], swiftSettings: concurrency),
         .target(
             name: "EngineTools",
-            dependencies: ["PotooBuildHost", "PotooInterface", "PotooNxnative", "PotooParts", .product(name: "Subprocess", package: "swift-subprocess")],
+            dependencies: ["EngineReleases", "PotooBuildHost", "PotooInterface", "PotooNxnative", "PotooParts", .product(name: "Subprocess", package: "swift-subprocess")],
             swiftSettings: concurrency
         ),
-        .target(name: "NXNativeBuild", dependencies: ["EngineTools", "PotooBuildHost", "PotooConsole", "PotooInterface", "PotooNxnative", "PotooParts"], swiftSettings: concurrency),
-        .target(name: "MacNativeBuild", dependencies: ["EngineTools", "PotooBuildHost", "PotooConsole", "PotooInterface", "PotooMacNative", "PotooNxnative", "PotooParts"], swiftSettings: concurrency),
-        .target(name: "S2ArmBuild", dependencies: ["EngineTools", "PotooBuildHost", "PotooConsole", "PotooInterface", "PotooNxnative", "PotooParts", "PotooS2Arm"], swiftSettings: concurrency),
+        .target(name: "NXNativeBuild", dependencies: ["EngineReleases", "EngineTools", "PotooBuildHost", "PotooConsole", "PotooInterface", "PotooNxnative", "PotooParts"], swiftSettings: concurrency),
+        .target(name: "MacNativeBuild", dependencies: ["EngineReleases", "EngineTools", "PotooBuildHost", "PotooConsole", "PotooInterface", "PotooMacNative", "PotooNxnative", "PotooParts"], swiftSettings: concurrency),
+        .target(name: "S2ArmBuild", dependencies: ["EngineReleases", "EngineTools", "PotooBuildHost", "PotooConsole", "PotooInterface", "PotooNxnative", "PotooParts", "PotooS2Arm"], swiftSettings: concurrency),
         .target(name: "PotooPSP", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .target(name: "PotooPPSSPP", dependencies: ["PotooGameApps", "PotooInProcess", "PotooInterface", "PotooKeeping", "PotooLoopback", "PotooParts", "PotooPSP"], swiftSettings: concurrency),
         .testTarget(name: "PotooPPSSPPTests", dependencies: ["EngineStandIns", "PotooGameApps", "PotooInterface", "PotooLoopback", "PotooKeeping", "PotooNxnative", "PotooParts", "PotooPSP", "PotooPPSSPP", "PotooTestSupport"], swiftSettings: concurrency),
         .testTarget(name: "PotooPSPTests", dependencies: ["PotooFakes", "PotooInterface", "PotooPSP"], swiftSettings: concurrency),
-        .target(name: "PSPBuild", dependencies: ["EngineTools", "PotooBuildHost", "PotooInterface", "PotooParts", "PotooPSP"], swiftSettings: concurrency),
-        .testTarget(name: "PSPBuildTests", dependencies: ["EngineTools", "PSPBuild", "PotooBuildHost", "PotooInterface", "PotooParts", "PotooPSP"], swiftSettings: concurrency),
+        .target(name: "PSPBuild", dependencies: ["EngineReleases", "EngineTools", "PotooBuildHost", "PotooInterface", "PotooParts", "PotooPSP"], swiftSettings: concurrency),
+        .testTarget(name: "PSPBuildTests", dependencies: ["EngineReleases", "EngineTools", "PSPBuild", "PotooBuildHost", "PotooInterface", "PotooParts", "PotooPSP"], swiftSettings: concurrency),
         .target(
             name: "PotooBuildClient",
             dependencies: ["PotooInterface", "PotooBurrow", .product(name: "BurrowCore", package: "burrow")],
@@ -191,10 +198,10 @@ let package = Package(
         .testTarget(name: "PotooBuildHostTests", dependencies: ["PotooTestSupport", "EngineTools", "NX2PotooCommands", "PotooBuildHost", "PotooConsole", "PotooHostBurrow", "PotooBurrow", "PotooInterface", "PotooSystem", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowFake", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")], swiftSettings: concurrency),
         .target(name: "PotooCable", dependencies: ["PotooInterface", .product(name: "Subprocess", package: "swift-subprocess")], swiftSettings: concurrency),
         .testTarget(name: "PotooCableTests", dependencies: ["PotooTestSupport", "PotooCable", "PotooBuildHost", "PotooInterface"], swiftSettings: concurrency),
-        .testTarget(name: "EngineToolsTests", dependencies: ["EngineTools", "PotooBuildHost", "PotooInterface"], swiftSettings: concurrency),
-        .testTarget(name: "MacNativeBuildTests", dependencies: ["EngineTools", "MacNativeBuild", "PotooBuildHost", "PotooInterface", "PotooMacNative", "PotooKeeping", "PotooNxnative", "PotooParts", "PotooTestSupport"], swiftSettings: concurrency),
-        .testTarget(name: "S2ArmBuildTests", dependencies: ["EngineTools", "PotooBuildHost", "PotooConsole", "PotooInterface", "PotooKeeping", "PotooNxnative", "PotooParts", "S2ArmBuild"], swiftSettings: concurrency),
-        .testTarget(name: "NXNativeBuildTests", dependencies: ["EngineTools", "NXNativeBuild", "PotooBuildHost", "PotooConsole", "PotooInterface", "PotooKeeping", "PotooNxnative", "PotooParts", "PotooTestSupport"], swiftSettings: concurrency),
+        .testTarget(name: "EngineToolsTests", dependencies: ["EngineReleases", "EngineTools", "PotooBuildHost", "PotooInterface"], swiftSettings: concurrency),
+        .testTarget(name: "MacNativeBuildTests", dependencies: ["EngineReleases", "EngineTools", "MacNativeBuild", "PotooBuildHost", "PotooInterface", "PotooMacNative", "PotooKeeping", "PotooNxnative", "PotooParts", "PotooTestSupport"], swiftSettings: concurrency),
+        .testTarget(name: "S2ArmBuildTests", dependencies: ["EngineReleases", "EngineTools", "PotooBuildHost", "PotooConsole", "PotooInterface", "PotooKeeping", "PotooNxnative", "PotooParts", "S2ArmBuild"], swiftSettings: concurrency),
+        .testTarget(name: "NXNativeBuildTests", dependencies: ["EngineReleases", "EngineTools", "NXNativeBuild", "PotooBuildHost", "PotooConsole", "PotooInterface", "PotooKeeping", "PotooNxnative", "PotooParts", "PotooTestSupport"], swiftSettings: concurrency),
         .testTarget(
             name: "PotooInstallTests",
             dependencies: ["PotooBurrow", "PotooTestSupport", "PotooInstall", "PotooLibrary", "PotooFakes", .product(name: "BurrowFake", package: "burrow"), .product(name: "BurrowCore", package: "burrow")],

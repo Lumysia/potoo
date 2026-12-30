@@ -36,8 +36,9 @@ public actor GameAppRuntime: EngineRuntime {
     public func place(_ build: InstalledBuild) async throws(Reason) {
         let parts = try PartList(engineData: build.artifact.engineData)
         let games = games, title = title(build.title)
+        try await offThePool { () throws(Reason) in try parts.lay(build, in: build.folder.standardizedFileURL) }
+        try await games.ready(for: build.folder)
         try await offThePool { [signer] () throws(Reason) in
-            try parts.lay(build, in: build.folder.standardizedFileURL)
             _ = try games.game(in: build.folder, title: title)
             if let code = games.codeInApp(of: build.folder) { try signer?.prepare(bundle: code) }
         }
@@ -85,6 +86,7 @@ public actor GameAppRuntime: EngineRuntime {
             guard !folder.isAlive else { throw Reason.busy }
             _ = await settle(folder)
         }
+        try await games.ready(for: plan.build.folder)
         let game = try games.game(in: plan.build.folder, title: self.title(title)), home = game.home, kinds = await saveKinds(of: plan.build)
         guard game.canKeep(kinds) else { throw Reason.unsupported.with(["save": "device"]) }
         try await offThePool { [games, signer] () throws(Reason) in

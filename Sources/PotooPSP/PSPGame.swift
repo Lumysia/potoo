@@ -6,6 +6,8 @@ extension EngineID {
 
 /// Where the parts of a PSP game go in its folder.
 public enum PSPGame {
+    /// Whose releases the engine comes from.
+    public static let engineRepository = "potoo-app/psp-engine"
     public static let framework = "engine/PPSSPP.framework"
     public static let app = "engine/PPSSPP.app"
     public static let assets = "assets"

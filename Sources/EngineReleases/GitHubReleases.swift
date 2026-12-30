@@ -1,5 +1,4 @@
 import Foundation
-import PotooBuildHost
 import PotooInterface
 
 /// The releases of one repository, as GitHub lists them for anybody.
@@ -38,7 +37,7 @@ public struct GitHubReleases: Sendable {
     public let repository: String
     private let get: Get
 
-    public init(_ repository: String, get: @escaping Get = Self.curl) {
+    public init(_ repository: String, get: @escaping Get) {
         self.repository = repository
         self.get = get
     }
@@ -49,6 +48,14 @@ public struct GitHubReleases: Sendable {
     public func list() async throws(Reason) -> [Release] {
         let found: [Release] = try Self.decoded(try await get("https://api.github.com/repos/\(repository)/releases?per_page=50", "application/vnd.github+json"))
         return found.filter { !$0.isDraft }.sorted { ($0.published ?? "") > ($1.published ?? "") }
+    }
+
+    /// The newest finished one that has `asset`. One for a later Potoo leaves it out.
+    public func newest(with asset: String) async throws(Reason) -> (release: Release, download: Download) {
+        for release in try await list() where !release.isPrerelease {
+            if let download = release.asset(asset) { return (release, download) }
+        }
+        throw Reason.needsNewerApp
     }
 
     public func commit(of release: Release) async throws(Reason) -> String {
@@ -68,23 +75,6 @@ public struct GitHubReleases: Sendable {
             return try JSONDecoder().decode(Value.self, from: data)
         } catch {
             throw Reason.malformed.with(["error": String(describing: error)])
-        }
-    }
-
-    public static let curl: Get = { url, kind throws(Reason) in
-        let file = FileManager.default.temporaryDirectory.appending(path: "engine-release-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: file) }
-        let status: String
-        do {
-            status = try await Tool.output("/usr/bin/curl", ["--location", "--silent", "--show-error", "--connect-timeout", "20", "--max-time", "120", "--header", "Accept: \(kind)", "--output", file.path, "--write-out", "%{http_code}", url], environment: ToolEnvironment(path: "/usr/bin:/bin"))
-        } catch {
-            throw Reason.offline
-        }
-        guard status == "200" else { throw Reason.unexpected.with(["tool": "github", "status": status]) }
-        do {
-            return try Data(contentsOf: file)
-        } catch {
-            throw Reason(error)
         }
     }
 }

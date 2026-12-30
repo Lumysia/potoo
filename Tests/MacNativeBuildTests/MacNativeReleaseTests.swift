@@ -1,3 +1,4 @@
+import EngineReleases
 import EngineTools
 import Foundation
 import MacNativeBuild

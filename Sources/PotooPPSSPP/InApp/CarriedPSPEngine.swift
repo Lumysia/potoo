@@ -1,9 +1,11 @@
 import Foundation
+import PotooInterface
 
 /// The engine inside an app that brings it, rather than with each game.
-package struct CarriedPSPEngine: Sendable {
+package struct CarriedPSPEngine: PSPSharedEngine {
     package let framework: URL
     package let version: String
+    package let isSignedHere = false
 
     /// Nil for an app without one.
     package init?(in app: Bundle) {
@@ -11,4 +13,6 @@ package struct CarriedPSPEngine: Sendable {
         self.framework = framework
         version = bundle.object(forInfoDictionaryKey: "PotooEngineVersion") as? String ?? ""
     }
+
+    package func ready() async throws(Reason) -> URL { framework }
 }
