@@ -217,8 +217,8 @@ Known leftovers, each with what would close it.
 - Some PSP games read the save of another game, such as an earlier part of a series. Potoo gives each game a memory stick of its own, so they don't find it; the player's other PSP saves could lie there as copies that are never kept.
 - A PSP game's cover is the wide icon from its disc, cropped to the tile.
 - A file an engine couldn't read is not looked at again when a newer version of that engine could (`describeControl`), such as a whole PSP game in a `.pkg`. Adding the file under another name doesn't help; the host should ask again after an engine's update.
+- Homebrew for the PSP often needs the files that lie beside its `EBOOT.PBP`. Potoo takes the `.pbp` alone; a `.zip` of the folder could bring the rest, put beside the game in its install, where PPSSPP looks for them.
 - Every PSP game offers Play Together, also one without an ad hoc mode, because nothing on the disc says whether it has one.
-- PSP add-ons copied off a memory stick are folders of loose files, which Potoo doesn't find. Only `.pkg` add-ons are added.
 - Translations for PSP games come as patches for the disc (`.xdelta`, `.ppf`). Potoo plays a disc that is already patched, but doesn't apply one. The disc keeps its id and version, so a room can't tell a patched disc from the original.
 - Messages the app posts itself, while it runs, have no picture of the sender; those from the notification extension do. `LiveNotifier` could build the same `INSendMessageIntent` in a copy that has the entitlement.
 - The notification extension hasn't run on a device: it needs an App Store build signed with push, the app group and communication notifications, and a relay. On that device, check that a message from a friend and one from a group show the sender's picture; if one shows the app's icon instead, donating the interaction or the extension's `NSUserActivityTypes` are the first things to try.

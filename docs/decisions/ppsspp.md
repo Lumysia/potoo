@@ -12,7 +12,7 @@ On the build host (`PSPBuild`):
 - What a file is comes from the engine's own reader. Videos, PS1 games and programs without a title aren't offered.
 - A disc is its disc id (`PSP-ULUS10041`). Homebrew is a digest of its title: the PSP's development kit gives all of it the same disc id, so two homebrew games would share one entry and one set of saves. Another version with another title is another game.
 - Two copies of a disc are the same build for cheats and rooms, however they were compressed: its id and version name it. Homebrew seldom counts its versions, so there it is the file.
-- Updates and add-ons are `.pkg` files, and so are whole games from the store. The reader says which one is, and unpacks it. Of a whole game the `EBOOT.PBP` is the game's file, and what lay beside it goes to the memory stick with the add-ons. Each travels as a part of its own, so a new add-on doesn't send the game again. An update raises the version in a build's name, because players in a room need the same one.
+- Updates and add-ons are `.pkg` files, and so are whole games from the store. The reader says which one is, and unpacks it. Of a whole game the `EBOOT.PBP` is the game's file, and what lay beside it goes to the memory stick with the add-ons. What a PSP installed itself is a folder of loose files on its memory stick, and a library takes files, so that folder comes as a `.zip`. It counts as one add-on, or as the update when an update is in it. Each travels as a part of its own, so a new add-on doesn't send the game again. An update raises the version in a build's name, because players in a room need the same one.
 - Its host doesn't need a console's keys, which is why each builder says whether it does (`needsConsoleKeys`).
 
 On a Mac (`PotooPPSSPP`):

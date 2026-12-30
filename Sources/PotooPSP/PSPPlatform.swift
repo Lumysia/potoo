@@ -8,8 +8,9 @@ extension GamePlatform {
 extension PackageFormat {
     public static let pspDisc = PackageFormat("psp-disc", endings: ["iso", "cso", "chd"])
     public static let pspPackage = PackageFormat("psp-package", endings: ["pbp"])
-    /// An update or an add-on, which come in the same kind of file.
-    public static let pspUpdate = PackageFormat("psp-update", endings: ["pkg"])
+    /// An update or an add-on, which come in the same kind of file, or both in the game's zipped
+    /// folder from a memory stick.
+    public static let pspUpdate = PackageFormat("psp-update", endings: ["pkg", "zip"])
 }
 
 /// What a PSP game is called after `PSP-`: its disc id, or for homebrew a digest of its title.
