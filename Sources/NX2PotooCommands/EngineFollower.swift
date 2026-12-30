@@ -48,12 +48,12 @@ struct EngineFollower {
     private func follow(_ want: AsyncStream<Void>.Continuation) async {
         await tell()
         #if os(macOS)
-        var frequency = (try? settings())?.engineUpdates
+        var frequency = (try? self.settings())?.engineUpdates
         while !Task.isCancelled {
             let compilers = await Xcodes.folders()
             let signals = FolderSignals(directories: [places.home, EngineFolder.root(in: places.home)] + EngineFolder.all(in: places.home).map(\.url) + compilers + importedFiles)
             do throws(Reason) {
-                let settings = try settings()
+                let settings = try self.settings()
                 if await service.use(try engines.read(settings)) {
                     await tell()
                     want.yield()
