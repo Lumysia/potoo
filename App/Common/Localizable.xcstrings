@@ -5351,6 +5351,46 @@
         }
       }
     },
+    "Open Potoo Bell": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo Bell öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Potoo Bell"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Potoo Bell"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo Bellを開く"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 Potoo Bell"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開 Potoo Bell"
+          }
+        }
+      }
+    },
     "Open Seat": {
       "localizations": {
         "de": {
@@ -6747,6 +6787,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "SideStore 和 AltStore"
+          }
+        }
+      }
+    },
+    "Someone is calling you in Potoo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jemand ruft dich in Potoo an"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alguien te está llamando en Potoo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelqu’un t’appelle dans Potoo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooに着信があります"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有人在 Potoo 给你打电话"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有人在 Potoo 打電話給你"
           }
         }
       }
@@ -9933,6 +10013,46 @@
         }
       }
     },
+    "Turn Off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausschalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactiver"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフにする"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉"
+          }
+        }
+      }
+    },
     "Turn On": {
       "localizations": {
         "de": {
@@ -12654,6 +12774,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 副本"
+          }
+        }
+      }
+    },
+    "New Address": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Adresse"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva dirección"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle adresse"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいアドレス"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新地址"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新位址"
           }
         }
       }
@@ -15662,6 +15822,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "下一個"
+          }
+        }
+      }
+    },
+    "Server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidor"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serveur"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器"
           }
         }
       }
@@ -25555,6 +25755,46 @@
         }
       }
     },
+    "Open the page in Safari, add it to your Home Screen, copy its address and paste it here. Its notifications say that something is new, not who wrote. Apple sees the time, your friend’s IP address and which notifications are calls.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne die Seite in Safari, füge sie zum Home-Bildschirm hinzu, kopiere ihre Adresse und füge sie hier ein. Ihre Mitteilungen sagen, dass es etwas Neues gibt, nicht von wem. Apple sieht die Uhrzeit, die IP-Adresse deines Freundes und welche Mitteilungen Anrufe sind."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre la página en Safari, añádela a la pantalla de inicio, copia su dirección y pégala aquí. Sus notificaciones dicen que hay algo nuevo, no quién escribió. Apple ve la hora, la dirección IP de tu amigo y qué notificaciones son llamadas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre la page dans Safari, ajoute-la à l’écran d’accueil, copie son adresse et colle-la ici. Ses notifications disent qu’il y a du nouveau, pas qui a écrit. Apple voit l’heure, l’adresse IP de ton ami et quelles notifications sont des appels."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safariでこのページを開いてホーム画面に追加し、アドレスをコピーしてここにペーストしてください。通知に出るのは新着があることだけで、誰からかは出ません。Appleには、時刻、フレンドのIPアドレス、どの通知が通話かが見えます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Safari 中打开这个页面，添加到主屏幕，拷贝它的地址，再粘贴到这里。它的通知只说有新消息，不说是谁发的。Apple 能看到时间、好友的 IP 地址，以及哪些通知是通话。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Safari 中打開這個頁面，加入主畫面，拷貝它的位址，再貼到這裡。它的通知只說有新訊息，不說是誰傳的。Apple 會看到時間、好友的 IP 位址，以及哪些通知是通話。"
+          }
+        }
+      }
+    },
     "Orange": {
       "localizations": {
         "de": {
@@ -26593,6 +26833,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "發佈"
+          }
+        }
+      }
+    },
+    "Potoo Bell": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo Bell"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo Bell"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo Bell"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo Bell"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo Bell"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo Bell"
           }
         }
       }
@@ -28646,6 +28926,46 @@
         }
       }
     },
+    "Something new in Potoo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuigkeiten in Potoo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay novedades en Potoo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du nouveau dans Potoo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooに新着があります"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 有新消息"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 有新訊息"
+          }
+        }
+      }
+    },
     "Something this version of Potoo can’t show": {
       "localizations": {
         "de": {
@@ -29122,6 +29442,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "陌生人會看到你在玩的遊戲、你在這個房間使用的名稱，以及你遊玩的時間。"
+          }
+        }
+      }
+    },
+    "Subscribe to this topic in the ntfy app. After a new address, subscribe again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abonniere dieses Thema in der ntfy-App. Nach einer neuen Adresse abonniere es erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suscríbete a este tema en la app ntfy. Si cambias la dirección, vuelve a suscribirte."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abonne-toi à ce sujet dans l’app ntfy. Après une nouvelle adresse, abonne-toi à nouveau."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ntfyアプリでこのトピックを購読してください。アドレスを変えたら、もう一度購読してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ntfy App 中订阅这个主题。换了新地址后，请重新订阅。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ntfy App 中訂閱這個主題。換了新位址後，請重新訂閱。"
           }
         }
       }
@@ -30487,6 +30847,46 @@
         }
       }
     },
+    "Topic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thema"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tema"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sujet"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トピック"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主题"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主題"
+          }
+        }
+      }
+    },
     "Tortoise": {
       "localizations": {
         "de": {
@@ -30723,6 +31123,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用 %@ 裡的存檔"
+          }
+        }
+      }
+    },
+    "Use ntfy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ntfy verwenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar ntfy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser ntfy"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ntfyを使う"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 ntfy"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 ntfy"
           }
         }
       }
@@ -31323,6 +31763,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "你和好友發佈的貼文會顯示在這裡。"
+          }
+        }
+      }
+    },
+    "When Potoo Is Closed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn Potoo geschlossen ist"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando Potoo está cerrado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand Potoo est fermé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooを閉じているとき"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 关闭时"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 關閉時"
           }
         }
       }
@@ -35020,6 +35500,46 @@
         }
       }
     },
+    "That isn’t an address from Potoo Bell. Copy it there again, then paste it here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist keine Adresse von Potoo Bell. Kopiere sie dort noch einmal und füge sie dann hier ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa no es una dirección de Potoo Bell. Cópiala allí de nuevo y pégala aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce n’est pas une adresse de Potoo Bell. Copie-la là-bas à nouveau, puis colle-la ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo Bellのアドレスではありません。Potoo Bellでもう一度コピーして、ここにペーストしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这不是 Potoo Bell 的地址。请在那里重新拷贝，再粘贴到这里。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這不是 Potoo Bell 的位址。請在那裡重新拷貝，再貼到這裡。"
+          }
+        }
+      }
+    },
     "That password doesn’t open this certificate file.": {
       "localizations": {
         "de": {
@@ -35416,6 +35936,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "與你分享"
+          }
+        }
+      }
+    },
+    "Friends’ devices send encrypted messages through a relay and Apple, and only this device can read them. The relay sees this device’s push address, the time and your friend’s IP address. Apple sees the push address and the time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Geräte deiner Freunde senden verschlüsselte Nachrichten über ein Relay und Apple, und nur dieses Gerät kann sie lesen. Das Relay sieht die Push-Adresse dieses Geräts, die Uhrzeit und die IP-Adresse deines Freundes. Apple sieht die Push-Adresse und die Uhrzeit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los dispositivos de tus amigos envían mensajes cifrados a través de un relé y de Apple, y solo este dispositivo puede leerlos. El relé ve la dirección push de este dispositivo, la hora y la dirección IP de tu amigo. Apple ve la dirección push y la hora."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les appareils de tes amis envoient des messages chiffrés via un relais et Apple, et seul cet appareil peut les lire. Le relais voit l’adresse push de cet appareil, l’heure et l’adresse IP de ton ami. Apple voit l’adresse push et l’heure."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレンドのデバイスは暗号化したメッセージをリレーとAppleを通して送り、読めるのはこのデバイスだけです。リレーには、このデバイスのプッシュ用アドレス、時刻、フレンドのIPアドレスが見えます。Appleには、プッシュ用アドレスと時刻が見えます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友的设备会经中继和 Apple 发来加密的消息，只有这台设备能读。中继能看到这台设备的推送地址、时间和好友的 IP 地址。Apple 能看到推送地址和时间。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友的裝置會經中繼和 Apple 傳來加密的訊息，只有這部裝置能讀取。中繼會看到這部裝置的推播位址、時間和好友的 IP 位址。Apple 會看到推播位址和時間。"
           }
         }
       }
@@ -38979,6 +39539,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "建置檔案夾"
+          }
+        }
+      }
+    },
+    "On": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已打开"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開啟"
           }
         }
       }
@@ -55464,6 +56064,46 @@
         }
       }
     },
+    "For a new address, choose New Address in Potoo Bell and paste it here. The old one stops working.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für eine neue Adresse wähle in Potoo Bell „Neue Adresse“ und füge sie hier ein. Die alte funktioniert dann nicht mehr."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para tener una dirección nueva, elige Nueva dirección en Potoo Bell y pégala aquí. La anterior deja de funcionar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour une nouvelle adresse, choisis Nouvelle adresse dans Potoo Bell et colle-la ici. L’ancienne ne fonctionne plus."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アドレスを変えるには、Potoo Bellで「新しいアドレス」を選び、ここにペーストしてください。前のアドレスは使えなくなります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要换新地址，请在 Potoo Bell 中选择“新地址”，再粘贴到这里。旧地址随即失效。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要換新位址，請在 Potoo Bell 中選擇「新位址」，再貼到這裡。舊位址隨即失效。"
+          }
+        }
+      }
+    },
     "For friends, rooms and syncing saves.": {
       "localizations": {
         "de": {
@@ -55700,6 +56340,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "玩家、存檔與設定"
+          }
+        }
+      }
+    },
+    "ntfy is a free app from the App Store. Its notifications say that something is new, not who wrote. The ntfy server sees the time and your friend’s IP address. Anyone who knows the topic can also see when it rings, unless you reserve it on your own server or with a paid ntfy account.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ntfy ist eine kostenlose App aus dem App Store. Ihre Mitteilungen sagen, dass es etwas Neues gibt, nicht von wem. Der ntfy-Server sieht die Uhrzeit und die IP-Adresse deines Freundes. Wer das Thema kennt, sieht auch, wann es klingelt, außer du reservierst es auf einem eigenen Server oder mit einem bezahlten ntfy-Konto."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ntfy es una app gratuita del App Store. Sus notificaciones dicen que hay algo nuevo, no quién escribió. El servidor de ntfy ve la hora y la dirección IP de tu amigo. Quien conozca el tema también puede ver cuándo suena, a menos que lo reserves en tu propio servidor o con una cuenta de pago de ntfy."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ntfy est une app gratuite de l’App Store. Ses notifications disent qu’il y a du nouveau, pas qui a écrit. Le serveur ntfy voit l’heure et l’adresse IP de ton ami. Toute personne qui connaît le sujet peut aussi voir quand ça sonne, sauf si tu le réserves sur ton propre serveur ou avec un compte ntfy payant."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ntfyはApp Storeの無料アプリです。通知に出るのは新着があることだけで、誰からかは出ません。ntfyのサーバには、時刻とフレンドのIPアドレスが見えます。自分のサーバか有料のntfyアカウントでトピックを予約しない限り、トピックを知っている人にも、いつ通知が来たかが見えます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ntfy 是 App Store 上的免费 App。它的通知只说有新消息，不说是谁发的。ntfy 服务器能看到时间和好友的 IP 地址。知道这个主题的人也能看到它什么时候响，除非你在自己的服务器上或用付费的 ntfy 账户保留它。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ntfy 是 App Store 上的免費 App。它的通知只說有新訊息，不說是誰傳的。ntfy 伺服器會看到時間和好友的 IP 位址。知道這個主題的人也會看到它何時響起，除非你在自己的伺服器上或用付費的 ntfy 帳號保留它。"
           }
         }
       }

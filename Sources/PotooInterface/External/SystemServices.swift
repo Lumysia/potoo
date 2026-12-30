@@ -95,6 +95,9 @@ public protocol Notifier: Sendable {
     /// Asks the player while they haven't decided; after that it returns their answer, which
     /// only the system's settings change.
     func askPermission() async -> NoticePermission
+    /// The address Apple's notification service has for this device, now and each time the system
+    /// tells it again; none on a copy that isn't signed for it.
+    func pushTokens() async -> AsyncStream<Data>
 }
 
 /// The device's thermal state; a hot device makes the engine drop to normal performance.

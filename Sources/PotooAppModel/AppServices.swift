@@ -28,6 +28,7 @@ public struct AppServices: Sendable {
     public var usesBuildHosts: Bool
     /// What this copy shares with its notification extension, nil where it has none.
     public var bell: BellPlace?
+    public var bellRelay: BellRelay?
     public var thisMac: (any ThisMacHost)?
     public var systemFiles: (any SystemFiles)?
     public var gameSigning: (any GameSigning)?
@@ -56,6 +57,7 @@ public struct AppServices: Sendable {
         players: any Players,
         usesBuildHosts: Bool,
         bell: BellPlace? = nil,
+        bellRelay: BellRelay? = nil,
         thisMac: (any ThisMacHost)? = nil,
         systemFiles: (any SystemFiles)? = nil,
         gameSigning: (any GameSigning)? = nil,
@@ -86,6 +88,7 @@ public struct AppServices: Sendable {
         self.players = players
         self.usesBuildHosts = usesBuildHosts
         self.bell = bell
+        self.bellRelay = bellRelay
         self.thisMac = thisMac
         self.systemFiles = systemFiles
         self.gameSigning = gameSigning

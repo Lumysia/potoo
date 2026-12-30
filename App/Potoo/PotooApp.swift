@@ -4,6 +4,8 @@ import PotooInterface
 import SwiftUI
 #if os(macOS)
 import PotooUpdates
+#else
+import PotooSystem
 #endif
 
 @main
@@ -14,6 +16,8 @@ struct PotooApp: App {
     #if os(macOS)
     @State private var updates: AppUpdates?
     @NSApplicationDelegateAdaptor private var quitting: QuitDelegate
+    #else
+    @UIApplicationDelegateAdaptor private var pushDelegate: PushDelegate
     #endif
 
     init() {
@@ -45,6 +49,9 @@ struct PotooApp: App {
                             }
                             if phase == .active, let app = players.app { Task { await app.saveImport.pickUp() } }
                             if phase == .active, let app = players.app { Task { await app.services.workshop.look() } }
+                            #if os(iOS)
+                            if phase == .active { PushRegistration.shared.refresh() }
+                            #endif
                         }
                 case .failed(let reason):
                     StartFailure(reason: reason) {

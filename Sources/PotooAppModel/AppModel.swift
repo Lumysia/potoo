@@ -30,6 +30,7 @@ public final class AppModel {
     public let appearance: AppearanceModel
     public let gameSigning: GameSigningModel?
     public let notices: Notices
+    public let bells: BellWays
     public let handingOver: HandingOver
     public let connection: Connection
     public var reopen: ((AppRoute?) -> Void)?
@@ -54,7 +55,8 @@ public final class AppModel {
         appearance = AppearanceModel(settings: services.settings)
         identity = IdentityModel(opened: services.burrow, players: services.players, player: services.player)
         recoveryPhrase = RecoveryPhraseModel(identity: identity, owner: services.system.owner)
-        notices = Notices(identity: identity, library: library, play: play, services: services)
+        bells = BellWays(identity: identity, services: services)
+        notices = Notices(identity: identity, library: library, play: play, bells: bells, services: services)
         handingOver = HandingOver(identity: identity, notices: notices, hostPeople: hostPeople)
         connection = Connection(device: services.system.device)
         identity.onFinish { [weak self] route in
@@ -129,6 +131,7 @@ public final class AppModel {
         switch route {
         case .addGame: canAddGames
         case .addBuildHost: usesBuildHosts
+        case .bell: bells.isOffered
         case .section, .me, .game, .downloads, .addFriend, .newMoment, .play, .join, .friend, .chat, .groupChat, .room: true
         }
     }
@@ -166,6 +169,8 @@ public final class AppModel {
         case .addBuildHost(let code):
             section = .library
             present(.addBuildHost(code))
+        case .bell:
+            present(.bell)
         case .newMoment:
             section = .activity
             present(.newMoment)
