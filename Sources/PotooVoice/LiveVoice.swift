@@ -11,8 +11,8 @@ public actor LiveVoice: Voice {
         var answering: Duration = CallStart.ringing
         /// Everyone's connection broke, and may come back.
         var reconnecting: Duration = .seconds(30)
-        /// What a sound test takes for a second.
-        var testSecond: Duration = .seconds(1)
+        /// What a sound test measures its steps with.
+        var testClock: any Clock<Duration> = ContinuousClock()
     }
 
     private struct Current {
@@ -110,7 +110,7 @@ public actor LiveVoice: Voice {
     nonisolated var lines: AsyncStream<(any VoiceLine)?> { lineHub.subscribe() }
 
     var isInCall: Bool { current != nil }
-    var testSecond: Duration { patience.testSecond }
+    var testClock: any Clock<Duration> { patience.testClock }
 
     // MARK: Coming and going
 

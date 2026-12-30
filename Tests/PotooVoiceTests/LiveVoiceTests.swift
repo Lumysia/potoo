@@ -242,9 +242,9 @@ extension LiveVoiceTests {
     }
 
     @Test func theSoundTestMeasuresAndGivesTheSoundBack() async throws {
-        let world = try await World(patience: LiveVoice.Patience(testSecond: .milliseconds(20)))
-        let talking = Task { while !Task.isCancelled { world.speak(240); try? await Task.sleep(for: .milliseconds(2)) } }
-        defer { talking.cancel() }
+        let clock = SoundClock()
+        let world = try await World(patience: LiveVoice.Patience(testClock: clock))
+        clock.passing { [weak world] in world?.speak(Int($0 / .milliseconds(1)) * 48 / 20) }
         let steps = Kept<SoundTestStep>()
         let reading = try await world.voice.testSound { steps.add($0) }
         #expect(steps.all == [.listen, .quiet, .speak, .hear, .quiet, .reckon])
@@ -255,7 +255,7 @@ extension LiveVoiceTests {
     }
 
     @Test func aMicrophoneWithoutSoundIsSaid() async throws {
-        let world = try await World(patience: LiveVoice.Patience(testSecond: .milliseconds(2)))
+        let world = try await World(patience: LiveVoice.Patience(testClock: SoundClock()))
         await #expect(throws: Reason.microphoneSilent) { try await world.voice.testSound { _ in } }
     }
 
@@ -318,9 +318,36 @@ private final class World {
     var seen: [RunningCall?] { shown.all }
     var last: RunningCall? { seen.last ?? nil }
 
-    func speak(_ count: Int = 4_800) {
+    nonisolated func speak(_ count: Int = 4_800) {
         let samples = (0..<count).map { sin(Float($0) * 0.06) * 0.4 }
         samples.withUnsafeBufferPointer { talker.hear($0) }
+    }
+}
+
+/// Time that passes at once when someone waits for it, and says how much did.
+private final class SoundClock: Clock {
+    struct Instant: InstantProtocol {
+        var time = Swift.Duration.zero
+
+        func advanced(by duration: Swift.Duration) -> Instant { Instant(time: time + duration) }
+        func duration(to other: Instant) -> Swift.Duration { other.time - time }
+        static func < (one: Instant, other: Instant) -> Bool { one.time < other.time }
+    }
+
+    private let state = Mutex<(now: Instant, passed: @Sendable (Swift.Duration) -> Void)>((Instant(), { _ in }))
+
+    var now: Instant { state.withLock { $0.now } }
+    let minimumResolution = Swift.Duration.zero
+
+    func passing(_ passed: @escaping @Sendable (Swift.Duration) -> Void) { state.withLock { $0.passed = passed } }
+
+    func sleep(until deadline: Instant, tolerance: Swift.Duration?) async throws {
+        try Task.checkCancellation()
+        let (time, passed) = state.withLock { state in
+            defer { state.now = max(state.now, deadline) }
+            return (state.now.duration(to: deadline), state.passed)
+        }
+        if time > .zero { passed(time) }
     }
 }
 

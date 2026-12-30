@@ -150,7 +150,7 @@ extension LiveVoice: SoundTesting {
         return taken
     }
 
-    private func pause(_ seconds: Double) async throws { try await Task.sleep(for: testSecond * seconds) }
+    private func pause(_ seconds: Double) async throws { try await testClock.sleep(for: .seconds(seconds)) }
 
     private func listen(_ seconds: Double) async throws -> [Float] {
         talker.startRecording()
@@ -161,13 +161,17 @@ extension LiveVoice: SoundTesting {
     private func playBack(_ samples: [Float]) async throws {
         let speaker = try JSONDecoder().decode(PeerDevice.self, from: JSONEncoder().encode(Self.standIn))
         let frames = try samples.withUnsafeBufferPointer { try VoiceEncoder().add($0) }
-        var next = ContinuousClock.now
+        try await play(frames, from: speaker, by: testClock)
+        try await pause(0.5)
+    }
+
+    private func play(_ frames: [VoiceFrame], from speaker: PeerDevice, by clock: some Clock<Duration>) async throws {
+        var next = clock.now
         for frame in frames {
             mixer.receive(VoicePacket(from: speaker, frame: frame))
-            next += testSecond * 0.02
-            try await Task.sleep(until: next, clock: .continuous)
+            next = next.advanced(by: .milliseconds(20))
+            try await clock.sleep(until: next, tolerance: nil)
         }
-        try await pause(0.5)
     }
 
     private static let standIn = ["person": Data(repeating: 7, count: 32), "device": Data(repeating: 7, count: 32)]
