@@ -50,26 +50,19 @@ struct NowStatus: View {
     }
 }
 
-struct HostRoomMenu<Label: View>: View {
-    let games: [Game]
+struct HostRoomButton<Label: View>: View {
     @ViewBuilder let label: Label
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        Menu {
-            ChoiceMenu(sections: PlayTogetherGames.choices(games, inviting: nil, app: app).sections)
-        } label: {
-            label
-        }
-        .menuIndicator(.hidden)
-        .accessibilityLabel(Text("Create Room"))
+        Button { app.present(.playTogether(nil)) } label: { label }
+            .accessibilityLabel(Text("Create Room"))
     }
 }
 
 struct PlayingNowStrip: View {
     let activity: FriendsActivity
     let model: MomentsModel
-    let roomGames: [Game]
     let showAll: () -> Void
     @Environment(AppModel.self) private var app
 
@@ -107,7 +100,7 @@ struct PlayingNowStrip: View {
                         .accessibilityLabel(now.room == nil ? Text("Playing") : Text("In a Room"))
                         .accessibilityHint(now.room == nil ? Text("Goes back to the game") : Text("Shows the room"))
                     } else {
-                        HostRoomMenu(games: roomGames) {
+                        HostRoomButton {
                             circle(ring: Color.secondary.opacity(0.3), width: 2) {
                                 MomentAvatar(person: model.burrow.identity.me, model: model, size: 58, opensProfile: false)
                             } badge: {
@@ -117,8 +110,7 @@ struct PlayingNowStrip: View {
                                     .foregroundStyle(.secondary)
                             }
                         }
-                        .menuStyle(.button)
-                        .buttonStyle(.plain)
+                        .buttonStyle(.wholeArea)
                     }
                     ForEach(activity.playingNow) { now in
                         JoinableAction(now: now) {

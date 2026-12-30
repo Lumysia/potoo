@@ -106,6 +106,9 @@ private struct PresentedSheet: View {
             FriendProfileSheet(person: person)
                 .sheetSize()
                 .growsFrom(.picture, in: profileOrigin)
+        case .playTogether(let chat):
+            PlayTogetherSheet(chat: chat)
+                .sheetSize()
         case .confirmation:
             EmptyView()
         }

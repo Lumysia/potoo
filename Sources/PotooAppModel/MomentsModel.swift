@@ -25,8 +25,6 @@ public enum MomentShare: Hashable, Sendable {
 public final class MomentsModel: BurrowActing {
     public static let commentPreview = 2
     public static let namedLikers = 2
-    public static let recentGameCount = 6
-
     public let burrow: Burrow
     public let media: AttachmentStore
     public let services: AppServices
@@ -55,7 +53,7 @@ public final class MomentsModel: BurrowActing {
         return others.filter(isMine) + others.filter { !isMine($0) }
     }
 
-    public func recentGames() async -> [MomentGame] {
+    public func playedGames() async -> [MomentGame] {
         guard case .success(let records) = await outcome({ () async throws(Reason) in try await self.services.sessions.records(of: nil) }) else { return [] }
         var seen = Set<TitleID>()
         var games: [MomentGame] = []
@@ -63,7 +61,6 @@ public final class MomentsModel: BurrowActing {
             guard let item = await services.library.item(record.title) else { continue }
             let players = (record.playedWith ?? []).sorted { $0.rawValue < $1.rawValue }
             games.append(MomentGame(title: record.title, gameName: item.entry.name.resolved(), players: players, played: record.played, ended: record.ended))
-            if games.count == Self.recentGameCount { break }
         }
         return games
     }

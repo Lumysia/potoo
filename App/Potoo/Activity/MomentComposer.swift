@@ -32,7 +32,7 @@ struct MomentComposer: View {
     @State private var isConfirmingDiscard = false
     @State private var isPickingMedia = false
     @State private var game: MomentGame?
-    @State private var recentGames: [MomentGame] = []
+    @State private var playedGames: [MomentGame] = []
     @State private var audience = PostAudience.allFriends
     @FocusState private var isFocused: Bool
 
@@ -71,7 +71,7 @@ struct MomentComposer: View {
                         PostAudienceRow(audience: $audience, model: model)
                     }
                     Section {
-                        GameAttachment(game: $game, games: recentGames, model: model)
+                        GameAttachment(game: $game, games: playedGames, model: model)
                     }
                 }
                 Section {
@@ -112,8 +112,8 @@ struct MomentComposer: View {
             isPickingMedia = start == .photo
             isFocused = start == .text || start == nil
             guard start != nil else { return }
-            recentGames = await model.recentGames()
-            if start == .game { game = game ?? recentGames.first }
+            playedGames = await model.playedGames()
+            if start == .game { game = game ?? playedGames.first }
         }
     }
 
@@ -245,65 +245,59 @@ private struct GameAttachment: View {
     let model: MomentsModel
 
     var body: some View {
-        if let game {
-            HStack(spacing: 12) {
-                Image(systemName: "gamecontroller.fill")
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 32)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(game.gameName)
-                        .font(.body.weight(.semibold))
-                    Text(detail(of: game))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+        PageLink {
+            PlayedGames(game: $game, games: games, model: model)
+        } label: {
+            if let game {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: game.gameName)
+                        Text(verbatim: game.detail(in: model))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "gamecontroller.fill")
                 }
-                Spacer()
-                gameMenu {
-                    Text("Change")
-                }
-                Button("Remove Game", systemImage: "xmark.circle.fill", action: remove)
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .controllerFocus(shape: .circle, action: remove)
-            }
-            .accessibilityElement(children: .contain)
-        } else {
-            gameMenu {
+            } else {
                 Label("Add a Game You Played", systemImage: "gamecontroller")
             }
-            .disabled(games.isEmpty)
         }
-    }
-
-    private func gameMenu(@ViewBuilder label: () -> some View) -> some View {
-        Menu {
-            ForEach(games, id: \.self) { candidate in
-                Button {
-                    game = candidate
-                } label: {
-                    Text(candidate.gameName)
-                    Text(detail(of: candidate))
-                }
-            }
-        } label: {
-            label()
+        .disabled(games.isEmpty)
+        if game != nil {
+            Button("Remove Game", role: .destructive, action: remove)
+                .controllerFocus(action: remove)
         }
-        .menuIndicator(.hidden)
-        .controllerOpens(ChoiceList(id: "game", title: Text("Add a Game You Played"), choices: games.enumerated().map { index, candidate in
-            Choice(id: "\(index)", title: Text(candidate.gameName), isChecked: candidate == game) { game = candidate }
-        }))
     }
 
     private func remove() {
         game = nil
     }
+}
 
-    private func detail(of game: MomentGame) -> String {
-        let length = game.played.formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
-        let ended = game.ended.formatted(.relative(presentation: .named))
-        let players = model.players(of: game, postedBy: model.burrow.identity.me)
+private struct PlayedGames: View {
+    @Binding var game: MomentGame?
+    let games: [MomentGame]
+    let model: MomentsModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        GameList(title: "Games You Played", shelves: [GameShelf(games: options)], picked: game?.title) { title in
+            game = games.first { $0.title == title }
+            dismiss()
+        }
+    }
+
+    private var options: [GameOption] {
+        games.map { GameOption(id: $0.title, name: $0.gameName, detail: $0.detail(in: model)) }
+    }
+}
+
+private extension MomentGame {
+    func detail(in model: MomentsModel) -> String {
+        let length = played.formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+        let ended = ended.formatted(.relative(presentation: .named))
+        let players = model.players(of: self, postedBy: model.burrow.identity.me)
         guard !players.isEmpty else { return "\(length) · \(ended)" }
         return String(localized: "With \(model.names(of: players)) · \(length) · \(ended)")
     }

@@ -15,6 +15,8 @@ public final class AppModel {
     public var section = AppSection.home
     public var paths: [AppSection: [LibraryDestination]] = [:]
     public var featured: TitleID?
+    static let recentGameCount = 6
+
     private var opened: AppPresentation?
     public var friendsDestination: FriendsDestination?
     public var momentToShow: MomentID?
@@ -213,6 +215,14 @@ public final class AppModel {
         let page = opened
         await play.playTogether(title, inviting: chat)
         if opened == page, play.failure == nil { opened = nil }
+    }
+
+    public func gamesToPlayTogether() async -> (recent: [Game], others: [Game]) {
+        let games = await play.playableTogether(library.games)
+        let played = games.filter { $0.lastPlayed != nil }.sorted { ($0.lastPlayed ?? .distantPast) > ($1.lastPlayed ?? .distantPast) }
+        let recent = Array(played.prefix(Self.recentGameCount))
+        let others = games.filter { game in !recent.contains { $0.id == game.id } }
+        return (recent, others.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending })
     }
 
     public func confirmInstall(_ title: TitleID) {
