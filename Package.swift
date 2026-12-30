@@ -74,7 +74,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/apple/swift-asn1.git", from: "1.7.6"),
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.2.0"),
-        .package(url: "https://github.com/potoo-app/burrow.git", revision: "0aaef8c35ae9d4ab041d2dcf25929a1fda8ba283"),
+        .package(url: "https://github.com/potoo-app/burrow.git", revision: "621a105bc13c69a5102892cfebbaef51803003a1"),
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.1"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "1.0.3"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
@@ -162,10 +162,12 @@ let package = Package(
         .testTarget(name: "PotooSystemTests", dependencies: ["PotooTestSupport", "PotooSystem", "PotooInterface"], swiftSettings: concurrency),
         .target(name: "PotooUpdates", dependencies: ["PotooInterface", "PotooSigning", .product(name: "Sparkle", package: "Sparkle", condition: .when(platforms: [.macOS]))], swiftSettings: concurrency),
         .testTarget(name: "PotooUpdatesTests", dependencies: ["PotooUpdates"], swiftSettings: concurrency),
+        .target(name: "PotooVoice", dependencies: ["PotooInterface", "PotooBurrow", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowVoice", package: "burrow")], swiftSettings: concurrency),
+        .testTarget(name: "PotooVoiceTests", dependencies: ["PotooVoice", "PotooBurrow", "PotooInterface", "PotooTestSupport", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowFake", package: "burrow"), .product(name: "BurrowVoice", package: "burrow")], swiftSettings: concurrency),
         .target(name: "PotooTestWorld", dependencies: ["PotooAppModel", "PotooBell", "PotooBurrow", "PotooInterface", "PotooFakes", .product(name: "BurrowFake", package: "burrow"), .product(name: "BurrowCore", package: "burrow")], swiftSettings: appLayer),
         .target(
             name: "PotooAssembly",
-            dependencies: ["PotooBell", "PotooBuildClient", "PotooAppModel", "PotooSystem", "PotooLibrary", "PotooInstall", "PotooPlay", "PotooSaves", "PotooSettings", "PotooICloud", "PotooSaveSync", "PotooWorkshop", .target(name: "PotooMacHost", condition: .when(platforms: [.macOS])), "PotooPlayers", "PotooRooms", "PotooBurrow", "PotooBuildFolder", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowAssembly", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")],
+            dependencies: ["PotooBell", "PotooBuildClient", "PotooAppModel", "PotooSystem", "PotooLibrary", "PotooInstall", "PotooPlay", "PotooSaves", "PotooSettings", "PotooICloud", "PotooSaveSync", "PotooVoice", "PotooWorkshop", .target(name: "PotooMacHost", condition: .when(platforms: [.macOS])), "PotooPlayers", "PotooRooms", "PotooBurrow", "PotooBuildFolder", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowAssembly", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")],
             swiftSettings: appLayer
         ),
         linkedEngines("PotooEnginesOpen", code: [.inTheApp, .downloaded], prepared: [.onTheDevice, .onABuildHost]),

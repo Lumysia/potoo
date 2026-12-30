@@ -95,6 +95,12 @@ extension Reason {
     /// The installed build's engine can't keep a room's other players away from the rest of this
     /// device; a newer build of the game can. It still plays outside rooms.
     public static let engineTooOldForRooms = declare("engine-too-old-for-rooms")
+    /// The build sets the audio session itself, which closes a call's microphone.
+    public static let engineTooOldForCalls = declare("engine-too-old-for-calls")
+    /// The player hasn't let Potoo use the microphone.
+    public static let microphoneNotAllowed = declare("microphone-not-allowed")
+    /// Nobody in a call could be reached any more.
+    public static let callDropped = declare("call-dropped")
     public static let firstLaunchFailed = declare("first-launch-failed")
     /// This device has no certificate to sign games with, and iOS runs only signed code.
     public static let signingCertificateNeeded = declare("signing-certificate-needed")

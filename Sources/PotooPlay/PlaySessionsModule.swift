@@ -45,6 +45,7 @@ public actor PlaySessionsModule: PlaySessions {
     private let parts: Parts
     private var ring: (@Sendable () async -> String?)?
     private var running: Running?
+    private var leavesSound = false
     private var starting = false
     private var watchers: [SessionID: Task<Void, Never>] = [:]
     private var startedSignals: [SessionID: AsyncStream<Void>] = [:]
@@ -88,6 +89,7 @@ public actor PlaySessionsModule: PlaySessions {
         LaunchPreparation.log.note("start session=\(plan.id.rawValue) phase=engine-started")
         let capabilities = await followed.runtime.capabilities(of: plan.build, on: device)
         follow(connection, followed, summary: ActiveSession(id: plan.id, title: request.title, started: Date(), room: followed.room, capabilities: capabilities))
+        if leavesSound { _ = await leaveSound(toCall: true) }
         if let room = followed.room, let rooms = parts.rooms {
             do throws(Reason) {
                 try await rooms.attach(connection, to: room)
@@ -156,6 +158,14 @@ public actor PlaySessionsModule: PlaySessions {
     public func takeScreenshot() async throws(Reason) {
         guard let running else { throw .sessionEnded }
         try await running.connection.send(.screenshot)
+    }
+
+    public func leaveSound(toCall: Bool) async -> Bool {
+        leavesSound = toCall
+        guard let running else { return true }
+        let isDone = (try? await running.connection.send(.leaveSound(toCall))) != nil
+        if !isDone { leavesSound = false }
+        return isDone
     }
 
     public func scanAmiibo(_ file: URL) async throws(Reason) {

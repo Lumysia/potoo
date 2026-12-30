@@ -1,0 +1,279 @@
+import BurrowCore
+import BurrowFake
+import BurrowVoice
+import Foundation
+import PotooBurrow
+import PotooInterface
+import PotooTestSupport
+import Synchronization
+import Testing
+@testable import PotooVoice
+
+@MainActor
+@Suite(.timeLimit(.minutes(1)))
+struct LiveVoiceTests {
+    @Test func joiningInPotooListensAndTalkingOpensTheMicrophone() async throws {
+        let world = try await World()
+        await world.voice.join(.pair(world.friend), isMuted: true)
+        #expect(world.sound.states == [.call(microphone: false, isOn: false)])
+        await world.voice.audioActivated()
+        #expect(world.sound.states.last == .call(microphone: false, isOn: true))
+        let friend = try world.fake.joinCall(as: world.friend)
+        try await eventually { world.last?.phase == .connected }
+        try await eventually { world.last?.isMuted == true }
+
+        await world.voice.setMuted(false)
+        try await eventually { world.last?.isMuted == false }
+        #expect(world.sound.states.last == .call(microphone: true, isOn: true))
+        #expect(world.game.asked == [true])
+        let heard = Kept<VoicePacket>()
+        let hearing = Task { for await packet in friend.packets { heard.add(packet) } }
+        defer { hearing.cancel() }
+        try await eventually {
+            world.speak()
+            return !heard.all.isEmpty
+        }
+        await world.voice.setMuted(true)
+        try await eventually { world.last?.isMuted == true }
+        #expect(world.sound.states.last == .call(microphone: true, isOn: true))
+    }
+
+    @Test func answeringStartsWithTheMicrophoneOn() async throws {
+        let world = try await World()
+        try world.fake.joinCall(as: world.friend)
+        await world.voice.join(.pair(world.friend), isMuted: false)
+        #expect(world.sound.states.last == .call(microphone: true, isOn: false))
+        try await eventually { world.last?.phase == .connected }
+        #expect(world.seen.first == RunningCall(scope: .pair(world.friend), phase: .connecting, isMuted: false))
+    }
+
+    @Test func theGameGetsItsSoundBackOnceTheSystemIsDone() async throws {
+        let world = try await World()
+        await world.voice.join(.pair(world.friend), isMuted: false)
+        await world.voice.audioActivated()
+        await world.voice.leave()
+        #expect(world.sound.states.last == .off)
+        try await eventually { world.seen.suffix(2) == [RunningCall(scope: .pair(world.friend), phase: .ended(nil), isMuted: false), nil] }
+        #expect(world.game.asked == [true])
+        await world.voice.audioDeactivated()
+        #expect(world.game.asked == [true, false])
+        await world.voice.leave()
+        await world.voice.audioDeactivated()
+        #expect(world.game.asked == [true, false])
+    }
+
+    @Test func aGameThatKeepsItsSoundLeavesThePlayerListening() async throws {
+        let world = try await World()
+        world.game.leaves = false
+        await world.voice.join(.pair(world.friend), isMuted: true)
+        await world.voice.setMuted(false)
+        try await eventually { world.last?.isMuted == true && world.last?.mutedBecause == .engineTooOldForCalls }
+        #expect(!world.sound.states.contains { $0 != .call(microphone: false, isOn: false) })
+
+        world.game.leaves = true
+        await world.voice.setMuted(false)
+        try await eventually { world.last?.isMuted == false && world.last?.mutedBecause == nil }
+        world.game.leaves = false
+        await world.voice.gameStarted()
+        try await eventually { world.last?.mutedBecause == .engineTooOldForCalls }
+        #expect(world.sound.states.last == .call(microphone: false, isOn: false))
+    }
+
+    @Test func withoutTheMicrophonePeopleStillListen() async throws {
+        let world = try await World()
+        world.sound.allows = false
+        await world.voice.join(.pair(world.friend), isMuted: false)
+        try await eventually { world.last?.isMuted == true && world.last?.mutedBecause == .microphoneNotAllowed }
+    }
+
+    @Test func aCallThatCannotBeJoinedEndsWithItsReason() async throws {
+        let world = try await World()
+        await world.voice.join(.own, isMuted: true)
+        try await eventually { world.seen.count >= 3 }
+        try await eventually { world.seen.suffix(2) == [RunningCall(scope: .own, phase: .ended(.malformed), isMuted: true), nil] }
+    }
+
+    @Test func nobodyAnsweringEndsTheCall() async throws {
+        let world = try await World(patience: LiveVoice.Patience(answering: .milliseconds(50)))
+        await world.voice.join(.pair(world.friend), isMuted: true)
+        try await eventually { world.seen.count >= 3 && world.seen.last == .some(nil) }
+        #expect(world.seen.dropLast().last??.phase == .ended(nil))
+    }
+
+    @Test func aLostConnectionMayComeBack() async throws {
+        let world = try await World(patience: LiveVoice.Patience(reconnecting: .milliseconds(300)))
+        try world.fake.joinCall(as: world.friend)
+        await world.voice.join(.pair(world.friend), isMuted: true)
+        try await eventually { world.last?.phase == .connected }
+        world.fake.hangUp(as: world.friend)
+        try await eventually { world.last?.phase == .connecting }
+        try world.fake.joinCall(as: world.friend)
+        try await eventually { world.last?.phase == .connected }
+        world.fake.hangUp(as: world.friend)
+        try await eventually { world.seen.last == .some(nil) }
+        #expect(world.seen.dropLast().last??.phase == .ended(.callDropped))
+    }
+
+    @Test func anotherCallTakesOverWithoutAPauseBetween() async throws {
+        let world = try await World()
+        let other = try #require(world.fake.burrow.friends.directory.friends.last).id
+        await world.voice.join(.pair(world.friend), isMuted: true)
+        await world.voice.join(.pair(other), isMuted: true)
+        try world.fake.joinCall(as: other)
+        try await eventually { world.last?.phase == .connected }
+        #expect(world.last?.scope == .pair(other))
+        #expect(!world.seen.dropFirst().contains(nil))
+    }
+
+    @Test func aMutedCallAfterOneSpokenInClosesTheMicrophone() async throws {
+        let world = try await World()
+        let other = try #require(world.fake.burrow.friends.directory.friends.last).id
+        await world.voice.join(.pair(world.friend), isMuted: false)
+        await world.voice.join(.pair(other), isMuted: true)
+        #expect(world.sound.states.suffix(2) == [.off, .call(microphone: false, isOn: false)])
+    }
+
+    @Test func theGameGetsItsSoundBackBetweenTwoCallsOnlyOnceTheSystemIsDoneWithTheFirst() async throws {
+        let world = try await World()
+        let other = try #require(world.fake.burrow.friends.directory.friends.last).id
+        await world.voice.join(.pair(world.friend), isMuted: false)
+        await world.voice.audioActivated()
+        await world.voice.join(.pair(other), isMuted: true)
+        #expect(world.game.asked == [true])
+        await world.voice.audioDeactivated()
+        #expect(world.game.asked == [true, false])
+        await world.voice.audioActivated()
+        #expect(world.last?.scope == .pair(other))
+        #expect(world.sound.states.last == .call(microphone: false, isOn: true))
+    }
+
+    @Test func aCallThatFailsToTakeOverStillEndsTheOneBefore() async throws {
+        let world = try await World()
+        let other = try #require(world.fake.burrow.friends.directory.friends.last).id
+        let people = Kept<[VoicePerson]>()
+        let watching = Task { [calls = world.fake.burrow.calls, friend = world.friend] in
+            for await list in calls.people(in: .pair(friend)) { people.add(list) }
+        }
+        defer { watching.cancel() }
+        await world.voice.join(.pair(world.friend), isMuted: true)
+        try await eventually { people.all.last?.isEmpty == false }
+        world.sound.refuses = [.call(microphone: false, isOn: false)]
+        await world.voice.join(.pair(other), isMuted: true)
+        try await eventually { people.all.last?.isEmpty == true }
+    }
+
+    @Test func mutingBeforeTheGameHasLeftItsSoundGivesItBack() async throws {
+        let world = try await World()
+        await world.voice.join(.pair(world.friend), isMuted: true)
+        world.game.isSlow = true
+        let unmuting = Task { await world.voice.setMuted(false) }
+        try await eventually { world.game.asked == [true] }
+        await world.voice.setMuted(true)
+        world.game.isSlow = false
+        await unmuting.value
+        #expect(world.game.asked == [true, false])
+        #expect(world.last?.isMuted == true)
+    }
+
+    @Test func aMicrophoneThatFailsToOpenGivesTheGameItsSoundBack() async throws {
+        let world = try await World()
+        await world.voice.join(.pair(world.friend), isMuted: true)
+        world.sound.refuses = [.call(microphone: true, isOn: false)]
+        await world.voice.setMuted(false)
+        try await eventually { world.last?.mutedBecause == .unsupported }
+        #expect(world.game.asked == [true, false])
+        #expect(world.sound.states.last == .call(microphone: false, isOn: false))
+    }
+
+    @Test func processingStaysOnceItIsOn() {
+        #expect(MicrophonePlan(route: .speaker, wasProcessed: false).isProcessed)
+        #expect(!MicrophonePlan(route: .bluetooth, wasProcessed: false).isProcessed)
+        #expect(!MicrophonePlan(route: .wired, wasProcessed: false).isProcessed)
+        #expect(MicrophonePlan(route: .bluetooth, wasProcessed: true).isProcessed)
+    }
+}
+
+@MainActor
+private final class World {
+    let fake = FakeBurrow()
+    let friend: PersonID
+    let voice: LiveVoice
+    let sound = RecordedSound()
+    let game = Game()
+    private let talker = Talker()
+    private let shown = Kept<RunningCall?>()
+    private let following: Task<Void, Never>
+
+    init(patience: LiveVoice.Patience = LiveVoice.Patience()) async throws {
+        friend = try #require(fake.burrow.friends.directory.friends.first).id
+        let voice = LiveVoice(sound: sound, talker: talker, mixer: VoiceMixer(), isSwitchedBySystem: true, patience: patience) { [game] in await game.leave($0) }
+        self.voice = voice
+        await voice.connect(fake.burrow.calls, as: fake.me)
+        following = Task { [shown] in
+            for await call in voice.running { shown.add(call) }
+        }
+        try await eventually { [shown] in !shown.all.isEmpty }
+        shown.clear()
+    }
+
+    deinit { following.cancel() }
+
+    var seen: [RunningCall?] { shown.all }
+    var last: RunningCall? { seen.last ?? nil }
+
+    func speak() {
+        let samples = (0..<4_800).map { sin(Float($0) * 0.06) * 0.4 }
+        samples.withUnsafeBufferPointer { talker.hear($0) }
+    }
+}
+
+private final class Kept<Value: Sendable>: Sendable {
+    private let values = Mutex<[Value]>([])
+
+    var all: [Value] { values.withLock { $0 } }
+    func add(_ value: Value) { values.withLock { $0.append(value) } }
+    func clear() { values.withLock { $0 = [] } }
+}
+
+private final class RecordedSound: CallSound {
+    private let kept = Mutex<(states: [SoundState], allows: Bool, refuses: Set<SoundState>)>(([], true, []))
+
+    var states: [SoundState] { kept.withLock { $0.states } }
+    var allows: Bool {
+        get { kept.withLock { $0.allows } }
+        set { kept.withLock { $0.allows = newValue } }
+    }
+
+    var refuses: Set<SoundState> {
+        get { kept.withLock { $0.refuses } }
+        set { kept.withLock { $0.refuses = newValue } }
+    }
+
+    var permission: MicrophonePermission { allows ? .granted : .denied }
+    func askForMicrophone() async -> Bool { allows }
+    func apply(_ state: SoundState) throws(Reason) {
+        guard !refuses.contains(state) else { throw .unsupported }
+        kept.withLock { $0.states.append(state) }
+    }
+}
+
+private final class Game: Sendable {
+    private let kept = Mutex<(asked: [Bool], leaves: Bool, isSlow: Bool)>(([], true, false))
+
+    var asked: [Bool] { kept.withLock { $0.asked } }
+    var leaves: Bool {
+        get { kept.withLock { $0.leaves } }
+        set { kept.withLock { $0.leaves = newValue } }
+    }
+
+    var isSlow: Bool {
+        get { kept.withLock { $0.isSlow } }
+        set { kept.withLock { $0.isSlow = newValue } }
+    }
+
+    func leave(_ toCall: Bool) async -> Bool {
+        kept.withLock { $0.asked.append(toCall) }
+        while isSlow, (try? await Task.sleep(for: .milliseconds(5))) != nil {}
+        return leaves
+    }
+}
