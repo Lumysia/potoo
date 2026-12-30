@@ -45,11 +45,11 @@ public actor RoomServices: RoomServer {
 
     public func isRunning() async -> Bool { !running.isEmpty }
 
-    public func connect(port: UInt16) async throws(Reason) -> any LANStream {
+    public func connect(from: LANEndpoint, port: UInt16) async throws(Reason) -> any LANStream {
         var refused = Reason.roomServerNotRunning
         for server in running {
             do throws(Reason) {
-                return try await server.connect(port: port)
+                return try await server.connect(from: from, port: port)
             } catch {
                 refused = error
                 guard error.code == Reason.notFound.code else { throw error }
@@ -62,10 +62,10 @@ public actor RoomServices: RoomServer {
         FirstResponder(responders: servers.filter { !$0.services.isDisjoint(with: services) }.map { $0.responder(for: lan, services: services) })
     }
 
-    public func matched() async -> Set<String> {
-        var accounts: Set<String> = []
-        for server in running { accounts.formUnion(await server.matched()) }
-        return accounts
+    public func matched() async -> Set<RoomServerPlayer> {
+        var players: Set<RoomServerPlayer> = []
+        for server in running { players.formUnion(await server.matched()) }
+        return players
     }
 
     public func keep(_ records: [KeptRecord]) async {

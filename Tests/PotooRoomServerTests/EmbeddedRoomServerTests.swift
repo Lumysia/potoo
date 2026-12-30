@@ -12,14 +12,14 @@ import Testing
         let room = RoomRef(rawValue: "room-1")
         try await server.start(RoomServerConfiguration(room: room, title: "0100000000010000", services: [.nex]))
         await #expect(throws: Reason.busy) { try await server.start(RoomServerConfiguration(room: RoomRef(rawValue: "room-2"), title: "0100000000010000", services: [.nex])) }
-        await #expect(throws: Reason.notFound) { try await server.connect(port: 80) }
-        let stream = try await server.connect(port: 443)
+        await #expect(throws: Reason.notFound) { try await server.connect(from: LANEndpoint(LANAddress(10, 13, 0, 1), 50000), port: 80) }
+        let stream = try await server.connect(from: LANEndpoint(LANAddress(10, 13, 0, 1), 50000), port: 443)
         try await stream.send(Data([0x16, 0x03, 0x01]))
         await stream.close()
         #expect(await server.matched().isEmpty)
         await server.stop()
         #expect(await !server.isRunning())
-        await #expect(throws: Reason.roomServerNotRunning) { try await server.connect(port: 443) }
+        await #expect(throws: Reason.roomServerNotRunning) { try await server.connect(from: LANEndpoint(LANAddress(10, 13, 0, 1), 50000), port: 443) }
     }
 
     @Test func answersTheNATCheckFromTheOtherAddress() throws {

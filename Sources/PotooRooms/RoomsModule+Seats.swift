@@ -202,8 +202,8 @@ extension RoomsModule {
     }
 
     private func matchedSeats(in entry: Entry) async -> Set<Int> {
-        let accounts = await server.matched()
-        return Set(entry.state.seats.seats.filter { accounts.contains($0.account) }.map(\.number))
+        let players = await server.matched()
+        return Set(entry.state.seats.seats.filter { players.contains(.account($0.account)) || players.contains(.address(RoomAddresses.address(of: $0.number))) }.map(\.number))
     }
 
     public func diagnostics(of id: RoomRef) async -> RoomDiagnostics? {
