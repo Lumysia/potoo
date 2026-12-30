@@ -33,6 +33,7 @@ struct MomentComposer: View {
     @State private var isPickingMedia = false
     @State private var game: MomentGame?
     @State private var recentGames: [MomentGame] = []
+    @State private var audience = PostAudience.allFriends
     @FocusState private var isFocused: Bool
 
     init(model: MomentsModel, mode: Mode) {
@@ -67,6 +68,9 @@ struct MomentComposer: View {
                 }
                 if start != nil {
                     Section {
+                        PostAudienceRow(audience: $audience, model: model)
+                    }
+                    Section {
                         GameAttachment(game: $game, games: recentGames, model: model)
                     }
                 }
@@ -87,7 +91,7 @@ struct MomentComposer: View {
                     AsyncButton(sendTitle) { if await send() { dismiss() } }
                         .defaultButton()
                         .controllerFocus(isInBar: true)
-                        .disabled(!model.canSend(text: text, media: picker.selection, game: game) || picker.isImporting)
+                        .disabled(!model.canSend(text: text, media: picker.selection, game: game) || !audience.hasReaders || picker.isImporting)
                 }
             }
             .question(isPresented: $isConfirmingDiscard) {
@@ -126,7 +130,7 @@ struct MomentComposer: View {
     private func send() async -> Bool {
         let hasMedia = !picker.selection.isEmpty
         let sent = switch mode {
-        case .post: await model.post(text, media: picker.selection, game: game)
+        case .post: await model.post(text, media: picker.selection, game: game, to: audience)
         case .comment(let moment): await model.comment(text, media: picker.selection, on: moment)
         case .reply(let moment, let comment): await model.comment(text, media: picker.selection, on: moment, replyingTo: comment)
         }
@@ -156,7 +160,7 @@ struct MomentComposer: View {
 
     @ViewBuilder private var footer: some View {
         if case .post = mode {
-            Text("Your friends see this, with its likes and comments, for 30 days.")
+            PostAudienceNote(audience: audience, model: model)
         } else {
             Text("Everyone who can see this post sees your comment, including people who aren’t your friends.")
         }

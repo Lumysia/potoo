@@ -29,7 +29,7 @@ final class EarlierPosts: BurrowActing {
             State(
                 burrow: ObjectIdentifier(burrow),
                 readers: hosts.friends(in: burrow),
-                mine: Set(burrow.moments.feed.moments.filter { $0.author == burrow.identity.me }.map(\.id))
+                mine: Set(burrow.moments.feed.moments.filter { $0.author == burrow.identity.me && !$0.awaitsAuthorNote }.map(\.id))
             )
         }
     }
@@ -39,7 +39,7 @@ final class EarlierPosts: BurrowActing {
         let posts = await perform { () async throws(BurrowError) in try await burrow.moments.posts(by: burrow.identity.me) } ?? []
         for post in posts {
             guard case .friends(let readers)? = post.audience else { continue }
-            for friend in hosts.friends(in: burrow).subtracting(readers) {
+            for friend in hosts.friends(in: burrow).subtracting(readers) where post.isMeant(for: friend) {
                 await perform { () async throws(BurrowError) in try await burrow.moments.share(post.id, with: [friend]) }
             }
         }

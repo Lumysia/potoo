@@ -300,6 +300,21 @@ extension Identifier where Tag == GameBuildTag {
     }
 }
 
+/// Whom a post is meant for, beyond the friends it was sent to. Only its author's devices read it,
+/// so that none of them gives the post to a friend who was left out.
+public struct PostReach: DataKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.post-reach", version: 1, category: .message(.app), maximumBytes: 4 * 1024, retention: .days(30))
+
+    /// Friends added later get the post too.
+    public var isForEveryone: Bool
+    public var except: [PersonRef]
+
+    public init(isForEveryone: Bool, except: [PersonRef] = []) {
+        self.isForEveryone = isForEveryone
+        self.except = except
+    }
+}
+
 public struct MomentGame: DataKind {
     public static let descriptor = DataKindDescriptor(name: "potoo.moment-game", version: 1, category: .message(.person), maximumBytes: 4 * 1024)
 
