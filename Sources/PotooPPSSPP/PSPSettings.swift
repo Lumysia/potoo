@@ -34,7 +34,7 @@ enum PSPSettings {
         ),
         SettingDefinition(
             id: id("speed"), kind: .choice([50, 75, 100, 150, 200, 300].map { SettingOption(value: .int($0), title: LocalizedText(["en": "\($0)%"])) }),
-            title: "Game speed", group: "Game", isCommon: true,
+            title: "Game speed", summary: "In a room every game runs at 100%.", group: "Game", isCommon: true,
             defaultValue: Varying(.int(100)), effect: .immediately, delivery: .engine
         ),
         SettingDefinition(

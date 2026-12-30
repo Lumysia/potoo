@@ -12,16 +12,21 @@ package final class PSPGames: GameLauncher {
     /// The game that started, until its session takes it.
     private let started = Mutex<InAppGame?>(nil)
 
-    package init() {}
+    private let rooms: PSPRooms
+
+    package init(_ rooms: PSPRooms) {
+        self.rooms = rooms
+    }
 
     package func start(_ launch: GameLaunch, alive: AliveLock, leaving: @escaping @Sendable () async -> Void, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any RunningGame {
         try await FrameworkFocus.ready()
         guard let config = launch.arguments.first.flatMap({ try? String(contentsOfFile: $0, encoding: .utf8) }) else { throw Reason.unexpected.with(["missing": "config"]) }
+        let lan = rooms.take()
         let engine = try PPSSPPLibrary(launch.program)
         let held = try alive.hold()
         let (game, plays) = await MainActor.run {
             let screen = PSPScreen(engine)
-            let game = InAppGame(DeviceStage(engine: engine, screen: screen, sound: PSPSound(engine)), log: launch.output) { exit in
+            let game = InAppGame(DeviceStage(engine: engine, screen: screen, sound: PSPSound(engine), lan: lan), log: launch.output) { exit in
                 AliveLock.letGo(held)
                 exited(exit)
             }
@@ -63,10 +68,11 @@ private struct DeviceStage: PSPStage {
     let engine: PPSSPPLibrary
     let screen: PSPScreen
     let sound: PSPSound
+    let lan: PSPLan?
 
     func start(_ config: String, paused: Bool, menu: @escaping @Sendable () -> Void, told: @escaping @Sendable (PSPEvent, Int64, String) -> Void) -> Bool {
         screen.onMenu = menu
-        guard engine.start(config, on: screen.picture, told: told) else { return false }
+        guard engine.start(config, on: screen.picture, lan: lan, told: told) else { return false }
         pause(paused)
         sound.start()
         return true

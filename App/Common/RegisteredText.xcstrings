@@ -283,6 +283,53 @@
         }
       }
     },
+    "In a room every game runs at 100%.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In a room every game runs at 100%."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In einem Raum läuft jedes Spiel mit 100 %."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En una sala, todos los juegos van al 100 %."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans un salon, tous les jeux tournent à 100 %."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ルームでは、どのゲームも100%で動きます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在房间里，所有游戏都以 100% 速度运行。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在房間裡，所有遊戲都以 100% 速度執行。"
+          }
+        }
+      }
+    },
     "Invitations to play": {
       "extractionState": "manual",
       "localizations": {

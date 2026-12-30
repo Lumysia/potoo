@@ -17,11 +17,12 @@ final class GameAppSession: EngineSession {
     private let game: any RunningGame
     private let home: any GameAppHome
     private let live: Set<SettingID>
+    private let room: (any GameAppRoom)?
     private let modsLeftOut: [WorkshopEntryID]
     private let told = ReplayLog<EngineEvent>()
     private let state: Mutex<State>
 
-    init(_ facts: SessionFacts, folder: SessionFolder, game: any RunningGame, home: any GameAppHome, live: Set<SettingID>, modsLeftOut: [WorkshopEntryID] = []) {
+    init(_ facts: SessionFacts, folder: SessionFolder, game: any RunningGame, home: any GameAppHome, live: Set<SettingID>, room: (any GameAppRoom)? = nil, modsLeftOut: [WorkshopEntryID] = []) {
         id = facts.session
         title = facts.title
         self.facts = facts
@@ -29,6 +30,7 @@ final class GameAppSession: EngineSession {
         self.game = game
         self.home = home
         self.live = live
+        self.room = room
         self.modsLeftOut = modsLeftOut
         state = Mutex(State(history: SessionHistory(base: facts.commitBase)))
         let tail = EventsTail(folder.events) { [weak self] in self?.take($0) }
@@ -46,6 +48,7 @@ final class GameAppSession: EngineSession {
     }
 
     func finish() {
+        room?.end()
         guard !told.isFinished, let tail = state.withLock({ $0.tail }) else { return }
         tail.drain()
         tail.stop()
@@ -62,7 +65,7 @@ final class GameAppSession: EngineSession {
 
     func overlayRequests() -> AsyncStream<Void> { game.overlayRequests() }
 
-    func lan() async -> (any LANPort)? { nil }
+    func lan() async -> (any LANPort)? { room?.port }
 
     func liveSettings() async -> Set<SettingID> { told.isFinished ? [] : live }
 

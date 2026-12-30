@@ -209,15 +209,16 @@ Engine-specific names (environment variables, settings storage, save formats, ch
 
 ## 8. Room services
 
-A room is the same for every console. What differs is the service a game needs beside the LAN, which the host's device runs as a module; no room uses a public server. nxroomserver is the first such module, for Switch:
+A room is the same for every console. What answers for a console's own servers in a room is a `RoomServer`. `RoomServices` holds them all, gives a game's connection to the one that knows its port, and starts only those the room's services name.
 
-- RoomServerKit is compiled into the app and runs only on the host's device, only for games that need an official online service (NEX or NPLN), and stops when the room closes.
-- Each member's device redirects the game's service domains to the host, trusts the room certificate and answers NAT checks and STUN; the rooms module passes this to the engine through the session plan's online parameters.
-- One room server per process, so a device hosts at most one such room at a time; on iOS it starts before the game.
+- A service runs only on the host's device and stops when the room closes. RoomServerKit plays Nintendo's (NEX and NPLN), and `PSPGroupServer` finds the consoles near each other for a PSP game's ad hoc mode.
+- No room leads a game to anybody else's server. A game whose online service nobody has written yet shows its online play as not available.
+- For NEX and NPLN each member's device redirects the game's service domains to the host, trusts the room certificate and answers NAT checks and STUN; the rooms module passes this to the engine through the session plan's online parameters.
+- One RoomServerKit per process, so a device hosts at most one such room at a time; on iOS it starts before the game.
 - **The seat table is the only source of identity.** Each seat names the person, device, user slot, the online account the game signs in with and the name other games show. The host writes it, members read it, and it is versioned. Game login, in-game friend lists and room-server matchmaking all read the same version. Considered: each device deriving seats from the member list; any difference in derivation breaks matchmaking.
 - A path change (relay to direct) never changes seats.
 
-Burrow rooms decide who may enter, reconnect grace and forwarding; the rooms module owns seats and the virtual LAN; a room service only plays the game's official service.
+Burrow rooms decide who may enter, reconnect grace and forwarding; the rooms module owns seats and the virtual LAN; a room service only answers the game.
 
 ## 9. Build service (summary)
 

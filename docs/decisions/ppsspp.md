@@ -20,6 +20,14 @@ On a Mac (`PotooPPSSPP`):
 - Saves from elsewhere are the folders with a `PARAM.SFO` on a memory stick, and the disc id their names start with says the game. What a player takes away is a whole stick under the game's id and the player's name, because some games save under another game's id. An engine says how its saves lie outside with `OutsideSaves`.
 - The app says on its output when it shows the first picture and when everything is saved and stopped. A keeper that lost the game reads the end from there.
 
+In a room:
+
+- A room stands in for the radio between consoles. PPSSPP needs a server that says which consoles are near each other, and usually that is a public one. Here the host's Potoo is that server (`PSPGroupServer`), written in Swift against PPSSPP's protocol, so it runs on every device that can host.
+- What the games then say to each other goes over the room's network. The branch has no sockets of its own and calls Potoo instead: directly on iPhone and iPad (`PSPEngineLink`), and through a local socket on a Mac, where the game is another process (`PSPLanSocket`). `PSPLan` is the same for both.
+- A console's network address is made from its seat (`02:00` and the seat's four bytes), and the group server refuses any other. Two consoles in a room never share one, and nobody can speak for somebody else.
+- Every game in a room runs at 100% and without cheats, whatever the player's settings say. The players' consoles have to keep the same time, and a cheat would change the others' game.
+- Players need the same disc id and version. PPSSPP can also match some regional versions of a game, which waits in the [queue](../queue.md).
+
 On iPhone and iPad (the same module, `InApp`):
 
 - The game runs in Potoo, and everything around the engine is the runtime the Mac's game apps use (`PotooGameApps`). A `GameLauncher` says how a device runs such games: as programs of their own (`ChildGames`) or inside the app (`PSPGames`). So saves, their history and what is sent have one implementation.

@@ -20,6 +20,10 @@ package protocol GameAppEngine: Sendable {
     func home(_ name: String, title: URL) -> any GameAppHome
     func saveKinds(in install: URL) -> Set<SaveKind>
     func caches(title: URL) -> [URL]
+    /// What finds the players in a room for its games.
+    func onlineServices(in install: URL) -> Set<OnlineService>
+    /// Gives the game that starts next the room's network.
+    func join(_ room: GameRoom) throws(Reason) -> any GameAppRoom
 }
 
 package protocol GameApp: Sendable {
@@ -27,7 +31,21 @@ package protocol GameApp: Sendable {
 
     func canKeep(_ kinds: Set<SaveKind>) -> Bool
     func saveFolder(of part: SavePart, kinds: Set<SaveKind>, user: String) -> String
-    func launch(_ players: [GamePlayer], inheriting environment: [String: String]) throws(Reason) -> GameLaunch
+    /// `room` is the one its engine joined for it.
+    func launch(_ players: [GamePlayer], in room: GameRoom?, inheriting environment: [String: String]) throws(Reason) -> GameLaunch
+}
+
+/// The room a session plays in.
+package struct GameRoom: Hashable, Sendable {
+    package var session: SessionID
+    package var lan: LANPlan
+}
+
+/// A game's place in a room while it runs.
+package protocol GameAppRoom: Sendable {
+    var port: any LANPort { get }
+
+    func end()
 }
 
 package protocol GameAppHome: Sendable {
@@ -57,6 +75,8 @@ extension GameAppEngine {
     package var liveSettings: Set<SettingID> { [] }
     package func runs(on device: DeviceClass) -> Bool { device == .mac }
     package func codeInApp(of install: URL) -> URL? { nil }
+    package func onlineServices(in install: URL) -> Set<OnlineService> { [] }
+    package func join(_ room: GameRoom) throws(Reason) -> any GameAppRoom { throw Reason.unsupported.with(["online": "room"]) }
 }
 
 extension GameAppHome {

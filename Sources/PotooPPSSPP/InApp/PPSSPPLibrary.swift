@@ -14,6 +14,7 @@ struct PPSSPPLibrary: @unchecked Sendable {
     private typealias Input = @convention(c) (UInt32, Float, Float) -> Void
     private typealias Audio = @convention(c) (UnsafeMutablePointer<Int16>, Int32, Int32) -> Int32
     private typealias Pause = @convention(c) (Bool) -> Void
+    private typealias SetLan = @convention(c) (UnsafeRawPointer?) -> Void
     private typealias Plain = @convention(c) () -> Void
 
     private static let api: Int32 = 1
@@ -25,6 +26,8 @@ struct PPSSPPLibrary: @unchecked Sendable {
     private let audioCall: Audio
     private let pauseCall: Pause
     private let endCall: Plain
+    private let lanCall: SetLan
+    private let link: PSPEngineLink
 
     init(_ binary: URL) throws(Reason) {
         let image = try LoadedFramework(binary)
@@ -35,13 +38,16 @@ struct PPSSPPLibrary: @unchecked Sendable {
         inputCall = try image.symbol("potoo_engine_input", as: Input.self)
         audioCall = try image.symbol("potoo_engine_audio", as: Audio.self)
         pauseCall = try image.symbol("potoo_engine_pause", as: Pause.self)
+        lanCall = try image.symbol("potoo_engine_lan", as: SetLan.self)
+        link = try PSPEngineLink(image)
         endCall = try image.symbol("potoo_engine_end", as: Plain.self)
     }
 
     /// `told` is called on the engine's own thread until `end` returns.
-    func start(_ config: String, on layer: CAMetalLayer, told: @escaping @Sendable (PSPEvent, Int64, String) -> Void) -> Bool {
+    func start(_ config: String, on layer: CAMetalLayer, lan: PSPLan?, told: @escaping @Sendable (PSPEvent, Int64, String) -> Void) -> Bool {
         layerCall(Unmanaged.passUnretained(layer).toOpaque())
-        let listener = Unmanaged.passRetained(Listener(told))
+        let listener = Unmanaged.passRetained(Listener(told, lan: lan))
+        if lan == nil { lanCall(nil) } else { withUnsafePointer(to: PSPEngineLink.calls(listener.toOpaque())) { lanCall($0) } }
         let started = config.withCString { text in
             startCall(text, { context, event, value, text in
                 guard let context, let event = PSPEvent(rawValue: event) else { return }
@@ -50,7 +56,7 @@ struct PPSSPPLibrary: @unchecked Sendable {
                 if event == .ended { listener.release() }
             }, listener.toOpaque())
         }
-        if !started { listener.release() }
+        if started { lan?.attach(link) } else { listener.release() }
         return started
     }
 
@@ -68,9 +74,73 @@ struct PPSSPPLibrary: @unchecked Sendable {
 
 private final class Listener: Sendable {
     let told: @Sendable (PSPEvent, Int64, String) -> Void
+    let lan: PSPLan?
 
-    init(_ told: @escaping @Sendable (PSPEvent, Int64, String) -> Void) {
+    init(_ told: @escaping @Sendable (PSPEvent, Int64, String) -> Void, lan: PSPLan?) {
         self.told = told
+        self.lan = lan
     }
+}
+
+/// The room's network, through the calls of the engine's `lan.h`.
+private struct PSPEngineLink: PSPLanEngine, @unchecked Sendable {
+    typealias Datagram = @convention(c) (UInt32, UInt16, UInt16, UnsafeRawPointer?, Int32) -> Void
+    typealias Accept = @convention(c) (UInt32, UInt16, UInt16) -> UInt32
+    typealias Receive = @convention(c) (UInt32, UnsafeRawPointer?, Int32) -> Bool
+    typealias Closed = @convention(c) (UInt32) -> Void
+
+    struct Calls {
+        var context: UnsafeMutableRawPointer?
+        var datagram: @convention(c) (UnsafeMutableRawPointer?, UInt16, UInt32, UInt16, UnsafeRawPointer?, Int32) -> Void
+        var open: @convention(c) (UnsafeMutableRawPointer?, UInt32, UInt16, UInt32, UInt16) -> Void
+        var send: @convention(c) (UnsafeMutableRawPointer?, UInt32, UnsafeRawPointer?, Int32) -> Void
+        var close: @convention(c) (UnsafeMutableRawPointer?, UInt32) -> Void
+    }
+
+    private let datagramCall: Datagram
+    private let acceptCall: Accept
+    private let receiveCall: Receive
+    private let closedCall: Closed
+
+    init(_ image: LoadedFramework) throws(Reason) {
+        datagramCall = try image.symbol("potoo_engine_lan_datagram", as: Datagram.self)
+        acceptCall = try image.symbol("potoo_engine_lan_accept", as: Accept.self)
+        receiveCall = try image.symbol("potoo_engine_lan_receive", as: Receive.self)
+        closedCall = try image.symbol("potoo_engine_lan_closed", as: Closed.self)
+    }
+
+    static func calls(_ listener: UnsafeMutableRawPointer) -> Calls {
+        Calls(
+            context: listener,
+            datagram: { context, port, address, to, data, count in PSPEngineLink.lan(context)?.send(from: port, to: LANEndpoint(LANAddress(address), to), PSPEngineLink.bytes(data, count)) },
+            open: { context, stream, port, address, to in PSPEngineLink.lan(context)?.open(stream, from: port, to: LANEndpoint(LANAddress(address), to)) },
+            send: { context, stream, data, count in PSPEngineLink.lan(context)?.send(on: stream, PSPEngineLink.bytes(data, count)) },
+            close: { context, stream in PSPEngineLink.lan(context)?.send(on: stream, nil) }
+        )
+    }
+
+    private static func lan(_ context: UnsafeMutableRawPointer?) -> PSPLan? {
+        context.flatMap { Unmanaged<Listener>.fromOpaque($0).takeUnretainedValue().lan }
+    }
+
+    private static func bytes(_ data: UnsafeRawPointer?, _ count: Int32) -> Data {
+        data.map { Data(bytes: $0, count: Int(count)) } ?? Data()
+    }
+
+    func datagram(from: LANEndpoint, to port: UInt16, _ data: Data) {
+        data.withUnsafeBytes { datagramCall(from.address.value, from.port, port, $0.baseAddress, Int32($0.count)) }
+    }
+
+    func accept(from: LANEndpoint, to port: UInt16) async -> UInt32? {
+        let stream = acceptCall(from.address.value, from.port, port)
+        return stream == 0 ? nil : stream
+    }
+
+    func receive(_ stream: UInt32, _ data: Data) {
+        let isOpen = data.withUnsafeBytes { receiveCall(stream, $0.baseAddress, Int32($0.count)) }
+        if !isOpen { closedCall(stream) }
+    }
+
+    func closed(_ stream: UInt32) { closedCall(stream) }
 }
 #endif
