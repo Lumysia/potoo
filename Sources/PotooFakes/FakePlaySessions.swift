@@ -124,7 +124,7 @@ public actor FakePlaySessions: PlaySessions {
         guard let build = await installer.state(of: title).current, let runtime = try? engines.runtime(for: build) else {
             return PlayAction.decide(title, launch: launch, capabilities: [], onlineIdentity: person)
         }
-        return PlayAction.decide(title, launch: launch, capabilities: await runtime.capabilities(of: build, on: device), onlineIdentity: person)
+        return PlayAction.decide(title, launch: launch, capabilities: await runtime.capabilities(of: build, on: device), services: await runtime.onlineServices(of: build), onlineIdentity: person)
     }
 
     public func liveSettings() async -> Set<SettingID> {

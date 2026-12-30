@@ -82,6 +82,8 @@ public actor FakeEngineRuntime: EngineRuntime {
         copied.insert(build.request)
     }
 
+    public func onlineServices(of build: InstalledBuild) async -> Set<OnlineService> { [.nex, .npln] }
+
     public func sharedPlay(of build: InstalledBuild) async -> SharedPlay? {
         shared[build.title]
     }

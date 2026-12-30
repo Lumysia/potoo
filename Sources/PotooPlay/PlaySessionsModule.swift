@@ -117,11 +117,12 @@ public actor PlaySessionsModule: PlaySessions {
 
     public func play(_ title: TitleID) async -> PlayAction {
         let launch = await parts.installer.launchAvailability(of: title)
-        var capabilities: Set<Capability> = []
+        var capabilities: Set<Capability> = [], services: Set<OnlineService> = []
         if let build = await parts.installer.state(of: title).current, let runtime = try? parts.engines.runtime(for: build) {
             capabilities = await runtime.capabilities(of: build, on: device)
+            services = await runtime.onlineServices(of: build)
         }
-        return PlayAction.decide(title, launch: launch, capabilities: capabilities, onlineIdentity: identity)
+        return PlayAction.decide(title, launch: launch, capabilities: capabilities, services: services, onlineIdentity: identity)
     }
 
     public func liveSettings() async -> Set<SettingID> {
