@@ -6,8 +6,13 @@ import Observation
 public final class NetworkModel: BurrowActing {
     public let burrow: Burrow
     public private(set) var servers: [ServerList: [Server]] = [:]
+    /// What each server last answered, for the page that follows them.
+    private var health: [ServerList: [URL: ServerHealth]] = [:]
+    public private(set) var isRelayOnly = false
+    public private(set) var report: NetworkReport?
     private var tested: Tested?
     public var failure: BurrowError?
+    private let options: NetworkOptionChanges
 
     private struct Tested {
         var url: URL
@@ -15,12 +20,41 @@ public final class NetworkModel: BurrowActing {
         var result: ProbeResult?
     }
 
-    public init(burrow: Burrow) {
+    init(burrow: Burrow, options: NetworkOptionChanges) {
         self.burrow = burrow
+        self.options = options
     }
 
     public func reload() async {
-        servers = await burrow.network.settings().servers
+        let settings = await burrow.network.settings()
+        if servers != settings.servers { report = nil }
+        (servers, isRelayOnly) = (settings.servers, settings.options.relayOnly)
+    }
+
+    /// Keeps `health` current until the page goes away or its servers change.
+    public func followHealth() async {
+        for await answers in burrow.network.health() {
+            for answer in answers { health[answer.list, default: [:]][answer.url] = answer }
+        }
+    }
+
+    public func health(of server: Server, in list: ServerList) -> ServerHealth? {
+        health[list]?[server.url]
+    }
+
+    public func setRelayOnly(_ isOn: Bool) async {
+        let was = isRelayOnly
+        (isRelayOnly, failure, report) = (isOn, nil, nil)
+        let changed = await perform { () async throws(BurrowError) in
+            try await options.make(on: burrow) { $0.relayOnly = isOn }.get()
+        }
+        isRelayOnly = changed?.relayOnly ?? was
+    }
+
+    public func check() async {
+        let checked = await burrow.network.check()
+        guard !Task.isCancelled, checked.isRelayOnly == isRelayOnly else { return }
+        report = checked
     }
 
     public func canRemove(_ server: Server, from list: ServerList) -> Bool {
@@ -60,4 +94,14 @@ public final class NetworkModel: BurrowActing {
         await reload()
         return isDone
     }
+}
+
+extension ServerHealth {
+    /// The host as people write it, without the dot that ends a full domain name.
+    public static func name(of url: URL) -> String {
+        guard let host = url.host() else { return url.absoluteString }
+        return host.hasSuffix(".") ? String(host.dropLast()) : host
+    }
+
+    public var isAnswering: Bool { state == .connected || state == .reachable }
 }

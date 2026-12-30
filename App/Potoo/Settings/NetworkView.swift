@@ -12,18 +12,25 @@ struct NetworkView: View {
 
     var body: some View {
         SettingsForm {
+            NetworkCheckSection(model: model)
+            Section {
+                Toggle("Relays Only", isOn: Binding(get: { model.isRelayOnly }, set: { isOn in Task { await model.setRelayOnly(isOn) } }))
+                    .controllerFocus()
+            } footer: {
+                Text("Friends, strangers, and room hosts never see this device’s IP address, but relays and other servers do. Games and calls are slower, and public relays limit how much goes through.")
+            }
             ForEach(ServerList.allCases, id: \.self) { list in
                 Section {
                     ForEach(model.servers[list] ?? [], id: \.url) { server in
                         HStack {
-                            Text(verbatim: server.url.host() ?? server.url.absoluteString)
+                            ServerStatus(name: ServerHealth.name(of: server.url), health: model.health(of: server, in: list))
                             Spacer()
                             if server.isDefault {
                                 Text("Default").foregroundStyle(.secondary)
                             }
                         }
                         .controllerFocus()
-                        .rowActions(title: Text(verbatim: server.url.host() ?? server.url.absoluteString), model.canRemove(server, from: list) ? [
+                        .rowActions(title: Text(verbatim: ServerHealth.name(of: server.url)), model.canRemove(server, from: list) ? [
                             Choice(id: "remove", title: Text("Remove"), systemImage: "trash", role: .destructive) { Task { await model.remove(server, from: list) } },
                         ] : [])
                     }
@@ -38,14 +45,42 @@ struct NetworkView: View {
                 }
             }
             Section {} footer: {
-                Text("Changes take effect the next time Potoo starts.")
+                Text("Changes to these servers take effect the next time Potoo starts.")
             }
         }
         .busyScope()
         .navigationTitle("Network")
         .task { await model.reload() }
+        .task(id: model.servers) { await model.followHealth() }
         .failureAlert(model.failure, covered: adding != nil) { model.failure = nil }
         .presentsSheet(item: $adding) { list in AddServerView(model: model, list: list).sheetSize() }
+    }
+}
+
+private struct ServerStatus: View {
+    let name: String
+    let health: ServerHealth?
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading) {
+                Text(verbatim: name)
+                Text(health?.summary ?? "Checking…")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        } icon: {
+            Image(systemName: health?.state == .connected || health?.isAnswering == false ? "circle.fill" : "circle")
+                .imageScale(.small)
+                .foregroundStyle(color)
+                .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var color: Color {
+        guard let health else { return .secondary }
+        return health.isAnswering ? Theme.success : Theme.failure
     }
 }
 

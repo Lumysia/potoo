@@ -1,3 +1,4 @@
+import BurrowCore
 import LinkPresentation
 import SwiftUI
 
@@ -8,8 +9,9 @@ final class LinkPreviewCache {
     private var metadata: [URL: LPLinkMetadata] = [:]
     private var loading: [URL: Task<Void, Never>] = [:]
 
-    func load(_ url: URL) async -> LPLinkMetadata? {
+    func load(_ url: URL, on burrow: Burrow) async -> LPLinkMetadata? {
         if let known = metadata[url] { return known }
+        guard await !burrow.network.settings().options.relayOnly else { return nil }
         let task = loading[url] ?? Task {
             let provider = LPMetadataProvider()
             provider.timeout = 8
@@ -24,6 +26,7 @@ final class LinkPreviewCache {
 
 struct LinkPreviewView<Fallback: View>: View {
     let url: URL
+    let burrow: Burrow
     @ViewBuilder let fallback: () -> Fallback
     @State private var metadata: LPLinkMetadata?
 
@@ -36,7 +39,7 @@ struct LinkPreviewView<Fallback: View>: View {
                 fallback()
             }
         }
-        .task(id: url) { metadata = await LinkPreviewCache.shared.load(url) }
+        .task(id: url) { metadata = await LinkPreviewCache.shared.load(url, on: burrow) }
     }
 }
 

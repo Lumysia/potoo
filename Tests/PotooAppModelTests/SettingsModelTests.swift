@@ -1,3 +1,4 @@
+import BurrowCore
 import Foundation
 import PotooAppModel
 import PotooTestWorld
@@ -59,7 +60,7 @@ struct SettingsModelTests {
 
     @Test func relaysKeepAtLeastOneAndAddOnlyAfterATest() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .mac))
-        let model = NetworkModel(burrow: try #require(app.identity.burrow))
+        let model = app.network(on: try #require(app.identity.burrow))
         await model.reload()
         let relays = try #require(model.servers[.relays])
         #expect(relays.count == 2)
@@ -75,6 +76,42 @@ struct SettingsModelTests {
         #expect(await model.add(url, to: .relays))
         #expect(model.servers[.relays]?.count == 3)
         #expect(model.result(of: url, for: .relays) == nil)
+    }
+
+    @Test func theNetworkPageFollowsEveryServerAndChecksUnderTheSwitch() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .mac))
+        let model = app.network(on: try #require(app.identity.burrow))
+        await model.reload()
+        await model.followHealth()
+        for (list, servers) in model.servers {
+            for server in servers { #expect(model.health(of: server, in: list)?.isAnswering == true) }
+        }
+        #expect(model.servers[.relays]?.filter { model.health(of: $0, in: .relays)?.isHome == true }.count == 1)
+
+        await model.check()
+        #expect(model.report?.outlook == .directLikely)
+        await model.setRelayOnly(true)
+        #expect(model.isRelayOnly)
+        #expect(model.report == nil)
+        await model.check()
+        #expect(model.report?.isRelayOnly == true)
+        #expect(model.report?.outlook == .relayed)
+    }
+
+    @Test func aBellChangedAtTheSameTimeKeepsRelaysOnly() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .mac))
+        let burrow = try #require(app.identity.burrow)
+        let model = app.network(on: burrow)
+        async let relays: Void = model.setRelayOnly(true)
+        async let bells: Void = app.bells.setHolders(.ownDevices)
+        _ = await (relays, bells)
+        let options = await burrow.network.settings().options
+        #expect(options.relayOnly)
+        #expect(options.bellHolders == .ownDevices)
+    }
+
+    @Test func aRelaysNameHasNoTrailingDot() throws {
+        #expect(ServerHealth.name(of: try #require(URL(string: "https://relay.example.net./"))) == "relay.example.net")
     }
 
     @Test(arguments: [[], [.cheats], [.amiibo], [.cheats, .amiibo]] as [Set<Capability>])
