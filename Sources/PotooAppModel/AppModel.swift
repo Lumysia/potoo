@@ -20,6 +20,7 @@ public final class AppModel {
     private var opened: AppPresentation?
     public var friendsDestination: FriendsDestination?
     public var momentToShow: MomentID?
+    public var messageToShow: FoundMessage?
     public let library: LibraryModel
     public let downloads: DownloadsModel
     public let play: PlayModel
@@ -203,6 +204,11 @@ public final class AppModel {
         case .room(let room):
             Task { await play.showRoom(room) }
         }
+    }
+
+    public func show(_ found: FoundMessage) {
+        show(found.scope)
+        messageToShow = found
     }
 
     private func show(_ chat: Scope) {

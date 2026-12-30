@@ -16,6 +16,7 @@ struct ConversationScreen: View {
     @State private var showsGroupInfo = false
     @State private var info: MessageInfoTarget?
     @State private var forwarding: Message?
+    @State private var isSearching = false
     @FocusState private var isTyping: Bool
     @Namespace private var picture
     @Environment(\.scenePhase) private var scenePhase
@@ -111,6 +112,10 @@ struct ConversationScreen: View {
             ForwardSheet(message: message, model: app.friends(on: burrow))
                 .sheetSize()
         }
+        .presentsSheet(isPresented: $isSearching) {
+            ChatSearchSheet(scope: scope, burrow: burrow) { app.messageToShow = $0 }
+                .sheetSize()
+        }
         .task { view = await friends.open(scope) }
         .task(id: isShown) { await friends.keepRead(scope, isShown: isShown) }
     }
@@ -128,7 +133,7 @@ struct ConversationScreen: View {
     private var headerOverhang: CGFloat { ChatHeader.overhang(in: height) }
 
     private var menu: some View {
-        ChatMenu(scope: scope, title: title.text, model: friends, showInfo: { openHeader?() }) { action in
+        ChatMenu(scope: scope, title: title.text, model: friends, search: { isSearching = true }, showInfo: { openHeader?() }) { action in
             app.chatEnded(scope, by: action, in: friends)
         }
         .id(scope)
@@ -285,6 +290,12 @@ private struct MessagesList: View {
     let forward: (Message) -> Void
     let open: (MediaViewing) -> Void
     @State private var following = EndFollowing()
+    @State private var shown: MessageID?
+    @Environment(AppModel.self) private var app
+
+    private var wanted: MessageID? {
+        app.messageToShow.flatMap { $0.scope == view.scope ? $0.id : nil }
+    }
 
     var body: some View {
         let rows = ConversationLayout.rows(for: view.messages, me: me, isGroup: isGroup)
@@ -304,6 +315,7 @@ private struct MessagesList: View {
                             TimestampHeading(date: date)
                         case .bubble(let bubble):
                             MessageRow(bubble: bubble, view: view, friends: friends, mode: $mode, showInfo: showInfo, forward: forward, open: open, isNewest: row.id == rows.last?.id)
+                                .background(.tint.opacity(bubble.message.id == shown ? 0.2 : 0), in: .rect(cornerRadius: 18))
                                 .padding(.top, bubble.startsRun ? 8 : 2)
                         }
                     }
@@ -315,6 +327,20 @@ private struct MessagesList: View {
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: rows.last?.id) { old, last in
                 if let last, following.follows(from: old, in: rows) { withAnimation { proxy.scrollTo(last, anchor: .bottom) } }
+            }
+            .task(id: wanted) {
+                guard let wanted else { return }
+                let isLoaded = await friends.load(wanted, in: view)
+                guard !Task.isCancelled else { return }
+                if isLoaded { shown = wanted }
+                app.messageToShow = nil
+            }
+            .onChange(of: shown) { _, shown in
+                if let shown { proxy.scrollTo(ConversationRow.ID.message(shown), anchor: .center) }
+            }
+            .task(id: shown) {
+                guard shown != nil, (try? await Task.sleep(for: .seconds(2))) != nil else { return }
+                withAnimation { shown = nil }
             }
             .onScrollGeometryChange(for: EndFollowing.Viewport.self) { geometry in
                 EndFollowing.Viewport(top: geometry.visibleRect.minY, height: geometry.visibleRect.height, contentHeight: geometry.contentSize.height)

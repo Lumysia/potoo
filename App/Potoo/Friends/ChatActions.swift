@@ -149,7 +149,7 @@ struct ChatConfirmation {
 }
 
 extension ChatActionRunner {
-    func panel(title: String) -> ChoiceList {
+    func panel(title: String, first: [Choice] = []) -> ChoiceList {
         let actions = model.actions(for: scope)
         let ordered = actions.filter { !$0.isDestructive } + actions.filter(\.isDestructive)
         let choices = ordered.map { action in
@@ -157,7 +157,7 @@ extension ChatActionRunner {
                 self.run(action)
             }
         }
-        return ChoiceList(id: "chat-\(scope)", title: Text(verbatim: title), choices: choices)
+        return ChoiceList(id: "chat-\(scope)", title: Text(verbatim: title), choices: first + choices)
     }
 }
 
@@ -206,18 +206,26 @@ struct ChatMenu: View {
     #endif
     let scope: Scope
     let title: String
+    let search: () -> Void
     @State private var runner: ChatActionRunner
 
-    init(scope: Scope, title: String, model: FriendsModel, showInfo: @escaping () -> Void, ended: @escaping (ChatAction) -> Void) {
+    init(scope: Scope, title: String, model: FriendsModel, search: @escaping () -> Void, showInfo: @escaping () -> Void, ended: @escaping (ChatAction) -> Void) {
         self.scope = scope
         self.title = title
+        self.search = search
         _runner = State(initialValue: ChatActionRunner(scope: scope, model: model, showInfo: showInfo, ended: ended))
+    }
+
+    private var searching: [Choice] {
+        guard runner.model.hasMessages(in: scope) else { return [] }
+        return [Choice(id: "search", title: Text("Search in Chat"), systemImage: "magnifyingglass", perform: search)]
     }
 
     var body: some View {
         let actions = runner.model.actions(for: scope)
         if !actions.isEmpty {
             Menu {
+                ChoiceMenu(sections: [searching])
                 ChatActionButtons(scope: scope, actions: actions, run: runner.run)
             } label: {
                 Label("More", systemImage: "ellipsis")
@@ -227,7 +235,7 @@ struct ChatMenu: View {
             #else
             .menuIndicator(.hidden)
             #endif
-            .controllerOpens(runner.panel(title: title), shape: .circle)
+            .controllerOpens(runner.panel(title: title, first: searching), shape: .circle)
             .chatActionConfirmation(runner, title: title)
         }
     }
