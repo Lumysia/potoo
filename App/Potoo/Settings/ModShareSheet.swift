@@ -1,75 +1,62 @@
 import BurrowCore
 import PotooAppModel
-import PotooBurrow
 import PotooInterface
 import SwiftUI
 
 struct ModShareSheet: View {
     let model: ModsModel
     let item: WorkshopItem
-    @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @State private var sent: Set<Scope> = []
 
     var body: some View {
         NavigationStack {
-            SettingsForm {
-                Section {
-                    ForEach(chats, id: \.self) { scope in
-                        Button {
-                            share(with: scope)
-                        } label: {
-                            Label {
-                                Text(verbatim: scope == .own ? String(localized: "My Devices") : title(of: scope).text)
-                            } icon: {
-                                ChatAvatarView(scope: scope, size: 32)
-                            }
-                        }
-                        .tint(.primary)
-                        .controllerFocus { share(with: scope) }
-                    }
-                } footer: {
-                    Text("The mod’s files are sent with it. It appears in the chat and on the game’s Mods page, ready to get.")
+            FriendPicker {
+                Text("The mod’s files are sent with it. It appears in the chat and on the game’s Mods page, ready to get.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .listRowSeparator(.hidden)
+                PickerRow(title: String(localized: "My Devices")) {
+                    ChatAvatarView(scope: .own, size: 40)
+                } subtitle: {
+                } accessory: {
+                    accessory(.own)
                 }
+            } row: { row in
+                FriendPickerRow(row: row) { accessory(row.scope) }
+            } group: { chat in
+                GroupPickerRow(chat: chat) { accessory(chat.id) }
             }
-            .disabled(model.isSharing)
-            .overlay {
-                if model.isSharing { ProgressView("Sending…") }
-            }
+            .busyScope()
             .navigationTitle(Text(verbatim: item.entry.name.resolved(for: Locale.preferredLanguages)))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", role: .cancel) { dismiss() }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                        .defaultButton { dismiss() }
                 }
             }
+            .failureAlert(Bindable(model).failure)
         }
         .sheetSize()
     }
 
-    private var chats: [Scope] {
-        guard let burrow = app.identity.burrow else { return [] }
-        let directory = burrow.friends.directory
-        let listed = burrow.conversations.list.items.map(\.id).filter { scope in
-            switch scope {
-            case .own: false
-            case .pair: true
-            case .group(let id): directory.groups[id]?.myRole != nil
+    @ViewBuilder
+    private func accessory(_ scope: Scope) -> some View {
+        if sent.contains(scope) {
+            Text("Sent")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        } else {
+            AsyncButton("Send") {
+                if await model.share(item, with: audience(of: scope)) { sent.insert(scope) }
             }
+            .secondaryButton()
+            .buttonBorderShape(.capsule)
+            .controllerFocus(shape: .capsule)
         }
-        let others = directory.friends.map { Scope.pair($0.id) }.filter { !listed.contains($0) }
-        return ([.own] + listed + others).filter { !app.hostPeople.contains($0) }
-    }
-
-    private func share(with scope: Scope) {
-        Task {
-            if await model.share(item, with: audience(of: scope)) { dismiss() }
-        }
-    }
-
-    private func title(of scope: Scope) -> ChatTitle {
-        app.identity.burrow?.conversations.list.title(of: scope) ?? .unknownGroup
     }
 
     private func audience(of scope: Scope) -> Audience {

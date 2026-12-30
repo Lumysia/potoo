@@ -17,18 +17,16 @@ struct NewGroupView: View {
 
     var body: some View {
         NavigationStack {
-            SettingsForm {
-                Section {
-                    TextField("Group Name", text: $name)
-                        .submitLabel(.done)
-                        .controllerField()
-                }
-                Section("Members") {
-                    PeoplePicker(people: model.groupCandidates, picked: $members)
-                }
+            FriendPicker {
+                TextField("Group Name", text: $name)
+                    .submitLabel(.done)
+                    .controllerField()
+            } row: { row in
+                FriendChoiceRow(row: row, picked: $members)
             }
             .failureAlert(model.failure) { model.failure = nil }
             .navigationTitle("New Group")
+            .pickedCount(members.count)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -50,36 +48,5 @@ struct NewGroupView: View {
                 }
             }
         }
-    }
-}
-
-struct PeoplePicker: View {
-    let people: [Person]
-    @Binding var picked: Set<PersonID>
-
-    var body: some View {
-        ForEach(people) { person in
-            Button {
-                toggle(person)
-            } label: {
-                HStack(spacing: 12) {
-                    PersonAvatarView(person: person, size: 32)
-                    Text(verbatim: person.displayName)
-                        .foregroundStyle(.primary)
-                    Spacer()
-                    if picked.contains(person.id) {
-                        Image(systemName: "checkmark")
-                            .foregroundStyle(.tint)
-                    }
-                }
-            }
-            .buttonStyle(.wholeArea)
-            .accessibilityAddTraits(picked.contains(person.id) ? .isSelected : [])
-            .controllerFocus { toggle(person) }
-        }
-    }
-
-    private func toggle(_ person: Person) {
-        if picked.contains(person.id) { picked.remove(person.id) } else { picked.insert(person.id) }
     }
 }

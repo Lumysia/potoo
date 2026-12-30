@@ -85,7 +85,7 @@ struct ModsView: View {
         .refreshable { await model.reload() }
         .task { await model.follow() }
         .followsGlass()
-        .failureAlert($model.failure)
+        .failureAlert(sharing == nil ? $model.failure : .constant(nil))
     }
 
     #if os(macOS)

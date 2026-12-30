@@ -62,7 +62,7 @@ public final class FriendsModel: BurrowActing {
     public var hasAnyone: Bool { !sections.isEmpty || !otherChats.isEmpty }
 
     private var friends: [Person] {
-        people.filter { matches($0.displayName) }
+        people.filter { matches($0.displayName) || matches($0.profile.name) }
     }
 
     public var people: [Person] {

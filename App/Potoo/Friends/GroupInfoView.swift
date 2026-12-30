@@ -276,12 +276,12 @@ private struct AddPeopleView: View {
 
     var body: some View {
         NavigationStack {
-            SettingsForm {
-                Section {
-                    PeoplePicker(people: model.candidates, picked: $picked)
-                }
+            FriendPicker(without: Set(model.group?.members.map(\.person) ?? [])) {
+            } row: { row in
+                FriendChoiceRow(row: row, picked: $picked)
             }
             .navigationTitle("Add People")
+            .pickedCount(picked.count)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif

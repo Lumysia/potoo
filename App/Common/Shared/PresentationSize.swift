@@ -47,8 +47,8 @@ extension View {
 }
 
 extension View {
-    func reportsContentHeight() -> some View {
-        modifier(ReportsContentHeight())
+    func reportsContentHeight(while follows: Bool = true) -> some View {
+        modifier(ReportsContentHeight(follows: follows))
     }
 }
 
@@ -127,6 +127,7 @@ private extension EnvironmentValues {
 }
 
 private struct ReportsContentHeight: ViewModifier {
+    let follows: Bool
     @Environment(\.contentFit) private var fit
     @State private var page = UUID()
     @State private var extent = ContentExtent.empty
@@ -137,6 +138,7 @@ private struct ReportsContentHeight: ViewModifier {
                 guard geometry.contentSize.height > 0 else { return .empty }
                 return .filled(height: geometry.contentSize.height.rounded(.up), bars: (geometry.contentInsets.top + geometry.contentInsets.bottom).rounded(.up))
             } action: { _, new in
+                guard follows else { return }
                 extent = new
                 fit?.change(page, new)
             }

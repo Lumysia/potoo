@@ -147,56 +147,22 @@ private struct ConnectionRow: View {
 
 struct RoomInviteView: View {
     let model: RoomModel
-    @Environment(AppModel.self) private var app
 
     var body: some View {
-        Group {
-            if let burrow = app.identity.burrow {
-                RoomInviteList(model: model, friends: app.friends(on: burrow))
-            } else {
-                ContentUnavailableView("No Friends Yet", systemImage: "person.2")
+        FriendPicker {
+            if let link = model.link {
+                ShareLink(item: link) {
+                    Label("Share Room Link", systemImage: "square.and.arrow.up")
+                }
+                .copyable(link.absoluteString)
+            }
+        } row: { row in
+            FriendPickerRow(row: row) {
+                accessory(PersonRef(row.id))
             }
         }
         .navigationTitle("Invite Friends")
         .followsGlass()
-    }
-}
-
-private struct RoomInviteList: View {
-    let model: RoomModel
-    @State var friends: FriendsModel
-
-    var body: some View {
-        List {
-            Group {
-                if let link = model.link {
-                    Section {
-                        ShareLink(item: link) {
-                            Label("Share Room Link", systemImage: "square.and.arrow.up")
-                        }
-                        .copyable(link.absoluteString)
-                    }
-                }
-                ForEach(friends.sections) { section in
-                    Section(section.status.title) {
-                        ForEach(section.rows) { row in
-                            FriendRowContent(row: row) {
-                                accessory(PersonRef(row.person.id))
-                            }
-                        }
-                    }
-                }
-            }
-            .listRowBackground(Color.clear)
-        }
-        .listStyle(.plain)
-        .reportsContentHeight()
-        .overlay {
-            if friends.sections.isEmpty {
-                ContentUnavailableView("No Friends Yet", systemImage: "person.2")
-            }
-        }
-        .task { await friends.follow() }
     }
 
     @ViewBuilder
@@ -209,6 +175,7 @@ private struct RoomInviteList: View {
             AsyncButton("Invite") { await model.invite(person) }
                 .secondaryButton()
                 .buttonBorderShape(.capsule)
+                .controllerFocus(shape: .capsule)
         } else {
             Text("In the Room")
                 .font(.subheadline)

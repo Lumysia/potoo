@@ -242,6 +242,44 @@ extension FriendsModelTests {
         #expect(model.failure == nil)
     }
 
+    @Test func peopleLeftOutAreMissingFromThePickersSections() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
+        let model = app.friends(on: try #require(app.identity.burrow))
+        let mira = try #require(model.people.first { $0.displayName == "Mira" })
+        let everyone = Set(model.people.map(\.id))
+        #expect(model.sections(without: []) == model.sections)
+        #expect(Set(model.sections(without: [mira.id]).flatMap(\.rows).map(\.id)) == everyone.subtracting([mira.id]))
+        #expect(model.sections(without: everyone).isEmpty)
+    }
+
+    @Test func aNicknamedFriendIsAlsoFoundByTheirOwnName() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
+        let burrow = try #require(app.identity.burrow)
+        let model = app.friends(on: burrow)
+        let mira = try #require(model.people.first { $0.displayName == "Mira" })
+        try await burrow.friends.setNickname("Captain", for: mira.id)
+        for query in ["capt", "mira"] {
+            model.searchText = query
+            #expect(model.sections.flatMap(\.rows).map(\.id) == [mira.id])
+        }
+        model.searchText = "  "
+        #expect(!model.isSearching)
+    }
+
+    @Test func thePickersGroupsAreTheOnesThePlayerIsStillIn() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
+        let model = app.friends(on: try #require(app.identity.burrow))
+        let member = try #require(model.groupCandidates.first)
+        let scope = try #require(await model.createGroup(named: "Lobby", with: [member.id]))
+        guard case .group(let id) = scope else { Issue.record("not a group"); return }
+        #expect(model.groups.contains { $0.id == scope })
+        model.searchText = "zzz"
+        #expect(model.groups.isEmpty)
+        model.searchText = ""
+        #expect(await model.leave(id))
+        #expect(!model.groups.contains { $0.id == scope })
+    }
+
     @Test func aGroupIsMutedAndLeftFromItsChat() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let burrow = try #require(app.identity.burrow)

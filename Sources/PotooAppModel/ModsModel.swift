@@ -9,7 +9,6 @@ public final class ModsModel {
     public private(set) var enabled: [WorkshopEntryID] = []
     public private(set) var build: GameBuildID?
     public private(set) var isAdding = false
-    public private(set) var isSharing = false
     private var fetching: Set<WorkshopEntryID> = []
     public var failure: Reason?
 
@@ -113,8 +112,6 @@ public final class ModsModel {
     }
 
     public func share(_ item: WorkshopItem, with audience: Audience) async -> Bool {
-        isSharing = true
-        defer { isSharing = false }
         failure = await attempt { try await self.services.workshop.publish(item.entry.id, to: audience) }
         return failure == nil
     }
