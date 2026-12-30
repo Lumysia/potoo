@@ -68,6 +68,8 @@ public struct RecordedScore: Hashable, Sendable {
 /// run per process; on iOS it starts before the game. The server trusts whoever reaches it:
 /// only room members can.
 public protocol RoomServer: Sendable {
+    /// The services it plays.
+    var services: Set<OnlineService> { get }
     /// Starts for a room; fails with `busy` while another room's server runs.
     func start(_ configuration: RoomServerConfiguration) async throws(Reason)
     func stop() async
@@ -75,8 +77,9 @@ public protocol RoomServer: Sendable {
     /// A connection to the running server, for a game's stream to the server's address;
     /// `roomServerNotRunning` without one, `notFound` for a port it doesn't serve.
     func connect(port: UInt16) async throws(Reason) -> any LANStream
-    /// The NAT check and relay answers for the game on `lan`, made once per session.
-    func responder(for lan: LANPlan) -> any LANResponder
+    /// The NAT check and relay answers for the game on `lan`, made once per session, for the
+    /// `services` its room runs. Others' packets aren't its to answer.
+    func responder(for lan: LANPlan, services: Set<OnlineService>) -> any LANResponder
     /// The accounts (`Seat.account`) whose games share a game session on the running server with
     /// another player; empty when none runs.
     func matched() async -> Set<String>

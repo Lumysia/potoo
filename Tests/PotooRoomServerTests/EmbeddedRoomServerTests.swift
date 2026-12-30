@@ -23,7 +23,7 @@ import Testing
     }
 
     @Test func answersTheNATCheckFromTheOtherAddress() throws {
-        let responder = EmbeddedRoomServer().responder(for: Self.lan)
+        let responder = EmbeddedRoomServer().responder(for: Self.lan, services: [.nex])
         var request = Data([0, 0, 0, 2])
         request.append(Data(count: 12))
         let game = LANEndpoint(Self.lan.address, 50000)

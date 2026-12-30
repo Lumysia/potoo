@@ -5,6 +5,7 @@ import PotooLoopback
 import RoomServerKit
 
 public actor EmbeddedRoomServer: PotooInterface.RoomServer {
+    public nonisolated let services: Set<OnlineService> = [.nex, .npln]
     private var running: (room: RoomRef, port: UInt16)?
     private let hub = EventHub<RoomServerLog>()
     private let changes = EventHub<PotooInterface.KeptRecord>(keepingNewest: 4096)
@@ -45,7 +46,7 @@ public actor EmbeddedRoomServer: PotooInterface.RoomServer {
         return stream
     }
 
-    public nonisolated func responder(for lan: LANPlan) -> any LANResponder {
+    public nonisolated func responder(for lan: LANPlan, services: Set<OnlineService>) -> any LANResponder {
         RoomResponder(lan)
     }
 

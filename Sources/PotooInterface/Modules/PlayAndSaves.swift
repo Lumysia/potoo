@@ -37,10 +37,10 @@ public enum PlayAction: Hashable, Sendable {
     case choose(PlayOptions)
 
     /// The one place the decision is made.
-    public static func decide(_ title: TitleID, launch: Availability, capabilities: Set<Capability>, onlineIdentity: PersonRef?) -> PlayAction {
+    public static func decide(_ title: TitleID, launch: Availability, capabilities: Set<Capability>, services: Set<OnlineService> = [], onlineIdentity: PersonRef?) -> PlayAction {
         if case .unavailable(let reason) = launch { return .unavailable(reason) }
         guard !capabilities.isDisjoint(with: [.onlineRooms, .localWireless]) else { return .start(LaunchRequest(title: title)) }
-        let services = capabilities.contains(.onlineRooms) ? OnlineService.official : []
+        let services = capabilities.contains(.onlineRooms) ? services : []
         return .choose(PlayOptions(offline: LaunchRequest(title: title, offline: true), together: onlineIdentity == nil ? .unavailable(.noOnlineIdentity) : .available, services: services))
     }
 }

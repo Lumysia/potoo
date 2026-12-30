@@ -64,6 +64,8 @@ public actor GameAppRuntime: EngineRuntime {
 
     public func sharedPlay(of build: InstalledBuild) async -> SharedPlay? { nil }
 
+    public func onlineServices(of build: InstalledBuild) async -> Set<OnlineService> { [] }
+
     public func onlineAccount(for identity: PersonRef) async -> String { "" }
 
     public func holdsSave(of title: TitleID, slot: UserSlot) -> Bool { false }

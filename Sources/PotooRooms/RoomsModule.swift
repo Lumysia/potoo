@@ -351,7 +351,7 @@ public actor RoomsModule: Rooms {
         guard let entry = rooms[id], let seat = entry.state.seat else { throw .notFound }
         guard let port = await session.lan() else { throw .unsupported }
         let plan = RoomAddresses.plan(seat: seat, server: !entry.state.services.isEmpty)
-        await entry.network.attach(port, plan: plan, responder: server.responder(for: plan))
+        await entry.network.attach(port, plan: plan, responder: server.responder(for: plan, services: entry.state.services))
         rooms[id]?.sessions[session.id] = session
         Self.log.note("attach room=\(id.rawValue) session=\(session.id.rawValue) seat=\(seat)")
         await tellConnected(in: id)

@@ -29,12 +29,12 @@ private func module(on device: FakeDevice, engines: EngineRegistry? = nil) throw
     @Test func anOnlineGameOpensThePlayPanel() async throws {
         let scenario = try await FakeScenario.standard()
         let sessions = try module(on: scenario.device)
-        #expect(await sessions.play(lantern) == .choose(PlayOptions(offline: LaunchRequest(title: lantern, offline: true), together: .unavailable(.noOnlineIdentity), services: OnlineService.official)))
+        #expect(await sessions.play(lantern) == .choose(PlayOptions(offline: LaunchRequest(title: lantern, offline: true), together: .unavailable(.noOnlineIdentity), services: [.nex, .npln])))
 
         let burrow = FakeBurrow(.fresh("Mira"))
         try await burrow.burrow.data.register(DataKinds.all)
         await sessions.connect(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
-        #expect(await sessions.play(lantern) == .choose(PlayOptions(offline: LaunchRequest(title: lantern, offline: true), together: .available, services: OnlineService.official)))
+        #expect(await sessions.play(lantern) == .choose(PlayOptions(offline: LaunchRequest(title: lantern, offline: true), together: .available, services: [.nex, .npln])))
     }
 
     @Test func aGameWithoutOnlinePlayStartsDirectly() async throws {

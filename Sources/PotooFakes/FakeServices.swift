@@ -212,6 +212,8 @@ public actor FakeRoomServer: RoomServer {
     public static let gamePort: UInt16 = 443
     public static let natCheckPort: UInt16 = 10025
 
+    public nonisolated let services: Set<OnlineService>
+    private let port: UInt16
     public private(set) var configuration: RoomServerConfiguration?
     public private(set) var clients: [any LANStream] = []
     private var matchedAccounts: Set<String> = []
@@ -221,7 +223,10 @@ public actor FakeRoomServer: RoomServer {
     private let hub = EventHub<RoomServerLog>()
     private let changes = EventHub<KeptRecord>(keepingNewest: 4096)
 
-    public init() {}
+    public init(services: Set<OnlineService> = [.nex, .npln], port: UInt16 = gamePort) {
+        self.services = services
+        self.port = port
+    }
 
     public func start(_ configuration: RoomServerConfiguration) async throws(Reason) {
         guard self.configuration == nil else { throw .busy }
@@ -242,13 +247,13 @@ public actor FakeRoomServer: RoomServer {
 
     public func connect(port: UInt16) throws(Reason) -> any LANStream {
         guard configuration != nil else { throw .roomServerNotRunning }
-        guard port == Self.gamePort else { throw .notFound }
+        guard port == self.port else { throw .notFound }
         let (server, client) = MemoryLANStream.pair()
         clients.append(server)
         return client
     }
 
-    public nonisolated func responder(for lan: LANPlan) -> any LANResponder {
+    public nonisolated func responder(for lan: LANPlan, services: Set<OnlineService>) -> any LANResponder {
         FakeResponder(natCheck: Set(lan.natCheck))
     }
 
