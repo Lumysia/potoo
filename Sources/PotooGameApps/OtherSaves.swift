@@ -17,7 +17,7 @@ struct OtherSaves {
         for title in await saves.keptTitles() where title != plan.build.title && home.looks(for: title) {
             if let copy = await copy(of: title) { found[title] = copy }
         }
-        try home.lay(others: found)
+        try await offThePool { [home, found] () throws(Reason) in try home.lay(others: found) }
     }
 
     /// Nil also when it can't be read, since the game plays without it.

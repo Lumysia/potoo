@@ -58,6 +58,10 @@ struct PSPHome: GameAppHome {
         let manager = FileManager.default, stick = others.appendingPathComponent(PSPSaves.stick, isDirectory: true)
         do {
             if manager.fileExists(atPath: others.path) { try manager.removeItem(at: others) }
+        } catch {
+            throw Reason(error)
+        }
+        do {
             var found: [(save: URL, isOwn: Bool)] = []
             for (title, folder) in saves.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
                 let disc = PSPCode.disc(of: title)
@@ -70,7 +74,7 @@ struct PSPHome: GameAppHome {
                 if !manager.fileExists(atPath: place.path) { try manager.copyItem(at: save, to: place) }
             }
         } catch {
-            throw Reason(error)
+            try? manager.removeItem(at: others)
         }
     }
 

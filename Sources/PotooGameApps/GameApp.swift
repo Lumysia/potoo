@@ -70,7 +70,8 @@ package protocol GameAppHome: Sendable {
     func lay(settings: [SettingID: SettingValue]) throws(Reason)
     /// Whether this game may look for the player's saves of that one.
     func looks(for title: TitleID) -> Bool
-    /// Copies of the saves of games it looks for. What the game does to them is not kept.
+    /// Copies of the saves of games it looks for, in place of those of the last start. The game starts without them when
+    /// they don't fit on the device, but never with the last player's.
     func lay(others: [TitleID: URL]) throws(Reason)
     /// Changes one of the engine's live settings for the running game.
     func change(_ setting: SettingID, to value: SettingValue) throws(Reason)
