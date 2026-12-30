@@ -340,10 +340,11 @@ public enum SessionOutcome: Codable, Hashable, Sendable {
 
     /// The game failed rather than being left: a failed launch, a crash or the GPU taken away.
     /// Only such an end before a new build's first frame rolls the build back; a player quitting
-    /// during shader preparation does not.
+    /// during shader preparation does not, nor does a mod that isn't made for the build.
     public var failedToRun: Bool {
         switch self {
-        case .launchFailed, .crashed, .gpuReclaimed: true
+        case .launchFailed(let reason): reason.code != Reason.modDoesNotFit.code
+        case .crashed, .gpuReclaimed: true
         case .exited, .killed: false
         }
     }

@@ -24,6 +24,7 @@ package struct PSPStandIn: StandIn {
         wait) i=0; while [ $i -lt 400 ]; do sleep 0.02; i=$((i+1)); done ;;
         kill) kill -9 $$ ;;
         crash) exit 134 ;;
+        unfit) echo "failed: The patch is for another disc."; echo ended; exit 1 ;;
         fail) echo "failed: unreadable"; echo ended; exit 1 ;;
         exit:*) echo ended; exit "${step#exit:}" ;;
       esac

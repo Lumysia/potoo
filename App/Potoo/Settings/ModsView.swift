@@ -95,7 +95,7 @@ struct ModsView: View {
     }
     #endif
 
-    private static let pickable: [UTType] = [.folder, .zip] + ["ips", "pchtxt"].compactMap { UTType(filenameExtension: $0) }
+    private static let pickable: [UTType] = [.folder, .zip] + ["ips", "pchtxt", "ppf", "xdelta", "vcdiff"].compactMap { UTType(filenameExtension: $0) }
 
     private func row(_ item: WorkshopItem) -> some View {
         ModToggle(model: model, item: item) { confirming = $0 }

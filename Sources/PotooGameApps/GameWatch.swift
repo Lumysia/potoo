@@ -111,6 +111,7 @@ actor GameWatch: GameFollower {
         await watching?.value
         let exit = exit ?? (game?.pid ?? folder.readProcessID()).flatMap(home.exit)
         if history.playable == nil, frame.isShown(in: home.logs) { record(SessionLine(event: .frame, time: exit?.at ?? Date())) }
+        if history.playable == nil, home.refusesMod() { record(SessionLine(event: .end, time: exit?.at ?? Date(), outcome: SessionLine.modRefused)) }
         if folder.isStopping { record(SessionLine(event: .end, time: exit?.at ?? Date(), outcome: "quit")) }
         let outcome = history.outcome(exit: exit) ?? .killed, ended = exit?.at ?? seen
         if history.playable != nil {

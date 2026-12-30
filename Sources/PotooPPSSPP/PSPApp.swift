@@ -13,6 +13,9 @@ struct PSPApp: GameApp {
         var memory: String
         /// Where the player's saves of other games lie.
         var others: String?
+        var patch: String?
+        /// The disc the engine makes with the patch.
+        var patched: String?
         var data: String
         var settings: String
         var name: String
@@ -60,12 +63,14 @@ struct PSPApp: GameApp {
 
     func launch(_ players: [GamePlayer], in room: GameRoom?, inheriting environment: [String: String]) throws(Reason) -> GameLaunch {
         guard let player = players.first(where: \.isPlaying) else { throw Reason.unexpected.with(["missing": "user"]) }
-        let memory = place.memory(of: player.id)
+        let memory = place.memory(of: player.id), patching = place.patching
         let config = Config(
             game: install.appendingPathComponent(file).path,
             assets: assets.path,
             memory: memory.path,
             others: FileManager.default.fileExists(atPath: place.others.path) ? place.others.path : nil,
+            patch: patching?.patch.path,
+            patched: patching?.disc.path,
             data: place.data.path,
             settings: place.settings.path,
             name: player.name,

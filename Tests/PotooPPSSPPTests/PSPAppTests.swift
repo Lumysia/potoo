@@ -57,6 +57,34 @@ import Testing
         #expect(FileManager.default.fileExists(atPath: cheats.appendingPathComponent("ULUS10041.ini").path))
     }
 
+    @Test func aPatchIsTheEnginesToApplyAndOneThatDoesNotFitIsNotTheBuildsFault() async throws {
+        let game = try PSPStandIn()
+        defer { game.remove() }
+        let mod = game.root.appendingPathComponent("Spanish", isDirectory: true), runtime = game.runtime()
+        try FileManager.default.createDirectory(at: mod, withIntermediateDirectories: true)
+        try Data("patch".utf8).write(to: mod.appendingPathComponent("a.ppf"))
+        func config() throws -> PSPApp.Config { try Wire.decode(PSPApp.Config.self, from: Data(#require(game.read("config")).utf8)) }
+        var plan = try game.plan("frame exit:0")
+        plan.overlays = [LaunchOverlay(entry: "spanish", role: .gameFiles, location: mod)]
+        _ = try await game.play(plan, on: runtime)
+        #expect(try String(contentsOfFile: #require(config().patch), encoding: .utf8) == "patch")
+        let made = game.home.patched.appendingPathComponent("game.iso")
+        #expect(try config().patched == made.path)
+        #expect(!FileManager.default.fileExists(atPath: game.home.title.appendingPathComponent("textures").path))
+        try FileManager.default.createDirectory(at: game.home.patched, withIntermediateDirectories: true)
+        try Data("disc".utf8).write(to: made)
+
+        plan = try game.plan("unfit")
+        plan.overlays = [LaunchOverlay(entry: "spanish", role: .gameFiles, location: mod)]
+        let outcome = try await game.play(plan, on: runtime).outcome
+        #expect(outcome == .launchFailed(Reason.modDoesNotFit))
+        #expect(outcome?.failedToRun == false)
+
+        _ = try await game.play(game.plan("frame exit:0"), on: runtime)
+        #expect(try config().patch == nil)
+        #expect(!FileManager.default.fileExists(atPath: made.path))
+    }
+
     @Test func aGameFindsTheSavesOfOtherPSPGames() async throws {
         let game = try PSPStandIn()
         defer { game.remove() }

@@ -1,16 +1,17 @@
 import Foundation
 import PotooInterface
 
-/// PSP mods are texture packs: a folder with the list PPSSPP reads, or with pictures alone in one named after
-/// the game's disc.
+/// A PSP mod is a texture pack or a patch for the game's disc, such as a translation. A pack is a folder with the
+/// list PPSSPP reads, or with pictures alone in one named after the game's disc.
 public struct PSPMods: ModLayout {
-    private static let list = "textures.ini"
+    private static let list = "textures.ini", disc = "disc"
+    private static let patches: Set<String> = ["ppf", "xdelta", "vcdiff"]
     private static let pictures: Set<String> = ["png", "zim", "dds", "ktx2", "basis"]
     private static let memoryStick: Set<String> = ["psp", "textures"]
 
     public init() {}
 
-    public var nothingFound: Reason { .noTexturePackFound }
+    public var nothingFound: Reason { .noPSPModFound }
 
     public func mods(in folder: URL) -> [FoundMod] {
         var found: [FoundMod] = []
@@ -18,15 +19,28 @@ public struct PSPMods: ModLayout {
         return found.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    /// A game takes one pack, so every pack brings the list, even one that has none of its own.
+    /// A game takes one pack, so every pack brings the list, even one that has none of its own, and one patch.
     public func contents(of mod: URL) -> ModContents {
-        guard Self.names(in: mod).contains(where: { $0.lowercased() == Self.list }) || Self.hasPictures(mod) else { return ModContents(parts: []) }
-        return ModContents(parts: [ModContents.Part(kind: .resourceMod, locations: [mod], replaces: [Self.list])])
+        var replaces: Set<String> = []
+        if Self.isTexturePack(mod) { replaces.insert(Self.list) }
+        if Self.patch(in: mod) != nil { replaces.insert(Self.disc) }
+        guard !replaces.isEmpty else { return ModContents(parts: []) }
+        return ModContents(parts: [ModContents.Part(kind: .resourceMod, locations: [mod], replaces: replaces)])
+    }
+
+    package static func isTexturePack(_ mod: URL) -> Bool {
+        names(in: mod).contains { $0.lowercased() == list } || hasPictures(mod)
+    }
+
+    /// Nil also with several, which are versions to choose from.
+    package static func patch(in mod: URL) -> URL? {
+        let found = names(in: mod).filter { !$0.hasPrefix(".") && patches.contains(($0 as NSString).pathExtension.lowercased()) }
+        return found.count == 1 ? mod.appendingPathComponent(found[0]) : nil
     }
 
     private func collect(_ folder: URL, path: [String], into found: inout [FoundMod]) {
         let title = path.lazy.reversed().compactMap(Self.title).first
-        if Self.names(in: folder).contains(where: { $0.lowercased() == Self.list }) || Self.title(path[path.count - 1]) != nil && Self.hasPictures(folder) {
+        if Self.names(in: folder).contains(where: { $0.lowercased() == Self.list }) || Self.patch(in: folder) != nil || Self.title(path[path.count - 1]) != nil && Self.hasPictures(folder) {
             let name = path.last { Self.title($0) == nil && !Self.memoryStick.contains($0.lowercased()) }
             found.append(FoundMod(name: name ?? path[path.count - 1], folder: folder, title: title))
             return

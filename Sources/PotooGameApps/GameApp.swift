@@ -63,6 +63,8 @@ package protocol GameAppHome: Sendable {
     func prepare() throws(Reason)
     func live(_ save: PlayedSave) -> URL?
     func refusedSave() -> String?
+    /// Whether the game didn't start because a mod isn't made for it.
+    func refusesMod() -> Bool
     func exit(of pid: Int32) -> ExitRecord?
     /// `folders` hold game files, the first winning.
     func lay(mods folders: [URL]) throws(Reason)
@@ -93,6 +95,7 @@ extension GameAppHome {
     package func lay(mods folders: [URL]) throws(Reason) {}
     package func lay(cheats folder: URL?, of build: GameBuildID) throws(Reason) {}
     package func lay(settings: [SettingID: SettingValue]) throws(Reason) {}
+    package func refusesMod() -> Bool { false }
     package func looks(for title: TitleID) -> Bool { false }
     package func lay(others: [TitleID: URL]) throws(Reason) {}
     package func change(_ setting: SettingID, to value: SettingValue) throws(Reason) {

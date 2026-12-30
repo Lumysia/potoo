@@ -90,6 +90,6 @@ package struct PSPEngine: GameAppEngine {
     package func caches(title: URL) -> [URL] {
         let home = PSPHome(title: title)
         let players = (try? FileManager.default.contentsOfDirectory(atPath: home.saves.path)) ?? []
-        return players.map { home.memory(of: $0).appendingPathComponent("PSP/SYSTEM/CACHE", isDirectory: true) }
+        return [home.patched] + players.map { home.memory(of: $0).appendingPathComponent("PSP/SYSTEM/CACHE", isDirectory: true) }
     }
 }
