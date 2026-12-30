@@ -31,9 +31,9 @@ final class TestEngine: EngineBuilder {
         var failPipelines = false
         var makesPipelines = false
         var pipelineWorkFound: [Bool] = []
-        var shopArt: [ShopArt.Kind: [TitleID: Data]] = [:]
+        var shopArt: [ArtKind: [TitleID: Data]] = [:]
         var shopOffline = false
-        var shopAsks: [ShopArt.Kind: [TitleID]] = [:]
+        var shopAsks: [ArtKind: [TitleID]] = [:]
         var described: [String] = []
         var readings: [String: String] = [:]
         var remade: Set<ChunkRole>? = [.code]
@@ -87,8 +87,8 @@ final class TestEngine: EngineBuilder {
     var described: [String] { state.withLock { $0.described } }
 
     var builds: [EngineJob] { state.withLock { $0.builds } }
-    func shopAsks(_ kind: ShopArt.Kind) -> [TitleID] { state.withLock { $0.shopAsks[kind] ?? [] } }
-    func setShopArt(_ kind: ShopArt.Kind, _ data: Data, for title: TitleID) { state.withLock { $0.shopArt[kind, default: [:]][title] = data } }
+    func shopAsks(_ kind: ArtKind) -> [TitleID] { state.withLock { $0.shopAsks[kind] ?? [] } }
+    func setShopArt(_ kind: ArtKind, _ data: Data, for title: TitleID) { state.withLock { $0.shopArt[kind, default: [:]][title] = data } }
     func setShopOffline(_ offline: Bool) { state.withLock { $0.shopOffline = offline } }
 
     func setToolchain(_ version: String) { state.withLock { $0.toolchainVersion = version } }
@@ -196,7 +196,7 @@ final class TestEngine: EngineBuilder {
         }
     }
 
-    func art(_ kind: ShopArt.Kind, of title: TitleID, to file: URL) async throws(Reason) -> Bool {
+    func art(_ kind: ArtKind, of title: TitleID, to file: URL) async throws(Reason) -> Bool {
         let (data, offline) = state.withLock { state in
             state.shopAsks[kind, default: []].append(title)
             return (state.shopArt[kind]?[title], state.shopOffline)

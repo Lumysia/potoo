@@ -30,6 +30,7 @@ struct DeviceParts: Sendable {
     let deviceClass: DeviceClass
     let iCloudContainer: String?
     let hasICloud: Bool
+    let platforms: GamePlatforms
     let engine: NxnativeRuntime
     let engines: EngineRegistry
     let device: DeviceInfo
@@ -103,6 +104,7 @@ public enum Assembly {
             deviceClass: deviceClass,
             iCloudContainer: iCloudContainer,
             hasICloud: AppSignature.running.hasICloud,
+            platforms: try GamePlatforms([.nintendoSwitch]),
             engine: engine,
             engines: try EngineRegistry(engines),
             device: device,

@@ -55,7 +55,7 @@ extension BuildService {
         }
     }
 
-    private func wantedShopArt() throws(Reason) -> [(title: String, kind: ShopArt.Kind)] {
+    private func wantedShopArt() throws(Reason) -> [(title: String, kind: ArtKind)] {
         let covered = Set(try storedCovers().filter { !$0.value.isEmpty }.keys)
         let (sources, asked) = try database.reading { db in
             (try SourceRow.filter(Column("title") != nil).order(Column("title")).fetchAll(db), try ShopArtRow.fetchAll(db))
@@ -67,7 +67,7 @@ extension BuildService {
         }
     }
 
-    private func art(_ kind: ShopArt.Kind, of title: String, to file: URL) async -> Bool? {
+    private func art(_ kind: ArtKind, of title: String, to file: URL) async -> Bool? {
         var isKnown = true
         for engine in engines {
             guard let found = try? await engine.setup.builder.art(kind, of: TitleID(title), to: file) else {
@@ -137,9 +137,9 @@ extension BuildService {
 
     static let shopLanguage = "en-US"
 
-    func shopArt() throws(Reason) -> [String: [ShopArt.Kind: CoverImage]] {
+    func shopArt() throws(Reason) -> [String: [ArtKind: CoverImage]] {
         let offered = try offeredImages()
-        var art: [String: [ShopArt.Kind: CoverImage]] = [:]
+        var art: [String: [ArtKind: CoverImage]] = [:]
         for row in try storedShopArt() {
             guard let stored = row.stored.map({ Digest($0) }), let fileID = offered[stored] else { continue }
             art[row.title, default: [:]][row.kind] = CoverImage(digest: fileID, size: try layout.chunks.size(of: stored))

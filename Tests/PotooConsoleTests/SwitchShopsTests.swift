@@ -1,8 +1,9 @@
 import Foundation
-@testable import PotooInterface
+@testable import PotooConsole
+import PotooInterface
 import Testing
 
-struct ShopArtTests {
+struct SwitchShopsTests {
     private static let title: TitleID = "0400000000012000"
     private static let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0, 1, 2])
     private static let link = URL(string: "https://ec.nintendo.com/apps/0400000000012000/US")!
@@ -16,7 +17,7 @@ struct ShopArtTests {
     """.utf8)
 
     private func find(_ answers: [URL: (Data, Int)]) async throws(Reason) -> Data? {
-        try await ShopArt.find(.cover, of: Self.title) { url throws(Reason) in
+        try await SwitchShops.find(.cover, of: Self.title) { url throws(Reason) in
             guard let answer = answers[url] else { throw .offline }
             return answer
         }

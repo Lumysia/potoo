@@ -15,7 +15,7 @@ struct ShopArtRow: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "shopArt"
 
     var title: String
-    var kind: ShopArt.Kind
+    var kind: ArtKind
     var stored: String?
 }
 
@@ -46,7 +46,7 @@ struct SourceEngineRow: Codable, FetchableRecord, PersistableRecord {
 
 extension SourceDescription.Kind: DatabaseValueConvertible {}
 
-extension ShopArt.Kind: DatabaseValueConvertible {}
+extension ArtKind: DatabaseValueConvertible {}
 
 struct CodeModRow: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "codeMod"

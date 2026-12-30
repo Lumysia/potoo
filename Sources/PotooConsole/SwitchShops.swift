@@ -2,24 +2,18 @@ import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
+import PotooInterface
 
 /// A game's art from its Nintendo eShop listing, asked for by title id, so nobody needs a copy of
 /// a whole shop database.
-public enum ShopArt {
-    public enum Kind: String, CaseIterable, Codable, Sendable {
-        /// The square art, for a game whose files carry no icon.
-        case cover
-        /// The wide key art, 1920×1080.
-        case banner
-    }
-
-    public static let timeout: TimeInterval = 15
+enum SwitchShops {
+    static let timeout: TimeInterval = 15
 
     typealias Ask = @Sendable (URL) async throws(Reason) -> (data: Data, status: Int)
 
     /// False when no shop has the art; throws when that is unknown, because a shop that may have
     /// it didn't answer.
-    public static func fetch(_ kind: Kind, of title: TitleID, to file: URL) async throws(Reason) -> Bool {
+    static func fetch(_ kind: ArtKind, of title: TitleID, to file: URL) async throws(Reason) -> Bool {
         guard let image = try await find(kind, of: title, asking: ask) else { return false }
         do {
             try image.write(to: file)
@@ -29,7 +23,7 @@ public enum ShopArt {
         return true
     }
 
-    static func find(_ kind: Kind, of title: TitleID, asking ask: Ask) async throws(Reason) -> Data? {
+    static func find(_ kind: ArtKind, of title: TitleID, asking ask: Ask) async throws(Reason) -> Data? {
         var unknown: Reason?
         do throws(Reason) {
             if let image = try await NintendoStore.image(kind, of: title, asking: ask) { return image }
@@ -63,7 +57,7 @@ public enum ShopArt {
 
 /// api.nlib.cc, which lists games by title id.
 enum TitleArchive {
-    static func url(_ kind: ShopArt.Kind, of title: TitleID) -> URL {
+    static func url(_ kind: ArtKind, of title: TitleID) -> URL {
         let name = switch kind {
         case .cover: "icon"
         case .banner: "banner"
@@ -71,8 +65,8 @@ enum TitleArchive {
         return URL(string: "https://api.nlib.cc/nx/\(title)/\(name)")!
     }
 
-    static func image(_ kind: ShopArt.Kind, of title: TitleID, asking ask: ShopArt.Ask) async throws(Reason) -> Data? {
-        try ShopArt.image(from: try await ask(url(kind, of: title)))
+    static func image(_ kind: ArtKind, of title: TitleID, asking ask: SwitchShops.Ask) async throws(Reason) -> Data? {
+        try SwitchShops.image(from: try await ask(url(kind, of: title)))
     }
 }
 
@@ -83,7 +77,7 @@ enum NintendoStore {
         URL(string: "https://ec.nintendo.com/apps/\(title)/US")!
     }
 
-    static func image(_ kind: ShopArt.Kind, of title: TitleID, asking ask: ShopArt.Ask) async throws(Reason) -> Data? {
+    static func image(_ kind: ArtKind, of title: TitleID, asking ask: SwitchShops.Ask) async throws(Reason) -> Data? {
         let page = try await ask(page(of: title))
         switch page.status {
         case 200: break
@@ -91,10 +85,10 @@ enum NintendoStore {
         default: throw .unexpected
         }
         guard let url = try imageURL(kind, of: title, inPage: page.data) else { return nil }
-        return try ShopArt.image(from: try await ask(url))
+        return try SwitchShops.image(from: try await ask(url))
     }
 
-    static func imageURL(_ kind: ShopArt.Kind, of title: TitleID, inPage page: Data) throws(Reason) -> URL? {
+    static func imageURL(_ kind: ArtKind, of title: TitleID, inPage page: Data) throws(Reason) -> URL? {
         guard let start = page.range(of: Data(#"<script id="__NEXT_DATA__""#.utf8)),
               let open = page.range(of: Data(">".utf8), in: start.upperBound..<page.endIndex),
               let close = page.range(of: Data("</script>".utf8), in: open.upperBound..<page.endIndex),

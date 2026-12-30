@@ -3,6 +3,7 @@ import Foundation
 import PotooInterface
 
 public struct AppServices: Sendable {
+    public var platforms: GamePlatforms
     public var library: any GameLibrary
     public var installer: any Installer
     public var engines: EngineRegistry
@@ -30,6 +31,7 @@ public struct AppServices: Sendable {
     public var importFolder: URL
 
     public init(
+        platforms: GamePlatforms,
         library: any GameLibrary,
         installer: any Installer,
         engines: EngineRegistry,
@@ -54,11 +56,14 @@ public struct AppServices: Sendable {
         amiibo: (any AmiiboLibrary)? = nil,
         importFolder: URL? = nil
     ) {
+        self.platforms = platforms
         self.library = library
         self.installer = installer
         self.engines = engines
         self.buildClient = buildClient
-        covers = GameCovers(client: buildClient, folder: system.storage.folder(.covers))
+        covers = GameCovers(client: buildClient, folder: system.storage.folder(.covers)) { (title, file) async throws(Reason) -> Bool in
+            try await platforms.platform(of: title)?.art(.banner, of: title, to: file) ?? false
+        }
         self.sessions = sessions
         self.saves = saves
         self.saveSync = saveSync

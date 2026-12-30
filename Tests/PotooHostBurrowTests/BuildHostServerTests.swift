@@ -186,7 +186,7 @@ private struct FailingEngine: EngineBuilder {
             return SourceDescription(title: "0100000000010000", kind: .base, version: 0, covers: [:], names: ["en": String(text.dropFirst(5))])
         }
     }
-    func art(_ kind: ShopArt.Kind, of title: TitleID, to file: URL) async throws(Reason) -> Bool { false }
+    func art(_ kind: ArtKind, of title: TitleID, to file: URL) async throws(Reason) -> Bool { false }
     func nextParts(after artifact: ArtifactManifest, at commit: String) async -> [NextBuild.Part]? { nil }
     func makesPipelines(_ artifact: ArtifactManifest) -> Bool { false }
     func engineData(for parts: [(part: EnginePart, chunk: Chunk)]) throws(Reason) -> Data { Data() }

@@ -20,6 +20,21 @@ import Testing
         #expect(GamePlatform(id: "kite", name: "Kite").title("../lantern") == nil)
     }
 
+    @Test func artIsAskedOfTheGamesOwnPlatform() async throws {
+        let drawn = GamePlatform(id: "kite", name: "Kite", art: { kind, _, _ in kind == .banner })
+        let platforms = try GamePlatforms([digits, drawn]), file = URL(filePath: "/dev/null")
+        #expect(try await drawn.art(.banner, of: "KITE-LANTERN", to: file))
+        #expect(try await !drawn.art(.banner, of: "0042", to: file))
+        #expect(try await !digits.art(.banner, of: "0042", to: file))
+        #expect(platforms.platform(of: "KITE-LANTERN")?.id == "kite" && platforms.platform(of: "0042")?.id == "digits" && platforms.platform(of: "OTHER-1") == nil)
+    }
+
+    @Test func aTitleTwoPlatformsClaimIsNeithers() throws {
+        let numbers = GamePlatform.unprefixed(id: "numbers", name: "Numbers") { $0.count <= 4 && $0.allSatisfy(\.isNumber) }
+        let platforms = try GamePlatforms([digits, numbers])
+        #expect(platforms.platform(of: "0042") == nil && platforms.platform(of: "042")?.id == "numbers")
+    }
+
     @Test func aBareCodeNeverLooksLikeAnotherPlatformsTitle() {
         #expect(!GamePlatform.unprefixed(id: "any", name: "Any", isCode: { _ in true }).has("KITE-LANTERN"))
     }

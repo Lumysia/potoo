@@ -150,6 +150,7 @@ public struct OpenedApp: Sendable {
 
     func services(burrow: Opened, players: any Players) -> AppServices {
         AppServices(
+            platforms: parts.platforms,
             library: library,
             installer: installer,
             engines: parts.engines,
