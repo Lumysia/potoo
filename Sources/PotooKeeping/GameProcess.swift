@@ -27,6 +27,11 @@ package enum GameProcess {
     }
 
     #if canImport(AppKit)
+    /// The process whose windows are the game's: `pid` or one it started.
+    static func shown(by pid: Int32) async -> Int32? {
+        await MainActor.run { game(startedBy: pid)?.processIdentifier }
+    }
+
     @MainActor private static func game(startedBy pid: Int32) -> NSRunningApplication? {
         let apps = NSWorkspace.shared.runningApplications
         return apps.first { $0.processIdentifier == pid } ?? apps.first { descends($0.processIdentifier, from: pid) }

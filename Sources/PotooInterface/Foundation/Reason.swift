@@ -109,6 +109,8 @@ extension Reason {
     public static let engineTooOldToShare = declare("engine-too-old-to-share")
     /// The player hasn't let Potoo use the microphone.
     public static let microphoneNotAllowed = declare("microphone-not-allowed")
+    /// The player hasn't let Potoo record a game's window, which macOS asks for.
+    public static let screenRecordingNotAllowed = declare("screen-recording-not-allowed")
     /// Nobody in a call could be reached any more.
     public static let callDropped = declare("call-dropped")
     public static let firstLaunchFailed = declare("first-launch-failed")

@@ -11,9 +11,13 @@ package protocol RunningGame: Sendable {
     func leaveSound(_ isLeft: Bool) async
     func bringForward() async -> Bool
     func overlayRequests() -> AsyncStream<Void>
+    /// `EngineSession.share` for this game.
+    func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason)
 }
 
 extension RunningGame {
+    package func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) { throw .unsupported.with(["command": "share"]) }
+
     package func leaveSound(_ isLeft: Bool) async {}
 }
 

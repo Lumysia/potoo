@@ -33,7 +33,7 @@ package struct PSPEngine: GameAppEngine {
 
     package var capabilities: Set<Capability> {
         var capabilities: Set<Capability> = [.cheats, .resourceMods, .localWireless, .onlineRooms]
-        if form == .framework { capabilities.insert(.inGameOverlay) }
+        capabilities.insert(form == .framework ? .inGameOverlay : .sharing)
         return capabilities
     }
 

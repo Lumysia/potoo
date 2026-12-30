@@ -27,6 +27,7 @@ package struct PlayedGame: RunningGame {
 
     package let pid: Int32
     private let runs: @Sendable () -> Bool
+    private let capture = GameCapture()
 
     package init(pid: Int32, isRunning: @escaping @Sendable () -> Bool) {
         self.pid = pid
@@ -38,6 +39,8 @@ package struct PlayedGame: RunningGame {
     package func overlay(_ state: OverlayState) async {}
 
     package func bringForward() async -> Bool { await GameProcess.bringForward(pid) }
+
+    package func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) { try await capture.share(pid, with: tap, at: size) }
 
     package func overlayRequests() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
 

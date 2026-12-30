@@ -129,7 +129,7 @@ public actor LiveSharing: GameSharing {
         do throws(BurrowError) { share = try line.share(details.bytes) } catch { throw Reason(burrow: error) }
         number += 1
         let number = number
-        let feed = ShareFeed(share, encoder: makeEncoder())
+        let feed = ShareFeed(share, encoder: makeEncoder(), whenEnded: { [weak self] in Task { await self?.stop(number) } })
         own = Own(number: number, line: share, feed: feed, pace: PicturePace(bitrate: Self.start))
         do throws(Reason) {
             try await sessions.share(with: feed, at: PicturePace(bitrate: Self.start).size)

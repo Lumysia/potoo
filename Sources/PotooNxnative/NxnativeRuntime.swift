@@ -196,8 +196,8 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     public func capabilities(of build: InstalledBuild, on device: DeviceInfo) async -> Set<Capability> {
-        var capabilities: Set<Capability> = [.localWireless, .onlineRooms, .cloudSaves, .multipleUserSlots, .cheats, .resourceMods, .codeMods, .codePlugins, .inGameOverlay]
-        if device.deviceClass != .mac { capabilities.formUnion([.screenshots, .sharing]) }
+        var capabilities: Set<Capability> = [.localWireless, .onlineRooms, .cloudSaves, .multipleUserSlots, .cheats, .resourceMods, .codeMods, .codePlugins, .inGameOverlay, .sharing]
+        if device.deviceClass != .mac { capabilities.insert(.screenshots) }
         let switches = (try? LauncherSettings(contentsOf: GameLayout(folder: build.folder).launcherList))?.rows.map(\.env) ?? []
         if switches.contains("DM_HDR") { capabilities.insert(.hdr) }
         if switches.contains(Self.amiiboSwitch) { capabilities.insert(.amiibo) }

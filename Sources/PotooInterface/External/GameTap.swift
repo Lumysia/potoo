@@ -12,8 +12,12 @@ public protocol GameTap: AnyObject, Sendable {
     /// One picture, on a thread of the engine's that must not be kept waiting. The engine has few
     /// buffers and leaves pictures out while all of them are held.
     func picture(_ buffer: GamePictureBuffer, at time: UInt64)
-    /// What one of the game's sound outputs plays next, on the audio thread: copy it and return.
+    /// What one of the game's sound outputs plays next or has just played, on the audio thread:
+    /// copy it and return.
     func sound(_ piece: GameSoundPiece)
+    /// Nothing more comes, though nobody here asked for that: the player stopped it in the
+    /// system's menu bar, or the game's window is gone.
+    func ended()
 }
 
 public struct GameSoundPiece {

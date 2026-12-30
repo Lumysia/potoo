@@ -73,6 +73,18 @@ struct LiveSharingTests {
         #expect(await world.session.tap == nil)
     }
 
+    @Test func aShareTheSystemStoppedEnds() async throws {
+        let world = try await World()
+        let friend = try await world.callWithFriend()
+        try await world.sharing.start()
+        let share = friend.watch(try #require(try await first(friend.shares) { !$0.isEmpty }.first).from)
+        try await eventually { await world.session.tap != nil }
+        try #require(await world.session.tap).ended()
+        for await _ in share.pictures {}
+        try await eventually { world.shown.own == nil }
+        #expect(await world.session.tap == nil)
+    }
+
     @Test func aBuildThatCannotShareSaysSo() async throws {
         let world = try await World()
         let friend = try await world.callWithFriend()

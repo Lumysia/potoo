@@ -53,6 +53,20 @@ struct ShareFeedTests {
         #expect(heard[2 * (lag + 800)] == 0)
     }
 
+    @Test func soundThatArrivesAfterItWasPlayedIsStillSentWhole() {
+        let mix = GameSoundMix()
+        let start: UInt64 = 1_000_000_000
+        var heard: [Float] = []
+        for piece in 0..<50 {
+            let time = start + UInt64(piece) * 10_000_000
+            write(mix, output: 0, level: 8_192, frames: 480, at: time, arriving: time + 60_000_000)
+            heard += read(mix, at: time + 60_000_000)
+        }
+        let first = heard.firstIndex { $0 != 0 } ?? heard.count
+        #expect(heard.count - first > 2 * 480 * 40)
+        #expect(heard[first...].allSatisfy { abs($0 - 0.25) < 0.01 })
+    }
+
     @Test func anotherRateKeepsItsPitchAcrossPieces() {
         let mix = GameSoundMix()
         let start: UInt64 = 1_000_000_000
@@ -60,7 +74,7 @@ struct ShareFeedTests {
         let tone = (0..<3_200).map { Int16(sin(Double($0) * 2 * .pi * 440 / 32_000) * 16_000) }
         for piece in 0..<10 {
             tone[(piece * 320)..<((piece + 1) * 320)].withUnsafeBufferPointer {
-                mix.write(GameSoundPiece(output: 0, samples: $0.baseAddress!, frames: 320, channels: 1, rate: 32_000, time: start + UInt64(piece) * 10_000_000))
+                mix.write(GameSoundPiece(output: 0, samples: $0.baseAddress!, frames: 320, channels: 1, rate: 32_000, time: start + UInt64(piece) * 10_000_000), at: start)
             }
         }
         let heard = read(mix, at: start + 120_000_000)
@@ -70,9 +84,9 @@ struct ShareFeedTests {
         #expect((42...44).contains(crossings))
     }
 
-    private func write(_ mix: GameSoundMix, output: Int, level: Int16, frames: Int, at time: UInt64) {
+    private func write(_ mix: GameSoundMix, output: Int, level: Int16, frames: Int, at time: UInt64, arriving now: UInt64? = nil) {
         [Int16](repeating: level, count: frames * 2).withUnsafeBufferPointer {
-            mix.write(GameSoundPiece(output: output, samples: $0.baseAddress!, frames: frames, channels: 2, rate: 48_000, time: time))
+            mix.write(GameSoundPiece(output: output, samples: $0.baseAddress!, frames: frames, channels: 2, rate: 48_000, time: time), at: now ?? time)
         }
     }
 

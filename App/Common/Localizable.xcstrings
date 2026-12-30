@@ -59150,6 +59150,46 @@
         }
       }
     },
+    "Potoo can’t record the game’s window. Allow Potoo under Screen & System Audio Recording in System Settings, then open Potoo again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo darf das Fenster des Spiels nicht aufnehmen. Erlaube es Potoo in den Systemeinstellungen unter „Bildschirm- & Systemaudioaufnahme“ und öffne Potoo dann erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo no puede grabar la ventana del juego. Permíteselo a Potoo en Ajustes del Sistema, en «Grabación de pantalla y audio del sistema», y vuelve a abrir Potoo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo ne peut pas enregistrer la fenêtre du jeu. Autorisez Potoo dans Réglages Système, sous « Enregistrement de l’écran et de l’audio du système », puis rouvrez Potoo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooはゲームのウインドウを収録できません。システム設定の「画面収録とシステムオーディオ録音」でPotooを許可してから、Potooを開き直してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 无法录制游戏窗口。请在“系统设置”的“录屏与系统录音”中允许 Potoo，然后重新打开 Potoo。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 無法錄製遊戲視窗。請在「系統設定」的「螢幕與系統錄音」中允許 Potoo，然後重新打開 Potoo。"
+          }
+        }
+      }
+    },
     "Potoo can’t use the microphone. Turn it on for Potoo in your device’s settings.": {
       "localizations": {
         "de": {

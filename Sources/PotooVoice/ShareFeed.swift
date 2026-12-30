@@ -14,11 +14,13 @@ final class ShareFeed: GameTap {
     private let line: any ShareLine
     private let start: UInt64
     private let now: @Sendable () -> UInt64
+    private let whenEnded: @Sendable () -> Void
 
-    init(_ line: any ShareLine, encoder: any PictureEncoder, now: @escaping @Sendable () -> UInt64 = { DispatchTime.now().uptimeNanoseconds }) {
+    init(_ line: any ShareLine, encoder: any PictureEncoder, whenEnded: @escaping @Sendable () -> Void = {}, now: @escaping @Sendable () -> UInt64 = { DispatchTime.now().uptimeNanoseconds }) {
         self.line = line
         self.encoder = encoder
         self.now = now
+        self.whenEnded = whenEnded
         start = now()
         encoder.begin { [line, start] picture, time in
             line.send(GamePicture(time: Self.milliseconds(time, since: start), isWhole: picture.isWhole, bytes: PictureBytes.pack(picture)))
@@ -30,7 +32,11 @@ final class ShareFeed: GameTap {
     }
 
     func sound(_ piece: GameSoundPiece) {
-        mix.write(piece)
+        mix.write(piece, at: now())
+    }
+
+    func ended() {
+        whenEnded()
     }
 
     /// Sends what the game plays until it is cancelled.

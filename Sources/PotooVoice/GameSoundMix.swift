@@ -7,19 +7,26 @@ import Synchronization
 final class GameSoundMix: Sendable {
     static let channels = SoundLine.channels
     private static let outputs = 4
-    /// Reading stays this far behind the clock, so an output that is a little late still counts.
-    private static let lag = SoundLine.rate / 50
+    /// Reading stays at least this far behind the clock, so an output that is a little late still
+    /// counts, and further behind when what is heard arrives later than that.
+    private static let leastLag = SoundLine.rate / 50
+    private static let mostLag = SoundLine.rate / 5
 
     private let lines = (0..<outputs).map { _ in SoundLine() }
     private let position = Mutex<Int?>(nil)
+    private let lag = Atomic<Int>(leastLag)
 
-    func write(_ piece: GameSoundPiece) {
+    func write(_ piece: GameSoundPiece, at now: UInt64) {
+        guard piece.rate > 0 else { return }
+        let heard = SoundLine.frame(at: piece.time) + piece.frames * SoundLine.rate / piece.rate
+        let needed = min(Self.mostLag, SoundLine.frame(at: now) - heard + Self.leastLag)
+        if needed > lag.load(ordering: .relaxed) { lag.store(needed, ordering: .relaxed) }
         lines.first { $0.belongs(to: piece.output) }?.write(piece)
     }
 
     /// What was heard since the last time, and the time of its first sample.
     func read(at now: UInt64, _ take: (UnsafeBufferPointer<Float>, UInt64) -> Void) {
-        let end = SoundLine.frame(at: now) - Self.lag
+        let end = SoundLine.frame(at: now) - lag.load(ordering: .relaxed)
         let start = position.withLock { position in
             defer { position = max(end, position ?? end) }
             return max(position ?? end, end - SoundLine.capacity / 2)
@@ -63,7 +70,7 @@ private final class SoundLine: @unchecked Sendable {
     }
 
     func write(_ piece: GameSoundPiece) {
-        guard piece.frames > 0, piece.channels > 0, piece.rate > 0 else { return }
+        guard piece.frames > 0, piece.channels > 0 else { return }
         let start = Self.frame(at: piece.time)
         var end = written.load(ordering: .relaxed)
         if start > end + Self.slack {
