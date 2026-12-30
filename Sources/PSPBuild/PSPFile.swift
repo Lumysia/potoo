@@ -9,7 +9,7 @@ struct PSPFile: Decodable {
         case kind, icon, title = "TITLE", titles, disc = "DISC_ID", category = "CATEGORY", discVersion = "DISC_VERSION", appVersion = "APP_VER"
     }
 
-    private static let homebrew = "MG"
+    private static let homebrew = "MG", patch = "PG"
     private static let icon = "icon.png"
 
     var kind: String
@@ -28,20 +28,28 @@ struct PSPFile: Decodable {
         return read
     }
 
-    /// Nil for a file that is no game PPSSPP plays by itself: a video, a PS1 game, an update or a
-    /// program without a title.
+    /// Nil for a file that belongs to no game PPSSPP plays: a video, a PS1 game, the loose
+    /// executable of an update or a program without a title.
     var code: String? {
         switch kind {
-        case "disc": realDisc
-        case "package": isHomebrew ? title.flatMap(PSPCode.homebrew(titled:)) : realDisc
+        case "disc", "update", "addon": realDisc
+        case "package": category == Self.patch ? nil : isHomebrew ? title.flatMap(PSPCode.homebrew(titled:)) : realDisc
         default: nil
         }
     }
 
     var isHomebrew: Bool { kind == "package" && category == Self.homebrew }
 
+    var part: SourceDescription.Kind {
+        switch kind {
+        case "update": .update
+        case "addon": .dlc
+        default: .base
+        }
+    }
+
     /// Files say anything here, and it goes into names and numbers.
-    var version: String { [appVersion, discVersion].compactMap { $0 }.first(where: Self.isVersion) ?? "1.00" }
+    var version: String { [appVersion, discVersion].compactMap { $0 }.first(where: Self.isVersion).map(Self.plain) ?? "1.00" }
 
     private var realDisc: String? {
         disc.map { $0.replacing("-", with: "").uppercased() }.flatMap { PSPCode.isDisc($0) ? $0 : nil }
@@ -50,18 +58,18 @@ struct PSPFile: Decodable {
     func description(art: URL) -> SourceDescription? {
         guard let game = code.flatMap(GamePlatform.psp.title) else { return nil }
         return SourceDescription(
-            title: game, kind: .base, version: Self.number(version),
+            title: game, kind: part, version: Self.number(version),
             covers: icon ? [PSPLanguage.of(disc: realDisc): art.appending(path: Self.icon)] : [:],
-            displayVersion: version, names: names
+            displayVersion: part == .dlc ? nil : version, names: part == .update ? [:] : names
         )
     }
 
     /// The same for every copy of a disc however it was compressed. Homebrew rarely counts its
     /// versions, so there each file is a build of its own.
-    func gameBuild(of file: Digest) -> GameBuildID? {
+    func gameBuild(of file: Digest, updatedBy update: PSPFile?) -> GameBuildID? {
         guard let code else { return nil }
         if isHomebrew { return file.rawValue.split(separator: ":").last.map { GameBuildID(String($0.prefix(32))) } }
-        return GameBuildID("\(code)-\(version)")
+        return GameBuildID("\(code)-\((update ?? self).version)")
     }
 
     private var names: [String: String] {
@@ -74,6 +82,12 @@ struct PSPFile: Decodable {
 
     private static func line(_ name: String) -> String {
         name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// Updates write 1.01 as 01.01.
+    private static func plain(_ version: String) -> String {
+        let number = number(version)
+        return "\(number / 100).\(version.suffix(2))"
     }
 
     /// 1.05 is 105.

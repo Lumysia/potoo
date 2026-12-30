@@ -53,7 +53,8 @@ struct PSPBuilderTests {
 
     @Test(arguments: [
         #"{"kind": "unknown", "icon": false}"#, #"{"kind": "video", "DISC_ID": "ULUS10041", "icon": false}"#, #"{"kind": "ps1", "DISC_ID": "SLUS00001", "icon": false}"#,
-        #"{"kind": "update", "icon": false}"#, #"{"kind": "disc", "DISC_ID": "../..", "icon": false}"#, #"{"kind": "package", "CATEGORY": "MG", "icon": false}"#,
+        #"{"kind": "update", "icon": false}"#, #"{"kind": "disc", "DISC_ID": "../..", "icon": false}"#,
+        #"{"kind": "package", "DISC_ID": "ULJS00001", "CATEGORY": "PG", "APP_VER": "01.03", "icon": false}"#, #"{"kind": "package", "CATEGORY": "MG", "icon": false}"#,
     ]) func whatIsNoGameIsPassedOver(says: String) async throws {
         let engine = try await FakeRelease()
         defer { engine.remove() }
@@ -87,6 +88,44 @@ struct PSPBuilderTests {
 
         let next = await engine.builder.nextParts(after: artifact, at: "newer")
         #expect(next?.filter(\.isRemade).map(\.chunk.digest) == ["0", "1"])
+    }
+
+    private static func update(_ disc: String = "ULJS00001") -> String {
+        #"{"kind": "update", "DISC_ID": "\#(disc)", "TITLE": "ランタン", "DISC_VERSION": "1.02", "APP_VER": "01.03", "icon": false}"#
+    }
+
+    private static let addon = #"{"kind": "addon", "DISC_ID": "ULJS00001", "TITLE": "Paper Kites", "icon": false}"#
+
+    @Test func anUpdateAndAnAddOnBelongToTheirDisc() async throws {
+        let engine = try await FakeRelease()
+        defer { engine.remove() }
+        let found = try await engine.describe([engine.file("u.pkg", Self.update()), engine.file("a.pkg", Self.addon)])
+        let update = try #require(found[0]), addon = try #require(found[1])
+        #expect(update.title == "PSP-ULJS00001" && update.kind == .update && update.version == 103 && update.displayVersion == "1.03")
+        #expect(addon.title == "PSP-ULJS00001" && addon.kind == .dlc && addon.names == ["ja": "Paper Kites"])
+        #expect(engine.builder.combines([.pspUpdate, .pspDisc, .pspUpdate], layered: false, at: FakeRelease.commit))
+        #expect(!engine.builder.combines([.pspUpdate], layered: false, at: FakeRelease.commit))
+    }
+
+    @Test func aBuildBringsTheFilesOfItsUpdateAndAddOns() async throws {
+        let engine = try await FakeRelease()
+        defer { engine.remove() }
+        _ = try (engine.file("a.pkg", Self.addon), engine.file("b.iso", Self.disc), engine.file("c.pkg", Self.update()))
+        let output = try await engine.builder.build(engine.job("PSP-ULJS00001", for: .iOS)) { _ in }
+        #expect(output.gameBuild == "uljs00001-1.03")
+        #expect(output.parts.map(\.path) == [PSPGame.framework, PSPGame.assets, "game.iso", "update", "addons/0"])
+        #expect(output.parts.suffix(2).allSatisfy { $0.role == .gameData && $0.isArchive })
+        let laid = engine.root.appending(path: "laid")
+        try FileManager.default.createDirectory(at: laid, withIntermediateDirectories: true)
+        try Ustar.extract(output.parts[3].file, into: laid)
+        #expect(try String(contentsOf: laid.appending(path: "data/file"), encoding: .utf8) == Self.update())
+    }
+
+    @Test func anotherGamesUpdateIsRefused() async throws {
+        let engine = try await FakeRelease()
+        defer { engine.remove() }
+        _ = try (engine.file("b.iso", Self.disc), engine.file("c.pkg", Self.update("ULUS00001")))
+        await #expect(throws: EngineFailure.self) { try await engine.builder.build(engine.job("PSP-ULJS00001", for: .iOS)) { _ in } }
     }
 
     @Test func eachFileOfHomebrewIsABuildOfItsOwn() async throws {

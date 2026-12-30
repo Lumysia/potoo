@@ -70,7 +70,7 @@ struct PSPApp: GameApp {
         )
         do {
             try FileManager.default.createDirectory(at: memory, withIntermediateDirectories: true)
-            try place.plug(into: memory)
+            try place.plug(install, into: memory)
             try Wire.encode(config).write(to: place.config, options: .atomic)
         } catch {
             throw Reason(error)

@@ -11,6 +11,7 @@ struct FakeRelease {
     private static let files = [
         "host/potoo-reader": """
         #!/bin/sh
+        if [ "$1" = --unpack ]; then mkdir -p "$3/data" && cp "$2" "$3/data/file"; exit; fi
         grep -q damaged "$1" && exit 1
         echo picture > "$2/icon.png"
         cat "$1"

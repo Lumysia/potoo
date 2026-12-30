@@ -8,15 +8,17 @@
 On the build host (`PSPBuild`):
 
 - Nothing is compiled. A build is the engine for the device's system, the assets, and the game's file as it is. PPSSPP reads compressed discs (`.cso`, `.chd`) itself, so unpacking them would only make the download bigger. The engine's parts are the same for every game, so a device downloads and stores them once.
-- What a file is comes from the engine's own reader. Videos, PS1 games, updates and programs without a title aren't offered.
+- What a file is comes from the engine's own reader. Videos, PS1 games and programs without a title aren't offered.
 - A disc is its disc id (`PSP-ULUS10041`). Homebrew is a digest of its title: the PSP's development kit gives all of it the same disc id, so two homebrew games would share one entry and one set of saves. Another version with another title is another game.
 - Two copies of a disc are the same build for cheats and rooms, however they were compressed: its id and version name it. Homebrew seldom counts its versions, so there it is the file.
+- Updates and add-ons are `.pkg` files. The reader says which of the two one is, and unpacks it. Each travels as a part of its own, so a new add-on doesn't send the game again. An update raises the version in a build's name, because players in a room need the same one.
 - Its host doesn't need a console's keys, which is why each builder says whether it does (`needsConsoleKeys`).
 
 On a Mac (`PotooPPSSPP`):
 
 - A game runs in PPSSPP's own process, as every engine's games do there, because only an app that is signed for it may generate code, and a crash then leaves Potoo running. The branch brings that app: a window, sound and controls around the same library.
 - Every player has a memory stick of their own in the game's folder, and only its `PSP/SAVEDATA` is the save. PPSSPP keeps its shader cache on the stick too, so clearing the cache has to look there.
+- The files of an update and of add-ons are shown on every player's stick as links in `PSP/GAME/<disc id>`, one for each file. PPSSPP finds them there and starts the newer executable by itself. The folder can't be one link, since games install data of their own in it.
 - Saves from elsewhere are the folders with a `PARAM.SFO` on a memory stick, and the disc id their names start with says the game. What a player takes away is a whole stick under the game's id and the player's name, because some games save under another game's id. An engine says how its saves lie outside with `OutsideSaves`.
 - The app says on its output when it shows the first picture and when everything is saved and stopped. A keeper that lost the game reads the end from there.
 

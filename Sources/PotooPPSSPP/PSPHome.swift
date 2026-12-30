@@ -49,12 +49,16 @@ struct PSPHome: GameAppHome {
 
     func change(_ setting: SettingID, to value: SettingValue) throws(Reason) { try PSPSettings.change(setting, to: value, in: settings) }
 
-    /// Shows a player's memory stick the game's cheats and textures, which are the same for everyone here.
-    func plug(into memory: URL) throws(Reason) {
+    /// Shows a player's memory stick what is the same for everyone here: the game's cheats and
+    /// textures, and the files of its update and add-ons.
+    func plug(_ install: URL, into memory: URL) throws(Reason) {
         let stick = memory.appendingPathComponent("PSP", isDirectory: true)
         try Self.link(stick.appendingPathComponent("Cheats"), to: Self.isLaid(cheats) ? cheats : nil)
         guard let disc = PSPCode.disc(of: TitleID(title.lastPathComponent)) else { return }
         try Self.link(stick.appendingPathComponent("TEXTURES/\(disc)"), to: Self.isLaid(textures) ? textures : nil)
+        let extras = install.appendingPathComponent(PSPGame.addons, isDirectory: true)
+        let addons = ((try? FileManager.default.contentsOfDirectory(atPath: extras.path)) ?? []).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        try PSPGameFolder(url: stick.appendingPathComponent("GAME/\(disc)", isDirectory: true)).show(addons.map { extras.appendingPathComponent($0, isDirectory: true) } + [install.appendingPathComponent(PSPGame.update, isDirectory: true)])
     }
 
     private static func isLaid(_ folder: URL) -> Bool { FileManager.default.fileExists(atPath: folder.path) }
