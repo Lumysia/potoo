@@ -30,7 +30,6 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 | `Sources/PotooUpdates` | The Mac app's own updates |
 | `Sources/PotooSaveSync` | How saves reach a person's other devices, the same for every channel: where each save is, whose it is, and its history |
 | `Sources/PotooBurrow`, `PotooICloud`, `PotooSystem` | What modules share to use Burrow, iCloud (the channel of `PotooSaveSync` and the shared files), and the system (storage, folders the player picked, notifications, controllers, logs) |
-| `Sources/PotooBell` | What the app and its notification extension share: the folder with names and pictures, the keys that open a bell, and what a bell says |
 | `Sources/PotooBuildClient`, `PotooBuildFolder` | A device's side of building: over Burrow, from a plain folder, and from game files the player picked |
 | `Sources/PotooBuildHost`, `PotooHostBurrow`, `PotooCable`, `EngineTools`, `NXNativeBuild`, `MacNativeBuild`, `S2ArmBuild`, `PSPBuild`, `NX2PotooCommands`, `nx2potoo` | The build host: its queue and store, its side of Burrow, the cable to a device, each engine's builder and what they share, and the command line tool the Mac app carries |
 | `Sources/PotooMacHost` | A Mac app's side of the build host that runs beside it: starting, following and removing it, for Potoo and for the app that is only a build host |
@@ -39,7 +38,6 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 | `App/` | The apps: `project.yml` (XcodeGen), the views of Potoo and of `PotooStore`, the copy meant for the App Store on iPhone and iPad, in `App/Potoo`, of the Mac app that is only a build host in `App/Host`, what both show in `App/Common`, with the String Catalogs, and the pages about this Mac as a build host in `App/Hosts` |
 | `App/Open` | The pages only some engines need (build hosts, game signing and amiibo), a folder each, and `Flavour.swift`, which lists them with the engines. A screen in `App/Potoo` reaches them through `FeaturePage` and never by name |
 | `App/Store` | What `PotooStore` has in place of `App/Open`; `.github/scripts/store-check.py` checks a built one for modules it mustn't have |
-| `App/Bell` | The notification extension of `PotooStore`: it opens a sealed bell and shows the message |
 | `docs/glossary.md`, `docs/glossary/` | The interface's core terms in every language, and each language's style |
 
 The app target in `App/` references the package as a local one.

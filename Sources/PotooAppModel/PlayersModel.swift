@@ -103,10 +103,10 @@ public final class PlayersModel {
     }
 
     /// Runs whoever's part of the app is open, for as long as the app does. `serve` hears of each
-    /// one first. Calls that come in while nobody's is open are turned away.
-    public func run(calls: (any SystemCalls)? = nil, serve: @escaping @MainActor (AppModel) -> Void = { _ in }) async {
+    /// one first.
+    public func run(serve: @escaping @MainActor (AppModel) -> Void = { _ in }) async {
         async let list: Void = followList()
-        async let parts: Void = followParts(calls: calls, serve: serve)
+        async let parts: Void = followParts(serve: serve)
         _ = await (list, parts)
     }
 
@@ -116,31 +116,13 @@ public final class PlayersModel {
         }
     }
 
-    private enum Presence: Equatable {
-        case opening
-        case nobody
-        case open(ObjectIdentifier)
-    }
-
-    private var presence: Presence {
-        switch phase {
-        case .opening: .opening
-        case .ready(let app): .open(ObjectIdentifier(app))
-        case .choosing, .movingGames, .removingData, .failed: .nobody
-        }
-    }
-
-    private func followParts(calls: (any SystemCalls)?, serve: @escaping @MainActor (AppModel) -> Void) async {
+    private func followParts(serve: @escaping @MainActor (AppModel) -> Void) async {
         var running: Task<Void, Never>?
-        for await presence in Observations({ self.presence }) {
+        for await _ in Observations({ self.app.map(ObjectIdentifier.init) }) {
             running?.cancel()
-            running = switch presence {
-            case .opening: nil
-            case .nobody: Task { await calls?.turnAway() }
-            case .open: app.map { app in
+            running = app.map { app in
                 serve(app)
                 return Task { await app.run() }
-            }
             }
         }
         running?.cancel()

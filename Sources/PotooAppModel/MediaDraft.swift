@@ -1,6 +1,5 @@
 import BurrowCore
 import Foundation
-import PotooBell
 
 nonisolated public enum MediaLimits {
     public static let momentItems = 9

@@ -12,7 +12,6 @@ public actor FakeSystemCalls: SystemCalls {
     private var refusal: Reason?
     private var listener: AsyncStream<SystemCallEvent>.Continuation?
     private var listeners = 0
-    private var waiting: [SystemCallEvent] = []
 
     public init() {}
 
@@ -23,8 +22,6 @@ public actor FakeSystemCalls: SystemCalls {
         let number = listeners
         listener = continuation
         continuation.onTermination = { [weak self] _ in Task { await self?.stopListening(number) } }
-        for event in waiting { continuation.yield(event) }
-        waiting = []
         return stream
     }
 
@@ -63,12 +60,6 @@ public actor FakeSystemCalls: SystemCalls {
 
     public func refuse(_ reason: Reason?) { refusal = reason }
 
-    /// The extension reported a call, which rings at once.
-    public func report(_ call: SystemCall) {
-        shown.append(call)
-        send(.reported(call))
-    }
-
     /// The person uses a button; returns whether the app says it worked.
     public func ask(_ action: SystemCallRequest.Action, of call: UUID) async -> Bool {
         let (answers, answer) = AsyncStream.makeStream(of: Bool.self)
@@ -92,6 +83,6 @@ public actor FakeSystemCalls: SystemCalls {
     public func switchAudio(on isOn: Bool) { send(.audio(isOn: isOn)) }
 
     private func send(_ event: SystemCallEvent) {
-        if let listener { listener.yield(event) } else { waiting.append(event) }
+        listener?.yield(event)
     }
 }

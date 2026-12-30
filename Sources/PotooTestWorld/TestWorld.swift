@@ -2,7 +2,6 @@ import BurrowCore
 import BurrowFake
 import Foundation
 import PotooAppModel
-import PotooBell
 import PotooBurrow
 import PotooFakes
 import PotooInterface
@@ -29,7 +28,7 @@ public enum TestWorld {
         }
     }
 
-    public static func services(on device: FakeDevice, burrow: Opened = FakeBurrow.open(), player: Player = TestWorld.player, players: (any Players)? = nil, saveSync: (any SaveSync)? = FakeSaveSync(), platforms: GamePlatforms = GamePlatforms(), bell: BellPlace? = nil, bellRelay: BellRelay? = nil, voice: (any Voice)? = nil, sharing: (any GameSharing)? = nil, soundTesting: (any SoundTesting)? = nil) -> AppServices {
+    public static func services(on device: FakeDevice, burrow: Opened = FakeBurrow.open(), player: Player = TestWorld.player, players: (any Players)? = nil, saveSync: (any SaveSync)? = FakeSaveSync(), platforms: GamePlatforms = GamePlatforms(), voice: (any Voice)? = nil, sharing: (any GameSharing)? = nil, soundTesting: (any SoundTesting)? = nil) -> AppServices {
         AppServices(
             platforms: platforms,
             library: device.library,
@@ -50,8 +49,6 @@ public enum TestWorld {
             slot: player.slot,
             players: players ?? FakePlayers([player]),
             usesBuildHosts: true,
-            bell: bell,
-            bellRelay: bellRelay,
             voice: voice,
             sharing: sharing,
             soundTesting: soundTesting,

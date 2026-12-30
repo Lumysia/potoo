@@ -38,7 +38,7 @@ public enum FreeSpace {
 /// What a notification is about. Each kind has its own switch, but
 /// for security warnings, which always come, and its own buttons on the
 /// notification, under the kind's raw value as the category.
-public enum NoticeKind: String, Codable, Hashable, Sendable, CaseIterable {
+public enum NoticeKind: String, Hashable, Sendable, CaseIterable {
     case message
     case call
     case unsent = "not-sent"
@@ -98,15 +98,10 @@ public protocol Notifier: Sendable {
     func post(_ notification: AppNotification) async
     /// Takes away what `thread` shows or is about to show, from Notification Center too.
     func withdraw(_ thread: String) async
-    /// The number on the app's icon; none at 0.
-    func badge(_ count: Int) async
     func permission() async -> NoticePermission
     /// Asks the player while they haven't decided; after that it returns their answer, which
     /// only the system's settings change.
     func askPermission() async -> NoticePermission
-    /// The address Apple's notification service has for this device, now and each time the system
-    /// tells it again; none on a copy that isn't signed for it.
-    func pushTokens() async -> AsyncStream<Data>
 }
 
 /// The device's thermal state; a hot device makes the engine drop to normal performance.

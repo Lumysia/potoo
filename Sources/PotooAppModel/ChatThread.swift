@@ -2,8 +2,8 @@ import BurrowCore
 import Foundation
 import PotooInterface
 
-extension Scope {
-    /// The notification thread of this chat, the same whether the app or its extension posts.
+nonisolated extension Scope {
+    /// The notification thread of this chat.
     public var thread: String {
         switch self {
         case .own: "chat-saved"

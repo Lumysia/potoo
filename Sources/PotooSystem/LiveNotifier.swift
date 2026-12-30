@@ -30,10 +30,6 @@ public struct LiveNotifier: Notifier {
         center.removeDeliveredNotifications(withIdentifiers: delivered)
     }
 
-    public func badge(_ count: Int) async {
-        try? await UNUserNotificationCenter.current().setBadgeCount(count)
-    }
-
     public func permission() async -> NoticePermission {
         Self.permission(of: await UNUserNotificationCenter.current().notificationSettings())
     }
@@ -43,14 +39,6 @@ public struct LiveNotifier: Notifier {
         guard known == .undecided else { return known }
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
         return await permission()
-    }
-
-    public func pushTokens() async -> AsyncStream<Data> {
-        #if os(iOS)
-        await PushRegistration.shared.tokens()
-        #else
-        AsyncStream { $0.finish() }
-        #endif
     }
 
     private static func permission(of settings: UNNotificationSettings) -> NoticePermission {
@@ -65,12 +53,8 @@ public struct LiveNotifier: Notifier {
 
     public func withdraw(_ thread: String) async {}
 
-    public func badge(_ count: Int) async {}
-
     public func permission() async -> NoticePermission { .denied }
 
     public func askPermission() async -> NoticePermission { .denied }
-
-    public func pushTokens() async -> AsyncStream<Data> { AsyncStream { $0.finish() } }
     #endif
 }

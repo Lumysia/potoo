@@ -39,18 +39,14 @@ struct PlayersModelTests {
         #expect(model.active?.id == Self.noor.id)
     }
 
-    @Test func whoeverIsOpenRunsWithoutAWindowAndCallsForNobodyAreTurnedAway() async throws {
+    @Test func whoeverIsOpenRunsWithoutAWindow() async throws {
         let stacks = TestStacks(players: [Self.ines, Self.noor])
         try await stacks.players.setAsksAtLaunch(true)
         let model = PlayersModel(stacks: stacks)
-        let calls = FakeSystemCalls()
         var served: [PlayerID] = []
-        let running = Task { await model.run(calls: calls) { served.append($0.services.player) } }
+        let running = Task { await model.run { served.append($0.services.player) } }
         defer { running.cancel() }
         await model.start()
-        let call = SystemCall(id: UUID(), name: "Wren", link: AppRoute.game(FakeSamples.lanternValley.title).url, player: Self.ines.id, until: .now + 60)
-        await calls.report(call)
-        try await eventually { await calls.ended[call.id] == .failed }
         await model.play(as: Self.noor.id)
         try await eventually { served == [Self.noor.id] }
         await model.play(as: Self.ines.id)

@@ -1,5 +1,4 @@
 import PotooAppModel
-import PotooBell
 import PotooInterface
 import PotooSystem
 import SwiftUI
@@ -38,7 +37,7 @@ final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         let content = notification.request.content
-        if content.categoryIdentifier == NoticeKind.unsent.rawValue || content.userInfo[BellNote.quietKey] != nil { return [] }
+        if content.categoryIdentifier == NoticeKind.unsent.rawValue { return [] }
         if content.categoryIdentifier == NoticeKind.call.rawValue, await shows(ringing: content.threadIdentifier) { return [.list, .sound] }
         return [.banner, .list, .sound]
     }

@@ -36020,46 +36020,6 @@
         }
       }
     },
-    "Friends’ devices send encrypted messages through a relay and Apple, and only this device can read them. The relay sees this device’s push address, the time and your friend’s IP address. Apple sees the push address and the time.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Geräte deiner Freunde senden verschlüsselte Nachrichten über ein Relay und Apple, und nur dieses Gerät kann sie lesen. Das Relay sieht die Push-Adresse dieses Geräts, die Uhrzeit und die IP-Adresse deines Freundes. Apple sieht die Push-Adresse und die Uhrzeit."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los dispositivos de tus amigos envían mensajes cifrados a través de un relé y de Apple, y solo este dispositivo puede leerlos. El relé ve la dirección push de este dispositivo, la hora y la dirección IP de tu amigo. Apple ve la dirección push y la hora."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les appareils de vos amis envoient des messages chiffrés via un relais et Apple, et seul cet appareil peut les lire. Le relais voit l’adresse push de cet appareil, l’heure et l’adresse IP de votre ami. Apple voit l’adresse push et l’heure."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "フレンドのデバイスは暗号化したメッセージをリレーとAppleを通して送り、読めるのはこのデバイスだけです。リレーには、このデバイスのプッシュ用アドレス、時刻、フレンドのIPアドレスが見えます。Appleには、プッシュ用アドレスと時刻が見えます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "好友的设备会经中继和 Apple 发来加密的消息，只有这台设备能读。中继能看到这台设备的推送地址、时间和好友的 IP 地址。Apple 能看到推送地址和时间。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "好友的裝置會經中繼和 Apple 傳來加密的訊息，只有這部裝置能讀取。中繼會看到這部裝置的推播位址、時間和好友的 IP 位址。Apple 會看到推播位址和時間。"
-          }
-        }
-      }
-    },
     "From %@": {
       "comment": "%@ is a person who sent this, or the sites a list comes from.",
       "localizations": {
@@ -58146,86 +58106,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "引擎更新"
-          }
-        }
-      }
-    },
-    "New message": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neue Nachricht"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mensaje nuevo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nouveau message"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新しいメッセージ"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新消息"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新訊息"
-          }
-        }
-      }
-    },
-    "New message for %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neue Nachricht für %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mensaje nuevo para %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nouveau message pour %@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@への新しいメッセージ"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 有一条新消息"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 有一則新訊息"
           }
         }
       }

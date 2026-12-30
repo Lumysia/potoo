@@ -2,7 +2,6 @@
 import BurrowCore
 import Foundation
 import PotooAppModel
-import PotooBell
 import PotooInterface
 import PotooSystem
 import Security
@@ -14,7 +13,7 @@ enum BurrowPlace {
             secrets: place.holdsFileSecrets ? .files : secrets,
             identityName: place.identityName,
             fileRoots: fileRoots(storage: storage),
-            bellHosts: BellWays.knownHosts.union([BellRelay.ofThisCopy?.url.host()].compactMap(\.self))
+            bellHosts: BellWays.knownHosts
         )
     }
 

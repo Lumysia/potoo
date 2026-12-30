@@ -4,7 +4,6 @@ import BurrowCore
 import Foundation
 import GRDB
 import PotooAppModel
-import PotooBell
 import PotooBuildFolder
 import PotooICloud
 import PotooInstall
@@ -40,7 +39,6 @@ struct DeviceParts: Sendable {
     let workshop: WorkshopModule
     let workshopKinds: Registry<WorkshopKind>
     let players: PlayersModule
-    let bell: BellPlace?
 
     var overlays: [any LaunchOverlays] {
         let all: [(any LaunchOverlays)?] = [workshop, linked.cheats, linked.amiibo]
@@ -80,9 +78,8 @@ public enum Assembly {
         let library: URL? = nil
         let standby: (any Standby)? = nil
         #endif
-        let shared = BellPlace.group.map { KeychainLeftovers.SharedItems(group: $0, service: KeychainBellSecrets.service) }
-        let keychain = KeychainLeftovers(items: SystemKeychainItems(), bundle: Bundle.main.bundleIdentifier ?? AppBundle.identifier, shared: shared)
-        return LiveDeviceData(root: root, library: library, keychain: keychain, shared: BellPlace.ofThisCopy?.pocket.folder, standby: standby)
+        let keychain = KeychainLeftovers(items: SystemKeychainItems(), bundle: Bundle.main.bundleIdentifier ?? AppBundle.identifier)
+        return LiveDeviceData(root: root, library: library, keychain: keychain, standby: standby)
     }
 
     public static func open(root: URL, deviceClass: DeviceClass, engines: LinkedEngines, hasICloud: Bool, firstPlayerName: String) async throws(Reason) -> OpenedApp {
@@ -125,8 +122,7 @@ public enum Assembly {
             saves: try database("saves", in: databases),
             workshop: WorkshopModule(folder: mods(root: root), scratch: caches(root: root).appendingPathComponent("mods", isDirectory: true), layouts: linked.mods, kinds: workshopKinds, platform: deviceClass.platform),
             workshopKinds: workshopKinds,
-            players: try PlayersModule(database: try database("players", in: databases), firstName: firstPlayerName),
-            bell: BellPlace.ofThisCopy
+            players: try PlayersModule(database: try database("players", in: databases), firstName: firstPlayerName)
         )
     }
 
@@ -333,7 +329,6 @@ actor LiveStacks: PlayerStacks {
     }
 
     func erase(_ player: PlayerID) async throws(Reason) {
-        device.bell?.forget(player)
         try PlayerPlace(root: device.root, player: player).erase()
     }
 }

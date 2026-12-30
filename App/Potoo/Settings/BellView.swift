@@ -10,7 +10,6 @@ struct BellView: View {
     var body: some View {
         SettingsForm {
             if bells.offersHolders { holders }
-            if bells.hasRelay, !isOwn { relay }
             web
             ntfy
         }
@@ -39,14 +38,6 @@ struct BellView: View {
                     Text("Only your devices know the address. While your Mac sleeps or is off, nothing rings, not even for a call.")
                 }
             }
-        }
-    }
-
-    private var relay: some View {
-        Section {
-            Toggle(BellWays.definition.title.shown, isOn: Binding(get: { bells.isRelayOn }, set: { on in Task { await bells.setRelay(on) } }))
-        } footer: {
-            Text("Friends’ devices send encrypted messages through a relay and Apple, and only this device can read them. The relay sees this device’s push address, the time and your friend’s IP address. Apple sees the push address and the time.")
         }
     }
 

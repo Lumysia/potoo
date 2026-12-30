@@ -1,5 +1,5 @@
 import Foundation
-import PotooBell
+import PotooAppModel
 
 extension MessageGist {
     var text: String {
@@ -14,7 +14,6 @@ extension MessageGist {
         case .call: String(localized: "Voice call")
         case .withdrawn: String(localized: "Message withdrawn")
         case .unknown: String(localized: "Something this version of Potoo can’t show")
-        case .unsaid: String(localized: "New message")
         }
     }
 }

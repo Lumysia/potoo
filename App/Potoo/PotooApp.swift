@@ -12,7 +12,7 @@ struct PotooApp: App {
     #if os(macOS)
     @NSApplicationDelegateAdaptor private var quitting: QuitDelegate
     #else
-    @UIApplicationDelegateAdaptor private var pushDelegate: PushDelegate
+    @UIApplicationDelegateAdaptor private var launchDelegate: LaunchDelegate
     #endif
 
     init() {
@@ -36,17 +36,9 @@ struct PotooApp: App {
                         }
                         .onChange(of: scenePhase) { _, phase in
                             if let app = players.app { handOver(app, as: phase) }
-                            if phase == .active, let app = players.app {
-                                Task {
-                                    await app.identity.burrow?.catchUp()
-                                    await app.notices.settleBadge()
-                                }
-                            }
+                            if phase == .active, let burrow = players.app?.identity.burrow { Task { await burrow.catchUp() } }
                             if phase == .active, let app = players.app { Task { await app.saveImport.pickUp() } }
                             if phase == .active, let app = players.app { Task { await app.services.workshop.look() } }
-                            #if os(iOS)
-                            if phase == .active { PushRegistration.shared.refresh() }
-                            #endif
                         }
                 case .failed(let reason):
                     StartFailure(reason: reason) {
