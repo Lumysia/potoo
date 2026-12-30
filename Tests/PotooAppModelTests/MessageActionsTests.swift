@@ -39,7 +39,8 @@ struct MessageActionsTests {
         #expect(others.canReply && !others.canEdit && !others.canUnsend)
 
         let saved = try await sent("Gate code", in: .own, by: model)
-        #expect(!MessageActions(saved, me: burrow.identity.me).canSave)
+        let kept = MessageActions(saved, me: burrow.identity.me)
+        #expect(!kept.canSave && kept.canForward)
     }
 
     @Test func aReplyCarriesTheMessageItAnswers() async throws {
@@ -62,16 +63,27 @@ struct MessageActionsTests {
         try await eventually { view.messages.contains { $0.id == message.id && $0.content == .retracted } }
         let gone = try #require(view.messages.first { $0.id == message.id })
         let actions = MessageActions(gone, me: burrow.identity.me)
-        #expect(!actions.canReply && !actions.canUnsend && !actions.canEdit && !actions.canSave && actions.copyText == nil)
+        #expect(!actions.canReply && !actions.canUnsend && !actions.canEdit && !actions.canSave && !actions.canForward && actions.copyText == nil)
 
         await model.deleteForMe(gone)
         try await eventually { !view.messages.contains { $0.id == message.id } }
     }
 
+    @Test func forwardingPutsACopyInAnotherChatAndLeavesTheReplyBehind() async throws {
+        let (model, burrow, scope) = try await world()
+        let first = try await sent("Which room?", in: scope, by: model)
+        let answer = try await sent("The blue one", in: scope, by: model, replying: first.id)
+        let other = try #require(burrow.friends.directory.friends.map { Scope.pair($0.id) }.first { $0 != scope })
+        #expect(await model.forward(answer, to: other))
+        let view = await model.open(other)
+        try await eventually { view.messages.last?.content == .text("The blue one") }
+        #expect(view.messages.last?.replyTo == nil)
+    }
+
     @Test func savingPutsACopyInSavedMessages() async throws {
         let (model, _, scope) = try await world()
         let message = try await sent("Worth keeping", in: scope, by: model)
-        await model.saveToSavedMessages(message)
+        #expect(await model.forward(message, to: .own))
         try await eventually { model.savedMessages?.last?.content == .text("Worth keeping") }
     }
 
@@ -157,7 +169,7 @@ struct MessageActionsTests {
         try await eventually { if case .ready = album.store.state(of: photos[0]) { true } else { false } }
         let before = await album.saved().count
 
-        await album.model.saveToSavedMessages(album.fake.receive(.text(""), from: album.friend, attachments: photos))
+        #expect(await album.model.forward(album.fake.receive(.text(""), from: album.friend, attachments: photos), to: .own))
         #expect(album.model.failure == nil)
         try await eventually { await album.saved().count == before + 1 }
         #expect(await album.saved().last?.attachments == photos)
@@ -173,7 +185,7 @@ struct MessageActionsTests {
         let before = await album.saved().count
 
         album.sender.isAway = true
-        await album.model.saveToSavedMessages(message)
+        #expect(await !album.model.forward(message, to: .own))
         #expect(album.model.failure == .unreachable)
         #expect(await album.saved().count == before)
 
@@ -184,7 +196,7 @@ struct MessageActionsTests {
                 if case .ready = album.store.state(of: photo), case .ready? = album.store.originalState(of: photo) { true } else { false }
             }
         }
-        await album.model.saveToSavedMessages(message)
+        #expect(await album.model.forward(message, to: .own))
         #expect(album.model.failure == nil)
         #expect(await album.saved().last?.attachments == photos)
     }
@@ -195,7 +207,7 @@ struct MessageActionsTests {
         let photo = try await album.photo("lake")
         await album.fake.stopOffering(try #require(photo.original).file)
         let before = await album.saved().count
-        await album.model.saveToSavedMessages(album.fake.receive(.text(""), from: album.friend, attachments: [photo]))
+        #expect(await !album.model.forward(album.fake.receive(.text(""), from: album.friend, attachments: [photo]), to: .own))
         #expect(album.model.failure == .unreachable)
         #expect(await album.saved().count == before)
     }

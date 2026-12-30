@@ -6,6 +6,7 @@ public struct MessageActions: Equatable, Sendable {
     public let copyText: String?
     public let canEdit: Bool
     public let canUnsend: Bool
+    public let canForward: Bool
     public let canSave: Bool
     public let hasAttachments: Bool
 
@@ -18,7 +19,8 @@ public struct MessageActions: Equatable, Sendable {
         copyText = text
         canEdit = mine && text != nil && message.attachments.isEmpty
         canUnsend = mine && live
-        canSave = live && message.id.scope != .own && (text != nil || !message.attachments.isEmpty)
+        canForward = live && (text != nil || !message.attachments.isEmpty)
+        canSave = canForward && message.id.scope != .own
         hasAttachments = !message.attachments.isEmpty
     }
 }

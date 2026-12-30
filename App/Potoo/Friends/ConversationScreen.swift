@@ -15,6 +15,7 @@ struct ConversationScreen: View {
     @State private var composer = ComposerModel()
     @State private var showsGroupInfo = false
     @State private var info: MessageInfoTarget?
+    @State private var forwarding: Message?
     @FocusState private var isTyping: Bool
     @Namespace private var picture
     @Environment(\.scenePhase) private var scenePhase
@@ -32,7 +33,7 @@ struct ConversationScreen: View {
     var body: some View {
         ZStack {
             if let view {
-                MessagesList(view: view, friends: friends, mode: $composer.mode, me: burrow.identity.me, isGroup: isGroup, topMargin: headerOverhang, showInfo: { info = MessageInfoTarget(id: $0) }) { viewing = $0 }
+                MessagesList(view: view, friends: friends, mode: $composer.mode, me: burrow.identity.me, isGroup: isGroup, topMargin: headerOverhang, showInfo: { info = MessageInfoTarget(id: $0) }, forward: { forwarding = $0 }) { viewing = $0 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -105,6 +106,10 @@ struct ConversationScreen: View {
                     .takesReports()
                     .sheetSize()
             }
+        }
+        .presentsSheet(item: $forwarding) { message in
+            ForwardSheet(message: message, model: app.friends(on: burrow))
+                .sheetSize()
         }
         .task { view = await friends.open(scope) }
         .task(id: isShown) { await friends.keepRead(scope, isShown: isShown) }
@@ -277,6 +282,7 @@ private struct MessagesList: View {
     let isGroup: Bool
     let topMargin: CGFloat
     let showInfo: (MessageID) -> Void
+    let forward: (Message) -> Void
     let open: (MediaViewing) -> Void
     @State private var following = EndFollowing()
 
@@ -297,7 +303,7 @@ private struct MessagesList: View {
                         case .timestamp(let date):
                             TimestampHeading(date: date)
                         case .bubble(let bubble):
-                            MessageRow(bubble: bubble, view: view, friends: friends, mode: $mode, showInfo: showInfo, open: open, isNewest: row.id == rows.last?.id)
+                            MessageRow(bubble: bubble, view: view, friends: friends, mode: $mode, showInfo: showInfo, forward: forward, open: open, isNewest: row.id == rows.last?.id)
                                 .padding(.top, bubble.startsRun ? 8 : 2)
                         }
                     }
