@@ -10,14 +10,9 @@ struct SendPicker<Top: View>: View {
     @State private var sent: Set<Scope> = []
 
     var body: some View {
-        FriendPicker {
+        FriendPicker(ownName: ownName) {
             top
-            PickerRow(title: ownName) {
-                ChatAvatarView(scope: .own, size: 40)
-            } subtitle: {
-            } accessory: {
-                accessory(.own)
-            }
+            OwnRow(name: ownName) { accessory(.own) }
         } row: { row in
             FriendPickerRow(row: row) { accessory(row.scope) }
         } group: { chat in
@@ -46,6 +41,23 @@ struct SendPicker<Top: View>: View {
             .secondaryButton()
             .buttonBorderShape(.capsule)
             .controllerFocus(shape: .capsule)
+        }
+    }
+}
+
+private struct OwnRow<Accessory: View>: View {
+    let name: String
+    @ViewBuilder let accessory: Accessory
+    @Environment(\.pickerQuery) private var query
+
+    var body: some View {
+        if query.matches(name) {
+            PickerRow(title: name) {
+                ChatAvatarView(scope: .own, size: 40)
+            } subtitle: {
+            } accessory: {
+                accessory
+            }
         }
     }
 }

@@ -103,9 +103,18 @@ struct RoomLobbyTests {
         #expect(model.canInvite(group))
         await model.invite(group)
         #expect(model.invited == [friend, group] && !model.canInvite(group))
+        #expect(!model.isInRoom(friend) && !model.isInRoom(group))
+        let host = try #require(model.state?.seats.seats.first?.person)
+        #expect(model.isInRoom(.person(host)))
 
         await play.start(in: id)
         await model.reload()
         #expect(model.lobby?.start == .running)
+
+        let other = InviteChat.group("others")
+        #expect(model.canInvite(other))
+        await services.rooms.close(id)
+        await model.reload()
+        #expect(model.state?.isClosed == true && !model.canInvite(other))
     }
 }

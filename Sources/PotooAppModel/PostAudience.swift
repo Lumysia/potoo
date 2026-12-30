@@ -10,6 +10,13 @@ public enum PostAudience: Hashable, Sendable {
 
     public var hasReaders: Bool { self != .only([]) }
 
+    var isLimited: Bool {
+        switch self {
+        case .allFriends, .group: false
+        case .allExcept, .only: true
+        }
+    }
+
     var note: PostReach? {
         switch self {
         case .allFriends: PostReach(isForEveryone: true)

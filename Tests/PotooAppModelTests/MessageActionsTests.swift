@@ -80,6 +80,19 @@ struct MessageActionsTests {
         #expect(view.messages.last?.replyTo == nil)
     }
 
+    @Test(arguments: [RoomInvite.descriptor.name, WorkshopEntry.descriptor.name], [false, true])
+    func anAppsMessageStaysWhereItIs(_ kind: String, hasFile: Bool) async throws {
+        let (model, burrow, scope) = try await world()
+        var message = try await sent("Stand-in", in: scope, by: model)
+        message.content = .app(AppPayload(kind: KindName(kind), version: 1, bytes: Data()))
+        let file = FileRef(id: try #require(FileID(burrow.identity.me.description)), size: 1)
+        if hasFile { message.attachments = [Attachment(file: file, name: "mod.zip", mediaType: "application/zip")] }
+        let actions = MessageActions(message, me: burrow.identity.me)
+        #expect(!actions.canForward && !actions.canSave && !actions.hasAttachments)
+        #expect(actions.canReply && actions.canUnsend)
+        #expect(!(await model.forward(message, to: .own)))
+    }
+
     @Test func savingPutsACopyInSavedMessages() async throws {
         let (model, _, scope) = try await world()
         let message = try await sent("Worth keeping", in: scope, by: model)

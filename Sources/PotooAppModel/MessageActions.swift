@@ -12,6 +12,7 @@ public struct MessageActions: Equatable, Sendable {
 
     public init(_ message: Message, me: PersonID) {
         let live = message.content != .retracted
+        let hasMedia = message.isWritten && !message.attachments.isEmpty
         let mine = message.sender == me
         var text: String?
         if case .text(let value) = message.content, !value.isEmpty { text = value }
@@ -19,9 +20,16 @@ public struct MessageActions: Equatable, Sendable {
         copyText = text
         canEdit = mine && text != nil && message.attachments.isEmpty
         canUnsend = mine && live
-        canForward = live && (text != nil || !message.attachments.isEmpty)
+        canForward = text != nil || hasMedia
         canSave = canForward && message.id.scope != .own
-        hasAttachments = !message.attachments.isEmpty
+        hasAttachments = hasMedia
+    }
+}
+
+extension Message {
+    /// Whether a person wrote it. An app's message, such as an invitation or a mod, means something only from its sender.
+    var isWritten: Bool {
+        if case .text = content { true } else { false }
     }
 }
 

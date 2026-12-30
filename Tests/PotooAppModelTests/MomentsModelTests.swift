@@ -237,6 +237,7 @@ struct MomentsModelTests {
         let model = app.moments(on: fake.burrow)
         let friends = fake.burrow.friends.directory.friends.map(\.id)
         let media = MediaSelection(limit: 1)
+        for device in fake.burrow.identity.devices.all where !device.isThisDevice { try await fake.burrow.identity.removeDevice(device.id) }
         #expect(await model.post("All but one", media: media, to: .allExcept([friends[0]])))
         #expect(await model.post("Just you", media: media, to: .only([friends[1]])))
         #expect(await model.post("Everyone", media: media))
@@ -278,8 +279,14 @@ struct MomentsModelTests {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let burrow = try #require(app.identity.burrow)
         let model = app.moments(on: burrow)
+        #expect(model.devicesWithoutLimits == nil && !model.canLimitPosts)
         await model.checkDevices()
-        #expect(model.devicesWithoutLimits.map(\.id) == burrow.identity.devices.all.filter { !$0.isThisDevice }.map(\.id))
+        #expect(model.devicesWithoutLimits?.map(\.id) == burrow.identity.devices.all.filter { !$0.isThisDevice }.map(\.id))
+        #expect(!model.canLimitPosts)
+        let friend = try #require(burrow.friends.directory.friends.first).id
+        #expect(!(await model.post("Just you", media: MediaSelection(limit: 1), to: .only([friend]))))
+        #expect(model.failure == .appNeedsUpdate)
+        #expect(!model.moments.contains { $0.text == "Just you" })
     }
 
     private static func readers(of text: String, in model: MomentsModel) -> Set<PersonID>? {

@@ -17,6 +17,7 @@ struct PostAudienceRow: View {
                 Label("Who Can See This", systemImage: "person.2")
             }
         }
+        .task { await model.checkDevices() }
     }
 }
 
@@ -62,7 +63,7 @@ private struct PostAudienceView: View {
     @Binding var audience: PostAudience
     let model: MomentsModel
 
-    private var canLimit: Bool { model.devicesWithoutLimits.isEmpty }
+    private var outdated: [Device] { model.devicesWithoutLimits ?? [] }
 
     var body: some View {
         SettingsForm {
@@ -76,12 +77,12 @@ private struct PostAudienceView: View {
                     PostFriendsLink(title: "All Friends Except…", choice: .excepted, audience: $audience)
                     PostFriendsLink(title: "Chosen Friends…", choice: .chosen, audience: $audience)
                 }
-                .disabled(!canLimit)
+                .disabled(!model.canLimitPosts)
             } footer: {
-                if canLimit {
+                if outdated.isEmpty {
                     Text("Friends you add later also see posts for all friends, but not posts for chosen friends.")
                 } else {
-                    Text("To leave friends out, update Potoo on \(model.devicesWithoutLimits.map(\.name).formatted(.list(type: .and))) and open it once. An older Potoo there would show the post to friends you add later.")
+                    Text("To leave friends out, update Potoo on \(outdated.map(\.name).formatted(.list(type: .and))) and open it once. An older Potoo there would show the post to friends you add later.")
                 }
             }
             if !model.postableGroups.isEmpty {

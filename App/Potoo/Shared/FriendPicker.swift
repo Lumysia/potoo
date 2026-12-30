@@ -5,14 +5,17 @@ import SwiftUI
 
 struct FriendPicker<Top: View, Row: View, GroupRow: View>: View {
     private let hidden: Set<PersonID>
+    private let ownName: String?
     private let showsGroups: Bool
     private let top: Top
     private let row: (FriendRow) -> Row
     private let group: (ChatListItem) -> GroupRow
     @Environment(AppModel.self) private var app
 
-    init(without hidden: Set<PersonID> = [], @ViewBuilder top: () -> Top, @ViewBuilder row: @escaping (FriendRow) -> Row, @ViewBuilder group: @escaping (ChatListItem) -> GroupRow) {
+    /// `ownName` is the title of a row in `top` that a search can find too.
+    init(without hidden: Set<PersonID> = [], ownName: String? = nil, @ViewBuilder top: () -> Top, @ViewBuilder row: @escaping (FriendRow) -> Row, @ViewBuilder group: @escaping (ChatListItem) -> GroupRow) {
         self.hidden = hidden
+        self.ownName = ownName
         self.top = top()
         self.row = row
         self.group = group
@@ -21,7 +24,7 @@ struct FriendPicker<Top: View, Row: View, GroupRow: View>: View {
 
     var body: some View {
         if let burrow = app.identity.burrow {
-            FriendPickerList(friends: app.friends(on: burrow), hidden: hidden, showsGroups: showsGroups, top: top, row: row, group: group)
+            FriendPickerList(friends: app.friends(on: burrow), hidden: hidden, ownName: ownName, showsGroups: showsGroups, top: top, row: row, group: group)
         } else {
             ContentUnavailableView("No Friends Yet", systemImage: "person.2")
         }
@@ -37,6 +40,7 @@ extension FriendPicker where GroupRow == EmptyView {
 private struct FriendPickerList<Top: View, Row: View, GroupRow: View>: View {
     @State var friends: FriendsModel
     let hidden: Set<PersonID>
+    let ownName: String?
     let showsGroups: Bool
     let top: Top
     let row: (FriendRow) -> Row
@@ -69,6 +73,7 @@ private struct FriendPickerList<Top: View, Row: View, GroupRow: View>: View {
         }
         .listStyle(.plain)
         .reportsContentHeight(while: !friends.isSearching)
+        .environment(\.pickerQuery, SearchQuery(friends.searchText))
         .pickerSearch(text: $friends.searchText)
         .task { await friends.follow() }
     }
@@ -76,11 +81,19 @@ private struct FriendPickerList<Top: View, Row: View, GroupRow: View>: View {
     @ViewBuilder
     private var nobody: some View {
         if friends.isSearching {
-            ContentUnavailableView.search(text: friends.searchText)
+            if !SearchQuery(friends.searchText).matches(ownName) {
+                ContentUnavailableView.search(text: friends.searchText)
+            }
+        } else if !hidden.isEmpty, !friends.people.isEmpty {
+            ContentUnavailableView("No Friends Left to Add", systemImage: "person.2")
         } else {
             ContentUnavailableView("No Friends Yet", systemImage: "person.2")
         }
     }
+}
+
+extension EnvironmentValues {
+    @Entry var pickerQuery = SearchQuery("")
 }
 
 struct FriendPickerRow<Accessory: View>: View {
