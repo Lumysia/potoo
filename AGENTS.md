@@ -1,6 +1,6 @@
 # Potoo
 
-Potoo is a game launcher with friends built in, in the spirit of Steam, for iPhone, iPad and Mac from one Swift code base. Games run natively through an engine behind a replaceable interface (nxnative first); a build service on any reachable host prepares each game and devices download the result. Friends, chat, rooms and all device-to-device traffic go through Burrow, a peer-to-peer Swift package with its own repository; saves sync through the place the player chose, iCloud or a folder. How the system is designed: `docs/architecture.md`. Why each implementation choice was made: `docs/decisions/`.
+Potoo is a game launcher with friends built in, in the spirit of Steam, for iPhone, iPad and Mac from one Swift code base. Games run through an engine behind a replaceable interface; a build service on any reachable host prepares each game and devices download the result. Switch is the first platform, and nothing shared may depend on that (`docs/decisions/platforms.md`). Friends, chat, rooms and all device-to-device traffic go through Burrow, a peer-to-peer Swift package with its own repository; saves sync through the place the player chose, iCloud or a folder. How the system is designed: `docs/architecture.md`. Why each implementation choice was made: `docs/decisions/`.
 
 ## Layout
 
@@ -51,6 +51,8 @@ Each rule has its reason; break one only after changing the design in `docs/arch
 - **Everything that grows is registered.** Settings, engines, data and message kinds, message cards, workshop kinds and capabilities are added by registering them, never by editing code elsewhere. A setting is drawn by its kind, a card by its message kind, a feature shown by a capability name; unknown names are ignored or shown as "needs a newer app".
 - **Capabilities decide what the interface offers, and every "can't" has one reason from one place,** so the library, an invite card and a notification show the same answer.
 - **Engine specifics stay inside the engine runtime.** Environment variable names, file formats and save formats of an engine never appear in modules, the app layer or the interface package. Adding an engine is a runtime plus, if it needs building, a build service; nothing else changes.
+- **Shared code never names a console.** It asks the game's platform or its engine; only a platform's own module and `PotooAssembly` know which console it is. What still breaks this is moved off when it is touched, never copied.
+- **Online play runs in the room.** Whatever server a game needs is a module on the host's device; no room sends a game to a public server.
 - **Transports:** everything between devices, people and build hosts goes through Burrow's personal records, messages, short-lived state, files, and live channels and rooms; saves are the one exception and go through the place the player chose (`SaveSync`): the app's iCloud container or a folder they picked. The shared amiibo and cheat files (`SharedFiles`) stay in the iCloud container. The build host is a person in Burrow; there is no separate build protocol. The app uses Burrow's interface and read models directly and doesn't wrap them.
 - **Concurrency:** Swift 6 language mode with strict checking. Page models are `@MainActor @Observable`; each module is an actor; changes flow as `AsyncSequence`; long work (download, hash, sign, unpack) runs in tasks that propagate cancellation.
 - **Storage:** SQLite through GRDB, the same as Burrow, one set of tables per module. SwiftData was ruled out because the build service shares these types on Linux.
@@ -102,7 +104,7 @@ Do the work yourself, in your own session, by default: design, code, fixes and r
 
 ## Before building
 
-- Before writing any non-trivial component, search for maintained libraries and better approaches. Check the licence (MIT/Apache/BSD/CC0 to ship; GPL, non-commercial and unlicensed work only as ideas, reimplemented), upkeep, and that it runs on our versions. Adopt, adapt or write our own, and record why in `docs/decisions/`.
+- Before writing any non-trivial component, search for maintained libraries and better approaches. Check the licence (MIT/Apache/BSD/CC0 to ship; GPL, non-commercial and unlicensed work only as ideas, reimplemented). An engine or a room service may also be GPL or AGPL when it comes from its own public repository, with the source of each release at the same tag. Check upkeep, and that it runs on our versions. Adopt, adapt or write our own, and record why in `docs/decisions/`.
 - Take versions of languages, tools, frameworks and dependencies from current official sources, not memory.
 
 ## Code

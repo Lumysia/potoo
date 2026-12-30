@@ -9,6 +9,7 @@ One rule runs through the whole design: each kind of thing has one mechanism. Ev
 ## 1. Goals
 
 - Replace the earlier per-engine fork with our own app whose engine sits behind an interface, so a different or second engine never touches the rest of the app.
+- Any console's games, and PC games, fit the same app: what a game is comes from its platform, how it runs from its engine.
 - Launcher and friends together: finding a game, finding a person, inviting and joining a room is one path.
 - Games are prepared by a build service on any reachable host (Mac first; Linux and Windows once a cross-built package installs and runs on a real device), and devices download the result.
 - One thin build service per engine that follows the engine's own pipeline, caches every step by its exact inputs, rewrites game code once, shares one unsigned output across compatible devices, and times every step with the reason it reran.
@@ -192,7 +193,7 @@ Considered: an HTTPS service on the host, or a request protocol over a live chan
 
 ## 7. Engine interface
 
-The app knows only the runtime interface; another engine is another build service and another runtime.
+The app knows only the runtime interface; another engine is another build service and another runtime. What belongs to the console rather than to the engine (ids, files it needs, art, buttons, save format) is the game's **platform**, the same for every engine that plays it (`docs/decisions/platforms.md`).
 
 - **Capabilities:** what this installed artifact can do on this device (local wireless, online rooms, cloud saves, multiple user slots, cheats, resource mods, code mods, HDR, in-game overlay). The app decides what to show from capabilities alone, never from the engine's name.
 - **Settings registration:** the runtime registers each game's settings with the settings module and, at launch, turns resolved values into whatever the engine reads (section 12).
@@ -206,7 +207,9 @@ The app knows only the runtime interface; another engine is another build servic
 
 Engine-specific names (environment variables, settings storage, save formats, cheat layout, shader chain versions) stay in the runtime. On an engine change, library, friends, unlocks and raw saves stay; installs are prepared again; saves the new engine can't read are kept as they are with the reason shown.
 
-## 8. Room server
+## 8. Room services
+
+A room is the same for every console. What differs is the service a game needs beside the LAN, which the host's device runs as a module; no room uses a public server. nxroomserver is the first such module, for Switch:
 
 - RoomServerKit is compiled into the app and runs only on the host's device, only for games that need an official online service (NEX or NPLN), and stops when the room closes.
 - Each member's device redirects the game's service domains to the host, trusts the room certificate and answers NAT checks and STUN; the rooms module passes this to the engine through the session plan's online parameters.
@@ -214,7 +217,7 @@ Engine-specific names (environment variables, settings storage, save formats, ch
 - **The seat table is the only source of identity.** Each seat names the person, device, user slot, the online account the game signs in with and the name other games show. The host writes it, members read it, and it is versioned. Game login, in-game friend lists and room-server matchmaking all read the same version. Considered: each device deriving seats from the member list; any difference in derivation breaks matchmaking.
 - A path change (relay to direct) never changes seats.
 
-Burrow rooms decide who may enter, reconnect grace and forwarding; the rooms module owns seats and the virtual LAN; the room server only plays the game's official service.
+Burrow rooms decide who may enter, reconnect grace and forwarding; the rooms module owns seats and the virtual LAN; a room service only plays the game's official service.
 
 ## 9. Build service (summary)
 
@@ -420,6 +423,8 @@ Values are layered, later layers winning: registered default (per platform), the
 | To add | Register in | Provide |
 |---|---|---|
 | An engine | The engine registry at app start | A runtime (capabilities, settings, sessions) and, if it builds, a build service speaking the same message kinds |
+| A platform | The platforms known to the app and the host | Its ids, files, art, buttons and save format, and at least one engine that plays it |
+| A room service | The room services, by id | The module: start, stop, logs, the ports it answers on and its own identity for a seat |
 | A build host | Nothing: befriend it and get on its allow list | The build service on the host, reporting abilities through short-lived state |
 | Synced data | Burrow's data registry | The owning module and its merge rule |
 | A message or card | The data-kind registry and the card registry | Payload and version; a card view; unknown kinds show "needs a newer app" |
