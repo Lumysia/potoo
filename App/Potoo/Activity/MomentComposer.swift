@@ -294,7 +294,7 @@ private struct PlayedGames: View {
 }
 
 private extension MomentGame {
-    func detail(in model: MomentsModel) -> String {
+    @MainActor func detail(in model: MomentsModel) -> String {
         let length = played.formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
         let ended = ended.formatted(.relative(presentation: .named))
         let players = model.players(of: self, postedBy: model.burrow.identity.me)
