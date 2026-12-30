@@ -2,7 +2,7 @@ import Foundation
 import PotooBuildHost
 import PotooConsole
 import PotooInterface
-@testable import PotooNxnative
+import PotooParts
 @testable import S2ArmBuild
 import Synchronization
 import Testing

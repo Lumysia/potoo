@@ -85,4 +85,12 @@ struct EngineSetupsTests {
         #expect(bench.asked.withLock { $0 } == 0)
         #expect(try setups.read(nil).first?.versions.map(\.commit) == ["by-hand"])
     }
+
+    @Test(arguments: [true, false]) func onlyAnEngineThatReadsWithConsoleKeysWaitsForThem(needsKeys: Bool) throws {
+        let home = FileManager.default.temporaryDirectory.appending(path: "engine-setups-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let engine = TestEngine("lantern", needsConsoleKeys: needsKeys)
+        let adapter = EngineAdapter(engine: "lantern") { () throws(Reason) in throw .offline } setUp: { _, _ throws(Reason) in engine } released: { _, _, _, _ in engine }
+        let setups = EngineSetups(home: home, output: home, keys: home.appending(path: "prod.keys"), tools: HostTools(caches: home), adapters: [adapter])
+        #expect(try setups.read(nil).first?.missing == (needsKeys ? .consoleKeysNeeded : nil))
+    }
 }

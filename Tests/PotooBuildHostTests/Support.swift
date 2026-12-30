@@ -10,6 +10,7 @@ final class TestEngine: EngineBuilder {
     let traits: EngineTraits
     let packageFormats: Set<PackageFormat>
     let isUnmodified: Bool
+    let needsConsoleKeys: Bool
     private let state = Mutex(State())
 
     struct State {
@@ -40,9 +41,10 @@ final class TestEngine: EngineBuilder {
         var combining: Set<String> = []
     }
 
-    init(_ engine: EngineID = "test-engine", buildsOn: [HostSystem] = [.current], isUnmodified: Bool = false, packageFormats: Set<PackageFormat> = [.nsp, .xci, .nup]) {
+    init(_ engine: EngineID = "test-engine", buildsOn: [HostSystem] = [.current], isUnmodified: Bool = false, needsConsoleKeys: Bool = false, packageFormats: Set<PackageFormat> = [.nsp, .xci, .nup]) {
         self.packageFormats = packageFormats
         self.isUnmodified = isUnmodified
+        self.needsConsoleKeys = needsConsoleKeys
         traits = EngineTraits(engine: engine, name: "Test Engine", targets: DeviceClass.allCases.map { EngineTarget(device: $0, minimumOS: OSVersion(26)) }, buildsOn: buildsOn)
     }
 

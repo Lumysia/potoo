@@ -86,7 +86,7 @@ final class EngineSetups: Sendable {
             builder = setup == nil ? adapter.released(releases, keys?.path ?? "", output, tools) : try adapter.setUp(folder.setup, output)
             state.withLock { $0.builders[adapter.engine] = Known(setup: setup, releases: releases, builder: builder) }
         }
-        let hasKeys = setup != nil || keys.map { FileManager.default.fileExists(atPath: $0.path) } == true
+        let hasKeys = setup != nil || !builder.needsConsoleKeys || keys.map { FileManager.default.fileExists(atPath: $0.path) } == true
         let versions = try folder.versions.read() ?? releases.map(\.version)
         return EngineSetup(
             builder: builder,

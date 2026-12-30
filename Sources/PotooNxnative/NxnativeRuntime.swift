@@ -1,6 +1,7 @@
 import Foundation
 import PotooInProcess
 import PotooInterface
+import PotooParts
 import PotooSigning
 
 extension Identifier where Tag == EngineTag {
@@ -165,7 +166,8 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     public func sharesStore(_ build: InstalledBuild) async -> Bool {
-        (try? await offThePool { () throws(Reason) in Placement.sharesStore(build) }) ?? false
+        guard let parts = try? PartList(engineData: build.artifact.engineData) else { return false }
+        return (try? await offThePool { () throws(Reason) in parts.sharesStore(build) }) ?? false
     }
 
     public func launchBlocker(of build: InstalledBuild, on device: DeviceInfo) async -> Reason? {

@@ -5,11 +5,13 @@ import PotooConsole
 import PotooInterface
 import PotooS2Arm
 import PotooNxnative
+import PotooParts
 import Synchronization
 
 public struct S2ArmBuilder: EngineBuilder {
     public static let id: EngineID = .s2arm
     public let isUnmodified = true
+    public let needsConsoleKeys = true
     public let packageFormats = Set<PackageFormat>([.nsp, .xci])
 
     public let traits = EngineTraits(
@@ -20,19 +22,19 @@ public struct S2ArmBuilder: EngineBuilder {
     )
 
     let config: S2ArmConfig
-    let releases: S2ArmReleases
+    private let releases: ReleasedEngines
     private let unsupported: UnsupportedGames
     private let xcodes: Xcodes
 
     public init(config: S2ArmConfig, root: URL) {
-        self.init(config: config, root: root, unpack: S2ArmReleases.unpackingImages)
+        self.init(config: config, root: root, unpack: S2ArmImage.unpacking)
     }
 
-    init(config: S2ArmConfig, root: URL, xcodes: Xcodes = Xcodes(), unpack: @escaping S2ArmReleases.Unpack) {
+    init(config: S2ArmConfig, root: URL, xcodes: Xcodes = Xcodes(), unpack: @escaping ReleasedEngines.Unpack) {
         self.config = config
         self.xcodes = xcodes
         let folder = root.appending(path: "s2arm", directoryHint: .isDirectory)
-        releases = S2ArmReleases(releases: config.releases, folder: folder.appending(path: "engines"), unpack: unpack)
+        releases = ReleasedEngines(config.releases, in: folder.appending(path: "engines"), named: "S2Arm.app", environment: S2ArmConfig.environment, unpack: unpack)
         unsupported = UnsupportedGames(file: folder.appending(path: "unsupported.json"))
     }
 
@@ -50,7 +52,11 @@ public struct S2ArmBuilder: EngineBuilder {
     }
 
     public func prepare(_ commit: String) async throws(Reason) {
-        _ = try await releases.app(commit)
+        _ = try await releases.engine(commit)
+    }
+
+    func app(_ commit: String) async throws(Reason) -> S2ArmApp {
+        S2ArmApp(url: try await releases.engine(commit))
     }
 
     public func remove(_ commit: String) async throws(Reason) {
@@ -72,7 +78,7 @@ public struct S2ArmBuilder: EngineBuilder {
     }
 
     public func describe(_ files: [PackageSource], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {
-        let reader = PackageReader(app: try await releases.app(commit), keys: config.keys)
+        let reader = PackageReader(app: try await app(commit), keys: config.keys)
         var found: [SourceDescription?] = []
         for (index, file) in files.enumerated() {
             let package = try await reader.read(file.url, icons: control.appending(path: "\(index)", directoryHint: .isDirectory))
@@ -97,9 +103,7 @@ public struct S2ArmBuilder: EngineBuilder {
     }
 
     public func engineData(for parts: [(part: EnginePart, chunk: Chunk)]) throws(Reason) -> Data {
-        try NxnativeArtifact(entries: parts.map {
-            NxnativeArtifact.Entry(path: $0.part.path, chunk: $0.chunk.digest, form: $0.part.isArchive ? .archive : .file)
-        }).engineData()
+        try PartList(parts).engineData()
     }
 }
 

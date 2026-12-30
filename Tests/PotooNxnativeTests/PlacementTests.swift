@@ -1,6 +1,7 @@
 import EngineStandIns
 import Foundation
 import PotooInterface
+import PotooParts
 import Testing
 @testable import PotooNxnative
 
@@ -30,7 +31,7 @@ import Testing
         try tar(["Contents"], from: bundle, to: chunks.appendingPathComponent("code"))
         try Data("romfs".utf8).write(to: chunks.appendingPathComponent("romfs"))
         try Data("g17".utf8).write(to: chunks.appendingPathComponent("pso"))
-        let artifact = NxnativeArtifact(entries: [
+        let artifact = PartList(entries: [
             .init(path: "Game.app", chunk: "code", form: .archive),
             .init(path: "data/romfs.img", chunk: "romfs", form: .file),
             .init(path: "pipelines/g17p.pso", chunk: "pso", form: .file, variant: "g17p"),
@@ -87,7 +88,7 @@ import Testing
         try FileManager.default.createDirectory(at: chunks, withIntermediateDirectories: true)
         try tar(["DmGame"], from: framework, to: chunks.appendingPathComponent("code"))
         try tar(["applegpu_g17p.mtl4a", "prebuilt.tsv"], from: folder, to: chunks.appendingPathComponent("late"))
-        let artifact = NxnativeArtifact(entries: [.init(path: "DmGame.framework", chunk: "code", form: .archive)])
+        let artifact = PartList(entries: [.init(path: "DmGame.framework", chunk: "code", form: .archive)])
         let manifest = ArtifactManifest(engine: .nxnative, engineCommit: "4660126b", title: "0100000000010000", gameBuild: "b1", buildKey: "k", chunks: [Chunk(role: .code, digest: "code", size: 4)], engineData: try artifact.engineData())
         let files: [Digest: URL] = ["code": chunks.appendingPathComponent("code"), "late": chunks.appendingPathComponent("late")]
         let build = InstalledBuild(request: "r1", artifact: manifest, files: files, folder: root.appendingPathComponent("placed", isDirectory: true), joined: [Chunk(role: .pipelines, digest: "late", size: 9, variant: "applegpu_g17p")])

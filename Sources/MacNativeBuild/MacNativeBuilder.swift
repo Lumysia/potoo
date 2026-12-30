@@ -5,10 +5,12 @@ import PotooConsole
 import PotooInterface
 import PotooMacNative
 import PotooNxnative
+import PotooParts
 import Synchronization
 
 public struct MacNativeBuilder: EngineBuilder {
     public static let id: EngineID = .macNative
+    public let needsConsoleKeys = true
     public let packageFormats = Set<PackageFormat>([.nsp, .xci])
     public let isUnmodified = true
 
@@ -98,9 +100,7 @@ public struct MacNativeBuilder: EngineBuilder {
     }
 
     public func engineData(for parts: [(part: EnginePart, chunk: Chunk)]) throws(Reason) -> Data {
-        try NxnativeArtifact(entries: parts.map {
-            NxnativeArtifact.Entry(path: $0.part.path, chunk: $0.chunk.digest, form: $0.part.isArchive ? .archive : .file)
-        }).engineData()
+        try PartList(parts).engineData()
     }
 
     func facts(at commit: String, with developer: String? = nil) async throws(Reason) -> PortFacts {

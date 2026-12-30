@@ -2,6 +2,7 @@
 import Foundation
 import PotooInterface
 import PotooNxnative
+import PotooParts
 
 public actor GameAppRuntime: EngineRuntime {
     public nonisolated let engine: EngineID
@@ -30,17 +31,17 @@ public actor GameAppRuntime: EngineRuntime {
     }
 
     public func place(_ build: InstalledBuild) async throws(Reason) {
-        let artifact = try NxnativeArtifact(engineData: build.artifact.engineData)
+        let parts = try PartList(engineData: build.artifact.engineData)
         let games = games, title = title(build.title)
         try await offThePool { () throws(Reason) in
-            try Placement.lay(artifact.entries, of: build, in: build.folder.standardizedFileURL)
+            try parts.lay(build, in: build.folder.standardizedFileURL)
             _ = try games.game(in: build.folder, title: title)
         }
     }
 
     public func sharesStore(_ build: InstalledBuild) async -> Bool {
-        guard let artifact = try? NxnativeArtifact(engineData: build.artifact.engineData) else { return false }
-        return (try? await offThePool { () throws(Reason) in Placement.sharesStore(artifact.entries, of: build) }) ?? false
+        guard let parts = try? PartList(engineData: build.artifact.engineData) else { return false }
+        return (try? await offThePool { () throws(Reason) in parts.sharesStore(build) }) ?? false
     }
 
     public func launchBlocker(of build: InstalledBuild, on device: DeviceInfo) async -> Reason? {

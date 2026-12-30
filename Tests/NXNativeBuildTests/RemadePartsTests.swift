@@ -4,6 +4,7 @@ import Foundation
 import PotooBuildHost
 import PotooInterface
 import PotooNxnative
+import PotooParts
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -25,9 +26,9 @@ struct RemadePartsTests {
     }
 
     private func artifact(_ title: TitleID, commit: String, library: String..., size: Int64 = 1000) throws -> ArtifactManifest {
-        let entries = [NxnativeArtifact.Entry(path: "Game.app", chunk: "code", form: .archive)] + library.map { NxnativeArtifact.Entry(path: $0, chunk: Digest($0), form: .file) }
+        let entries = [PartList.Entry(path: "Game.app", chunk: "code", form: .archive)] + library.map { PartList.Entry(path: $0, chunk: Digest($0), form: .file) }
         let chunks = [Chunk(role: .code, digest: "code", size: 100)] + library.map { Chunk(role: .shaderLibrary, digest: Digest($0), size: size) }
-        return ArtifactManifest(engine: NXNativeBuilder.id, engineCommit: commit, title: title, gameBuild: "build", buildKey: "key", chunks: chunks, engineData: try NxnativeArtifact(entries: entries).engineData())
+        return ArtifactManifest(engine: NXNativeBuilder.id, engineCommit: commit, title: title, gameBuild: "build", buildKey: "key", chunks: chunks, engineData: try PartList(entries: entries).engineData())
     }
 
     private func remade(_ builder: NXNativeBuilder, _ artifact: ArtifactManifest, at commit: String) async -> Set<ChunkRole>? {

@@ -4,7 +4,7 @@ import Foundation
 import PotooBuildHost
 import PotooInterface
 import PotooMacNative
-@testable import PotooNxnative
+import PotooParts
 import Synchronization
 import Testing
 

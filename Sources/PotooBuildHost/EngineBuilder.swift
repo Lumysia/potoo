@@ -168,6 +168,9 @@ public protocol EngineBuilder: Sendable {
 
     var isUnmodified: Bool { get }
 
+    /// Whether it reads its games only with the keys of the console they are from.
+    var needsConsoleKeys: Bool { get }
+
     func isGame(_ application: URL) -> Bool
 
     func devices(for title: TitleID, version: Int64, at commit: String) -> [DeviceClass]
@@ -206,6 +209,8 @@ public protocol EngineBuilder: Sendable {
 
 extension EngineBuilder {
     public var isUnmodified: Bool { false }
+
+    public var needsConsoleKeys: Bool { false }
 
     public func combines(_ packages: [PackageFormat], layered: Bool, at commit: String) -> Bool { true }
 

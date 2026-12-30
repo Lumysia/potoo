@@ -1,11 +1,11 @@
 import Foundation
 import PotooInterface
 
-enum Ustar {
+package enum Ustar {
     static let block = 512
     private static let copyPiece = 1 << 20
 
-    static func extract(_ archive: URL, into root: URL) throws(Reason) {
+    package static func extract(_ archive: URL, into root: URL) throws(Reason) {
         guard let input = try? FileHandle(forReadingFrom: archive) else { throw Reason.notFound.with(["chunk": archive.lastPathComponent]) }
         defer { try? input.close() }
         do {
