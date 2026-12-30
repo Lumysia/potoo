@@ -21,6 +21,7 @@ Potoo is young. Not every game runs, and some run with faults.
 - In a public room, a game's own friend list shows only the players in that room, not your friends from outside it.
 - Like, Comment and Share under a post are the same size and sit on one line.
 - In a call you can show the others the game you're playing, with its sound, from an iPhone, iPad or Mac, and watch what they play. macOS asks once whether Potoo may record the screen, and Potoo shows only the game's window. On iPhone and iPad a game added before this version needs an update first.
+- Friends in a room can talk to each other, before and during the game, and share their games there.
 - Someone who shares their game can let a viewer play along with their own controller. The game has to be built with an engine that takes guests.
 - Potoo for Mac updates itself. It looks for a new version once a day and shows what's new, though not while you play, are in a room or download a game. A Mac that builds games finishes the build it is on before its host is updated. Potoo › Check for Updates… looks right away. Settings › Updates turns the daily look off, or lets Potoo install new versions by itself.
 - The build host on a Mac can be removed, with a button on its page. It shows how much its engines, settings and finished builds take, keeps the builds unless you choose otherwise, and leaves the build hosts of the people who use it. Your game files stay.

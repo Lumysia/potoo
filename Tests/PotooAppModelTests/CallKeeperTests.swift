@@ -22,7 +22,7 @@ struct CallKeeperTests {
         #expect(await world.notifier.posted.filter { $0.kind == .call }.isEmpty)
 
         #expect(await world.system.ask(.answer, of: call.id))
-        #expect(world.voice.call == RunningCall(scope: .pair(world.friend), phase: .connecting, isMuted: false))
+        #expect(world.voice.call == RunningCall(place: .chat(.pair(world.friend)), phase: .connecting, isMuted: false))
         await world.system.switchAudio(on: true)
         try await eventually { world.voice.isAudioOn }
         world.voice.connect()
@@ -255,7 +255,7 @@ private func start(_ until: Date) -> MessageContent {
 
 private struct SilentVoice: Voice {
     var running: AsyncStream<RunningCall?> { AsyncStream { $0.yield(nil) } }
-    func join(_ scope: Scope, isMuted: Bool) async {}
+    func join(_ place: CallPlace, isMuted: Bool) async {}
     func leave() async {}
     func setMuted(_ isMuted: Bool) async {}
     func audioActivated() async {}

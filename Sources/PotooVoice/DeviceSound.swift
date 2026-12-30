@@ -4,7 +4,8 @@ import BurrowVoice
 import PotooInterface
 
 /// The call's side of the audio session, and the engine that plays the voices and hears the player.
-/// It never switches the session on or off: the system does for a call, and a game for itself.
+/// The system switches the session on for a call, and a game for itself; for a room's voice it is
+/// switched on here. It is never switched off here, because a game may be sounding.
 final class DeviceSound: CallSound, @unchecked Sendable {
     private static let log = Log("voice")
     private static let gameFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(VoiceFormat.sampleRate), channels: 2, interleaved: true)!
@@ -27,6 +28,7 @@ final class DeviceSound: CallSound, @unchecked Sendable {
         watch(.AVAudioEngineConfigurationChange) { $0.refresh() }
         #if os(iOS)
         watch(AVAudioSession.routeChangeNotification) { $0.refresh() }
+        watch(AVAudioSession.interruptionNotification) { if case .room = $0.state { $0.refresh() } }
         watch(AVAudioSession.mediaServicesWereResetNotification) { sound in
             sound.dropEngines()
             sound.refresh()
@@ -71,7 +73,7 @@ final class DeviceSound: CallSound, @unchecked Sendable {
     }
 
     private func settle() throws {
-        guard case .call(let microphone, let isOn) = state else {
+        guard let (microphone, isOn) = state.parts else {
             dropEngines()
             try setUpSession(for: nil)
             return
@@ -79,6 +81,9 @@ final class DeviceSound: CallSound, @unchecked Sendable {
         let route = route
         let plan = microphone ? MicrophonePlan(route: route, wasProcessed: isProcessed) : nil
         try setUpSession(for: plan)
+        #if os(iOS)
+        if case .room = state { try AVAudioSession.sharedInstance().setActive(true) }
+        #endif
         if let plan { choose(plan.isProcessed ? nil : ownMicrophone(for: route)) }
         let listens = plan == nil || self.microphone != nil
         if !isOn || !listens { listening?.stop() }

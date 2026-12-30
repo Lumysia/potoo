@@ -6,6 +6,16 @@ package enum SoundState: Hashable, Sendable {
     case off
     /// The audio session is set up. Sound runs only while it `isOn`, which the system decides on iPhone and iPad.
     case call(microphone: Bool, isOn: Bool)
+    /// A room's voice, which the system knows nothing of: the audio session is set up and switched on.
+    case room(microphone: Bool)
+
+    var parts: (microphone: Bool, isOn: Bool)? {
+        switch self {
+        case .off: nil
+        case .call(let microphone, let isOn): (microphone, isOn)
+        case .room(let microphone): (microphone, true)
+        }
+    }
 }
 
 package enum MicrophonePermission: Hashable, Sendable {

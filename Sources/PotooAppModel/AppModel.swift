@@ -62,7 +62,7 @@ public final class AppModel {
         bells = BellWays(identity: identity, services: services)
         ringing = OwnRinging(identity: identity, services: services)
         notices = Notices(identity: identity, library: library, play: play, bells: bells, ringing: ringing, services: services)
-        calls = services.voice.map { CallModel(voice: $0, games: services.sharing, sessions: services.sessions) }
+        calls = services.voice.map { CallModel(voice: $0, games: services.sharing, sessions: services.sessions, rooms: services.rooms) }
         handingOver = HandingOver(identity: identity, notices: notices, hostPeople: hostPeople)
         connection = Connection(device: services.system.device)
         identity.onFinish { [weak self] route in

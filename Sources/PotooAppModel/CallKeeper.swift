@@ -272,8 +272,7 @@ final class CallKeeper {
 
     private func follow(_ running: RunningCall?) async {
         for (scope, one) in kept where one.hasRun && scope != running?.scope { await end(scope, as: .over) }
-        guard let running, let system, let link = running.scope.link else { return }
-        let scope = running.scope
+        guard let running, let system, let scope = running.scope, let link = scope.link else { return }
         if case .ended(let reason) = running.phase {
             if kept[scope]?.isTaken == true { await end(scope, as: reason == nil ? .over : .failed) }
             return

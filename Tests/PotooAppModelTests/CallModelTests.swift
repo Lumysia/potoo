@@ -16,7 +16,7 @@ struct CallModelTests {
         let calls = try #require(app.calls)
         let following = Task { await calls.follow() }
         defer { following.cancel() }
-        await calls.join(.pair(FakeBurrow().me))
+        await calls.join(.chat(.pair(FakeBurrow().me)))
         try await eventually { calls.call?.phase == .connecting }
         #expect(await calls.canShare() == false)
         _ = try await scenario.device.sessions.start(LaunchRequest(title: FakeSamples.lanternValley.title), decisions: FakeLaunchDecisions())

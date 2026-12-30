@@ -1,6 +1,6 @@
 # Calls, room voice and game sharing
 
-Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This file is Potoo's side. Ringing (`CallKeeper`, `SystemCalls`) and the voice of calls and shared games (`PotooVoice`) are built, with plain pages; voice in rooms, playing along without a controller and the real screens aren't.
+Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This file is Potoo's side. Ringing (`CallKeeper`, `SystemCalls`) and the voice of calls, rooms and shared games (`PotooVoice`) are built, with plain pages; playing along without a controller and the real screens aren't.
 
 - **One owner of sound.** `PotooVoice`, above the engine's session, owns the microphone and, while a call or room voice runs, the app's audio session. Talking goes on when a game starts or ends.
 - **Listening changes nothing for a game.** The microphone opens only on unmute. Until then the session stays `.playback` as the engine sets it, and voices play beside the game.
@@ -26,7 +26,8 @@ Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This
 - **No call rings for more than a minute**, whatever its sender wrote.
 - **Potoo starts with its process, not with its window** (`Launch`, `PlayersModel.run`), because iOS starts it in the background for a call. While it asks who plays, or can't open, calls are ended.
 - **Calls stay out of the phone's own call list**, which iCloud copies to other devices. Who called when is in the chat.
-- **The system switches the audio session on and off**, never Potoo. Answering on the system's screen starts with the microphone on, joining in Potoo starts muted.
+- **A room's voice is a call nobody is rung for** (`CallPlace.room`): it is connected as soon as the line is there, stays open for one person alone, and ends with the seat. A device is in one voice at a time, so taking a call leaves the room's voice. Public rooms don't offer it, since talking to strangers needs the host's switches first.
+- **The system switches a call's audio session on and off**, never Potoo. A room's voice, which the system knows nothing of, switches it on itself, again after an interruption, and never off, because the room's game may be sounding. Answering on the system's screen starts with the microphone on, joining in Potoo starts muted.
 - **In the background** voice goes on with the audio background mode. A shared game stops there, since iOS stops the GPU: viewers read that the player left the game, and every guest's buttons are released.
 - **States people see:** connecting, direct, through a relay, reconnecting, and a reason when it fails; who is talking on their seat; Mute as the toggle `GlassCircleLook` describes, on the room's page and in the in-game menu, always in the same place.
 - **On iPhone and iPad a shared game's picture and sound come from the engine** (`EngineSession.share`), never the screen, so nothing else can be in them: VideoToolbox HEVC, H.264 where that is missing.
@@ -50,6 +51,7 @@ Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This
 | App and extension reporting one call with the same id: one ringing screen, no penalty for the second report | calls ship |
 | Joining, muting and hanging up in Potoo while the system's screen shows the call (`ConversationManager.perform`) | calls ship |
 | Going from one running call straight to another: the second has sound | calls ship |
+| Voice in a room beside its game, on the phone: listening, unmuting, leaving the voice while the game plays on; an alarm or another call in between | room voice ships |
 | Tapping Answer or Decline the moment the call appears on the locked phone | calls ship |
 | Declining on the locked phone: the Mac stops ringing at once | calls ship |
 | Taking a call on the Mac: the phone stops ringing and shows no missed call | calls ship |

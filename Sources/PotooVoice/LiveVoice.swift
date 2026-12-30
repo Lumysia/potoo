@@ -3,7 +3,7 @@ import BurrowVoice
 import PotooBurrow
 import PotooInterface
 
-/// Burrow's calls with this device's microphone and speaker.
+/// Burrow's calls and the voice of its rooms with this device's microphone and speaker.
 public actor LiveVoice: Voice {
     struct Patience: Sendable {
         /// Someone comes into a call this device started.
@@ -22,6 +22,9 @@ public actor LiveVoice: Voice {
         var alone: Task<Void, Never>?
     }
 
+    /// The voice of a room this device sits in.
+    public typealias RoomLines = @Sendable (RoomRef) async throws(Reason) -> any VoiceLine
+
     private static let log = Log("voice")
 
     private let sound: any CallSound
@@ -35,6 +38,7 @@ public actor LiveVoice: Voice {
     /// Where a game this device watches is heard.
     nonisolated let speaker: GameSpeaker
     private var calls: (any Calls)?
+    private var rooms: RoomLines?
     private var me: PersonID?
     private var number = 0
     private var current: Current?
@@ -56,14 +60,16 @@ public actor LiveVoice: Voice {
         self.leaveSound = leaveSound
     }
 
-    public func connect(_ calls: any Calls, as me: PersonID) {
+    public func connect(_ calls: any Calls, rooms: @escaping RoomLines, as me: PersonID) {
         self.calls = calls
+        self.rooms = rooms
         self.me = me
     }
 
     public func disconnect() async {
         await leave()
         calls = nil
+        rooms = nil
     }
 
     public nonisolated var running: AsyncStream<RunningCall?> {
@@ -83,8 +89,8 @@ public actor LiveVoice: Voice {
 
     // MARK: Coming and going
 
-    public func join(_ scope: Scope, isMuted: Bool) async {
-        if current?.call.scope == scope {
+    public func join(_ place: CallPlace, isMuted: Bool) async {
+        if current?.call.place == place {
             if !isMuted { await setMuted(false) }
             return
         }
@@ -93,7 +99,7 @@ public actor LiveVoice: Voice {
         let before = current
         before?.following?.cancel()
         before?.alone?.cancel()
-        current = Current(number: number, call: RunningCall(scope: scope, phase: .connecting, isMuted: true))
+        current = Current(number: number, call: RunningCall(place: place, phase: .connecting, isMuted: true))
         if before?.line != nil { lineHub.send(nil) }
         let leaving = Task { await before?.line?.leave() }
         do {
@@ -101,7 +107,7 @@ public actor LiveVoice: Voice {
                 owesSound = true
                 if before.usesMicrophone { try sound.apply(.off) }
             }
-            guard let calls else { throw Reason.offline }
+            guard let calls, let rooms else { throw Reason.offline }
             try applySound()
             do throws(BurrowError) { try talker.begin() } catch { throw Reason(burrow: error) }
             if !isMuted, sound.permission != .undetermined { await openMicrophone(for: number) }
@@ -110,7 +116,12 @@ public actor LiveVoice: Voice {
             if !isMuted, sound.permission == .undetermined { Task { await setMuted(false) } }
             current?.following = Task {
                 await leaving.value
-                await follow(calls, in: scope, number)
+                await follow(number) { () async throws(Reason) in
+                    switch place {
+                    case .chat(let scope): do throws(BurrowError) { return try await calls.join(scope) } catch { throw Reason(burrow: error) }
+                    case .room(let room): return try await rooms(room)
+                    }
+                }
             }
             if !isAudioOn { await giveSoundBack() }
         } catch {
@@ -123,19 +134,20 @@ public actor LiveVoice: Voice {
         await end(current.number, nil)
     }
 
-    private func follow(_ calls: any Calls, in scope: Scope, _ number: Int) async {
+    private func follow(_ number: Int, joining: () async throws(Reason) -> any VoiceLine) async {
         let line: any VoiceLine
-        do throws(BurrowError) {
-            line = try await calls.join(scope)
-        } catch {
-            return await end(number, Reason(burrow: error))
-        }
+        do throws(Reason) { line = try await joining() } catch { return await end(number, error) }
         guard let call = current?.call, current?.number == number else { return await line.leave() }
         current?.line = line
         lineHub.send(line)
         line.setMuted(call.isMuted)
         talker.use(line)
-        wait(patience.answering, for: number, then: nil)
+        if call.place.room == nil {
+            wait(patience.answering, for: number, then: nil)
+        } else {
+            current?.call.phase = .connected
+            show()
+        }
         let mixer = mixer
         await withTaskGroup { group in
             group.addTask { for await packet in line.packets { mixer.receive(packet) } }
@@ -145,7 +157,7 @@ public actor LiveVoice: Voice {
     }
 
     private func meet(_ people: [VoicePerson], in number: Int) {
-        guard let call = current?.call, current?.number == number, !people.isEmpty else { return }
+        guard let call = current?.call, current?.number == number, call.place.room == nil, !people.isEmpty else { return }
         let isAlone = people.allSatisfy { $0.peer.person == me }
         switch (call.phase, isAlone) {
         case (.connecting, false):
@@ -182,7 +194,7 @@ public actor LiveVoice: Voice {
         hub.send(nil)
         await ended.line?.leave()
         ended.following?.cancel()
-        owesSound = true
+        if ended.call.place.room == nil { owesSound = true }
         await giveSoundBack()
     }
 
@@ -265,11 +277,12 @@ public actor LiveVoice: Voice {
 
     private func applySound() throws(Reason) {
         guard let current else { return try sound.apply(.off) }
-        try sound.apply(.call(microphone: current.usesMicrophone, isOn: isAudioOn || !isSwitchedBySystem))
+        let isRoom = current.call.place.room != nil
+        try sound.apply(isRoom ? .room(microphone: current.usesMicrophone) : .call(microphone: current.usesMicrophone, isOn: isAudioOn || !isSwitchedBySystem))
     }
 
-    /// The system takes the session away with the call, from a running game as well. A muted call
-    /// that never opened the microphone leaves the game its sound.
+    /// The system takes the session away with a call, from a running game as well. A room's voice
+    /// and a muted call leave the game its sound unless the microphone was open.
     private func giveSoundBack() async {
         if let current {
             guard !current.usesMicrophone, !current.wantsToTalk else { return }

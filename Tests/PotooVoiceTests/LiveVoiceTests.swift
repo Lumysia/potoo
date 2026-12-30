@@ -44,7 +44,7 @@ struct LiveVoiceTests {
         await world.voice.join(.pair(world.friend), isMuted: false)
         #expect(world.sound.states.last == .call(microphone: true, isOn: false))
         try await eventually { world.last?.phase == .connected }
-        #expect(world.seen.first == RunningCall(scope: .pair(world.friend), phase: .connecting, isMuted: false))
+        #expect(world.seen.first == RunningCall(place: .chat(.pair(world.friend)), phase: .connecting, isMuted: false))
     }
 
     @Test func theGameGetsItsSoundBackOnceTheSystemIsDone() async throws {
@@ -53,7 +53,7 @@ struct LiveVoiceTests {
         await world.voice.audioActivated()
         await world.voice.leave()
         #expect(world.sound.states.last == .off)
-        try await eventually { world.seen.suffix(2) == [RunningCall(scope: .pair(world.friend), phase: .ended(nil), isMuted: false), nil] }
+        try await eventually { world.seen.suffix(2) == [RunningCall(place: .chat(.pair(world.friend)), phase: .ended(nil), isMuted: false), nil] }
         #expect(world.game.asked == [true])
         await world.voice.audioDeactivated()
         #expect(world.game.asked == [true, false])
@@ -90,7 +90,7 @@ struct LiveVoiceTests {
         let world = try await World()
         await world.voice.join(.own, isMuted: true)
         try await eventually { world.seen.count >= 3 }
-        try await eventually { world.seen.suffix(2) == [RunningCall(scope: .own, phase: .ended(.malformed), isMuted: true), nil] }
+        try await eventually { world.seen.suffix(2) == [RunningCall(place: .chat(.own), phase: .ended(.malformed), isMuted: true), nil] }
     }
 
     @Test func nobodyAnsweringEndsTheCall() async throws {
@@ -193,6 +193,53 @@ struct LiveVoiceTests {
     }
 }
 
+extension LiveVoiceTests {
+    @Test func aRoomsVoiceStaysOpenForOnePersonAloneAndEndsWithTheSeat() async throws {
+        let world = try await World(patience: LiveVoice.Patience(answering: .milliseconds(20), reconnecting: .milliseconds(20)))
+        let hosted = try await world.fake.burrow.live.openRoom(access: .allFriends, guestLimit: 3)
+        world.room.hold(hosted)
+        await world.voice.join(.room("lantern"), isMuted: true)
+        try await eventually { world.last?.phase == .connected }
+        try await Task.sleep(for: .milliseconds(80))
+        #expect(world.last == RunningCall(place: .room("lantern"), phase: .connected, isMuted: true))
+        #expect(world.sound.states.last == .room(microphone: false))
+
+        await world.voice.setMuted(false)
+        #expect(world.sound.states.last == .room(microphone: true))
+        #expect(world.game.asked == [true])
+        await hosted.close()
+        try await eventually { world.seen.suffix(2) == [RunningCall(place: .room("lantern"), phase: .ended(nil), isMuted: false), nil] }
+        #expect(world.sound.states.last == .off)
+        try await eventually { world.game.asked == [true, false] }
+    }
+
+    @Test func listeningInARoomNeverAsksTheGameForItsSound() async throws {
+        let world = try await World()
+        world.room.hold(try await world.fake.burrow.live.openRoom(access: .allFriends, guestLimit: 3))
+        await world.voice.join(.room("lantern"), isMuted: true)
+        try await eventually { world.last?.phase == .connected }
+        await world.voice.leave()
+        #expect(world.game.asked.isEmpty)
+    }
+
+    @Test func aRoomThatIsGoneSaysSo() async throws {
+        let world = try await World()
+        await world.voice.join(.room("lantern"), isMuted: true)
+        try await eventually { world.seen.suffix(2) == [RunningCall(place: .room("lantern"), phase: .ended(.roomClosed), isMuted: true), nil] }
+    }
+}
+
+private final class RoomLine: Sendable {
+    private let room = Mutex<(any BurrowCore.Room)?>(nil)
+
+    func hold(_ room: any BurrowCore.Room) { self.room.withLock { $0 = room } }
+
+    func line() async throws(Reason) -> any VoiceLine {
+        guard let room = room.withLock({ $0 }) else { throw .roomClosed }
+        do { return try await room.joinVoice() } catch { throw Reason(burrow: error) }
+    }
+}
+
 @MainActor
 private final class World {
     let fake = FakeBurrow()
@@ -200,6 +247,7 @@ private final class World {
     let voice: LiveVoice
     let sound = RecordedSound()
     let game = Game()
+    let room = RoomLine()
     private let talker = Talker()
     private let shown = Kept<RunningCall?>()
     private let following: Task<Void, Never>
@@ -208,7 +256,7 @@ private final class World {
         friend = try #require(fake.burrow.friends.directory.friends.first).id
         let voice = LiveVoice(sound: sound, talker: talker, mixer: VoiceMixer(), isSwitchedBySystem: true, patience: patience) { [game] in await game.leave($0) }
         self.voice = voice
-        await voice.connect(fake.burrow.calls, as: fake.me)
+        await voice.connect(fake.burrow.calls, rooms: { [room] _ async throws(Reason) in try await room.line() }, as: fake.me)
         following = Task { [shown] in
             for await call in voice.running { shown.add(call) }
         }
