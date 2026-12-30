@@ -5,8 +5,8 @@ import PotooLoopback
 import PotooKeeping
 import Synchronization
 
-/// The room's network for a game that runs in a process of its own, over a socket the engine connects to. Its `lan_socket.h` has the messages.
-final class PSPLanSocket: PSPLanEngine, @unchecked Sendable {
+/// The room's network for a game that runs in a process of its own, over a socket the engine connects to. A message is six numbers of four bytes in the machine's order (length of the data, kind, stream, address, from port, to port), then the data.
+package final class GameLANSocket: GameLANEngine, @unchecked Sendable {
     enum Kind: UInt32 {
         case datagram = 1, open, data, close, answer
     }
@@ -50,22 +50,22 @@ final class PSPLanSocket: PSPLanEngine, @unchecked Sendable {
     }
 
     let path: String
-    private let lan: PSPLan
+    private let lan: GameLAN
     private let state = Mutex(State())
     private let listening: DispatchSourceRead
     private let outgoing: AsyncStream<Data>
     private let sending: AsyncStream<Data>.Continuation
 
-    static func path(for session: SessionID) -> String {
+    package static func path(for session: SessionID) -> String {
         session.socketPath(named: "potoo-lan")
     }
 
-    init(_ lan: PSPLan, at path: String) throws(Reason) {
+    init(_ lan: GameLAN, at path: String) throws(Reason) {
         self.lan = lan
         self.path = path
         (outgoing, sending) = AsyncStream.makeStream(of: Data.self)
-        guard let listener = Loopback.listener(at: path) else { throw Reason.unexpected.with(["step": "psp-lan"]) }
-        let queue = DispatchQueue(label: "potoo.ppsspp.lan")
+        guard let listener = Loopback.listener(at: path) else { throw Reason.unexpected.with(["step": "game-lan"]) }
+        let queue = DispatchQueue(label: "potoo.game.lan")
         listening = DispatchSource.makeReadSource(fileDescriptor: listener, queue: queue)
         listening.setCancelHandler { _ = Loopback.close(listener) }
         listening.setEventHandler { [weak self] in
@@ -137,11 +137,11 @@ final class PSPLanSocket: PSPLanEngine, @unchecked Sendable {
         try? FileManager.default.removeItem(atPath: path)
     }
 
-    func datagram(from: LANEndpoint, to port: UInt16, _ data: Data) {
+    package func datagram(from: LANEndpoint, to port: UInt16, _ data: Data) {
         sending.yield(Message(.datagram, address: from.address.value, from: from.port, to: port, data: data).bytes)
     }
 
-    func accept(from: LANEndpoint, to port: UInt16) async -> UInt32? {
+    package func accept(from: LANEndpoint, to port: UInt16) async -> UInt32? {
         await withCheckedContinuation { answer in
             let question = state.withLock { state -> UInt32? in
                 guard !state.ended else { return nil }
@@ -154,11 +154,11 @@ final class PSPLanSocket: PSPLanEngine, @unchecked Sendable {
         }
     }
 
-    func receive(_ stream: UInt32, _ data: Data) {
+    package func receive(_ stream: UInt32, _ data: Data) {
         for start in stride(from: 0, to: data.count, by: Message.longest) {
             sending.yield(Message(.data, stream: stream, data: Data(data.dropFirst(start).prefix(Message.longest))).bytes)
         }
     }
 
-    func closed(_ stream: UInt32) { sending.yield(Message(.close, stream: stream).bytes) }
+    package func closed(_ stream: UInt32) { sending.yield(Message(.close, stream: stream).bytes) }
 }

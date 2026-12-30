@@ -70,7 +70,7 @@ struct PSPApp: GameApp {
             jit: form == .app,
             mac: room.map { PSPNetworkAddress(of: $0.lan.address).description },
             groupServer: room?.lan.server?.description,
-            lan: form == .app ? room.map { PSPLanSocket.path(for: $0.session) } : nil
+            lan: form == .app ? room.map { GameLANSocket.path(for: $0.session) } : nil
         )
         do {
             try FileManager.default.createDirectory(at: memory, withIntermediateDirectories: true)

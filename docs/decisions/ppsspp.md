@@ -25,7 +25,7 @@ On a Mac (`PotooPPSSPP`):
 In a room:
 
 - A room stands in for the radio between consoles. PPSSPP needs a server that says which consoles are near each other, and usually that is a public one. Here the host's Potoo is that server (`PSPGroupServer`), written in Swift against PPSSPP's protocol, so it runs on every device that can host.
-- What the games then say to each other goes over the room's network. The branch has no sockets of its own and calls Potoo instead: directly on iPhone and iPad (`PSPEngineLink`), and through a local socket on a Mac, where the game is another process (`PSPLanSocket`). `PSPLan` is the same for both.
+- What the games then say to each other goes over the room's network. The branch has no sockets of its own and calls Potoo instead: directly on iPhone and iPad (`PSPEngineLink`), and through a local socket on a Mac, where the game is another process (`GameLANSocket`). `GameLAN` is the same for both.
 - A console's network address is made from its seat (`02:00` and the seat's four bytes), and the group server refuses any other. Two consoles in a room never share one, and nobody can speak for somebody else.
 - Every game in a room runs at 100% and without cheats, whatever the player's settings say. The players' consoles have to keep the same time, and a cheat would change the others' game.
 - Players need the same disc id and version. PPSSPP can also match some regional versions of a game, which waits in the [queue](../queue.md).

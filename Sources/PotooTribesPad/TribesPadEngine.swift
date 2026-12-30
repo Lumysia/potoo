@@ -5,7 +5,7 @@ import PotooInterface
 package struct TribesPadEngine: GameAppEngine {
     package let id: EngineID = .tribesPad
     package let minimumOS = OSVersion(26)
-    package let capabilities: Set<Capability> = [.sharing]
+    package let capabilities: Set<Capability> = [.localWireless, .sharing]
 
     package init() {}
 
@@ -14,6 +14,8 @@ package struct TribesPadEngine: GameAppEngine {
     }
 
     package func home(_ name: String, title: URL) -> any GameAppHome { TribesPadHome(title: title) }
+
+    package func join(_ room: GameRoom) throws(Reason) -> any GameAppRoom { try GameLANRoom(room) }
 
     package func saveKinds(in install: URL) -> Set<SaveKind> { [.player] }
 

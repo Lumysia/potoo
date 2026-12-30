@@ -70,9 +70,7 @@ extension StandIn {
         try? String(contentsOf: tools.appendingPathComponent(name), encoding: .utf8)
     }
 
-    package func remove() {
-        try? FileManager.default.removeItem(at: root)
-    }
+    package func remove() { root.removeAtOnce() }
 
     static func control(_ kinds: Set<SaveKind>) -> Data {
         var control = Data(count: 0x4000)
@@ -85,5 +83,14 @@ extension StandIn {
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: file)
         if runs { try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path) }
+    }
+}
+
+extension URL {
+    /// Takes the whole folder away in one step, so a game or keeper still writing in it can't keep a part of it.
+    package func removeAtOnce() {
+        let gone = appendingPathExtension("gone")
+        try? FileManager.default.moveItem(at: self, to: gone)
+        try? FileManager.default.removeItem(at: gone)
     }
 }

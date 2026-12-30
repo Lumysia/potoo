@@ -16,6 +16,23 @@ import Testing
         #expect(environment == ["TRIBESPAD_KEEP_STDIO=1", "TRIBESPAD_LAN_ONLY=1", "TRIBESPAD_PICK=tribes2", "TRIBESPAD_STORAGE=\(game.home.storage.path)"])
     }
 
+    @Test func aSessionInARoomFindsItsNetworkAndItsAddressThere() async throws {
+        let game = try TribesPadStandIn(), me = LANAddress(10, 13, 0, 2)
+        defer { game.remove() }
+        var plan = try game.plan("frame wait"), path = ""
+        plan.online = OnlineParameters(seat: 2, seats: SeatTable(room: "room", version: 1, seats: []), services: [], lan: LANPlan(address: me, prefixLength: 16, server: nil, natCheck: []))
+        _ = try await game.play(plan, on: game.runtime()) { event, session in
+            guard case .playable = event else { return }
+            let environment = try #require(game.read("env")).split(separator: "\n").map(String.init)
+            path = GameLANSocket.path(for: plan.id)
+            #expect(environment.contains("TRIBESPAD_LAN_SOCKET=\(path)") && environment.contains("TRIBESPAD_LAN_ADDRESS=10.13.0.2"))
+            #expect(FileManager.default.fileExists(atPath: path))
+            #expect(await (session.lan() as? GameLAN)?.address == me)
+            try await session.send(.stop)
+        }
+        #expect(!path.isEmpty && !FileManager.default.fileExists(atPath: path))
+    }
+
     @Test func aNewPlayerStartsWithTheAppsPrefsAndALaterStartWithTheirOwn() async throws {
         let game = try TribesPadStandIn(), runtime = game.runtime()
         defer { game.remove() }

@@ -60,14 +60,10 @@ package struct PSPEngine: GameAppEngine {
     package func onlineServices(in install: URL) -> Set<OnlineService> { [.pspAdhoc] }
 
     package func join(_ room: GameRoom) throws(Reason) -> any GameAppRoom {
-        let lan = PSPLan(address: room.lan.address)
-        switch form {
-        case .app:
-            return PSPRoom(lan: lan, socket: try PSPLanSocket(lan, at: PSPLanSocket.path(for: room.session)))
-        case .framework:
-            rooms.join(lan)
-            return PSPRoom(lan: lan, socket: nil)
-        }
+        guard form == .framework else { return try GameLANRoom(room) }
+        let place = GameLANRoom(inApp: room)
+        rooms.join(place.lan)
+        return place
     }
 
     package func saveKinds(in install: URL) -> Set<SaveKind> { [.player] }

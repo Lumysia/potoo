@@ -26,11 +26,15 @@ struct TribesPadApp: GameApp {
     func launch(_ players: [GamePlayer], in room: GameRoom?, inheriting environment: [String: String]) throws(Reason) -> GameLaunch {
         guard let player = players.first(where: \.isPlaying) else { throw Reason.unexpected.with(["missing": "user"]) }
         try place.layPrefs(of: player.id, orNew: app.appendingPathComponent(TribesPadGame.prefs, isDirectory: true))
-        return GameLaunch(program: program, environment: environment.filter { !$0.key.hasPrefix(Self.owned) }.merging([
-            "TRIBESPAD_STORAGE": place.storage.path,
-            "TRIBESPAD_LAN_ONLY": "1",
-            "TRIBESPAD_PICK": "tribes2",
-            "TRIBESPAD_KEEP_STDIO": "1",
-        ]) { $1 }, output: place.log)
+        var environment = environment.filter { !$0.key.hasPrefix(Self.owned) }
+        environment["TRIBESPAD_STORAGE"] = place.storage.path
+        environment["TRIBESPAD_LAN_ONLY"] = "1"
+        environment["TRIBESPAD_PICK"] = "tribes2"
+        environment["TRIBESPAD_KEEP_STDIO"] = "1"
+        if let room {
+            environment["TRIBESPAD_LAN_SOCKET"] = GameLANSocket.path(for: room.session)
+            environment["TRIBESPAD_LAN_ADDRESS"] = room.lan.address.description
+        }
+        return GameLaunch(program: program, environment: environment, output: place.log)
     }
 }

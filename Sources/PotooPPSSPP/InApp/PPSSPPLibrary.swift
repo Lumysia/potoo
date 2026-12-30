@@ -1,5 +1,6 @@
 #if os(iOS)
 import Foundation
+import PotooGameApps
 import PotooInProcess
 import PotooInterface
 import QuartzCore
@@ -50,7 +51,7 @@ struct PPSSPPLibrary: @unchecked Sendable {
     }
 
     /// `told` is called on the engine's own thread until `end` returns.
-    func start(_ config: String, on layer: CAMetalLayer, lan: PSPLan?, told: @escaping @Sendable (PSPEvent, Int64, String) -> Void) -> Bool {
+    func start(_ config: String, on layer: CAMetalLayer, lan: GameLAN?, told: @escaping @Sendable (PSPEvent, Int64, String) -> Void) -> Bool {
         layerCall(Unmanaged.passUnretained(layer).toOpaque())
         let listener = Unmanaged.passRetained(Listener(told, lan: lan))
         if lan == nil { lanCall(nil) } else { withUnsafePointer(to: PSPEngineLink.calls(listener.toOpaque())) { lanCall($0) } }
@@ -93,16 +94,16 @@ struct PPSSPPLibrary: @unchecked Sendable {
 
 private final class Listener: Sendable {
     let told: @Sendable (PSPEvent, Int64, String) -> Void
-    let lan: PSPLan?
+    let lan: GameLAN?
 
-    init(_ told: @escaping @Sendable (PSPEvent, Int64, String) -> Void, lan: PSPLan?) {
+    init(_ told: @escaping @Sendable (PSPEvent, Int64, String) -> Void, lan: GameLAN?) {
         self.told = told
         self.lan = lan
     }
 }
 
 /// The room's network, through the calls of the engine's `lan.h`.
-private struct PSPEngineLink: PSPLanEngine, @unchecked Sendable {
+private struct PSPEngineLink: GameLANEngine, @unchecked Sendable {
     typealias Datagram = @convention(c) (UInt32, UInt16, UInt16, UnsafeRawPointer?, Int32) -> Void
     typealias Accept = @convention(c) (UInt32, UInt16, UInt16) -> UInt32
     typealias Receive = @convention(c) (UInt32, UnsafeRawPointer?, Int32) -> Bool
@@ -138,7 +139,7 @@ private struct PSPEngineLink: PSPLanEngine, @unchecked Sendable {
         )
     }
 
-    private static func lan(_ context: UnsafeMutableRawPointer?) -> PSPLan? {
+    private static func lan(_ context: UnsafeMutableRawPointer?) -> GameLAN? {
         context.flatMap { Unmanaged<Listener>.fromOpaque($0).takeUnretainedValue().lan }
     }
 

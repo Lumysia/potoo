@@ -98,5 +98,5 @@ struct Bench {
         return Int32(String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
-    func remove() { try? FileManager.default.removeItem(at: root) }
+    func remove() { root.removeAtOnce() }
 }

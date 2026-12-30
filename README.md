@@ -25,7 +25,7 @@
 Potoo plays Switch, Switch 2 and PSP games you dumped from your own console. Switch games become native apps: a Mac you own does the slow part once for each game, and your devices download the result. PSP games need no such work, so the Mac only passes them on. On a Mac it also plays Tribes 2, from its publisher's free installer. The launcher, saves, friends and rooms are in the same app on all three.
 
 - **Library.** Games, updates and add-on content in one place, with play time, mods, cheats and amiibo.
-- **Rooms.** Friends join your room and play a Switch game's local wireless or online modes, or a PSP game's ad hoc mode, together from wherever they are.
+- **Rooms.** Friends join your room and play a Switch game's local wireless or online modes, a PSP game's ad hoc mode, or Tribes 2's LAN mode, together from wherever they are.
 - **Friends.** Chat, groups, and who is playing what. There is no account to make and no Potoo server behind it.
 - **Players.** Several people can share one device, each with their own saves, favorites and friends.
 

@@ -72,7 +72,7 @@ private struct DeviceStage: PSPStage {
     let engine: PPSSPPLibrary
     let screen: PSPScreen
     let sound: PSPSound
-    let lan: PSPLan?
+    let lan: GameLAN?
 
     func start(_ config: String, paused: Bool, menu: @escaping @Sendable () -> Void, told: @escaping @Sendable (PSPEvent, Int64, String) -> Void) -> Bool {
         screen.onMenu = menu

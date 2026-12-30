@@ -19,4 +19,10 @@ On a Mac:
 - The app is started with its game chosen, so its own picker never shows.
 - What a player has are the prefs: controls, warriors and options. The port follows no links in its storage, so the player's own are moved in before the start and taken from there afterwards, once a minute and at the end. Somebody without any gets the ones that come with the app.
 - The port installs the game in its storage once, for all players.
-- Online play needs the community's login and server list, so it shows as not available, and the port is started with its LAN side only. It then opens no connection to the outside: names aren't looked up, and only this Mac can be connected to. LAN play through a room waits in the [queue](../queue.md).
+- Online play needs the community's login and server list, so it shows as not available, and the port is started with its LAN side only. It then opens no connection to the outside: names aren't looked up, and only this Mac can be connected to.
+
+In a room:
+
+- The game's own LAN mode is what friends play. One starts a game in it, and the others find it in the game's list as if they sat in the same house.
+- The port sends none of its game traffic over the Mac's network. Every packet stays in its process, and in a room it also goes to Potoo through a local socket (`GameLANSocket`), the same one a PSP game on a Mac uses. So a game alone never asks for the local network, and one in a room is seen only by that room.
+- A room for it has no server of its own (`onlineServices` is empty), because the game finds the others by asking everybody on the LAN.
