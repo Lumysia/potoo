@@ -36,8 +36,8 @@ struct AddGameView: View {
                         }
                     }
                 } else {
-                    SettingsForm {
-                        if !model.fileEndings.isEmpty {
+                    SettingsForm(isSearching: model.isSearching) {
+                        if !model.fileEndings.isEmpty, !model.isSearching {
                             Section {
                                 AddGameFilesButton(model: model) { dismiss() }
                             } header: {
@@ -47,6 +47,12 @@ struct AddGameView: View {
                             }
                         }
                         GameShelves(model: model) { dismiss() }
+                    }
+                    .sidebarSearch(text: $model.searchText)
+                    .overlay {
+                        if model.isSearching, model.shown.isEmpty {
+                            ContentUnavailableView.search(text: model.searchText)
+                        }
                     }
                 }
             }
@@ -80,7 +86,7 @@ struct GameShelves: View {
     var added: (() -> Void)?
 
     var body: some View {
-        ForEach(model.shelves) { shelf in
+        ForEach(model.shown) { shelf in
             Section {
                 if !shelf.hasCatalog {
                     Text("Waiting for this host to share its games.")

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SettingsForm<Content: View>: View {
+    var isSearching = false
     @ViewBuilder let content: Content
     @Environment(\.formIntro) private var intro
 
@@ -11,7 +12,7 @@ struct SettingsForm<Content: View>: View {
         }
             .formStyle(.grouped)
             .cardRowsBackdrop()
-            .reportsContentHeight()
+            .reportsContentHeight(while: !isSearching)
             .pageLinks()
     }
 }

@@ -83,6 +83,11 @@ struct MomentsModelTests {
         try await eventually { model.shown.map(\.text) == ["New Sundial"] }
         model.searchText = " \n"
         #expect(model.shown.map(\.id) == model.moments.map(\.id))
+
+        let game = MomentGame(title: "0100aaaa00010000", gameName: "Quartz Harbor", players: [], played: .seconds(60), ended: Date(timeIntervalSince1970: 1_800_000_000))
+        #expect(await model.post("", media: MediaSelection(limit: MediaLimits.momentItems), game: game))
+        model.searchText = "quartz"
+        try await eventually { model.shown.map { model.game(of: $0) } == [game] }
     }
 
     @Test func aPersonsPostsAreTheirsAloneInFeedOrder() async throws {

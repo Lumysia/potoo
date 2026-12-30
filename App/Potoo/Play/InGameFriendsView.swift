@@ -47,9 +47,12 @@ struct InGameFriendsView: View {
             .listRowBackground(Color.clear)
         }
         .listStyle(.plain)
-        .reportsContentHeight()
+        .reportsContentHeight(while: model.searchText.isEmpty)
+        .sidebarSearch(text: $model.searchText)
         .overlay {
-            if !model.hasAnyone {
+            if !model.hasAnyone, !model.searchText.isEmpty {
+                ContentUnavailableView.search(text: model.searchText)
+            } else if !model.hasAnyone {
                 ContentUnavailableView("No Friends Yet", systemImage: "person.2")
             }
         }

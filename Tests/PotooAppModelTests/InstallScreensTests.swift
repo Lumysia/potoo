@@ -85,6 +85,14 @@ struct InstallScreensTests {
         #expect(shelf.host.name == "Studio Mac")
         #expect(shelf.games.map(\.name) == ["Harbor Racers", "Lantern Valley"])
 
+        model.searchText = " lantern "
+        #expect(model.shown.map { $0.games.map(\.title) } == [[lantern.title]])
+        #expect(model.sources(of: racers.title, first: shelf.host.id).count == 1)
+        model.searchText = "sundial"
+        #expect(model.isSearching && model.shown.isEmpty)
+        model.searchText = " "
+        #expect(!model.isSearching && model.shown == model.shelves)
+
         #expect(try await model.add(#require(model.sources(of: lantern.title, first: shelf.host.id).first).plan))
         #expect(await services.library.item(lantern.title)?.choice?.update == lantern.versions.last?.update)
         await model.reload()

@@ -71,25 +71,13 @@ struct AmiiboView: View {
     @ViewBuilder
     private var sections: some View {
         if model.title == nil, !model.catalog.games.isEmpty {
-            let picked = Binding(get: { model.picked }, set: { game in Task { await model.pick(game) } })
             Section {
-                Picker("Game", selection: picked) {
-                    Text("All Games").tag(TitleID?.none)
-                    if !model.games.mine.isEmpty {
-                        Section("Your Games") {
-                            ForEach(model.games.mine) { Text(verbatim: $0.name).tag(TitleID?.some($0.id)) }
-                        }
+                PageLink {
+                    AmiiboGames(model: model)
+                } label: {
+                    LabeledContent("Game") {
+                        if let name = model.gameName { Text(verbatim: name) } else { Text("All Games") }
                     }
-                    Section(model.games.mine.isEmpty ? "Games" : "Other Games") {
-                        ForEach(model.games.others) { Text(verbatim: $0.name).tag(TitleID?.some($0.id)) }
-                    }
-                }
-                #if os(iOS)
-                .pickerStyle(.navigationLink)
-                #endif
-                .controllerPicker(picked, options: [TitleID?.none] + (model.games.mine + model.games.others).map { TitleID?.some($0.id) }, title: Text("Game")) { id in
-                    let game = (model.games.mine + model.games.others).first { $0.id == id }
-                    return game.map { Text(verbatim: $0.name) } ?? Text("All Games")
                 }
             }
         }
@@ -205,6 +193,25 @@ struct AmiiboView: View {
                 .accessibilityLabel(Text("Generate \(figure.name)"))
         }
         .controllerFocus()
+    }
+}
+
+private struct AmiiboGames: View {
+    let model: AmiiboModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        GameList(title: "Game", shelves: [
+            GameShelf(title: "Your Games", games: options(model.games.mine)),
+            GameShelf(title: model.games.mine.isEmpty ? "Games" : "Other Games", games: options(model.games.others)),
+        ], picked: model.picked, takesAll: true) { game in
+            Task { await model.pick(game) }
+            dismiss()
+        }
+    }
+
+    private func options(_ games: [AmiiboGame]) -> [GameOption] {
+        games.map { GameOption(id: $0.id, name: $0.name) }
     }
 }
 

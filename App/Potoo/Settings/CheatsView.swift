@@ -11,8 +11,14 @@ struct CheatsView: View {
     }
 
     var body: some View {
-        SettingsForm {
-            if let list = model.list, !list.cheats.isEmpty {
+        SettingsForm(isSearching: model.isSearching) {
+            if model.isSearching {
+                if !model.found.isEmpty {
+                    Section {
+                        ForEach(model.found) { row($0) }
+                    }
+                }
+            } else if let list = model.list, !list.cheats.isEmpty {
                 if !model.turnedOn.isEmpty {
                     Section("Turned On") {
                         ForEach(model.turnedOn) { row($0) }
@@ -54,8 +60,11 @@ struct CheatsView: View {
                         Text(missing)
                     }
                 }
+            } else if model.isSearching, model.found.isEmpty {
+                ContentUnavailableView.search(text: model.searchText)
             }
         }
+        .sidebarSearch(text: $model.searchText)
         .navigationTitle("Cheats")
         .toolbar {
             ToolbarItemGroup {
