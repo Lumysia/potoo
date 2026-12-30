@@ -21,7 +21,6 @@ public actor ConsoleAmiibo: AmiiboLibrary {
         self.now = now
     }
 
-    /// Where a game's English name is found.
     public func use(name: @escaping @Sendable (TitleID) async -> String?) {
         self.name = name
     }

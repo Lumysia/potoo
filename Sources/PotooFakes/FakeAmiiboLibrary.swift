@@ -16,6 +16,8 @@ public actor FakeAmiiboLibrary: AmiiboLibrary {
         self.folder = folder
     }
 
+    public func use(name: @escaping @Sendable (TitleID) async -> String?) {}
+
     public func setOffline(_ offline: Bool) {
         isOffline = offline
     }

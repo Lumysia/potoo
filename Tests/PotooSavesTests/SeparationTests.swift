@@ -292,6 +292,23 @@ private let first = SavePart.player(.primary)
         #expect(await phone.inCloud(person) == "mira 2")
     }
 
+    @Test func aGameNoEngineHerePlaysDoesNotKeepAPlayersSaves() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = try Station(scenario.device, cloud: scenario.cloud)
+        await phone.fake.engine.setSaveKinds([.player, .device], of: game.title)
+        try await phone.play(saving: "mira 1")
+        try await phone.deviceDatabase.write { db in
+            try db.execute(
+                sql: "INSERT INTO saves_lineage (id, holder, title, slot, entry, appended, kept) SELECT id || '-newer', holder, ?, slot, entry, appended, kept FROM saves_lineage",
+                arguments: [Station.newer.rawValue]
+            )
+        }
+
+        try await phone.saves.eraseSaves(of: .primary)
+        #expect(await phone.local(first) == nil)
+        #expect(try await phone.deviceDatabase.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM saves_lineage WHERE slot = ?", arguments: [UserSlot.primary.rawValue]) } == 0)
+    }
+
     @Test func aFirstPlayerWhoseGameKeepsOnlyTheDevicesSaveTakesNothingAlong() async throws {
         let scenario = try await FakeScenario.standard()
         let phone = try Station(scenario.device, cloud: scenario.cloud)

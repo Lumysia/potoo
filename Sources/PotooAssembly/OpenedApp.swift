@@ -7,10 +7,7 @@ import PotooICloud
 import PotooInstall
 import PotooInterface
 import PotooLibrary
-import PotooNxnative
 import PotooPlay
-import PotooPSP
-import PotooRoomServer
 import PotooRooms
 import PotooSaveSync
 import PotooSaves
@@ -19,7 +16,6 @@ import PotooSystem
 
 public struct OpenedApp: Sendable {
     public let player: Player
-    public let engine: NxnativeRuntime
     public let device: DeviceInfo
     public let library: Library
     public let installer: GameInstaller
@@ -32,6 +28,8 @@ public struct OpenedApp: Sendable {
     let records: RecordsModule
     let ownDevice = OwnDevice()
 
+    public var engines: EngineRegistry { parts.engines }
+
     static func open(_ player: Player, on parts: DeviceParts, running: RunningDevice) throws(Reason) -> OpenedApp {
         let place = PlayerPlace(root: parts.root, player: player.id)
         let engines = parts.engines
@@ -39,7 +37,7 @@ public struct OpenedApp: Sendable {
         let library = try Library(games: running.games, player: try Assembly.database("library", in: place.databases))
         let settings = try SettingsModule(database: try Assembly.database("settings", in: place.databases), deviceClass: parts.deviceClass)
         let saves = try self.saves(of: player, on: parts, settings: settings)
-        let server = RoomServices([EmbeddedRoomServer(), PSPGroupServer()])
+        let server = RoomServices(parts.linked.roomServers)
         let installed = parts.installed
         let records = RecordsModule(server: server, settings: settings, accounts: { [platforms = parts.platforms] title, person in
             let build = try? await installed.current(of: title)
@@ -50,10 +48,10 @@ public struct OpenedApp: Sendable {
         let sessions = try PlaySessionsModule(
             database: try Assembly.database("play", in: place.databases),
             device: parts.device,
-            parts: PlaySessionsModule.Parts(library: library, installer: installer, saves: saves, settings: settings, overlays: [parts.workshop, parts.cheats, parts.amiibo], engines: engines, rooms: rooms, players: parts.players, player: player.id, pictures: parts.system.pictures, photos: parts.system.photos)
+            parts: PlaySessionsModule.Parts(library: library, installer: installer, saves: saves, settings: settings, overlays: parts.overlays, engines: engines, rooms: rooms, players: parts.players, player: player.id, pictures: parts.system.pictures, photos: parts.system.photos)
         )
         return OpenedApp(
-            player: player, engine: parts.engine, device: parts.device, library: library, installer: installer, saves: saves, sessions: sessions,
+            player: player, device: parts.device, library: library, installer: installer, saves: saves, sessions: sessions,
             settings: settings, parts: parts, running: running, rooms: rooms, records: records
         )
     }
@@ -175,10 +173,10 @@ public struct OpenedApp: Sendable {
             slot: player.slot,
             players: players,
             thisMac: thisMacHost,
-            systemFiles: parts.systemFiles,
-            gameSigning: parts.signer.takesCertificates ? parts.signer : nil,
-            cheats: parts.cheats,
-            amiibo: parts.amiibo,
+            systemFiles: parts.linked.systemFiles,
+            gameSigning: parts.linked.gameSigning,
+            cheats: parts.linked.cheats,
+            amiibo: parts.linked.amiibo,
             importFolder: Assembly.importFolder(root: parts.root)
         )
     }

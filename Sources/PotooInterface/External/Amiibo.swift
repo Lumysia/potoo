@@ -111,6 +111,8 @@ extension AmiiboCatalog {
 /// copy. An amiibo added from the catalog is made on the device from the figure's id. Every game
 /// is handed the collection at launch, so the engine's own amiibo menu can offer its figures.
 public protocol AmiiboLibrary: LaunchOverlays {
+    /// Where a game's English name is found, for telling which figures it reads.
+    func use(name: @escaping @Sendable (TitleID) async -> String?) async
     /// The collection, the one used last first.
     func collection() async throws(Reason) -> [StoredAmiibo]
     /// The stored catalog, with the figures `title` reads marked; never asks the source.

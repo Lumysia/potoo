@@ -2,7 +2,10 @@ import Foundation
 import PotooConvert
 #if canImport(Darwin)
 import PotooAssembly
+import PotooEnginesOpen
 import PotooInterface
+import PotooNxnative
+import PotooSigning
 #endif
 
 let usage = """
@@ -78,16 +81,16 @@ case "write":
     do {
         let snapshot = URL(fileURLWithPath: rest[0], isDirectory: true)
         let root = rootPath.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? Assembly.defaultRoot
-        let app = try await Assembly.open(root: root, deviceClass: deviceClass, firstPlayerName: "Player 1")
+        let app = try await Assembly.open(root: root, deviceClass: deviceClass, engines: linkedEngines, hasICloud: AppSignature.running.hasICloud, firstPlayerName: "Player 1")
+        guard let engine = app.engines.all.lazy.compactMap({ $0.runtime as? NxnativeRuntime }).first else { fail("this copy has no nxnative") }
         let plan = try Converter.plan(snapshotAt: snapshot)
         let installed = Dictionary(await app.installer.states().compactMap { state in state.current.map { (state.title, $0) } }, uniquingKeysWith: { first, _ in first })
         let builds = installed.mapValues(\.artifact.gameBuild)
-        let engine = app.engine
         await app.registerSettings()
         let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-write-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: scratch) }
         let target = ConversionTarget(person: person, oldDevice: oldDevice, newDevices: [oldDevice: app.device.id], slot: app.player.slot)
-        let report = try await ConversionWriter(snapshotAt: snapshot, plan: plan).write(target, runtime: app.engine, saves: app.saves, play: app.sessions, settings: app.settings, engineSetting: { title, name, value in
+        let report = try await ConversionWriter(snapshotAt: snapshot, plan: plan).write(target, runtime: engine, saves: app.saves, play: app.sessions, settings: app.settings, engineSetting: { title, name, value in
             guard let build = installed[title] else { return nil }
             return try? await engine.setting(switch: name, value: value, of: build)
         }, gameBuild: { builds[$0] }, scratch: scratch)

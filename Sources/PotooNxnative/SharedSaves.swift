@@ -23,6 +23,7 @@ package protocol SharedSaves: PlacedSaves {
     func separateCopy(_ folder: URL, kinds: Set<SaveKind>, into target: URL) async throws(Reason) -> JointSave?
     func separateCloudSave(of title: TitleID, kinds: Set<SaveKind>, from folder: URL, slot: UserSlot, into cloud: SaveCloudPlace) async throws(Reason) -> JointSave?
     func claimDeviceSave(of title: TitleID, from folder: URL, into cloud: SaveCloudPlace) async throws(Reason)
+    func tryOut(_ folder: URL) async throws(Reason)
     func bringSave(_ digest: Digest, of title: TitleID, part: SavePart, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool
     func adoptDeviceIdentity(_ identity: String) async throws(Reason)
     func digest(ofSave folder: URL) async throws(Reason) -> Digest?
