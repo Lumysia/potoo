@@ -98,6 +98,28 @@ struct SettingsModelTests {
         #expect(model.report?.outlook == .relayed)
     }
 
+    @Test func relaysOnlyTurnedOnAndOffAgainStaysOff() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .mac))
+        let burrow = try #require(app.identity.burrow)
+        let model = app.network(on: burrow)
+        let on = Task {
+            await model.setRelayOnly(true)
+            return model.isRelayOnly
+        }
+        let off = Task { await model.setRelayOnly(false) }
+        #expect(await on.value == false)
+        await off.value
+        #expect(!model.isRelayOnly)
+        #expect(await !burrow.network.settings().options.relayOnly)
+    }
+
+    @Test func aNetworkWhereNoRelayAnswersIsBlockedEvenIfAnotherServerDoes() throws {
+        let url = try #require(URL(string: "https://relay.example.net"))
+        let nostr = ServerHealth(list: .nostrRelays, url: url, state: .connected)
+        #expect(NetworkReport(servers: [ServerHealth(list: .relays, url: url, state: .unreachable), nostr]).isBlocked)
+        #expect(!NetworkReport(servers: [ServerHealth(list: .relays, url: url, state: .reachable), nostr]).isBlocked)
+    }
+
     @Test func aBellChangedAtTheSameTimeKeepsRelaysOnly() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .mac))
         let burrow = try #require(app.identity.burrow)

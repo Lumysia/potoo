@@ -267,6 +267,16 @@ struct BurrowBuildClientTests {
         #expect(last.waiting == nil && last.downloaded == 10)
     }
 
+    @Test func aBigFileOffersTheRelayAtOnceWhenNoDirectPathCanCome() async throws {
+        for isAtOnce in [true, false] {
+            let offers = Mutex<[Bool]>([])
+            _ = try await BurrowBuildClient.follow(ScriptedFetch([.waitingForSource, .waitingForDirectPath, .done]), offeringRelayAtOnce: isAtOnce) { progress in
+                offers.withLock { $0.append(progress.offersRelay(at: Date())) }
+            }
+            #expect(offers.withLock { $0 } == [false, isAtOnce, false])
+        }
+    }
+
     @Test func whatTheHostAndTheAppSayIsInNoChat() async throws {
         await client.connect(fake.burrow)
         try fromHost(catalog())

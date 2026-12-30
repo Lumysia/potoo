@@ -123,6 +123,7 @@ public actor BurrowBuildClient: BuildServiceClient {
         let burrow = try await connected()
         let file = try Self.file(of: chunk)
         let route: FetchRoute = chunk.size >= Self.directOnlyBytes && !relayAllowed.contains(request) ? .directOnly : .any
+        let isRelayOnly = await burrow.network.settings().options.relayOnly
         let job = burrow.files.fetch(file, to: try location(of: destination), route: route)
         let id = UUID()
         if route == .directOnly { directOnly[request, default: [:]][id] = job }
@@ -139,7 +140,7 @@ public actor BurrowBuildClient: BuildServiceClient {
         defer { watching.cancel() }
         do {
             let (moved, meter) = try await withTaskCancellationHandler {
-                try await Self.follow(job, log: transferLog, as: transfer) { shown in
+                try await Self.follow(job, log: transferLog, as: transfer, offeringRelayAtOnce: isRelayOnly) { shown in
                     if share.fromSources(shown) { progress(shown) }
                 }
             } onCancel: {
@@ -160,13 +161,14 @@ public actor BurrowBuildClient: BuildServiceClient {
         for job in directOnly[request]?.values ?? [:].values { await job.allowRelay() }
     }
 
-    static func follow(_ job: any FileFetch, log: Log? = nil, as transfer: String = "", progress: @Sendable (TransferProgress) -> Void) async throws(Reason) -> (last: TransferProgress, meter: TransferMeter) {
+    static func follow(_ job: any FileFetch, log: Log? = nil, as transfer: String = "", offeringRelayAtOnce: Bool = false, progress: @Sendable (TransferProgress) -> Void) async throws(Reason) -> (last: TransferProgress, meter: TransferMeter) {
         var last = TransferProgress(toDownload: Int64(job.file.size))
         var meter = TransferMeter()
         for await state in job.progress {
             meter.saw(state, at: .now)
             let kind = waitKind(of: state.state)
-            let waiting = last.waiting?.continued(as: kind, at: Date()) ?? kind.map { TransferWait($0, since: Date()) }
+            let start = offeringRelayAtOnce && kind == .directPath ? Date(timeIntervalSinceNow: -TransferProgress.relayOfferDelay) : Date()
+            let waiting = last.waiting?.continued(as: kind, at: start) ?? kind.map { TransferWait($0, since: start) }
             if waiting?.kind != last.waiting?.kind {
                 log?.note("\(transfer) phase=\(waiting.map { "waiting-for-\($0.kind.rawValue)" } ?? "moving") downloaded=\(state.downloaded)")
             }
