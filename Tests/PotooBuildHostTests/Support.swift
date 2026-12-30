@@ -2,6 +2,7 @@ import Foundation
 import PotooBuildHost
 import PotooConsole
 import PotooInterface
+import PotooParts
 import PotooTestSupport
 import Synchronization
 import Testing

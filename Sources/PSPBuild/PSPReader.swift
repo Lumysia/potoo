@@ -19,9 +19,9 @@ struct PSPReader {
 
     func packages(of job: EngineJob) async throws(Reason) -> PSPPackages {
         let files = ((try? FileManager.default.contentsOfDirectory(at: job.packageFolder, includingPropertiesForKeys: nil)) ?? []).sorted { $0.lastPathComponent < $1.lastPathComponent }
-        var read: [(file: URL, about: PSPFile)] = []
+        var read: [PSPPackages.Package] = []
         for file in files {
-            read.append((file, try await self.read(file, art: job.workFolder.appending(path: "art", directoryHint: .isDirectory))))
+            read.append(PSPPackages.Package(file: file, about: try await self.read(file, art: job.workFolder.appending(path: "art", directoryHint: .isDirectory))))
         }
         return try PSPPackages(read, of: job.manifest.title)
     }

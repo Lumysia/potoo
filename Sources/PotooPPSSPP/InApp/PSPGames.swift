@@ -13,9 +13,11 @@ package final class PSPGames: GameLauncher {
     private let started = Mutex<InAppGame?>(nil)
 
     private let rooms: PSPRooms
+    private let turns: PSPEngineTurns
 
-    package init(_ rooms: PSPRooms) {
+    package init(_ rooms: PSPRooms, turns: PSPEngineTurns = PSPEngineTurns()) {
         self.rooms = rooms
+        self.turns = turns
     }
 
     package func start(_ launch: GameLaunch, alive: AliveLock, leaving: @escaping @Sendable () async -> Void, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any RunningGame {
@@ -24,10 +26,12 @@ package final class PSPGames: GameLauncher {
         let lan = rooms.take()
         let engine = try PPSSPPLibrary(launch.program)
         let held = try alive.hold()
-        let (game, plays) = await MainActor.run {
+        await turns.play()
+        let (game, plays) = await MainActor.run { [turns] in
             let screen = PSPScreen(engine)
             let game = InAppGame(DeviceStage(engine: engine, screen: screen, sound: PSPSound(engine), lan: lan), log: launch.output) { exit in
                 AliveLock.letGo(held)
+                turns.rest()
                 exited(exit)
             }
             return (game, game.start(config, on: AppFront(focus: FrameworkFocus(game: game), screen: screen), leaving: leaving))

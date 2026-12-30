@@ -1,6 +1,7 @@
 import Foundation
 import PotooBuildHost
 import PotooInterface
+import PotooParts
 import Testing
 
 struct FolderArchiveTests {

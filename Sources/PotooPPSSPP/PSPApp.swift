@@ -28,11 +28,13 @@ struct PSPApp: GameApp {
     private let install: URL
     private let file: String
     private let form: PSPForm
+    private let carried: URL?
 
-    init(in install: URL, title: URL, form: PSPForm) throws(Reason) {
+    init(in install: URL, title: URL, form: PSPForm, carried: URL?) throws(Reason) {
         place = PSPHome(title: title)
         self.install = install
         self.form = form
+        self.carried = carried
         let names = (try? FileManager.default.contentsOfDirectory(atPath: install.path)) ?? []
         guard let file = names.first(where: { PSPGame.isFile($0) }) else { throw Reason.notInstalled.with(["missing": "game"]) }
         self.file = file
@@ -44,9 +46,11 @@ struct PSPApp: GameApp {
     private var program: URL {
         switch form {
         case .app: install.appendingPathComponent(PSPGame.app).appendingPathComponent("Contents/MacOS/PPSSPP")
-        case .framework: install.appendingPathComponent(PSPGame.framework).appendingPathComponent("PPSSPP")
+        case .framework: (carried ?? install.appendingPathComponent(PSPGame.framework)).appendingPathComponent("PPSSPP")
         }
     }
+
+    private var assets: URL { (carried ?? install).appendingPathComponent(PSPGame.assets) }
 
     func canKeep(_ kinds: Set<SaveKind>) -> Bool { kinds == [.player] }
 
@@ -57,7 +61,7 @@ struct PSPApp: GameApp {
         let memory = place.memory(of: player.id)
         let config = Config(
             game: install.appendingPathComponent(file).path,
-            assets: install.appendingPathComponent(PSPGame.assets).path,
+            assets: assets.path,
             memory: memory.path,
             data: place.data.path,
             settings: place.settings.path,

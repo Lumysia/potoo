@@ -36,4 +36,5 @@ On iPhone and iPad (the same module, `InApp`):
 - Leaving the app pauses the game, and iOS may suspend Potoo soon after, so what was saved is kept and sent before it says it is ready for that.
 - One loaded copy of the framework plays one game after another, because ending a game frees everything. It needs no fresh copy for each start, as nxnative's does.
 - PPSSPP may not generate code there, so it interprets the game's.
+- The App Store copy carries the framework, since it may load no code that comes later, and makes a game's parts from files on the device itself (`PSPPreparer`): the disc as it is, and what the engine unpacks of an update or add-on. The engine is loaded once, so it looks into files only while no game runs. In that copy a game's folder has no engine, and a new version of the engine asks for no files again.
 - The buttons on the screen are the system's `TouchController`, which looks and feels like other games' and reaches the game as one more controller. They go away while a real controller is connected.

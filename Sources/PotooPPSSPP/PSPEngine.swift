@@ -21,10 +21,13 @@ package struct PSPEngine: GameAppEngine {
     package let id: EngineID = .ppsspp
     package let minimumOS = OSVersion(26)
     private let form: PSPForm
+    /// The framework of an app that brings the engine itself; nil where it comes with each game.
+    private let carried: URL?
     private let rooms: PSPRooms
 
-    package init(_ form: PSPForm = .here, rooms: PSPRooms = PSPRooms()) {
+    package init(_ form: PSPForm = .here, carried: URL? = nil, rooms: PSPRooms = PSPRooms()) {
         self.form = form
+        self.carried = carried
         self.rooms = rooms
     }
 
@@ -43,11 +46,11 @@ package struct PSPEngine: GameAppEngine {
     package func runs(on device: DeviceClass) -> Bool { (device == .mac) == (form == .app) }
 
     package func codeInApp(of install: URL) -> URL? {
-        form == .framework ? install.appendingPathComponent(PSPGame.framework, isDirectory: true) : nil
+        form == .framework && carried == nil ? install.appendingPathComponent(PSPGame.framework, isDirectory: true) : nil
     }
 
     package func game(in install: URL, title: URL) throws(Reason) -> any GameApp {
-        try PSPApp(in: install, title: title, form: form)
+        try PSPApp(in: install, title: title, form: form, carried: carried)
     }
 
     package func home(_ name: String, title: URL) -> any GameAppHome {
