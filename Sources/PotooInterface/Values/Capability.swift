@@ -20,6 +20,8 @@ extension Identifier where Tag == CapabilityTag {
     public static let hdr: Capability = "hdr"
     public static let inGameOverlay: Capability = "in-game-overlay"
     public static let screenshots: Capability = "screenshots"
+    /// Others can watch the game while it runs.
+    public static let sharing: Capability = "sharing"
     /// The game reads amiibo, and the engine can put one from a dump file on its reader.
     public static let amiibo: Capability = "amiibo"
 }

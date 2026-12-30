@@ -71,6 +71,10 @@ final class GameAppSession: EngineSession {
 
     func valueSearch() async -> (any ValueSearch)? { nil }
 
+    func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) {
+        throw Reason.unsupported.with(["command": "share"])
+    }
+
     func modsNotStarted() async -> [WorkshopEntryID] { modsLeftOut }
 
     func send(_ command: EngineCommand) async throws(Reason) {

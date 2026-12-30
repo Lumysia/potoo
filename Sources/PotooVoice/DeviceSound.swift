@@ -7,9 +7,11 @@ import PotooInterface
 /// It never switches the session on or off: the system does for a call, and a game for itself.
 final class DeviceSound: CallSound, @unchecked Sendable {
     private static let log = Log("voice")
+    private static let gameFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Double(VoiceFormat.sampleRate), channels: 2, interleaved: true)!
 
     private let queue = DispatchQueue(label: "app.potoo.voice", qos: .userInitiated)
     private let voices: VoiceMixer
+    private let games: GameSpeaker
     private let heard: @Sendable (UnsafeBufferPointer<Float>) -> Void
     private var state = SoundState.off
     private var listening: AVAudioEngine?
@@ -18,8 +20,9 @@ final class DeviceSound: CallSound, @unchecked Sendable {
     private var microphone: UInt32?
     private var watching: [any NSObjectProtocol] = []
 
-    init(voices: VoiceMixer, heard: @escaping @Sendable (UnsafeBufferPointer<Float>) -> Void) {
+    init(voices: VoiceMixer, games: GameSpeaker, heard: @escaping @Sendable (UnsafeBufferPointer<Float>) -> Void) {
         self.voices = voices
+        self.games = games
         self.heard = heard
         watch(.AVAudioEngineConfigurationChange) { $0.refresh() }
         #if os(iOS)
@@ -147,6 +150,15 @@ final class DeviceSound: CallSound, @unchecked Sendable {
         }
         engine.attach(source)
         engine.connect(source, to: engine.mainMixerNode, format: Hearing.format)
+        let games = games
+        let game = AVAudioSourceNode(format: Self.gameFormat) { _, _, _, buffers in
+            for buffer in UnsafeMutableAudioBufferListPointer(buffers) {
+                games.render(into: UnsafeMutableBufferPointer(buffer))
+            }
+            return noErr
+        }
+        engine.attach(game)
+        engine.connect(game, to: engine.mainMixerNode, format: AVAudioFormat(standardFormatWithSampleRate: Double(VoiceFormat.sampleRate), channels: 2))
         return engine
     }
 
@@ -220,7 +232,8 @@ extension LiveVoice {
     public init(isSwitchedBySystem: Bool, leaveSound: @escaping @Sendable (_ toCall: Bool) async -> Bool) {
         let talker = Talker()
         let mixer = VoiceMixer()
-        self.init(sound: DeviceSound(voices: mixer) { talker.hear($0) }, talker: talker, mixer: mixer, isSwitchedBySystem: isSwitchedBySystem, leaveSound: leaveSound)
+        let speaker = GameSpeaker()
+        self.init(sound: DeviceSound(voices: mixer, games: speaker) { talker.hear($0) }, talker: talker, mixer: mixer, speaker: speaker, isSwitchedBySystem: isSwitchedBySystem, leaveSound: leaveSound)
     }
 }
 #endif

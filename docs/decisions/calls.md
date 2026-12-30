@@ -1,6 +1,6 @@
 # Calls, room voice and game sharing
 
-Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This file is Potoo's side. Ringing (`CallKeeper`, `SystemCalls`) and the voice of calls (`PotooVoice`) are built; voice in rooms, sharing a game and the screens aren't.
+Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This file is Potoo's side. Ringing (`CallKeeper`, `SystemCalls`) and the voice of calls and shared games (`PotooVoice`) are built, with plain pages; voice in rooms, sharing from a Mac, playing along with a guest's pad and the real screens aren't.
 
 - **One owner of sound.** `PotooVoice`, above the engine's session, owns the microphone and, while a call or room voice runs, the app's audio session. Talking goes on when a game starts or ends.
 - **Listening changes nothing for a game.** The microphone opens only on unmute. Until then the session stays `.playback` as the engine sets it, and voices play beside the game.
@@ -29,7 +29,10 @@ Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This
 - **The system switches the audio session on and off**, never Potoo. Answering on the system's screen starts with the microphone on, joining in Potoo starts muted.
 - **In the background** voice goes on with the audio background mode. A shared game stops there, since iOS stops the GPU: viewers read that the player left the game, and every guest's buttons are released.
 - **States people see:** connecting, direct, through a relay, reconnecting, and a reason when it fails; who is talking on their seat; Mute as the toggle `GlassCircleLook` describes, on the room's page and in the in-game menu, always in the same place.
-- **A shared game's picture comes from the engine**, never the screen, so nothing else can be in it: VideoToolbox HEVC, H.264 where that is missing. Engines Potoo doesn't build are captured by window with ScreenCaptureKit.
+- **A shared game's picture and sound come from the engine** (`EngineSession.share`), never the screen, so nothing else can be in them: VideoToolbox HEVC, H.264 where that is missing. A Mac's games run in processes of their own, which can't hand them over, so Macs only watch for now.
+- **The engine draws for others only while someone watches**, and size and frame rate follow the bitrate Burrow asks for (`PicturePace`), so a share nobody looks at costs neither heat nor battery.
+- **Every whole picture carries its codec and parameter sets**, so a viewer can begin at any of them, and the system's video layer decodes, which needs no decoder of ours.
+- **A watched game's sound plays in the call's own audio engine**, so it follows the call's route and stops with it. Engines Potoo doesn't build are captured by window with ScreenCaptureKit.
 - **Guest input** is the whole pad state with the last few, as datagrams, only into a pad the player gave that guest. After 150 ms of silence everything is released.
 
 ## Checked on real devices before it is promised

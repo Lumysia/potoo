@@ -36,6 +36,7 @@ public struct AppServices: Sendable {
     public var reportAddress: String?
     /// Nil where this copy can't take part in calls.
     public var voice: (any Voice)?
+    public var sharing: (any GameSharing)?
     public var thisMac: (any ThisMacHost)?
     public var systemFiles: (any SystemFiles)?
     public var gameSigning: (any GameSigning)?
@@ -68,6 +69,7 @@ public struct AppServices: Sendable {
         bellRelay: BellRelay? = nil,
         reportAddress: String? = nil,
         voice: (any Voice)? = nil,
+        sharing: (any GameSharing)? = nil,
         thisMac: (any ThisMacHost)? = nil,
         systemFiles: (any SystemFiles)? = nil,
         gameSigning: (any GameSigning)? = nil,
@@ -102,6 +104,7 @@ public struct AppServices: Sendable {
         self.bellRelay = bellRelay
         self.reportAddress = reportAddress
         self.voice = voice
+        self.sharing = sharing
         self.thisMac = thisMac
         self.systemFiles = systemFiles
         self.gameSigning = gameSigning

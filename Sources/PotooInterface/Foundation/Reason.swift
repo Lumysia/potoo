@@ -105,6 +105,8 @@ extension Reason {
     public static let engineTooOldForRooms = declare("engine-too-old-for-rooms")
     /// The build sets the audio session itself, which closes a call's microphone.
     public static let engineTooOldForCalls = declare("engine-too-old-for-calls")
+    /// The build can't hand out its picture and sound; a newer build of the game can.
+    public static let engineTooOldToShare = declare("engine-too-old-to-share")
     /// The player hasn't let Potoo use the microphone.
     public static let microphoneNotAllowed = declare("microphone-not-allowed")
     /// Nobody in a call could be reached any more.

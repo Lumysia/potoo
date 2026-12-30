@@ -88,6 +88,9 @@ struct InGameOverlayView: View {
             link(.friends) { Label("Friends", systemImage: "person.2") }
                 .badge(app.friendsBadge)
         }
+        if app.calls?.call != nil {
+            link(.call) { Label("Voice call", systemImage: "phone") }
+        }
         if overlay.adjustments != nil {
             link(.adjustments) { Label("Adjustments", systemImage: "slider.horizontal.3") }
         }
@@ -142,6 +145,11 @@ struct InGameOverlayView: View {
             if let burrow = app.identity.burrow {
                 InGameFriendsView(overlay: overlay, model: app.friends(on: burrow))
                     .onGlassPage(title: Text("Friends"))
+            }
+        case .call:
+            if let burrow = app.identity.burrow, let calls = app.calls {
+                CallView(calls: calls, friends: app.friends(on: burrow))
+                    .onGlassPage()
             }
         case .chat(let scope):
             if let burrow = app.identity.burrow {

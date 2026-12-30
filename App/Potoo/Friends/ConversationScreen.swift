@@ -59,6 +59,7 @@ struct ConversationScreen: View {
                     JoinRoomButton(room: room)
                         .secondaryButton()
                 }
+                callButton
                 menu
             }
             .padding(.horizontal)
@@ -72,6 +73,7 @@ struct ConversationScreen: View {
                 ToolbarItem(placement: .primaryAction) { JoinRoomButton(room: room) }
             }
             if !isInGameMenu {
+                ToolbarItem(placement: .primaryAction) { callButton }
                 ToolbarItem(placement: .primaryAction) { menu }
             }
         }
@@ -125,6 +127,13 @@ struct ConversationScreen: View {
             app.chatEnded(scope, by: action, in: friends)
         }
         .id(scope)
+    }
+
+    @ViewBuilder
+    private var callButton: some View {
+        if let calls = app.calls, inviteChat != nil {
+            CallButton(calls: calls, friends: friends, scope: scope)
+        }
     }
 
     private var openHeader: (() -> Void)? {
