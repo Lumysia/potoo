@@ -26,9 +26,17 @@ package struct PSPEngine: GameAppEngine {
         self.form = form
     }
 
-    package var capabilities: Set<Capability> { form == .framework ? [.inGameOverlay] : [] }
+    package var capabilities: Set<Capability> {
+        var capabilities: Set<Capability> = [.cheats, .resourceMods]
+        if form == .framework { capabilities.insert(.inGameOverlay) }
+        return capabilities
+    }
 
     package var outsideSaves: (any OutsideSaves)? { PSPSaves() }
+
+    package var settings: [SettingDefinition] { PSPSettings.all }
+
+    package var liveSettings: Set<SettingID> { PSPSettings.live }
 
     package func runs(on device: DeviceClass) -> Bool { (device == .mac) == (form == .app) }
 

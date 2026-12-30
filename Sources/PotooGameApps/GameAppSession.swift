@@ -15,18 +15,20 @@ final class GameAppSession: EngineSession {
     let folder: SessionFolder
     private let facts: SessionFacts
     private let game: any RunningGame
-    private let quitsWhenAsked: Bool
+    private let home: any GameAppHome
+    private let live: Set<SettingID>
     private let modsLeftOut: [WorkshopEntryID]
     private let told = ReplayLog<EngineEvent>()
     private let state: Mutex<State>
 
-    init(_ facts: SessionFacts, folder: SessionFolder, game: any RunningGame, quitsWhenAsked: Bool, modsLeftOut: [WorkshopEntryID] = []) {
+    init(_ facts: SessionFacts, folder: SessionFolder, game: any RunningGame, home: any GameAppHome, live: Set<SettingID>, modsLeftOut: [WorkshopEntryID] = []) {
         id = facts.session
         title = facts.title
         self.facts = facts
         self.folder = folder
         self.game = game
-        self.quitsWhenAsked = quitsWhenAsked
+        self.home = home
+        self.live = live
         self.modsLeftOut = modsLeftOut
         state = Mutex(State(history: SessionHistory(base: facts.commitBase)))
         let tail = EventsTail(folder.events) { [weak self] in self?.take($0) }
@@ -62,7 +64,7 @@ final class GameAppSession: EngineSession {
 
     func lan() async -> (any LANPort)? { nil }
 
-    func liveSettings() async -> Set<SettingID> { [] }
+    func liveSettings() async -> Set<SettingID> { told.isFinished ? [] : live }
 
     func valueSearch() async -> (any ValueSearch)? { nil }
 
@@ -73,11 +75,13 @@ final class GameAppSession: EngineSession {
         switch command {
         case .stop:
             folder.markStopping()
-            await game.stop(asking: quitsWhenAsked)
+            await game.stop(asking: home.quitsWhenAsked)
         case .overlay(let state):
             await game.overlay(state)
         case .bringForward:
             guard await game.bringForward() else { throw Reason.unsupported.with(["command": "bring-forward"]) }
+        case .setting(let setting, let value):
+            try home.change(setting, to: value)
         default:
             throw Reason.unsupported.with(["command": "engine"])
         }

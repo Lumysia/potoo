@@ -9,6 +9,9 @@ package protocol GameAppEngine: Sendable {
     var capabilities: Set<Capability> { get }
     /// Nil when its saves lie outside as nxnative's do.
     var outsideSaves: (any OutsideSaves)? { get }
+    var settings: [SettingDefinition] { get }
+    /// Those a running game follows.
+    var liveSettings: Set<SettingID> { get }
 
     func runs(on device: DeviceClass) -> Bool
     /// The code the app itself loads, which has to be signed on this device.
@@ -43,10 +46,15 @@ package protocol GameAppHome: Sendable {
     /// `folders` hold game files, the first winning.
     func lay(mods folders: [URL]) throws(Reason)
     func lay(cheats folder: URL?, of build: GameBuildID) throws(Reason)
+    func lay(settings: [SettingID: SettingValue]) throws(Reason)
+    /// Changes one of the engine's live settings for the running game.
+    func change(_ setting: SettingID, to value: SettingValue) throws(Reason)
 }
 
 extension GameAppEngine {
     package var outsideSaves: (any OutsideSaves)? { nil }
+    package var settings: [SettingDefinition] { [] }
+    package var liveSettings: Set<SettingID> { [] }
     package func runs(on device: DeviceClass) -> Bool { device == .mac }
     package func codeInApp(of install: URL) -> URL? { nil }
 }
@@ -54,6 +62,10 @@ extension GameAppEngine {
 extension GameAppHome {
     package func lay(mods folders: [URL]) throws(Reason) {}
     package func lay(cheats folder: URL?, of build: GameBuildID) throws(Reason) {}
+    package func lay(settings: [SettingID: SettingValue]) throws(Reason) {}
+    package func change(_ setting: SettingID, to value: SettingValue) throws(Reason) {
+        throw Reason.unsupported.with(["setting": setting.rawValue])
+    }
 }
 
 package struct GamePlayer: Hashable, Sendable {

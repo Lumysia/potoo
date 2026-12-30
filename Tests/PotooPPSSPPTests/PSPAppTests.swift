@@ -24,6 +24,38 @@ import Testing
         #expect(config.layer && config.jit)
     }
 
+    @Test func theEngineFollowsCheatsTexturesAndSettings() async throws {
+        let game = try PSPStandIn()
+        defer { game.remove() }
+        let cheats = game.root.appendingPathComponent("cheats", isDirectory: true), pack = game.root.appendingPathComponent("pack", isDirectory: true)
+        for (folder, name) in [(cheats, "ULUS10041.ini"), (pack, "textures.ini")] {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data(name.utf8).write(to: folder.appendingPathComponent(name))
+        }
+        var plan = try game.plan("frame wait")
+        plan.overlays = [LaunchOverlay(entry: "cheats", role: .cheats, location: cheats), LaunchOverlay(entry: "pack", role: .gameFiles, location: pack)]
+        plan.settings = ["engine.ppsspp.scale": .int(2), "engine.ppsspp.confirm": .string("circle"), "engine.other.scale": .int(9)]
+        let stick = game.home.memory(of: ShelfOfSaves.users[.primary]!).appendingPathComponent("PSP", isDirectory: true)
+        func settings() throws -> [String: String] {
+            let read = try JSONSerialization.jsonObject(with: Data(contentsOf: game.home.settings)) as? [String: Any]
+            return read?.mapValues { "\($0)" } ?? [:]
+        }
+        let runtime = game.runtime()
+        _ = try await game.play(plan, on: runtime) { event, session in
+            guard case .playable = event else { return }
+            #expect(try String(contentsOf: stick.appendingPathComponent("Cheats/ULUS10041.ini"), encoding: .utf8) == "ULUS10041.ini")
+            #expect(try settings() == ["scale": "2", "confirm": "circle"])
+            #expect(await session.liveSettings().contains("engine.ppsspp.speed"))
+            try await session.send(.setting("engine.ppsspp.speed", .int(200)))
+            #expect(try settings() == ["scale": "2", "confirm": "circle", "speed": "200"])
+            await #expect(throws: Reason.self) { try await session.send(.setting("engine.ppsspp.confirm", .string("cross"))) }
+            try await session.send(.stop)
+        }
+        _ = try await game.play(game.plan("frame exit:0"), on: runtime)
+        #expect(!FileManager.default.fileExists(atPath: stick.appendingPathComponent("Cheats").path))
+        #expect(FileManager.default.fileExists(atPath: cheats.appendingPathComponent("ULUS10041.ini").path))
+    }
+
     @Test func aGamePlaysOnFromThePlayersSaveAndPutsItBack() async throws {
         let game = try PSPStandIn()
         defer { game.remove() }

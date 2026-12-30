@@ -2,6 +2,7 @@ import Foundation
 import PotooGameApps
 import PotooInterface
 import PotooNxnative
+import PotooPSP
 
 /// What a PSP game leaves on this device. Every player has a memory stick of their own.
 struct PSPHome: GameAppHome {
@@ -17,6 +18,9 @@ struct PSPHome: GameAppHome {
     var previous: URL { title.appendingPathComponent("previous", isDirectory: true) }
     var data: URL { title.appendingPathComponent("data", isDirectory: true) }
     var config: URL { title.appendingPathComponent("game.json") }
+    var settings: URL { title.appendingPathComponent("settings.json") }
+    private var cheats: URL { title.appendingPathComponent("cheats", isDirectory: true) }
+    private var textures: URL { title.appendingPathComponent("textures", isDirectory: true) }
     var log: URL { title.appendingPathComponent("game.log") }
     var logs: [URL] { [log] }
 
@@ -35,6 +39,39 @@ struct PSPHome: GameAppHome {
 
     func live(_ save: PlayedSave) -> URL? {
         saves.appendingPathComponent(save.folder, isDirectory: true)
+    }
+
+    func lay(mods folders: [URL]) throws(Reason) { try Self.link(textures, to: folders.first) }
+
+    func lay(cheats folder: URL?, of build: GameBuildID) throws(Reason) { try Self.link(cheats, to: folder) }
+
+    func lay(settings: [SettingID: SettingValue]) throws(Reason) { try PSPSettings.write(settings, to: self.settings) }
+
+    func change(_ setting: SettingID, to value: SettingValue) throws(Reason) { try PSPSettings.change(setting, to: value, in: settings) }
+
+    /// Shows a player's memory stick the game's cheats and textures, which are the same for everyone here.
+    func plug(into memory: URL) throws(Reason) {
+        let stick = memory.appendingPathComponent("PSP", isDirectory: true)
+        try Self.link(stick.appendingPathComponent("Cheats"), to: Self.isLaid(cheats) ? cheats : nil)
+        guard let disc = PSPCode.disc(of: TitleID(title.lastPathComponent)) else { return }
+        try Self.link(stick.appendingPathComponent("TEXTURES/\(disc)"), to: Self.isLaid(textures) ? textures : nil)
+    }
+
+    private static func isLaid(_ folder: URL) -> Bool { FileManager.default.fileExists(atPath: folder.path) }
+
+    private static func link(_ place: URL, to target: URL?) throws(Reason) {
+        let manager = FileManager.default
+        do {
+            if (try? manager.attributesOfItem(atPath: place.path)) != nil {
+                if let target, (try? manager.destinationOfSymbolicLink(atPath: place.path)) == target.path { return }
+                try manager.removeItem(at: place)
+            }
+            guard let target else { return }
+            try manager.createDirectory(at: place.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try manager.createSymbolicLink(atPath: place.path, withDestinationPath: target.path)
+        } catch {
+            throw Reason(error)
+        }
     }
 
     func refusedSave() -> String? { nil }

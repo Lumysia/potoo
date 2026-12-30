@@ -79,7 +79,7 @@ extension WorkshopModule {
         guard layout(of: title).contents(of: folder).parts.isEmpty else { return }
         let found = layout(of: title).mods(in: folder)
         guard !found.isEmpty, !found.contains(where: { $0.folder.standardizedFileURL.path == folder.standardizedFileURL.path }) else { return }
-        try Self.check(found, for: title)
+        try check(found, for: title)
         try replace(folder, of: title) { layout(of: title).mods(in: $0) }
     }
 
@@ -88,7 +88,7 @@ extension WorkshopModule {
         let opened = try ModSource(file, scratch: scratch)
         defer { opened.discard() }
         let found = layout(of: title).mods(in: opened.folder)
-        try Self.check(found, for: title)
+        try check(found, for: title)
         try replace(file, of: title) { _ in found }
     }
 

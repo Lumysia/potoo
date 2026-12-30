@@ -91,6 +91,7 @@ extension Reason {
         case Reason.cheatNameTaken.code: "Another cheat of this game already has this name."
         case Reason.cheatCodeInvalid.code: details["line"] == "0" ? "Enter at least one line of code." : "Line \(details["line"] ?? "") isn’t code. Each line is made of 8-digit hexadecimal words, like \(details["example"] ?? "")."
         case Reason.noModFound.code: "No mod was found there. A mod is a folder with a romfs or exefs folder inside, or a .zip file of one."
+        case Reason.noTexturePackFound.code: "No texture pack was found there. A texture pack is a folder with a textures.ini file inside, or a .zip file of one."
         case Reason.archiveUnreadable.code: "That file couldn’t be opened. Only .zip archives work here. Expand other archives first, then add the folder."
         case Reason.modForAnotherGame.code: "“\(details["mod"] ?? "")” is made for another game."
         case Reason.modConflict.code: "“\(details["mod"] ?? "")” and “\(details["with"] ?? "")” both replace \(details["file"] ?? ""), so they can’t be on together. Turn one of them off first."
