@@ -334,13 +334,16 @@ public struct DeviceDetails: RecordKind {
     public var recordsAs: DeviceRef?
     /// Whether it rings the person's other devices while they are closed.
     public var ringsOthers: Bool?
+    /// Its app keeps a post from the friends it wasn't meant for (`PostReach`).
+    public var limitsPosts: Bool?
 
-    public init(deviceClass: DeviceClass, os: OSVersion, linked: Date, recordsAs: DeviceRef? = nil, ringsOthers: Bool? = nil) {
+    public init(deviceClass: DeviceClass, os: OSVersion, linked: Date, recordsAs: DeviceRef? = nil, ringsOthers: Bool? = nil, limitsPosts: Bool? = nil) {
         self.deviceClass = deviceClass
         self.os = os
         self.linked = linked
         self.recordsAs = recordsAs
         self.ringsOthers = ringsOthers
+        self.limitsPosts = limitsPosts
     }
 
     public var recordKey: String { "" }

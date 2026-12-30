@@ -16,6 +16,7 @@ public struct MomentLikers: Hashable, Sendable {
 
 public enum MomentShare: Hashable, Sendable {
     case allFriends
+    case friendsExcept(Int)
     case friends(Int)
     case group(String)
 }
@@ -33,6 +34,7 @@ public final class MomentsModel: BurrowActing {
     public var searchText = ""
     public private(set) var page = 0
     public private(set) var loadingFailed = false
+    public private(set) var devicesWithoutLimits: [Device] = []
 
     private let hosts: BuildHostPeople
 
@@ -114,6 +116,10 @@ public final class MomentsModel: BurrowActing {
     public func share(of moment: Moment) -> MomentShare? {
         switch moment.audience {
         case .friends(let people)?:
+            if let reach = moment.reach {
+                guard reach.isForEveryone else { return .friends(people.count) }
+                return reach.except.isEmpty ? .allFriends : .friendsExcept(reach.except.count)
+            }
             let friends = friendIDs
             return !friends.isEmpty && friends.isSubset(of: people) ? .allFriends : .friends(people.count)
         case .group(let id)?:
@@ -165,15 +171,59 @@ public final class MomentsModel: BurrowActing {
         return sent
     }
 
-    public func post(_ text: String, media selection: MediaSelection, game: MomentGame? = nil) async -> Bool {
-        guard canSend(text: text, media: selection, game: game) else { return false }
+    public func post(_ text: String, media selection: MediaSelection, game: MomentGame? = nil, to audience: PostAudience = .allFriends) async -> Bool {
+        guard canSend(text: text, media: selection, game: game), audience.hasReaders else { return false }
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let everyone = MomentAudience.friends(friendIDs)
+        let readers = audience.readers(among: friendIDs)
         let drafts = selection.attachmentDrafts
-        let payload = game.flatMap { game in (try? game.encoded()).map { AppPayload(kind: KindName(MomentGame.descriptor.name), version: MomentGame.descriptor.version, bytes: $0) } }
-        let sent = await perform { () async throws(BurrowError) in _ = try await self.burrow.moments.post(text, attachments: drafts, payload: payload, to: everyone) } != nil
+        let payload = game.flatMap { try? AppPayload($0) }
+        let note: AppPayload?
+        do {
+            note = try audience.note.map { reach throws(Reason) in try AppPayload(reach) }
+        } catch {
+            failure = .tooLarge(limit: PostReach.descriptor.maximumBytes)
+            return false
+        }
+        let sent = await perform { () async throws(BurrowError) in _ = try await self.burrow.moments.post(text, attachments: drafts, payload: payload, authorNote: note, to: readers) } != nil
         if sent { selection.discardFiles() }
         return sent
+    }
+
+    public func checkDevices() async {
+        let details = (try? await burrow.data.values(in: PerDeviceRecords<DeviceDetails>(DeviceDetails.self))) ?? [:]
+        devicesWithoutLimits = burrow.identity.devices.all.filter { !$0.isThisDevice && details[$0.id]?.limitsPosts != true }
+    }
+
+    public func people(for moment: Moment) -> [PersonID] {
+        let readers: Set<PersonID> = switch moment.audience {
+        case .friends(let people)?: people
+        case .group(let id)?: Set(burrow.friends.directory.groups[id]?.members.map(\.person) ?? [])
+        case nil: []
+        }
+        return sorted(readers.subtracting([burrow.identity.me]))
+    }
+
+    public func isForFriendsAddedLater(_ moment: Moment) -> Bool {
+        guard case .friends? = moment.audience, !moment.awaitsAuthorNote else { return false }
+        return moment.authorNote == nil || moment.reach?.isForEveryone == true
+    }
+
+    public var postableGroups: [ChatGroup] {
+        burrow.friends.directory.myGroups
+            .filter { group in !group.isOutdated && group.myRole.map { $0 >= .member } == true }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    public func groupName(_ id: GroupID) -> String? {
+        burrow.friends.directory.groups[id]?.name
+    }
+
+    public func leftOut(of moment: Moment) -> [PersonID] {
+        sorted(Set(moment.reach?.except.compactMap { PersonID($0) } ?? []))
+    }
+
+    private func sorted(_ people: Set<PersonID>) -> [PersonID] {
+        people.sorted { (name(of: $0).ofOther ?? "").localizedStandardCompare(name(of: $1).ofOther ?? "") == .orderedAscending }
     }
 
     /// Loads older posts until `moment` is there. False only when no page has it, so it is gone.

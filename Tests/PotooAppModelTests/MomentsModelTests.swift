@@ -226,6 +226,57 @@ struct MomentsModelTests {
         #expect(Self.readers(of: "Before you came", in: model) == Set(fake.burrow.friends.directory.friends.map(\.id)).subtracting([host]))
     }
 
+    @Test func aPostForSomeFriendsIsNotGivenToTheOthersNorToFriendsAddedLater() async throws {
+        let fake = FakeBurrow()
+        let app = AppModel(services: TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(fake.burrow)))
+        let model = app.moments(on: fake.burrow)
+        let friends = fake.burrow.friends.directory.friends.map(\.id)
+        let media = MediaSelection(limit: 1)
+        #expect(await model.post("All but one", media: media, to: .allExcept([friends[0]])))
+        #expect(await model.post("Just you", media: media, to: .only([friends[1]])))
+        #expect(await model.post("Everyone", media: media))
+        #expect(!(await model.post("Nobody", media: media, to: .only([]))))
+        _ = try await fake.burrow.moments.post("Without a note", attachments: [], to: .friends(Set(friends)))
+
+        let running = Task { await app.run() }
+        defer { running.cancel() }
+        let late = fake.requestFriendship(from: Profile(name: "Late"))
+        try await fake.burrow.friends.accept(late)
+        let everyone = Set(friends + [late])
+        try await eventually {
+            Self.readers(of: "All but one", in: model) == everyone.subtracting([friends[0]])
+                && Self.readers(of: "Everyone", in: model) == everyone
+                && Self.readers(of: "Without a note", in: model) == everyone
+        }
+        #expect(Self.readers(of: "Just you", in: model) == [friends[1]])
+        let shares = try ["All but one", "Just you", "Everyone"].map { text in model.share(of: try #require(model.moments.first { $0.text == text })) }
+        #expect(shares == [.friendsExcept(1), .friends(1), .allFriends])
+        let limited = try #require(model.moments.first { $0.text == "All but one" })
+        #expect(model.leftOut(of: limited) == [friends[0]])
+        #expect(Set(model.people(for: limited)) == everyone.subtracting([friends[0]]))
+    }
+
+    @Test func aPostCanBeForOneGroup() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
+        let burrow = try #require(app.identity.burrow)
+        let model = app.moments(on: burrow)
+        let friend = try #require(burrow.friends.directory.friends.first).id
+        let group = try await burrow.groups.create(name: "Lobby", members: [GroupMember(person: friend, role: .member)])
+        #expect(await model.post("For the lobby", media: MediaSelection(limit: 1), to: .group(group)))
+        try await eventually { model.moments.contains { $0.text == "For the lobby" } }
+        let post = try #require(model.moments.first { $0.text == "For the lobby" })
+        #expect(post.audience == .group(group) && model.share(of: post) == .group("Lobby"))
+        #expect(model.people(for: post) == [friend])
+    }
+
+    @Test func otherDevicesThatDontKnowLimitedPostsAreNamed() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
+        let burrow = try #require(app.identity.burrow)
+        let model = app.moments(on: burrow)
+        await model.checkDevices()
+        #expect(model.devicesWithoutLimits.map(\.id) == burrow.identity.devices.all.filter { !$0.isThisDevice }.map(\.id))
+    }
+
     private static func readers(of text: String, in model: MomentsModel) -> Set<PersonID>? {
         guard case .friends(let people)? = model.moments.first(where: { $0.text == text })?.audience else { return nil }
         return people

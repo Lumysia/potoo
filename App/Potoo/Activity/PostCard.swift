@@ -11,6 +11,7 @@ struct PostCard: View {
     let view: (MediaViewing) -> Void
     let delete: (Moment) -> Void
     @State private var deletingComment: MomentComment?
+    @State private var isShowingReaders = false
     @Environment(\.report) private var report
     @Environment(PlayersModel.self) private var players
     @Environment(\.verticalSizeClass) private var height
@@ -43,6 +44,9 @@ struct PostCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contextMenu { momentActions }
         .commentDeletion($deletingComment, in: moment, by: model)
+        .presentsSheet(isPresented: $isShowingReaders) {
+            PostReadersView(moment: moment, model: model)
+        }
     }
 
     private var stacked: some View {
@@ -143,7 +147,16 @@ struct PostCard: View {
             Text(moment.postedAt, format: .relative(presentation: .named, unitsStyle: .abbreviated))
             if let share = model.share(of: moment) {
                 Text("·")
-                ShareLabel(share: share)
+                if model.isMine(moment.author) {
+                    Button { isShowingReaders = true } label: {
+                        ShareLabel(share: share)
+                            .contentShape(Rectangle().inset(by: -8))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Text("Shows who can see this"))
+                } else {
+                    ShareLabel(share: share)
+                }
             }
         }
     }
@@ -370,6 +383,8 @@ private struct ShareLabel: View {
             switch share {
             case .allFriends:
                 Label("Friends", systemImage: "person.2.fill")
+            case .friendsExcept(let count):
+                Label("Friends except \(count)", systemImage: "person.2.fill")
             case .friends(let count):
                 Label("\(count) friends", systemImage: "person.2.fill")
             case .group(let name):
