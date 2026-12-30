@@ -9,7 +9,7 @@ One rule runs through the whole design: each kind of thing has one mechanism. Ev
 ## 1. Goals
 
 - Replace the earlier per-engine fork with our own app whose engine sits behind an interface, so a different or second engine never touches the rest of the app.
-- Any console's games, and PC games, fit the same app: what a game is comes from its platform, how it runs from its engine.
+- Any console's games fit the same app, and PC games stay out of it: what a game is comes from its platform, how it runs from its engine.
 - Launcher and friends together: finding a game, finding a person, inviting and joining a room is one path.
 - Games are prepared by a build service on any reachable host (Mac first; Linux and Windows once a cross-built package installs and runs on a real device), and devices download the result.
 - One thin build service per engine that follows the engine's own pipeline, caches every step by its exact inputs, rewrites game code once, shares one unsigned output across compatible devices, and times every step with the reason it reran.

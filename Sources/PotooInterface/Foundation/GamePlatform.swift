@@ -7,7 +7,7 @@ public enum ArtKind: String, CaseIterable, Codable, Sendable {
     case banner
 }
 
-/// What a game is made for, a console or a PC. The platform says which titles are its games; an
+/// The console a game is made for. The platform says which titles are its games; an
 /// engine says how one runs.
 ///
 /// A title carries its platform: `PSP-ULUS10041` is a PSP game. A title no platform claims belongs
