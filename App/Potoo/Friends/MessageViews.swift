@@ -53,6 +53,7 @@ struct MessageRow: View {
     let friends: FriendsModel
     @Binding var mode: ComposerMode
     let showInfo: (MessageID) -> Void
+    let forward: (Message) -> Void
     let open: (MediaViewing) -> Void
     var isNewest = false
     @Environment(AppModel.self) private var app
@@ -131,8 +132,11 @@ struct MessageRow: View {
         if hasInfo {
             uses.append(Choice(id: "info", title: Text("Info"), systemImage: "info.circle") { showInfo(message.id) })
         }
+        if actions.canForward {
+            uses.append(Choice(id: "forward", title: Text("Forward…"), systemImage: "arrowshape.turn.up.right") { forward(message) })
+        }
         if actions.canSave {
-            uses.append(Choice(id: "save", title: Text("Save to Saved Messages"), systemImage: "bookmark") { Task { await friends.saveToSavedMessages(message) } })
+            uses.append(Choice(id: "save", title: Text("Save to Saved Messages"), systemImage: "bookmark") { Task { _ = await friends.forward(message, to: .own) } })
         }
         var ends: [Choice] = []
         if actions.canUnsend {

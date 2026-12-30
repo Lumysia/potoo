@@ -16,6 +16,7 @@ Potoo is young. Not every game runs, and some run with faults.
 
 ### All changes
 
+- A message can be forwarded, with its photos, videos and files, to any of your friends and groups: touch and hold it (right-click on a Mac) and choose Forward.
 - New Post can add any game you have played, not just the last six, and Play Together, Invite to Play and Create Room choose the game from a list you can search, with the games you played last on top.
 - Invite Friends in a room, and the friends in the in-game menu on iPhone and iPad, can invite a whole group at once. The invitation goes into the group's chat.
 - New Post asks who can see it: all friends, all except some, only the friends you choose, or one group. Friends you left out don't get the post, nor its likes and comments, and friends you add later get only the posts for all friends. Tap the audience under your name on your own post to see who it reaches. You can also post before you have any friends.

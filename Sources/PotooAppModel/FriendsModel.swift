@@ -239,11 +239,11 @@ public final class FriendsModel: BurrowActing {
         _ = await perform { () async throws(BurrowError) in try await self.burrow.conversations.deleteForMe(message.id) }
     }
 
-    public func saveToSavedMessages(_ message: Message) async {
-        _ = await perform { () async throws(BurrowError) in
+    public func forward(_ message: Message, to scope: Scope) async -> Bool {
+        await perform { () async throws(BurrowError) in
             let drafts = try await self.attachments.drafts(of: message.attachments)
-            try await self.burrow.conversations.send(Draft(message.content, attachments: drafts), to: .own)
-        }
+            _ = try await self.burrow.conversations.send(Draft(message.content, attachments: drafts), to: scope)
+        } != nil
     }
 
     public func files(of message: Message) -> [URL]? {
