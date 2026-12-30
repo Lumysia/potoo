@@ -37,7 +37,7 @@ extension S2ArmGame: GameApp {
         "\(S2ArmHome.folder(of: user))/\(part == .device && kinds.contains(.player) ? "save_device" : "save")"
     }
 
-    package func launch(_ players: [GamePlayer], inheriting environment: [String: String]) throws(Reason) -> GameLaunch {
+    package func launch(_ players: [GamePlayer], in room: GameRoom?, inheriting environment: [String: String]) throws(Reason) -> GameLaunch {
         guard let playing = players.first(where: \.isPlaying) else { throw Reason.unexpected.with(["missing": "user"]) }
         let control = (try? Data(contentsOf: folder.appendingPathComponent(Self.control))) ?? Data()
         let environment = try S2ArmEnvironment(home: ownHome, game: folder, control: control, players: players, playing: playing).values(inheriting: environment)

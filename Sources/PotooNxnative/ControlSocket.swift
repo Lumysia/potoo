@@ -9,7 +9,7 @@ import Glibc
 #endif
 
 /// Short, since a socket's address holds little more than a hundred bytes.
-struct ControlSocket: Sendable {
+package struct ControlSocket: Sendable {
     let path: String
 
     init(path: String) {
@@ -17,8 +17,12 @@ struct ControlSocket: Sendable {
     }
 
     init(session: SessionID, in folder: URL = FileManager.default.temporaryDirectory) {
+        path = Self.path(of: session, named: "potoo", in: folder)
+    }
+
+    package static func path(of session: SessionID, named kind: String, in folder: URL = FileManager.default.temporaryDirectory) -> String {
         let name = SHA256.hash(data: Data(session.rawValue.utf8)).prefix(6).map { String(format: "%02x", $0) }.joined()
-        path = folder.appendingPathComponent("potoo-\(name).sock").path
+        return folder.appendingPathComponent("\(kind)-\(name).sock").path
     }
 
     func ask(_ request: String, patience: Duration = ControlLine.patience) async -> String? {

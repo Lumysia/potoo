@@ -21,13 +21,15 @@ package struct PSPEngine: GameAppEngine {
     package let id: EngineID = .ppsspp
     package let minimumOS = OSVersion(26)
     private let form: PSPForm
+    private let rooms: PSPRooms
 
-    package init(_ form: PSPForm = .here) {
+    package init(_ form: PSPForm = .here, rooms: PSPRooms = PSPRooms()) {
         self.form = form
+        self.rooms = rooms
     }
 
     package var capabilities: Set<Capability> {
-        var capabilities: Set<Capability> = [.cheats, .resourceMods]
+        var capabilities: Set<Capability> = [.cheats, .resourceMods, .localWireless, .onlineRooms]
         if form == .framework { capabilities.insert(.inGameOverlay) }
         return capabilities
     }
@@ -50,6 +52,19 @@ package struct PSPEngine: GameAppEngine {
 
     package func home(_ name: String, title: URL) -> any GameAppHome {
         PSPHome(title: title)
+    }
+
+    package func onlineServices(in install: URL) -> Set<OnlineService> { [.pspAdhoc] }
+
+    package func join(_ room: GameRoom) throws(Reason) -> any GameAppRoom {
+        let lan = PSPLan(address: room.lan.address)
+        switch form {
+        case .app:
+            return PSPRoom(lan: lan, socket: try PSPLanSocket(lan, at: PSPLanSocket.path(for: room.session)))
+        case .framework:
+            rooms.join(lan)
+            return PSPRoom(lan: lan, socket: nil)
+        }
     }
 
     package func saveKinds(in install: URL) -> Set<SaveKind> { [.player] }

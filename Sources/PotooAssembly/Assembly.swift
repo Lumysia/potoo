@@ -141,7 +141,7 @@ public enum Assembly {
     }
     #else
     private static func ppsspp(beside nxnative: NxnativeRuntime, places: NxnativePlaces, signer: DeviceSigner, history: any SaveHistoryWriter) -> EngineDescriptor {
-        let engine = PSPEngine(), launcher = PSPGames()
+        let rooms = PSPRooms(), engine = PSPEngine(rooms: rooms), launcher = PSPGames(rooms)
         let keeper = KeptHere(SessionKeeping(GameKeeper(engine, places: places, saves: nxnative), saves: nxnative, history: history, launcher: launcher))
         let runtime = GameAppRuntime(engine, places: places, saves: nxnative, keeper: keeper, launcher: launcher, signer: signer)
         return EngineDescriptor(id: engine.id, name: "PPSSPP", runtime: runtime, mods: engine.capabilities, savesOf: [GamePlatform.psp.id])

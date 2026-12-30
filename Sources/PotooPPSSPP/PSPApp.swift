@@ -17,6 +17,11 @@ struct PSPApp: GameApp {
         var language: String
         var layer = true
         var jit: Bool
+        /// The console's own address in the room, and who finds the others in it.
+        var mac: String?
+        var groupServer: String?
+        /// Where the engine's own process finds the room's network.
+        var lan: String?
     }
 
     private let place: PSPHome
@@ -47,7 +52,7 @@ struct PSPApp: GameApp {
 
     func saveFolder(of part: SavePart, kinds: Set<SaveKind>, user: String) -> String { PSPHome.saveFolder(of: user) }
 
-    func launch(_ players: [GamePlayer], inheriting environment: [String: String]) throws(Reason) -> GameLaunch {
+    func launch(_ players: [GamePlayer], in room: GameRoom?, inheriting environment: [String: String]) throws(Reason) -> GameLaunch {
         guard let player = players.first(where: \.isPlaying) else { throw Reason.unexpected.with(["missing": "user"]) }
         let memory = place.memory(of: player.id)
         let config = Config(
@@ -58,7 +63,10 @@ struct PSPApp: GameApp {
             settings: place.settings.path,
             name: player.name,
             language: Locale.preferredLanguages.first ?? "en",
-            jit: form == .app
+            jit: form == .app,
+            mac: room.map { PSPNetworkAddress(of: $0.lan.address).description },
+            groupServer: room?.lan.server?.description,
+            lan: form == .app ? room.map { PSPLanSocket.path(for: $0.session) } : nil
         )
         do {
             try FileManager.default.createDirectory(at: memory, withIntermediateDirectories: true)

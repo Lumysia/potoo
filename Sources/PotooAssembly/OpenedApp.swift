@@ -9,6 +9,7 @@ import PotooInterface
 import PotooLibrary
 import PotooNxnative
 import PotooPlay
+import PotooPSP
 import PotooRoomServer
 import PotooRooms
 import PotooSaveSync
@@ -38,7 +39,7 @@ public struct OpenedApp: Sendable {
         let library = try Library(games: running.games, player: try Assembly.database("library", in: place.databases))
         let settings = try SettingsModule(database: try Assembly.database("settings", in: place.databases), deviceClass: parts.deviceClass)
         let saves = try self.saves(of: player, on: parts, settings: settings)
-        let server = RoomServices([EmbeddedRoomServer()])
+        let server = RoomServices([EmbeddedRoomServer(), PSPGroupServer()])
         let installed = parts.installed
         let records = RecordsModule(server: server, settings: settings, accounts: { [platforms = parts.platforms] title, person in
             let build = try? await installed.current(of: title)

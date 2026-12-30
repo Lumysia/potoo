@@ -71,7 +71,7 @@ public actor GameAppRuntime: EngineRuntime {
 
     public func sharedPlay(of build: InstalledBuild) async -> SharedPlay? { nil }
 
-    public func onlineServices(of build: InstalledBuild) async -> Set<OnlineService> { [] }
+    public func onlineServices(of build: InstalledBuild) async -> Set<OnlineService> { games.onlineServices(in: build.folder) }
 
     public func onlineAccount(for identity: PersonRef) async -> String { "" }
 
@@ -79,7 +79,6 @@ public actor GameAppRuntime: EngineRuntime {
 
     public func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession {
         guard running.isEmpty, starting == nil else { throw Reason.busy }
-        guard plan.online == nil else { throw Reason.unsupported.with(["online": "room"]) }
         let title = plan.build.title
         starting = title
         defer { starting = nil }
@@ -94,7 +93,15 @@ public actor GameAppRuntime: EngineRuntime {
         }
         try home.prepare()
         let facts = SessionFacts(session: plan.id, title: title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, commitBase: try await saves.lastCommit(of: title), created: Date())
-        let folder = try SessionFolder.create(facts, in: sessions)
+        let place = plan.online.map { GameRoom(session: plan.id, lan: $0.lan) }
+        let room = try place.map { gameRoom throws(Reason) in try games.join(gameRoom) }
+        let folder: SessionFolder
+        do throws(Reason) {
+            folder = try SessionFolder.create(facts, in: sessions)
+        } catch {
+            room?.end()
+            throw error
+        }
         do throws(Reason) {
             let users = await saves.consoleUsers(of: plan)
             guard let playing = users[plan.userSlot] else { throw Reason.unexpected.with(["missing": "user"]) }
@@ -111,11 +118,12 @@ public actor GameAppRuntime: EngineRuntime {
             try folder.write(record)
             let named = Set(plan.users.keys).union([plan.userSlot]).sorted()
             let players = named.compactMap { slot in users[slot].map { GamePlayer(id: $0, name: plan.users[slot]?.name ?? "", isPlaying: $0 == playing) } }
-            let launch = try game.launch(players, inheriting: ProcessInfo.processInfo.environment)
+            let launch = try game.launch(players, in: place, inheriting: ProcessInfo.processInfo.environment)
             let pid = try await keeper.start(SessionJob(launch: launch, sends: sends, pace: pace), in: folder, of: engine)
             guard let played = launcher.running(pid, alive: AliveLock(file: folder.alive)) else { throw Reason.launchFailed.with(["phase": "keeper"]) }
-            return follow(GameAppSession(facts, folder: folder, game: played, home: home, live: games.liveSettings, modsLeftOut: modsLeftOut(of: plan.overlays)))
+            return follow(GameAppSession(facts, folder: folder, game: played, home: home, live: games.liveSettings, room: room, modsLeftOut: modsLeftOut(of: plan.overlays)))
         } catch {
+            room?.end()
             try? FileManager.default.removeItem(at: folder.url)
             throw error
         }

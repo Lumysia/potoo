@@ -31,7 +31,7 @@ struct PlacedPort: GameApp {
         part == .device && port.separatesDeviceSave ? MacNativeHome.deviceSave : user
     }
 
-    func launch(_ players: [GamePlayer], inheriting environment: [String: String]) throws(Reason) -> GameLaunch {
+    func launch(_ players: [GamePlayer], in room: GameRoom?, inheriting environment: [String: String]) throws(Reason) -> GameLaunch {
         try ownHome.write(players)
         if let screenshots { try? FileManager.default.createDirectory(at: screenshots, withIntermediateDirectories: true) }
         return GameLaunch(program: launcher, environment: GameEnvironment.make(ownHome, screenshots: screenshots, inheriting: environment))
