@@ -45,6 +45,36 @@ struct NoticesTests {
         #expect(await notifier.posted.map(\.thread) == ["chat-\(other)"])
     }
 
+    @Test func theIconCountsWhatWaitsUntilItIsReadOrMuted() async throws {
+        let (app, fake, notifier, running) = try await Self.running()
+        defer { running.cancel() }
+        let friend = try #require(fake.burrow.friends.directory.friends.first { !$0.isMuted }).id
+        let scope = Scope.pair(friend)
+        await app.answer(.markRead, link: AppRoute.chat(PersonRef(friend)).url, action: nil, overGame: false)
+        let others = app.friendsBadge
+        try await eventually { await notifier.badge == others }
+
+        fake.receive(.text("Ready for the finals?"), from: friend)
+        fake.receive(.text("Starting in five"), from: friend)
+        try await eventually { await notifier.badge == others + 2 }
+        try await fake.burrow.friends.setMuted(true, friend)
+        try await eventually { await notifier.badge == others }
+        try await fake.burrow.friends.setMuted(false, friend)
+        try await eventually { await notifier.badge == others + 2 }
+        try await fake.burrow.conversations.markRead(in: scope)
+        try await eventually { await notifier.badge == others }
+    }
+
+    @Test func aPlayerWithoutAnIdentityLeavesNoCountOnTheIcon() async throws {
+        let device = try await FakeScenario.preview(deviceClass: .iPhone).device
+        await device.notifier.badge(3)
+        let app = AppModel(services: TestWorld.services(on: device, burrow: FakeBurrow.open(needsSetup: true)))
+        #expect(!app.identity.isOnline)
+        let running = Task { await app.run() }
+        defer { running.cancel() }
+        try await eventually { await device.notifier.badge == 0 }
+    }
+
     @Test func aKindSwitchedOffPostsNothingWhileTheOthersStillDo() async throws {
         let (app, fake, notifier, running) = try await Self.running()
         defer { running.cancel() }

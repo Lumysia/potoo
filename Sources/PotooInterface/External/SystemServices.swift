@@ -98,6 +98,8 @@ public protocol Notifier: Sendable {
     func post(_ notification: AppNotification) async
     /// Takes away what `thread` shows or is about to show, from Notification Center too.
     func withdraw(_ thread: String) async
+    /// Shows `count` on the app's icon, in the Dock on a Mac, and nothing there for zero.
+    func badge(_ count: Int) async
     func permission() async -> NoticePermission
     /// Asks the player while they haven't decided; after that it returns their answer, which
     /// only the system's settings change.

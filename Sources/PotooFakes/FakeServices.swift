@@ -382,6 +382,7 @@ public final class FakeStorage: AppStorage {
 
 public actor FakeNotifier: Notifier {
     public private(set) var posted: [AppNotification] = []
+    public private(set) var badge: Int?
     private var decided: NoticePermission?
     private var answer = NoticePermission.allowed
 
@@ -395,6 +396,10 @@ public actor FakeNotifier: Notifier {
 
     public func withdraw(_ thread: String) async {
         posted.removeAll { $0.thread == thread }
+    }
+
+    public func badge(_ count: Int) async {
+        badge = count
     }
 
     public func permission() async -> NoticePermission {
