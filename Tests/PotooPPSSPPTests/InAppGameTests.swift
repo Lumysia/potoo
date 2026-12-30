@@ -11,6 +11,7 @@ import Testing
     private final class Stage: PSPStage {
         var starts = true
         var isPaused: Bool?
+        var soundRestarts = 0
         var told: (@Sendable (PSPEvent, Int64, String) -> Void)?
 
         func start(_ config: String, paused: Bool, menu: @escaping @Sendable () -> Void, told: @escaping @Sendable (PSPEvent, Int64, String) -> Void) -> Bool {
@@ -20,6 +21,7 @@ import Testing
         }
 
         func pause(_ paused: Bool) { isPaused = paused }
+        func restartSound() { soundRestarts += 1 }
         func holdInput(_ hold: Bool) {}
         func end() async {}
     }
@@ -68,6 +70,15 @@ import Testing
         #expect(stage.isPaused == true)
         game.focus(3)
         #expect(stage.isPaused == false)
+    }
+
+    @Test func aGamesSoundComesBackWhenACallIsOver() async {
+        let stage = Stage(), game = game(on: stage)
+        #expect(plays(Front(game: game)))
+        await game.leaveSound(true)
+        #expect(stage.soundRestarts == 0)
+        await game.leaveSound(false)
+        #expect(stage.soundRestarts == 1)
     }
 
     @Test func aGameWithoutAWindowDoesNotStart() {

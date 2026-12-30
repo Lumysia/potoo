@@ -18,6 +18,8 @@ enum PSPEvent: Int32 {
     /// `told` is called on the engine's own thread until `end` returns.
     func start(_ config: String, paused: Bool, menu: @escaping @Sendable () -> Void, told: @escaping @Sendable (PSPEvent, Int64, String) -> Void) -> Bool
     func pause(_ paused: Bool)
+    /// After a call, which ends the app's audio session and the game's sound with it.
+    func restartSound()
     func holdInput(_ hold: Bool)
     /// Returns once everything is saved, stopped and freed.
     func end() async
@@ -110,6 +112,10 @@ enum PSPEvent: Int32 {
     nonisolated func stop(asking: Bool) async { await front?.end() }
 
     nonisolated func overlay(_ state: OverlayState) async { await front?.overlay(state) }
+
+    nonisolated func leaveSound(_ isLeft: Bool) async {
+        if !isLeft { await MainActor.run { stage.restartSound() } }
+    }
 
     nonisolated func bringForward() async -> Bool { await front?.bringForward() ?? false }
 

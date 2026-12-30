@@ -43,6 +43,11 @@ import PotooInterface
         if paused { output.pause() } else { run() }
     }
 
+    func restart() {
+        output.pause()
+        run()
+    }
+
     func stop() {
         changes.map(NotificationCenter.default.removeObserver)
         changes = nil
