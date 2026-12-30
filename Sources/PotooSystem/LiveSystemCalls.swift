@@ -3,15 +3,11 @@ import AVFAudio
 import Foundation
 @preconcurrency import LiveCommunicationKit
 import PotooInterface
-@preconcurrency import PushKit
 
-/// The system's call screen. It is there from the launch on, since the system starts Potoo for a
-/// call the extension reported and wants to see it reported at once, long before a player is open.
+/// The system's call screen.
 @MainActor
 public final class LiveSystemCalls: NSObject, SystemCalls {
     public static let shared = LiveSystemCalls()
-    /// How long after its time a reported call may ring on for a player who never opened.
-    private static let patience: TimeInterval = 5
     private static let teardown = Duration.seconds(2)
     private static let log = Log("calls")
 
@@ -19,15 +15,10 @@ public final class LiveSystemCalls: NSObject, SystemCalls {
         ringtoneName: nil, iconTemplateImageData: nil, maximumConversationGroups: 1, maximumConversationsPerConversationGroup: 1,
         includesConversationInRecents: false, supportsVideo: false, supportedHandleTypes: [.generic]
     ))
-    private let pushes = PKPushRegistry(queue: .main)
     private var listener: AsyncStream<SystemCallEvent>.Continuation?
-    private var waiting: [SystemCallEvent] = []
-    private var answered: Set<UUID> = []
     /// What Potoo asked of the system itself, which comes back like a button someone used.
     private var own: Set<UUID> = []
     private var listeners = 0
-    /// Calls the system is being told of, which it may show, and the person answer, before it says so.
-    private var arriving: [UUID: SystemCall] = [:]
     private var leaving: Set<UUID> = []
     private var isAudioOn = false
 
@@ -39,8 +30,6 @@ public final class LiveSystemCalls: NSObject, SystemCalls {
 
     public func install() {
         manager.delegate = self
-        pushes.delegate = self
-        pushes.desiredPushTypes = [.voIP]
     }
 
     @MainActor public func events() async -> AsyncStream<SystemCallEvent> {
@@ -50,8 +39,6 @@ public final class LiveSystemCalls: NSObject, SystemCalls {
         let number = listeners
         listener = continuation
         continuation.onTermination = { [weak self] _ in Task { @MainActor in self?.stopListening(number) } }
-        for event in waiting { continuation.yield(event) }
-        waiting = []
         return stream
     }
 
@@ -69,15 +56,11 @@ public final class LiveSystemCalls: NSObject, SystemCalls {
         }
     }
 
-    /// The extension may have reported the call by now; then it is there to be answered.
     @MainActor public func start(_ call: SystemCall) async throws(Reason) {
-        answered.insert(call.id)
-        if conversation(call.id) != nil { return await answer(call.id) }
         await settle(untilQuiet: true)
         do {
             try await manager.perform([StartConversationAction(conversationUUID: call.id, handles: [Self.handle(call)], isVideo: false)])
         } catch {
-            answered.remove(call.id)
             throw Reason(error)
         }
     }
@@ -106,7 +89,6 @@ public final class LiveSystemCalls: NSObject, SystemCalls {
     }
 
     @MainActor public func end(_ call: UUID, as end: SystemCallEnd) async {
-        answered.remove(call)
         leaving.insert(call)
         let reason: Conversation.EndedReason = switch end {
         case .over: .remoteEnded
@@ -145,7 +127,11 @@ public final class LiveSystemCalls: NSObject, SystemCalls {
     }
 
     private func send(_ event: SystemCallEvent) {
-        if let listener { listener.yield(event) } else { waiting.append(event) }
+        if let listener {
+            listener.yield(event)
+        } else if case .asked(let request) = event {
+            Task { await request.finish(false) }
+        }
     }
 
     private func switched(audio isOn: Bool) {
@@ -163,59 +149,21 @@ public final class LiveSystemCalls: NSObject, SystemCalls {
 
     private func take(_ action: ConversationAction) {
         let id = action.conversationUUID
-        if own.remove(action.uuid) != nil {
-            if action is JoinConversationAction { answered.insert(id) }
-            return action.fulfill()
-        }
+        if own.remove(action.uuid) != nil { return action.fulfill() }
         let asked: SystemCallRequest.Action
         switch action {
         case let start as StartConversationAction: return start.fulfill(dateStarted: Date())
-        case is JoinConversationAction:
-            answered.insert(id)
-            asked = .answer
+        case is JoinConversationAction: asked = .answer
         case is EndConversationAction:
-            answered.remove(id)
             leaving.insert(id)
             asked = .end
         case let mute as MuteConversationAction: asked = .mute(mute.isMuted)
         default: return action.fail()
         }
         let action = Carried(action)
-        tellOfArrival(id)
         send(.asked(SystemCallRequest(call: id, action: asked) { isDone in
             await MainActor.run { if isDone { action.value.fulfill() } else { action.value.fail() } }
         }))
-    }
-
-    private func tellOfArrival(_ id: UUID) {
-        if let call = arriving.removeValue(forKey: id) { send(.reported(call)) }
-    }
-
-    /// The system ends an app that lets a push go without reporting its call first.
-    private func arrived(_ known: SystemCall?, reported: () -> Void) async {
-        let call = known ?? SystemCall(id: UUID(), name: "Potoo", link: URL(filePath: "/"), player: "", until: Date())
-        arriving[call.id] = known
-        do {
-            try await manager.reportNewIncomingConversation(uuid: call.id, update: Self.update(call))
-        } catch {
-            Self.log.note("phase=reported reason=\(Reason(error).code)")
-        }
-        reported()
-        guard known != nil else { return await end(call.id, as: .failed) }
-        tellOfArrival(call.id)
-        try? await Task.sleep(for: .seconds(max(0, call.until.timeIntervalSinceNow) + Self.patience))
-        if !answered.contains(call.id) { await end(call.id, as: .unanswered) }
-    }
-}
-
-extension LiveSystemCalls: @preconcurrency PKPushRegistryDelegate {
-    public func pushRegistry(_ registry: PKPushRegistry, didUpdate credentials: PKPushCredentials, for type: PKPushType) {}
-
-    public func pushRegistry(_ registry: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload, for type: PKPushType, completion: @escaping () -> Void) {
-        guard type == .voIP else { return completion() }
-        let call = try? SystemCall(payload: payload.dictionaryPayload)
-        let done = Carried(completion)
-        Task { await arrived(call) { done.value() } }
     }
 }
 
@@ -223,7 +171,6 @@ extension LiveSystemCalls: @preconcurrency ConversationManagerDelegate {
     public func conversationManagerDidBegin(_ manager: ConversationManager) {}
 
     public func conversationManagerDidReset(_ manager: ConversationManager) {
-        answered = []
         own = []
         leaving = []
         isAudioOn = false

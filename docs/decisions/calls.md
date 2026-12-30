@@ -17,14 +17,11 @@ Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This
 - **Echo of the game** depends on whether Apple's processing removes sound the game plays through its own audio unit. Apple says such sound is mixed in and lowered, not whether it is removed. If a phone shows it isn't, the engine hands its mix to `PotooVoice`, which plays it. Sharing a game's sound needs that same tap.
 - **Mac games are apps of their own.** Voice runs in Potoo; the game's sound is other audio to it.
 - **Ringing uses LiveCommunicationKit**, which Apple tells apps to use instead of CallKit. The system's screen is on iPhone and iPad only; on a Mac a call is a notification until it rings in Potoo's own window.
-- **One conversation is one call.** Two people can start at the same moment, the app and the notification extension can both hear of it, and either may be first. The first writes the call's id into the shared folder and the other takes it from there (`BellPocket.ring`). It stays there after the call was dealt with until its minute is up, so a late push of the same call doesn't ring again.
-- **A call to a closed Potoo** is opened by the notification extension, which has the system start Potoo and ring. Apple allows that only to an app that may hide pushes. Without that permission the call is one notification with the ringtone.
-- **A push counts as unread only when its notification is shown.** One for a call that rings already, was dealt with, or can't be taken here is hidden. Where Apple doesn't let Potoo hide pushes, a hidden one would show the push's own words, so it stays a silent notification until the system has taken a first call from the extension.
-- **What the extension reported is always shown and always ended**: at the end of its 60 seconds, or at once when it is for a player who isn't open or for a call this device already dealt with. Otherwise iOS stops starting Potoo for calls. PushKit is told that a push is dealt with only after its call was reported, or iOS ends the app.
-- **A reported call is checked.** Potoo has Burrow catch up and asks what became of the call: taken or declined on another device ends it silently, a caller who left makes it missed, but only 10 seconds later, when their device had time to be reached. Declining works before the call itself has arrived, and iOS keeps Potoo running until the other devices were told.
+- **One conversation is one call.** Two people can start at the same moment; `CallKeeper` keeps one call of the system's for each chat, whoever started it.
+- **A call to a closed Potoo** shows as a notification of Potoo Bell or ntfy, and opening Potoo from it lets the call ring there. iOS starts a closed app for a call only through Apple's own push service, which needs a paid developer account and a server of ours.
+- **A call that stops ringing is asked after.** Taken or declined on another device it ends silently, and otherwise it is missed. iOS keeps Potoo running after a decline until the other devices were told.
 - **A call that ends makes room before the next one starts.** The system has one place for a call and one audio session, so Potoo waits up to 2 seconds until both are free.
-- **No call rings for more than a minute**, whatever its sender wrote.
-- **Potoo starts with its process, not with its window** (`Launch`, `PlayersModel.run`), because iOS starts it in the background for a call. While it asks who plays, or can't open, calls are ended.
+- **Potoo starts with its process, not with its window** (`Launch`, `PlayersModel.run`), because iOS also starts it in the background, where no window appears.
 - **Calls stay out of the phone's own call list**, which iCloud copies to other devices. Who called when is in the chat.
 - **A room's voice is a call nobody is rung for** (`CallPlace.room`): it is connected as soon as the line is there, stays open for one person alone, and ends with the seat. A device is in one voice at a time, so taking a call leaves the room's voice. Public rooms don't offer it, since talking to strangers needs the host's switches first.
 - **The system switches a call's audio session on and off**, never Potoo. A room's voice, which the system knows nothing of, switches it on itself, again once an interruption is over, and never off, because the room's game may be sounding. Answering on the system's screen starts with the microphone on, joining in Potoo starts muted.
@@ -61,8 +58,7 @@ Settings › Calls measures what can only be measured on people's own devices. T
 | On a Mac, unmuting with Bluetooth headphones: the game keeps its full sound and the Mac's own microphone is used; headphones put on and taken off during the call | unmuting ships |
 | A call from Wi-Fi to mobile and back, on mobile, and through a relay only | calls ship |
 | Answering from the background with sound both ways | calls ship |
-| Answering and declining with Potoo closed and the phone locked; nothing in the system log about a push without a call | calls ship |
-| App and extension reporting one call with the same id: one ringing screen, no penalty for the second report | calls ship |
+| Answering and declining on the locked phone while Potoo still runs in the background | calls ship |
 | Joining, muting and hanging up in Potoo while the system's screen shows the call (`ConversationManager.perform`) | calls ship |
 | Going from one running call straight to another: the second has sound | calls ship |
 | Voice in a room beside its game, on the phone: listening, unmuting, leaving the voice while the game plays on; an alarm or another call in between | room voice ships |

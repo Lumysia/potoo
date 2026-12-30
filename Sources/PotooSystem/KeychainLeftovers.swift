@@ -17,30 +17,16 @@ public struct KeychainLeftovers: Sendable {
 
     private let items: any KeychainItems
     private let bundle: String
-    private let shared: SharedItems?
 
-    /// `shared` is what this copy saved in a group its extension reads too.
-    public init(items: any KeychainItems, bundle: String, shared: SharedItems? = nil) {
+    public init(items: any KeychainItems, bundle: String) {
         self.items = items
         self.bundle = bundle
-        self.shared = shared
-    }
-
-    public struct SharedItems: Sendable {
-        let group: String
-        let service: String
-
-        public init(group: String, service: String) {
-            self.group = group
-            self.service = service
-        }
     }
 
     /// A group that isn't named after this copy alone may hold another app's items, and is left as
     /// it is.
     @discardableResult
     public func clear() -> [String] {
-        if let shared { items.remove(service: shared.service, in: shared.group) }
         guard let group = items.ownGroup(), let dot = group.firstIndex(of: "."), group[group.index(after: dot)...] == bundle else { return [] }
         let services = Set(items.services(in: group)).filter { $0 == Self.signing || $0.hasPrefix(Self.identities) }.sorted()
         for service in services { items.remove(service: service, in: group) }

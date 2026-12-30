@@ -10,7 +10,7 @@ import PotooSystem
 #endif
 
 /// Starts Potoo with the process and not with a window: the system also starts it in the
-/// background for a call, where no view ever appears.
+/// background, where no view ever appears.
 @Observable
 final class Launch {
     static let shared = Launch()
@@ -52,21 +52,17 @@ final class Launch {
         #if os(macOS)
         if updates == nil { updates = .ofPotoo { self.players } }
         #endif
-        let calls = Self.systemCalls
         do throws(Reason) {
-            let players = PlayersModel(stacks: try Assembly.live(root: Assembly.defaultRoot, deviceClass: .current, engines: Flavour.engines, hasICloud: Flavour.hasICloud, firstPlayerName: String(localized: "Player 1"), pictures: PlayerPictureRenderer(), calls: calls))
+            let players = PlayersModel(stacks: try Assembly.live(root: Assembly.defaultRoot, deviceClass: .current, engines: Flavour.engines, hasICloud: Flavour.hasICloud, firstPlayerName: String(localized: "Player 1"), pictures: PlayerPictureRenderer(), calls: Self.systemCalls))
             phase = .ready(players)
             waitingLinks.forEach(players.open)
             waitingLinks = []
             WorkKeeper.shared.follow(players)
-            Task { await players.run(calls: calls, serve: NoticeDelegate.shared.serve) }
+            Task { await players.run(serve: NoticeDelegate.shared.serve) }
             await players.start(resuming: Self.route)
         } catch {
             Log("startup").problem("phase=open reason=\(error)")
             phase = .failed(error)
-            #if os(iOS)
-            await calls?.turnAway()
-            #endif
         }
     }
 

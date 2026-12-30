@@ -70,8 +70,6 @@ targets:
       - package: Potoo
         product: PotooAssembly
       - package: Potoo
-        product: PotooBell
-      - package: Potoo
         product: PotooBurrow
       - package: Potoo
         product: PotooEnginesOpen
@@ -165,46 +163,14 @@ targets:
       - package: Potoo
         product: PotooBurrow
       - package: Potoo
-        product: PotooBell
-      - package: Potoo
         product: PotooEnginesStore
-      - target: PotooBellExtension
     settings:
       groups: [version, app]
-      configs:
-        Debug:
-          APS_ENVIRONMENT: development
-        Release:
-          APS_ENVIRONMENT: production
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(STORE_BUNDLE_IDENTIFIER)
         PRODUCT_NAME: PotooStore
         INFOPLIST_FILE: Config/Store-Info.plist
         CODE_SIGN_ENTITLEMENTS: Config/Store.entitlements
-  PotooBellExtension:
-    type: app-extension
-    platform: iOS
-    sources:
-      - path: Bell
-        type: syncedFolder
-      - path: Potoo/MessageGistText.swift
-      - path: Common/Localizable.xcstrings
-    dependencies:
-      - package: Potoo
-        product: PotooBell
-    settings:
-      groups: [version]
-      base:
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_FILE: Config/Bell-Info.plist
-        INFOPLIST_KEY_CFBundleDisplayName: Potoo
-        TARGETED_DEVICE_FAMILY: "1,2"
-        PRODUCT_BUNDLE_IDENTIFIER: $(STORE_BUNDLE_IDENTIFIER).bell
-        CODE_SIGN_ENTITLEMENTS: Config/Bell.entitlements
-        CODE_SIGN_STYLE: Automatic
-        SKIP_INSTALL: YES
-        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
-        "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
   PotooUITests:
     type: bundle.ui-testing
     supportedDestinations: [iOS]

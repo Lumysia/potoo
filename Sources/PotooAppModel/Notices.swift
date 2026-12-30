@@ -1,7 +1,6 @@
 import BurrowCore
 import Foundation
 import Observation
-import PotooBell
 import PotooBurrow
 import PotooInterface
 
@@ -86,21 +85,17 @@ public final class Notices {
     private let library: LibraryModel
     let play: PlayModel
     private let services: AppServices
-    private let keeper: PocketKeeper?
-    private let bells: BellWays
     private let ringing: OwnRinging
     private(set) var calls: CallKeeper?
     private var asked: Set<PersonID> = []
     var momentOnScreen: MomentID?
 
-    init(identity: IdentityModel, library: LibraryModel, play: PlayModel, bells: BellWays, ringing: OwnRinging, services: AppServices) {
+    init(identity: IdentityModel, library: LibraryModel, play: PlayModel, ringing: OwnRinging, services: AppServices) {
         self.identity = identity
         self.library = library
         self.play = play
         self.services = services
-        self.bells = bells
         self.ringing = ringing
-        keeper = services.bell.map { PocketKeeper(place: $0, services: services) }
         calls = CallKeeper(
             services: services,
             name: { [weak self] in self?.callText($0, from: nil, isMissed: false)?.title ?? "" },
@@ -128,11 +123,6 @@ public final class Notices {
         _ = await (friends, room, guests, games)
     }
 
-    /// The extension counted on its own while the app was away, for other players too.
-    public func settleBadge() async {
-        await keeper?.settleBadge(unread: identity.burrow?.conversations.list.unreadTotal ?? 0)
-    }
-
     private func followBurrows() async {
         var following: Task<Void, Never>?
         for await _ in Observations({ self.identity.burrow.map(ObjectIdentifier.init) }) {
@@ -142,8 +132,6 @@ public final class Notices {
                 if let burrow = self.identity.burrow { return await self.follow(burrow) }
                 await before?.value
                 await self.ringing.rest()
-                await self.keeper?.clear()
-                if self.services.voice != nil, !Task.isCancelled { await self.services.system.calls?.turnAway() }
             }
         }
         following?.cancel()
@@ -162,21 +150,15 @@ public final class Notices {
             group.addTask { await self.followRequests(on: burrow) }
             group.addTask { await self.followDeviceRequests(on: burrow) }
             group.addTask { await self.followSecurity(on: burrow, since: known) }
-            group.addTask { await self.bells.follow() }
             group.addTask { await self.ringing.follow(burrow) }
-            if let keeper = self.keeper { group.addTask { await keeper.follow(burrow) } }
         }
     }
 
     private func take(_ event: BurrowEvent, on burrow: Burrow) async {
         switch event {
         case .messageReceived(let message, let isMuted, let isFromMe):
-            guard !isMuted, !isFromMe, message.id.scope != .own else { return }
-            if CallStart(message.content) != nil {
-                _ = services.bell?.pocket.claim(message.id, for: services.player)
-            } else {
-                Task { await self.announce(message, on: burrow) }
-            }
+            guard !isMuted, !isFromMe, message.id.scope != .own, CallStart(message.content) == nil else { return }
+            Task { await self.announce(message, on: burrow) }
         case .friendRequestReceived(let introduction):
             let person = introduction.person
             asked.insert(person)
@@ -198,10 +180,9 @@ public final class Notices {
 
     private func announce(_ message: Message, on burrow: Burrow) async {
         try? await Task.sleep(for: settle)
-        let isFirst = services.bell?.pocket.claim(message.id, for: services.player) ?? true
         let scope = message.id.scope
         let list = burrow.conversations.list
-        guard isFirst, let summary = list.summaries[scope], summary.unread > 0, let route = AppRoute(chat: scope) else { return }
+        guard let summary = list.summaries[scope], summary.unread > 0, let route = AppRoute(chat: scope) else { return }
         let sender = burrow.friends.directory.name(of: message.sender)
         if let pass = message.content.invitation {
             await post(.invitation(pass, message.id, chat: list.title(of: scope), sender: sender), thread: scope.invitationThread, link: route.url, action: AppRoute.join(pass).url)

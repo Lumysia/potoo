@@ -3,7 +3,7 @@ import Foundation
 import PotooInterface
 
 /// What one line about a message says, in the chat list as in a notification.
-public enum MessageGist: Hashable, Sendable {
+public nonisolated enum MessageGist: Hashable, Sendable {
     case text(String)
     case image
     case video
@@ -14,8 +14,6 @@ public enum MessageGist: Hashable, Sendable {
     case call
     case withdrawn
     case unknown
-    /// Too large for the bell that told of it.
-    case unsaid
 
     public init(_ content: MessageContent, mediaTypes: [String]) {
         switch content {
@@ -43,7 +41,7 @@ public enum MessageGist: Hashable, Sendable {
     }
 }
 
-public enum MediaKind: Hashable, Sendable {
+public nonisolated enum MediaKind: Hashable, Sendable {
     case image
     case video
     case other
@@ -59,7 +57,7 @@ public enum MediaKind: Hashable, Sendable {
     }
 }
 
-extension MessageContent {
+nonisolated extension MessageContent {
     /// The room this message invites to, if that is what it does.
     public var invitation: RoomPass? {
         guard case .app(let payload) = self, payload.kind.rawValue == RoomInvite.descriptor.name else { return nil }

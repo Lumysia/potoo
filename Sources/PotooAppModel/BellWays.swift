@@ -1,27 +1,23 @@
 import BurrowCore
 import Foundation
 import Observation
-import PotooBell
 import PotooInterface
 
 /// The ways this device is rung while Potoo is closed, and by whom.
 @Observable
 public final class BellWays: BurrowActing {
-    public nonisolated static let relaySetting: SettingID = "app.bell.relay"
     public static let page = URL(string: "https://potoo-app.github.io/potoo/bell/")!
     public nonisolated static let ntfy = "ntfy.sh"
     /// Where the only browser that can hold Potoo Bell's page gets its notifications from.
     nonisolated static let webHost = "web.push.apple.com"
     /// Push services no friend runs, so ringing through them shows a friend nothing.
     public nonisolated static let knownHosts: Set<String> = [ntfy, webHost]
-    private static let log = Log("bell")
 
     public private(set) var bells: [Bell] = []
     public private(set) var holders = BellHolders.friends
     /// The player's Macs, and those of them that ring the player's other devices.
     public private(set) var macs: Set<Device.ID> = []
     public private(set) var ringingMacs: Set<Device.ID> = []
-    public private(set) var isRelayOn = true
     /// Whether what was pasted last isn't an address from Potoo Bell.
     public private(set) var isPasteRefused = false
     public var failure: BurrowError?
@@ -29,7 +25,6 @@ public final class BellWays: BurrowActing {
     private let identity: IdentityModel
     private let services: AppServices
     private let options: NetworkOptionChanges
-    @ObservationIgnored private var token: Data?
     @ObservationIgnored private var deviceDetails: [Device.ID: DeviceDetails] = [:]
 
     init(identity: IdentityModel, services: AppServices, options: NetworkOptionChanges) {
@@ -43,71 +38,10 @@ public final class BellWays: BurrowActing {
 
     public var offersHolders: Bool { holders == .ownDevices || !macs.isEmpty }
 
-    public var hasRelay: Bool { services.bellRelay != nil && services.bell != nil }
-
     public var isWebOn: Bool { bells.contains { if case .webPush = $0 { true } else { false } } }
 
     public var address: URL? {
         bells.lazy.compactMap { if case .post(let url) = $0 { url } else { nil } }.first
-    }
-
-    // MARK: The relay
-
-    func follow() async {
-        let (turns, turn) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
-        await withTaskGroup { group in
-            if hasRelay {
-                group.addTask { await self.followTokens(turn) }
-                group.addTask { await self.followSwitch(turn) }
-            }
-            group.addTask {
-                await self.settle()
-                for await _ in turns { await self.settle() }
-            }
-        }
-    }
-
-    private func followTokens(_ turn: AsyncStream<Void>.Continuation) async {
-        for await token in await services.system.notifier.pushTokens() {
-            self.token = token
-            turn.yield()
-        }
-    }
-
-    private func followSwitch(_ turn: AsyncStream<Void>.Continuation) async {
-        for await setting in services.settings.changes() where setting == Self.relaySetting { turn.yield() }
-    }
-
-    public func setRelay(_ on: Bool) async {
-        isRelayOn = on
-        if let reason = await attempt({ try await self.services.settings.set(Self.relaySetting, to: on ? nil : .bool(false), layer: .device, for: nil) }) {
-            Self.log.problem("step=switch reason=\(reason.code)")
-        }
-        isRelayOn = await readRelaySwitch()
-    }
-
-    /// Without the player's permission nothing a friend sends would show, so nobody is asked to ring.
-    private func settle() async {
-        isRelayOn = await readRelaySwitch()
-        let isWanted = isRelayOn && hasRelay
-        let isAllowed = await services.system.notifier.permission() == .allowed
-        if isWanted, isAllowed, token == nil { return await reload() }
-        var bell: RelayBell?
-        if isWanted, isAllowed, let relay = services.bellRelay, let place = services.bell, let token {
-            do throws(Reason) {
-                bell = try place.bell(through: relay, token: token, of: services.player)
-            } catch {
-                return Self.log.problem("step=register reason=\(error.code)")
-            }
-        }
-        await change { options in
-            options.bells.removeAll { if case .relay = $0 { true } else { false } }
-            if let bell, options.bellHolders == .friends { options.bells.append(.relay(bell)) }
-        }
-    }
-
-    private func readRelaySwitch() async -> Bool {
-        await services.settings.value(of: Self.relaySetting, for: nil)?.value != .bool(false)
     }
 
     // MARK: Potoo Bell
@@ -166,7 +100,6 @@ public final class BellWays: BurrowActing {
             if holders == .ownDevices { options.bells = [] }
             options.bellHolders = holders
         }
-        await settle()
     }
 
     public func followMacs() async {
@@ -210,28 +143,17 @@ public final class BellWays: BurrowActing {
     }
 }
 
-extension BellWays {
-    public nonisolated static let definition = SettingDefinition(
-        id: relaySetting,
-        kind: .toggle,
-        title: "Notify Through Apple",
-        group: "Notifications",
-        defaultValue: Varying(.bool(true)),
-        scope: .app,
-        layers: [.device],
-        effect: .immediately,
-        delivery: .module
-    )
+private extension Bell {
+    /// The way that says a call is one goes before the one that only says something is new.
+    var rank: Int {
+        if case .webPush = self { 0 } else { 1 }
+    }
 }
 
-private extension Bell {
-    /// The way that shows the message goes before those that only say something is new.
-    var rank: Int {
-        switch self {
-        case .relay: 0
-        case .webPush: 1
-        case .post: 2
-        }
+extension Data {
+    init?(base64URL text: String) {
+        let plain = text.replacing("-", with: "+").replacing("_", with: "/").replacing("=", with: "")
+        self.init(base64Encoded: plain + String(repeating: "=", count: (4 - plain.count % 4) % 4))
     }
 }
 
