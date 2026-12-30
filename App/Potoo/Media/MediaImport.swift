@@ -2,6 +2,7 @@ import CoreTransferable
 import Foundation
 import PhotosUI
 import PotooAppModel
+import PotooBell
 import SwiftUI
 import UniformTypeIdentifiers
 

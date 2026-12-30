@@ -221,3 +221,5 @@ Known leftovers, each with what would close it.
 - A whole PSP game sold as a `.pkg` is passed over; only updates and add-ons are read from one. The `.pbp` inside it would be the game.
 - PSP add-ons copied off a memory stick are folders of loose files, which Potoo doesn't find. Only `.pkg` add-ons are added.
 - Translations for PSP games come as patches for the disc (`.xdelta`, `.ppf`). Potoo plays a disc that is already patched, but doesn't apply one. The disc keeps its id and version, so a room can't tell a patched disc from the original.
+- Messages the app posts itself, while it runs, have no picture of the sender; those from the notification extension do. `LiveNotifier` could build the same `INSendMessageIntent` in a copy that has the entitlement.
+- The notification extension hasn't run on a device: it needs an App Store build signed with push, the app group and communication notifications, and a relay.

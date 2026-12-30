@@ -128,6 +128,13 @@ struct RemovalTests {
         #expect(keychain.held.withLock { $0 } == [own: ["something-else"], other: ["burrow.three", "game-signing"]])
     }
 
+    @Test func whatTheExtensionReadsIsClearedToo() {
+        let group = "group.io.example.app"
+        let keychain = Keychain(group: nil, [group: ["bell", "something-else"]])
+        KeychainLeftovers(items: keychain, bundle: "io.example.app", shared: .init(group: group, service: "bell")).clear()
+        #expect(keychain.held.withLock { $0 } == [group: ["something-else"]])
+    }
+
     @Test(arguments: ["TEAM123456.*", "TEAM123456.shared", "TEAM123456.io.example.app.old", "io.example.app", nil])
     func aGroupThatMayBeSharedIsLeftAlone(_ group: String?) {
         let held = [group ?? "none": Set(["burrow.one", "game-signing"])]

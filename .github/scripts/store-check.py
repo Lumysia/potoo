@@ -7,9 +7,9 @@ has thought about is barred, and one the store starts to link has to be named he
 
 `store-check.py` checks the package's dependencies. `store-check.py <PotooStore.app>` also checks a
 built copy: no file in it names a barred module, it has no framework or library of its own, and its
-Info.plist says what a device needs to install it. A name in a source path doesn't count, since the
-store's engine list is a link to the open one's folder, and nor does one in the licence notices, which
-are the same in both copies.
+Info.plist, like that of each extension, says what a device needs to install it. A name in a source
+path doesn't count, since the store's engine list is a link to the open one's folder, and nor does
+one in the licence notices, which are the same in both copies.
 """
 import json
 import plistlib
@@ -84,8 +84,9 @@ def main():
     if not (app / "Info.plist").is_file():
         sys.exit(f"{app} is no built app")
     problems = [f"{path.relative_to(app)} is a library of its own" for path in app.glob("Frameworks/*")]
-    info = plistlib.loads((app / "Info.plist").read_bytes())
-    problems += [f"Info.plist has no {key}" for key in INSTALLED if not info.get(key)]
+    for bundle in [app, *app.glob("PlugIns/*.appex")]:
+        info = plistlib.loads((bundle / "Info.plist").read_bytes())
+        problems += [f"{(bundle / 'Info.plist').relative_to(app)} has no {key}" for key in INSTALLED if not info.get(key)]
     for path in files:
         content = path.read_bytes()
         problems += [f"{path.relative_to(app)} names {name}" for name in barred if re.search(rb"(?<!Sources/)" + name.encode(), content)]
