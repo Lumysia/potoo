@@ -304,7 +304,7 @@ public actor PlaySessionsModule: PlaySessions {
         }
     }
 
-    private func follow(_ connection: any EngineSession, _ followed: Followed, summary: ActiveSession, listsFriends: Bool = true) {
+    private func follow(_ connection: any EngineSession, _ followed: Followed, summary: ActiveSession, listsFriends: Bool) {
         running = Running(summary: summary, connection: connection, listsFriends: listsFriends)
         let started = AsyncStream<Void>.makeStream()
         startedSignals[followed.id] = started.stream
@@ -330,7 +330,7 @@ public actor PlaySessionsModule: PlaySessions {
                 } else {
                     followed.unrecorded = await recordSaves(evidence.commits, of: followed) != nil
                 }
-                follow(found.session, followed, summary: ActiveSession(id: evidence.session, title: evidence.title, started: evidence.started, playable: evidence.playable))
+                follow(found.session, followed, summary: ActiveSession(id: evidence.session, title: evidence.title, started: evidence.started, playable: evidence.playable), listsFriends: false)
                 startedSignals[evidence.session] = nil
             }
         }
