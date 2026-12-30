@@ -1,5 +1,6 @@
 #if canImport(Darwin)
 import Foundation
+import PotooEnginesOpen
 import PotooInterface
 import Testing
 @testable import PotooAssembly
@@ -8,7 +9,7 @@ struct SavesEngineTests {
     @Test func aSaveForAGameNotInstalledHereIsPutInItsSlotByTheDevicesEngine() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("saves-engine-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        let app = try await Assembly.open(root: root, deviceClass: .mac, firstPlayerName: "Player 1")
+        let app = try await Assembly.open(root: root, deviceClass: .mac, engines: linkedEngines, hasICloud: false, firstPlayerName: "Player 1")
         let title: TitleID = "0100000000aa0000"
         #expect(await app.installer.state(of: title).current == nil)
         let outside = root.appendingPathComponent("outside", isDirectory: true)

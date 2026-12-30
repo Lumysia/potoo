@@ -5,23 +5,15 @@ import Foundation
 import GRDB
 import PotooAppModel
 import PotooBuildFolder
-import PotooConsole
-import PotooGameApps
 import PotooICloud
 import PotooInstall
 import PotooInterface
 import PotooLibrary
 #if os(macOS)
 import PotooMacHost
-import PotooMacNative
-import PotooS2Arm
 #endif
-import PotooNxnative
 import PotooPlayers
-import PotooPPSSPP
-import PotooPSP
 import PotooSaveSync
-import PotooSigning
 import PotooSystem
 import PotooWorkshop
 
@@ -31,7 +23,7 @@ struct DeviceParts: Sendable {
     let iCloudContainer: String?
     let hasICloud: Bool
     let platforms: GamePlatforms
-    let engine: NxnativeRuntime
+    let linked: EngineSet
     let engines: EngineRegistry
     let device: DeviceInfo
     let storage: LiveStorage
@@ -43,10 +35,11 @@ struct DeviceParts: Sendable {
     let workshop: WorkshopModule
     let workshopKinds: Registry<WorkshopKind>
     let players: PlayersModule
-    let systemFiles: ConsoleSystemFiles
-    let signer: DeviceSigner
-    let cheats: PlatformCheats
-    let amiibo: ConsoleAmiibo
+
+    var overlays: [any LaunchOverlays] {
+        let all: [(any LaunchOverlays)?] = [workshop, linked.cheats, linked.amiibo]
+        return all.compactMap { $0 }
+    }
 
     var installed: InstalledBuilds {
         InstalledBuilds(database: installs, storage: storage, device: device)
@@ -54,7 +47,9 @@ struct DeviceParts: Sendable {
 }
 
 public enum Assembly {
-    public static func live(root: URL, deviceClass: DeviceClass, iCloudContainer: String? = nil, firstPlayerName: String, pictures: any PlayerPictures) throws(Reason) -> any PlayerStacks {
+    public typealias LinkedEngines = (EnginePlace) -> EngineSet
+
+    public static func live(root: URL, deviceClass: DeviceClass, engines: LinkedEngines, hasICloud: Bool, iCloudContainer: String? = nil, firstPlayerName: String, pictures: any PlayerPictures) throws(Reason) -> any PlayerStacks {
         let cleared = data(root: root).startAfresh()
         let log = LiveLog(folder: caches(root: root).appendingPathComponent("logs", isDirectory: true), subsystem: Bundle.main.bundleIdentifier ?? "potoo")
         Log.send(to: log)
@@ -63,7 +58,7 @@ public enum Assembly {
         #if os(macOS)
         Task { await LocalBuildHost(of: .potoo).registerUpdatedProgram() }
         #endif
-        return LiveStacks(device: try device(root: root, deviceClass: deviceClass, iCloudContainer: iCloudContainer, firstPlayerName: firstPlayerName, pictures: pictures))
+        return LiveStacks(device: try device(root: root, deviceClass: deviceClass, engines: engines, hasICloud: hasICloud, iCloudContainer: iCloudContainer, firstPlayerName: firstPlayerName, pictures: pictures))
     }
 
     nonisolated static func data(root: URL) -> LiveDeviceData {
@@ -75,39 +70,28 @@ public enum Assembly {
         return LiveDeviceData(root: root, library: library, keychain: KeychainLeftovers(items: SystemKeychainItems(), bundle: Bundle.main.bundleIdentifier ?? AppBundle.identifier))
     }
 
-    public static func open(root: URL, deviceClass: DeviceClass, firstPlayerName: String) async throws(Reason) -> OpenedApp {
-        let device = try device(root: root, deviceClass: deviceClass, iCloudContainer: nil, firstPlayerName: firstPlayerName, pictures: NoPlayerPictures())
+    public static func open(root: URL, deviceClass: DeviceClass, engines: LinkedEngines, hasICloud: Bool, firstPlayerName: String) async throws(Reason) -> OpenedApp {
+        let device = try device(root: root, deviceClass: deviceClass, engines: engines, hasICloud: hasICloud, iCloudContainer: nil, firstPlayerName: firstPlayerName, pictures: NoPlayerPictures())
         return try OpenedApp.open(try await device.players.active(), on: device, running: try await RunningDevice(device))
     }
 
-    static func device(root: URL, deviceClass: DeviceClass, iCloudContainer: String?, firstPlayerName: String, pictures: any PlayerPictures) throws(Reason) -> DeviceParts {
-        NxnativeRuntime.prepareProcess()
+    static func device(root: URL, deviceClass: DeviceClass, engines: LinkedEngines, hasICloud: Bool, iCloudContainer: String?, firstPlayerName: String, pictures: any PlayerPictures) throws(Reason) -> DeviceParts {
+        let shared = ICloudSharedFiles(container: iCloudContainer, local: console(root: root))
+        let linked = engines(EnginePlace(root: root, caches: caches(root: root), screenshots: screenshots, history: HistoryWriter(ICloudFiles()), files: shared))
         let storage = try LiveStorage(root: root)
         let device = try LiveDeviceStatus.info(deviceClass: deviceClass, idFile: root.appendingPathComponent("device-id"))
         let system = SystemServices(storage: storage, notifier: LiveNotifier(), device: LiveDeviceStatus(device: device), controllers: LiveControllers(), pictures: pictures, photos: LivePlayerPhotos(storage: storage), owner: LiveOwnerCheck())
         let databases = root.appendingPathComponent("Databases", isDirectory: true)
         try LibraryMerge.run(device: databases.appendingPathComponent("library.sqlite"), players: PlayerPlace.libraries(in: root))
-        let places = NxnativePlaces(root: root.appendingPathComponent("Engine", isDirectory: true), caches: caches(root: root), screenshots: screenshots)
-        let signer = signer(root: root)
-        #if os(macOS)
-        let keeper = KeeperProgram(Bundle.main.bundleURL.appending(path: "Contents/MacOS/potoo-session"), places: places)
-        let engine = NxnativeRuntime(places: places, signer: signer, keeper: keeper)
-        let engines = [nxnative(engine)] + apps(beside: engine, places: places, keeper: keeper)
-        #else
-        let history = HistoryWriter(ICloudFiles())
-        let engine = NxnativeRuntime(places: places, signer: signer, history: history)
-        let engines = [nxnative(engine), ppsspp(beside: engine, places: places, signer: signer, history: history)]
-        #endif
         let workshopKinds = try Registry(WorkshopKind.standard)
-        let shared = ICloudSharedFiles(container: iCloudContainer, local: console(root: root))
         return DeviceParts(
             root: root,
             deviceClass: deviceClass,
             iCloudContainer: iCloudContainer,
-            hasICloud: AppSignature.running.hasICloud,
-            platforms: try GamePlatforms([.nintendoSwitch, .psp]),
-            engine: engine,
-            engines: try EngineRegistry(engines),
+            hasICloud: hasICloud,
+            platforms: try GamePlatforms(linked.platforms),
+            linked: linked,
+            engines: try EngineRegistry(linked.engines),
             device: device,
             storage: storage,
             system: system,
@@ -115,54 +99,10 @@ public enum Assembly {
             library: try database("library", in: databases),
             installs: try database("install", in: databases),
             saves: try database("saves", in: databases),
-            workshop: WorkshopModule(folder: mods(root: root), scratch: caches(root: root).appendingPathComponent("mods", isDirectory: true), layouts: ByPlatform([(.nintendoSwitch, ConsoleMods()), (.psp, PSPMods())]), kinds: workshopKinds, platform: deviceClass.platform),
+            workshop: WorkshopModule(folder: mods(root: root), scratch: caches(root: root).appendingPathComponent("mods", isDirectory: true), layouts: linked.mods, kinds: workshopKinds, platform: deviceClass.platform),
             workshopKinds: workshopKinds,
-            players: try PlayersModule(database: try database("players", in: databases), firstName: firstPlayerName),
-            systemFiles: ConsoleSystemFiles(keysFile: LocalHostSettings.consoleKeys(in: root), systemFolder: places.system),
-            signer: signer,
-            cheats: PlatformCheats(ByPlatform([(.nintendoSwitch, ConsoleCheats(files: shared)), (.psp, PSPCheats(files: shared))])),
-            amiibo: ConsoleAmiibo(files: shared, cache: caches(root: root).appendingPathComponent("amiibo", isDirectory: true))
+            players: try PlayersModule(database: try database("players", in: databases), firstName: firstPlayerName)
         )
-    }
-
-    /// It comes first, as the one a game with no build yet is asked about.
-    private static func nxnative(_ runtime: NxnativeRuntime) -> EngineDescriptor {
-        EngineDescriptor(id: runtime.engine, name: "nxnative", runtime: runtime, savesOf: [GamePlatform.nintendoSwitch.id])
-    }
-
-    #if os(macOS)
-    private static func apps(beside nxnative: NxnativeRuntime, places: NxnativePlaces, keeper: KeeperProgram) -> [EngineDescriptor] {
-        let apps: [(engine: any GameAppEngine, name: String, savesOf: Set<GamePlatformID>)] = [
-            (MacNativeEngine(screenshots: places.screenshots), "MacNativeGames", []),
-            (S2ArmEngine(), "S2Arm", []),
-            (PSPEngine(), "PPSSPP", [GamePlatform.psp.id]),
-        ]
-        return apps.map { EngineDescriptor(id: $0.engine.id, name: $0.name, runtime: GameAppRuntime($0.engine, places: places, saves: nxnative, keeper: keeper, launcher: ChildGames()), mods: $0.engine.capabilities, savesOf: $0.savesOf) }
-    }
-    #else
-    private static func ppsspp(beside nxnative: NxnativeRuntime, places: NxnativePlaces, signer: DeviceSigner, history: any SaveHistoryWriter) -> EngineDescriptor {
-        let rooms = PSPRooms(), engine = PSPEngine(rooms: rooms), launcher = PSPGames(rooms)
-        let keeper = KeptHere(SessionKeeping(GameKeeper(engine, places: places, saves: nxnative), saves: nxnative, history: history, launcher: launcher))
-        let runtime = GameAppRuntime(engine, places: places, saves: nxnative, keeper: keeper, launcher: launcher, signer: signer)
-        return EngineDescriptor(id: engine.id, name: "PPSSPP", runtime: runtime, mods: engine.capabilities, savesOf: [GamePlatform.psp.id])
-    }
-    #endif
-
-    private static func signer(root: URL) -> DeviceSigner {
-        #if os(iOS) && !targetEnvironment(simulator)
-        let isRequired = true
-        #else
-        let isRequired = false
-        #endif
-        let signer = DeviceSigner(isRequired: isRequired, app: .running, vault: KeychainVault(service: KeychainLeftovers.signing))
-        do throws(Reason) {
-            if try signer.takeDelivered(from: root.appendingPathComponent("Signing", isDirectory: true)) {
-                Log("signing").note("certificate=imported")
-            }
-        } catch {
-            Log("signing").problem("certificate=refused reason=\(error.logged)")
-        }
-        return signer
     }
 
     public static func buildFolders(root: URL) -> URL {

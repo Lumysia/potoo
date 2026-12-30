@@ -79,6 +79,8 @@ public struct ByPlatform<Value: Sendable>: Sendable {
         self.values = values.map { (platform: $0.0, value: $0.1) }
     }
 
+    public var isEmpty: Bool { values.isEmpty }
+
     /// Nil when no platform here claims the title, or several do.
     public subscript(title: TitleID) -> Value? {
         let claiming = values.filter { $0.platform.has(title) }

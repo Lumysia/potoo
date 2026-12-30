@@ -48,6 +48,22 @@ struct PackageFormatTests {
         #expect(try await host.catalog().games.map(\.title) == ["KITE-LANTERN01", "KITE-PUZZLE01"])
     }
 
+    @Test func aFileOneEngineDoesNotKnowIsOnlyNoGameOnceEveryEngineHasReadIt() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let first = TestEngine("first-engine"), second = TestEngine("second-engine")
+        second.setReady([])
+        await fixture.host.use([first, second].map(HostFixture.setup))
+        await #expect(throws: Reason.engineNotSetUp) { _ = try await fixture.source("Lantern.nsp", "sealed") }
+        second.setReady(["abc1234"])
+        second.read("sealed", as: TestEngine.unreadable)
+        await fixture.host.use([first, second].map(HostFixture.setup))
+        await #expect(throws: Reason.damagedFile) { _ = try await fixture.source("Lantern.nsp", "sealed") }
+        second.read("sealed", as: "\(lantern) base 0")
+        let digest = try await fixture.source("Lantern.nsp", "sealed")
+        #expect(try await fixture.host.catalog().games.map(\.base) == [digest])
+    }
+
     @Test(arguments: [("KITE-PUZZLE01 base 0", ["first-engine", "agreeing-engine"]), ("KITE-LANTERN01 update 5", ["first-engine", "second-engine", "late-engine", "agreeing-engine"]), ("KITE-LANTERN01 base 5", ["first-engine", "second-engine", "late-engine", "agreeing-engine"])] as [(String, Set<EngineID>)])
     func onlyAnEngineThatFindsAnotherGameInAFileIsNotOfferedForIt(other: String, offered: Set<EngineID>) async throws {
         let root = FileManager.default.temporaryDirectory.appending(path: "formats-\(UUID().uuidString)")

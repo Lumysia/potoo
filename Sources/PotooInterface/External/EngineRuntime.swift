@@ -133,6 +133,10 @@ public protocol EngineRuntime: Sendable {
     /// `copies` holds a folder `snapshotSave` or `exportLocalSave` made for each of them.
     func layOutSaves(_ copies: SaveCopies, in folder: URL) async throws(Reason)
 
+    /// Whether the engine can keep saves in a folder the player picked, tried with files of its own
+    /// that are gone again afterwards; throws `saveFolderUnfit` when not.
+    func tryOut(_ folder: URL) async throws(Reason)
+
     /// Whether a mod that has run here still keeps something on the game's storage card that the
     /// save of the player in `slot` belongs with, so that save is not replaced meanwhile.
     func holdsSave(of title: TitleID, slot: UserSlot) async -> Bool

@@ -196,7 +196,12 @@ extension SavesModule {
         let before = try await reading(database) { db in try SavesTables.titles(in: db) }
         let known = try await reading(store) { db in try SavesTables.titles(in: db) }
         for title in before.union(known).sorted() {
-            let game = try await ready(title)
+            let game: GameEngine
+            do throws(Reason) {
+                game = try await ready(title)
+            } catch where error.code == Reason.unknownEngine.code {
+                continue
+            }
             guard try await isOwn(title, slot, game) else { continue }
             try await game.runtime.eraseSave(of: title, part: .player(slot))
         }

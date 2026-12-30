@@ -44,6 +44,10 @@ targets:
       - package: Potoo
         product: PotooBurrow
       - package: Potoo
+        product: PotooEnginesOpen
+      - package: Potoo
+        product: PotooSigning
+      - package: Potoo
         product: PotooUpdates
         destinationFilters: [macOS]
       - target: nx2potoo

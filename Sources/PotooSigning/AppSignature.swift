@@ -2,6 +2,7 @@ import Foundation
 import PotooInterface
 
 public struct AppSignature: Sendable {
+    /// The Apple developer team that signed this copy of the app, nil for a release.
     public let team: String?
     public let hasICloud: Bool
     let memory: Set<MemoryAllowance>

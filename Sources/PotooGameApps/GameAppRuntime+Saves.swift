@@ -59,6 +59,10 @@ extension GameAppRuntime {
         try await saves.claimDeviceSave(of: title, from: folder, into: cloud)
     }
 
+    public func tryOut(_ folder: URL) async throws(Reason) {
+        try await saves.tryOut(folder)
+    }
+
     public func bringSave(_ digest: Digest, of title: TitleID, part: SavePart, from old: SaveCloudPlace, to new: SaveCloudPlace, over known: Digest?) async throws(Reason) -> Bool {
         try await saves.bringSave(digest, of: title, part: part, from: old, to: new, over: known)
     }

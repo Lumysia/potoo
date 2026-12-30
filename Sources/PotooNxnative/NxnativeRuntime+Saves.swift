@@ -123,7 +123,7 @@ extension NxnativeRuntime {
         let saves = saves
         return { save in try? saves.hash(of: save) }
     }
-    /// Whether the engine can keep saves in a folder the player picked; throws `saveFolderUnfit` when not.
+
     public func tryOut(_ folder: URL) async throws(Reason) {
         let saves = saves
         try await offThePool { () throws(Reason) in try saves.tryOut(folder) }

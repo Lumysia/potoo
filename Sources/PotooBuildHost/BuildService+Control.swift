@@ -81,21 +81,21 @@ extension BuildService {
 
     func describe(_ source: Digest, named name: String) async throws(Reason) -> SourceDescription? {
         var description: SourceDescription?
-        var failure: Reason? = .engineNotSetUp
-        var isRead = false, isTaken = false
+        var failure: Reason?
         for engine in engines {
             guard let format = engine.setup.builder.packageFormats.format(of: name) else { continue }
-            isTaken = true
-            guard engine.reading != nil else { continue }
+            guard engine.reading != nil else {
+                failure = failure ?? .engineNotSetUp
+                continue
+            }
             do throws(Reason) {
                 let found = try await describe([(source, format)], with: engine, ofGames: description.map { [source.rawValue: $0.title] } ?? [:]).first ?? nil
                 description = description ?? found
-                isRead = true
             } catch {
                 failure = error
             }
         }
-        if let failure, isTaken, !isRead { throw failure }
+        if description == nil, let failure { throw failure }
         return description
     }
 
