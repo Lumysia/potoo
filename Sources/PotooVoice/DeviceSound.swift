@@ -21,6 +21,7 @@ final class DeviceSound: CallSound, @unchecked Sendable {
     private var microphone: UInt32?
     private var isInterrupted = false
     private var watching: [any NSObjectProtocol] = []
+    private let routeHub = EventHub<SoundRoute>(keepingNewest: 1)
 
     init(voices: VoiceMixer, games: GameSpeaker, heard: @escaping @Sendable (UnsafeBufferPointer<Float>) -> Void) {
         self.voices = voices
@@ -30,7 +31,7 @@ final class DeviceSound: CallSound, @unchecked Sendable {
         #if os(iOS)
         watch(AVAudioSession.routeChangeNotification) { sound, _ in sound.refresh() }
         watch(AVAudioSession.interruptionNotification) { sound, kind in
-            guard let kind, case .room = sound.state else { return }
+            guard let kind, !sound.state.isSwitchedBySystem else { return }
             if kind == .began { sound.pause() } else { sound.resume() }
         }
         watch(AVAudioSession.mediaServicesWereResetNotification) { sound, _ in
@@ -56,6 +57,14 @@ final class DeviceSound: CallSound, @unchecked Sendable {
     }
 
     func askForMicrophone() async -> Bool { await AVAudioApplication.requestRecordPermission() }
+
+    var route: SoundRoute { queue.sync { currentRoute } }
+
+    var routes: AsyncStream<SoundRoute> {
+        let changes = routeHub.subscribe()
+        queue.async { self.routeHub.send(self.currentRoute) }
+        return changes
+    }
 
     func apply(_ state: SoundState) throws(Reason) {
         let result = queue.sync { () -> Result<Void, any Error> in
@@ -87,6 +96,7 @@ final class DeviceSound: CallSound, @unchecked Sendable {
     }
 
     private func refresh() {
+        routeHub.send(currentRoute)
         guard state != .off, !isInterrupted else { return }
         Self.log.attempt("route") { try settle() }
     }
@@ -97,11 +107,11 @@ final class DeviceSound: CallSound, @unchecked Sendable {
             try setUpSession(for: nil)
             return
         }
-        let route = route
-        let plan = microphone ? MicrophonePlan(route: route, wasProcessed: isProcessed) : nil
+        let route = currentRoute
+        let plan: MicrophonePlan? = state == .unprocessed ? .unprocessed : microphone ? MicrophonePlan(route: route, wasProcessed: isProcessed) : nil
         try setUpSession(for: plan)
         #if os(iOS)
-        if case .room = state { try AVAudioSession.sharedInstance().setActive(true) }
+        if !state.isSwitchedBySystem { try AVAudioSession.sharedInstance().setActive(true) }
         #endif
         if let plan { choose(plan.isProcessed ? nil : ownMicrophone(for: route)) }
         let listens = plan == nil || self.microphone != nil
@@ -187,7 +197,7 @@ final class DeviceSound: CallSound, @unchecked Sendable {
     }
 
     #if os(iOS)
-    private var route: SoundRoute {
+    private var currentRoute: SoundRoute {
         switch AVAudioSession.sharedInstance().currentRoute.outputs.first?.portType {
         case .bluetoothA2DP, .bluetoothHFP, .bluetoothLE: .bluetooth
         case .headphones, .usbAudio: .wired
@@ -211,7 +221,7 @@ final class DeviceSound: CallSound, @unchecked Sendable {
     #else
     private let speakers = MacSpeakers()
 
-    private var route: SoundRoute { speakers.route }
+    private var currentRoute: SoundRoute { speakers.route }
 
     private func ownMicrophone(for route: SoundRoute) -> UInt32? { route == .bluetooth ? MacSpeakers.builtInMicrophone : nil }
 
@@ -271,7 +281,7 @@ extension LiveVoice {
         let talker = Talker()
         let mixer = VoiceMixer()
         let speaker = GameSpeaker()
-        self.init(sound: DeviceSound(voices: mixer, games: speaker) { talker.hear($0) }, talker: talker, mixer: mixer, speaker: speaker, isSwitchedBySystem: isSwitchedBySystem, leaveSound: leaveSound)
+        self.init(sound: DeviceSound(voices: mixer, games: speaker) { talker.hear($0) }, talker: talker, mixer: mixer, speaker: speaker, music: DeviceTestMusic(), isSwitchedBySystem: isSwitchedBySystem, leaveSound: leaveSound)
     }
 }
 #endif

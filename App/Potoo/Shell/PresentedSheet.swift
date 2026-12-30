@@ -32,6 +32,7 @@ private struct SheetPresenter: ViewModifier {
             PresentedSheet(sheet: sheet, app: app, profileOrigin: profileOrigin)
                 .takesReports()
                 .launchFeedback(app.play, inFront: app.presented == sheet)
+                .connectionTestQuestion(app.connectionTestAnswers, inFront: app.presented == sheet)
         }
     }
 }

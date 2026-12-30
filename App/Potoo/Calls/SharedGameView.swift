@@ -1,6 +1,7 @@
 import AVFoundation
 import PotooAppModel
 import PotooBurrow
+import PotooInterface
 import SwiftUI
 
 struct SharedGameView: View {

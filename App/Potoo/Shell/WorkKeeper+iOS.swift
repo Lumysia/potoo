@@ -73,6 +73,9 @@ final class WorkKeeper {
     var isInRoom = false {
         didSet { keepScreenOn() }
     }
+    var isTesting = false {
+        didSet { keepScreenOn() }
+    }
     private var identifiers: [TitleID: String] = [:]
     private var running: [TitleID: Lease] = [:]
     private var shown: [TitleID: Shown] = [:]
@@ -112,7 +115,7 @@ final class WorkKeeper {
 
     private func keepScreenOn() {
         let isInFront = UIApplication.shared.applicationState == .active
-        UIApplication.shared.isIdleTimerDisabled = isInFront && (isInRoom || tasks.contains(where: \.isWorking))
+        UIApplication.shared.isIdleTimerDisabled = isInFront && (isInRoom || isTesting || tasks.contains(where: \.isWorking))
     }
 
     private func keepBarsMoving() {

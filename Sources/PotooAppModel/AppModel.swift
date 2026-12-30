@@ -36,6 +36,8 @@ public final class AppModel {
     public let notices: Notices
     /// Nil where this copy can't take part in calls.
     public let calls: CallModel?
+    public let callTests: CallTests
+    public let connectionTestAnswers: ConnectionTestAnswers
     public let bells: BellWays
     public let ringing: OwnRinging
     public let handingOver: HandingOver
@@ -66,6 +68,9 @@ public final class AppModel {
         ringing = OwnRinging(identity: identity, services: services)
         notices = Notices(identity: identity, library: library, play: play, bells: bells, ringing: ringing, services: services)
         calls = services.voice.map { CallModel(voice: $0, games: services.sharing, sessions: services.sessions, rooms: services.rooms) }
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        callTests = CallTests(sound: services.soundTesting, app: version, device: services.system.device.device) { [calls, play] in calls?.call != nil || play.now?.isRunning == true }
+        connectionTestAnswers = ConnectionTestAnswers(identity: identity) { [play] in play.now?.isRunning == true }
         handingOver = HandingOver(identity: identity, notices: notices, hostPeople: hostPeople)
         connection = Connection(device: services.system.device)
         identity.onFinish { [weak self] route in
@@ -285,7 +290,8 @@ public final class AppModel {
         async let unsent: Void = handingOver.follow()
         async let connection: Void = connection.follow()
         async let calls: Void? = calls?.follow()
-        _ = await (library, overlay, now, imports, appearance, earlierPosts, alerts, mods, unsent, connection, calls)
+        async let tests: Void = connectionTestAnswers.follow()
+        _ = await (library, overlay, now, imports, appearance, earlierPosts, alerts, mods, unsent, connection, calls, tests)
     }
 
     public func detail(of title: TitleID) -> GameDetailModel {

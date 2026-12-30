@@ -222,6 +222,35 @@ extension LiveVoiceTests {
         #expect(world.game.asked.isEmpty)
     }
 
+    @Test func theSoundTestMeasuresAndGivesTheSoundBack() async throws {
+        let world = try await World(patience: LiveVoice.Patience(testSecond: .milliseconds(20)))
+        let talking = Task { while !Task.isCancelled { world.speak(240); try? await Task.sleep(for: .milliseconds(2)) } }
+        defer { talking.cancel() }
+        let steps = Kept<SoundTestStep>()
+        let reading = try await world.voice.testSound { steps.add($0) }
+        #expect(steps.all == [.listen, .quiet, .speak, .hear, .quiet, .reckon])
+        #expect(reading.place == .speaker && reading.output == "Speaker" && reading.volume == 0.5)
+        #expect(abs(reading.speech + 11) < 1 && reading.unprocessed != nil && reading.watchedGame != nil)
+        #expect(world.sound.states == [.off, .room(microphone: true), .off, .unprocessed, .off])
+        #expect(world.music.steps == ["play", "play", "play", "stop", "give back"])
+    }
+
+    @Test func aMicrophoneWithoutSoundIsSaid() async throws {
+        let world = try await World(patience: LiveVoice.Patience(testSecond: .milliseconds(2)))
+        await #expect(throws: Reason.microphoneSilent) { try await world.voice.testSound { _ in } }
+    }
+
+    @Test func aCallEndsASoundTestBeforeItTakesTheSound() async throws {
+        let world = try await World()
+        let test = Task { try await world.voice.testSound { _ in } }
+        try await eventually { world.music.steps == ["play"] }
+        await world.voice.join(.pair(world.friend), isMuted: true)
+        await #expect(throws: Reason.cancelled) { try await test.value }
+        #expect(world.music.steps == ["play", "stop", "give back"])
+        #expect(world.sound.states == [.off, .off, .call(microphone: false, isOn: false)])
+        await #expect(throws: Reason.busy) { try await world.voice.testSound { _ in } }
+    }
+
     @Test func aRoomThatIsGoneSaysSo() async throws {
         let world = try await World()
         await world.voice.join(.room("lantern"), isMuted: true)
@@ -247,6 +276,7 @@ private final class World {
     let voice: LiveVoice
     let sound = RecordedSound()
     let game = Game()
+    let music = Music()
     let room = RoomLine()
     private let talker = Talker()
     private let shown = Kept<RunningCall?>()
@@ -254,7 +284,7 @@ private final class World {
 
     init(patience: LiveVoice.Patience = LiveVoice.Patience()) async throws {
         friend = try #require(fake.burrow.friends.directory.friends.first).id
-        let voice = LiveVoice(sound: sound, talker: talker, mixer: VoiceMixer(), isSwitchedBySystem: true, patience: patience) { [game] in await game.leave($0) }
+        let voice = LiveVoice(sound: sound, talker: talker, mixer: VoiceMixer(), music: music, isSwitchedBySystem: true, patience: patience) { [game] in await game.leave($0) }
         self.voice = voice
         await voice.connect(fake.burrow.calls, rooms: { [room] _ async throws(Reason) in try await room.line() }, as: fake.me)
         following = Task { [shown] in
@@ -269,8 +299,8 @@ private final class World {
     var seen: [RunningCall?] { shown.all }
     var last: RunningCall? { seen.last ?? nil }
 
-    func speak() {
-        let samples = (0..<4_800).map { sin(Float($0) * 0.06) * 0.4 }
+    func speak(_ count: Int = 4_800) {
+        let samples = (0..<count).map { sin(Float($0) * 0.06) * 0.4 }
         samples.withUnsafeBufferPointer { talker.hear($0) }
     }
 }
@@ -297,12 +327,24 @@ private final class RecordedSound: CallSound {
         set { kept.withLock { $0.refuses = newValue } }
     }
 
+    let route = SoundRoute.speaker
+    var routes: AsyncStream<SoundRoute> { AsyncStream { $0.yield(route) } }
     var permission: MicrophonePermission { allows ? .granted : .denied }
     func askForMicrophone() async -> Bool { allows }
     func apply(_ state: SoundState) throws(Reason) {
         guard !refuses.contains(state) else { throw .unsupported }
         kept.withLock { $0.states.append(state) }
     }
+}
+
+private final class Music: TestMusic {
+    private let kept = Mutex<[String]>([])
+
+    var ports: SoundPorts { SoundPorts(output: "Speaker", input: "Microphone", volume: 0.5) }
+    var steps: [String] { kept.withLock { $0 } }
+    func play(_ tune: TuneLoop) throws { kept.withLock { $0.append("play") } }
+    func stop() { kept.withLock { $0.append("stop") } }
+    func giveSessionBack() { kept.withLock { $0.append("give back") } }
 }
 
 private final class Game: Sendable {

@@ -14,4 +14,8 @@ package struct MicrophonePlan: Hashable, Sendable {
     package init(route: SoundRoute, wasProcessed: Bool) {
         isProcessed = wasProcessed || route == .speaker
     }
+
+    private init(isProcessed: Bool) { self.isProcessed = isProcessed }
+
+    static let unprocessed = MicrophonePlan(isProcessed: false)
 }

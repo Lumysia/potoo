@@ -63,6 +63,7 @@ struct LiveSharingTests {
         let world = try await World()
         _ = try await world.callWithFriend()
         try await world.sharing.start()
+        try await eventually { world.shown.own != nil }
         await world.session.end(.exited)
         try await eventually { world.shown.own == nil }
         await #expect(throws: Reason.sessionEnded) { try await world.sharing.start() }
@@ -249,6 +250,8 @@ private final class PlainEncoder: PictureEncoder {
 
 private struct Silence: CallSound {
     var permission: MicrophonePermission { .granted }
+    var route: SoundRoute { .speaker }
+    var routes: AsyncStream<SoundRoute> { AsyncStream { $0.finish() } }
     func askForMicrophone() async -> Bool { true }
     func apply(_ state: SoundState) throws(Reason) {}
 }

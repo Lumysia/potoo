@@ -14,6 +14,11 @@ extension WorkKeeper {
                 self.isInRoom = isInRoom
             }
         }
+        Task {
+            for await isTesting in Observations({ players.app?.callTests.isRunning == true }) {
+                self.isTesting = isTesting
+            }
+        }
         #endif
     }
 }

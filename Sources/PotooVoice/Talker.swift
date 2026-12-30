@@ -7,6 +7,7 @@ package final class Talker: Sendable {
     private struct State {
         var encoder: Encoding?
         var line: (any VoiceLine)?
+        var recording: [Float]?
     }
 
     private struct Encoding: @unchecked Sendable {
@@ -36,8 +37,21 @@ package final class Talker: Sendable {
         state.withLock { $0 = State() }
     }
 
+    /// Keeps what the microphone hears until it is taken.
+    func startRecording() {
+        state.withLock { $0.recording = [] }
+    }
+
+    func takeRecording() -> [Float] {
+        state.withLock { state in
+            defer { state.recording = nil }
+            return state.recording ?? []
+        }
+    }
+
     package func hear(_ samples: UnsafeBufferPointer<Float>) {
         state.withLock { state in
+            state.recording?.append(contentsOf: samples)
             guard let frames = state.encoder?.encoder.add(samples), let line = state.line else { return }
             for frame in frames { line.send(frame) }
         }
