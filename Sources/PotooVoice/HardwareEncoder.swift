@@ -18,9 +18,17 @@ final class HardwareEncoder: PictureEncoder, @unchecked Sendable {
     private var bitrate = start
     private var framesPerSecond = 60
     private var isWholeNext = true
+    private var isWorking = false
 
     func begin(_ take: @escaping @Sendable (SharedPicture, UInt64) -> Void) {
         queue.async { self.take = take }
+    }
+
+    func setWorking(_ isWorking: Bool) {
+        queue.async {
+            self.isWorking = isWorking
+            if !isWorking { self.drop() }
+        }
     }
 
     func encode(_ buffer: GamePictureBuffer, at time: UInt64) {
@@ -54,7 +62,7 @@ final class HardwareEncoder: PictureEncoder, @unchecked Sendable {
     }
 
     private func encodeNow(_ buffer: CVPixelBuffer, at time: UInt64) {
-        guard let take else { return }
+        guard isWorking, let take else { return }
         let size = CMVideoDimensions(width: Int32(CVPixelBufferGetWidth(buffer)), height: Int32(CVPixelBufferGetHeight(buffer)))
         if session == nil || size.width != self.size.width || size.height != self.size.height {
             drop()

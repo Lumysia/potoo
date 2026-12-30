@@ -10,7 +10,7 @@ final class LineServer: @unchecked Sendable {
     private let descriptor: Int32
     private let thread: Thread
 
-    init(path: String, answer: @escaping @Sendable (String) -> String) throws {
+    init(path: String, answersPerConnection longest: Int = .max, connected: @escaping @Sendable () -> Void = {}, answer: @escaping @Sendable (String) -> String) throws {
         var address = sockaddr_un()
         address.sun_family = sa_family_t(AF_UNIX)
         withUnsafeMutableBytes(of: &address.sun_path) { $0.copyBytes(from: path.utf8) }
@@ -31,16 +31,22 @@ final class LineServer: @unchecked Sendable {
             while true {
                 let client = accept(listening, nil, nil)
                 guard client >= 0 else { return }
-                var line: [UInt8] = []
-                var byte: UInt8 = 0
-                while recv(client, &byte, 1, 0) == 1, byte != 10 { line.append(byte) }
-                let reply = Array((answer(String(decoding: line, as: UTF8.self)) + "\n").utf8)
+                connected()
                 #if canImport(Darwin)
                 let flags: Int32 = 0
                 #else
                 let flags = Int32(MSG_NOSIGNAL)
                 #endif
-                _ = reply.withUnsafeBytes { send(client, $0.baseAddress, $0.count, flags) }
+                var answers = 0
+                while answers < longest {
+                    var line: [UInt8] = []
+                    var byte: UInt8 = 0
+                    while recv(client, &byte, 1, 0) == 1, byte != 10 { line.append(byte) }
+                    guard byte == 10 else { break }
+                    let reply = Array((answer(String(decoding: line, as: UTF8.self)) + "\n").utf8)
+                    guard reply.withUnsafeBytes({ send(client, $0.baseAddress, $0.count, flags) }) == reply.count else { break }
+                    answers += 1
+                }
                 close(client)
             }
         }

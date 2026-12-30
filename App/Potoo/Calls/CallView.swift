@@ -9,8 +9,6 @@ struct CallView: View {
     let friends: FriendsModel
     @Environment(AppModel.self) private var app
     @State private var seatNames: [PersonRef: String] = [:]
-    @State private var canShare = false
-    @State private var canBePlayedAlong = false
 
     var body: some View {
         Form {
@@ -19,39 +17,44 @@ struct CallView: View {
                     LabeledContent("Voice call", value: title(of: call.place))
                     Text(call.phase == .connected ? "Connected" : "Connecting…")
                     Toggle("Microphone", isOn: Binding(get: { !call.isMuted }, set: { isOn in Task { await calls.setMuted(!isOn) } }))
+                        .controllerFocus { Task { await calls.setMuted(!call.isMuted) } }
                 } footer: {
                     if let reason = call.mutedBecause { Text(reason.message) }
                 }
-                Section {
-                    ForEach(calls.sharing.offered, id: \.from) { game in
-                        NavigationLink {
-                            SharedGameView(calls: calls, game: game)
-                        } label: {
-                            LabeledContent(game.name, value: name(of: game.from))
-                        }
-                        .disabled(game.needsDirectPath)
-                    }
-                    if let own = calls.sharing.own {
-                        if canBePlayedAlong {
-                            ForEach(own.viewers, id: \.self) { viewer in
-                                Toggle("Let \(name(of: viewer)) play along", isOn: Binding(get: { own.players.contains(viewer) }, set: { plays in Task { await calls.letPlay(viewer, plays) } }))
+                if !calls.sharing.offered.isEmpty || calls.sharing.own != nil || calls.canShare {
+                    Section {
+                        ForEach(calls.sharing.offered, id: \.from) { game in
+                            PageLink {
+                                SharedGameView(calls: calls, game: game)
+                            } label: {
+                                LabeledContent(game.name, value: name(of: game.from))
                             }
+                            .disabled(game.needsDirectPath)
                         }
-                        AsyncButton("Stop Sharing", systemImage: "rectangle.on.rectangle.slash") { await calls.stopSharing() }
-                    } else if canShare {
-                        AsyncButton("Share Game", systemImage: "rectangle.on.rectangle") { await calls.share() }
+                        if let own = calls.sharing.own {
+                            if calls.canBePlayedAlong {
+                                ForEach(own.viewers, id: \.self) { viewer in
+                                    Toggle("Let \(name(of: viewer)) play along", isOn: Binding(get: { own.players.contains(viewer) }, set: { plays in Task { await calls.letPlay(viewer, plays) } }))
+                                        .controllerFocus { Task { await calls.letPlay(viewer, !own.players.contains(viewer)) } }
+                                }
+                            }
+                            AsyncButton("Stop Sharing", systemImage: "rectangle.on.rectangle.slash") { await calls.stopSharing() }
+                                .controllerFocus()
+                        } else if calls.canShare {
+                            AsyncButton("Share Game", systemImage: "rectangle.on.rectangle") { await calls.share() }
+                                .controllerFocus()
+                        }
                     }
                 }
                 Section {
                     AsyncButton("Hang Up", systemImage: "phone.down", role: .destructive) { await calls.leave() }
+                        .controllerFocus()
                 }
             }
         }
         .formStyle(.grouped)
         .navigationTitle(Text("Voice call"))
         .failureAlert($calls.failure)
-        .task(id: calls.call?.place) { canShare = await calls.canShare() }
-        .task(id: calls.sharing.own?.title) { canBePlayedAlong = await calls.canBePlayedAlong() }
         .task(id: calls.sharing) { seatNames = await calls.seatNames() }
     }
 

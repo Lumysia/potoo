@@ -10,6 +10,7 @@ public final class CallModel {
     public private(set) var sharing = Sharing()
     /// Why the last call broke off or sharing couldn't start.
     public var failure: Reason?
+    private var played: Set<Capability> = []
     private let voice: any Voice
     private let games: (any GameSharing)?
     private let sessions: any PlaySessions
@@ -23,7 +24,10 @@ public final class CallModel {
     }
 
     func follow() async {
+        let changes = sessions.changes()
+        await lookAtGame()
         await withTaskGroup { group in
+            group.addTask { for await _ in changes { await self.lookAtGame() } }
             group.addTask { for await call in self.voice.running { await self.show(call) } }
             if let games {
                 group.addTask { for await sharing in games.sharing { await self.show(sharing) } }
@@ -34,15 +38,10 @@ public final class CallModel {
     public var isMuted: Bool { call?.isMuted ?? true }
 
     /// Whether the running game can be shown to the others.
-    public func canShare() async -> Bool {
-        guard games != nil, call != nil else { return false }
-        return await sessions.current()?.capabilities.contains(.sharing) ?? false
-    }
+    public var canShare: Bool { games != nil && call != nil && played.contains(.sharing) }
 
     /// Whether those who watch can play along in the running game.
-    public func canBePlayedAlong() async -> Bool {
-        await sessions.current()?.capabilities.contains(.guests) ?? false
-    }
+    public var canBePlayedAlong: Bool { played.contains(.guests) }
 
     /// The names people have in the room this voice belongs to, which not all of them are friends in.
     public func seatNames() async -> [PersonRef: String] {
@@ -83,6 +82,8 @@ public final class CallModel {
             self.call = call
         }
     }
+
+    private func lookAtGame() async { played = await sessions.current()?.capabilities ?? [] }
 
     private func show(_ sharing: Sharing) { self.sharing = sharing }
 }

@@ -170,6 +170,11 @@ public actor FakePlaySessions: PlaySessions {
         return isDone
     }
 
+    public func checkSharing() async throws(Reason) {
+        guard let activeSession else { throw .sessionEnded }
+        try await activeSession.checkSharing()
+    }
+
     public func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) {
         guard let activeSession else { throw .sessionEnded }
         try await activeSession.share(with: tap, at: size)

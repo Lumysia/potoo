@@ -35,19 +35,25 @@ extension NxnativeRuntime {
 
 struct AdoptedGame: GameControl {
     let pid: Int32?
-    var control: ControlSocket?
+    private let control: ControlSocket?
+    private let told: KeptControl?
     private let capture = GameCapture()
 
     init(pid: Int32?, control: ControlSocket? = nil) {
         self.pid = pid
         self.control = control
+        told = control.map { KeptControl(path: $0.path) }
     }
 
     func command(_ line: String, patience: Duration) async -> String? {
         await control?.ask(line, patience: patience)
     }
 
+    func tell(_ line: String) async -> String? { await told?.ask(line) }
+
     var processID: Int32? { pid }
+
+    func checkSharing() async throws(Reason) { try await capture.check(pid) }
 
     func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) {
         try await capture.share(pid, with: tap, at: size)

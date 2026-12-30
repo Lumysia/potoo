@@ -56,6 +56,10 @@ struct FrameworkControl: GameControl {
         await MainActor.run { game.leaveSound(isLeft) }
     }
 
+    func checkSharing() async throws(Reason) {
+        guard game.canShare else { throw Reason.engineTooOldToShare }
+    }
+
     func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) {
         guard await MainActor.run(body: { game.share(with: tap, at: size) }) else { throw Reason.engineTooOldToShare }
     }
@@ -64,10 +68,14 @@ struct FrameworkControl: GameControl {
         game.scanAmiibo(path)
     }
 
-    func command(_ line: String, patience: Duration) async -> String? {
+    func command(_ line: String, patience: Duration) async -> String? { await ask(line, longest: 1 << 18) }
+
+    func tell(_ line: String) async -> String? { await ask(line, longest: 64) }
+
+    private func ask(_ line: String, longest: Int) async -> String? {
         let game = game
         return await withCheckedContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async { continuation.resume(returning: game.command(line)) }
+            DispatchQueue.global(qos: .userInitiated).async { continuation.resume(returning: game.command(line, longest: longest)) }
         }
     }
 }
@@ -103,7 +111,6 @@ struct GameFramework: @unchecked Sendable {
     private let soundCall: Number?
     private let shareCall: Share?
     private let shared = SharedTap()
-    private static let longestAnswer = 1 << 18
 
     init(_ framework: URL) throws(Reason) {
         let image = try LoadedFramework(framework.appendingPathComponent("DmGame"))
@@ -153,6 +160,8 @@ struct GameFramework: @unchecked Sendable {
 
     var canEnd: Bool { endCall != nil }
 
+    var canShare: Bool { shareCall != nil }
+
     @MainActor func end(_ done: @escaping @MainActor () -> Void) {
         guard let endCall else { return }
         let context = Unmanaged.passRetained(MainThreadCall(done)).toOpaque()
@@ -195,9 +204,9 @@ struct GameFramework: @unchecked Sendable {
         return true
     }
 
-    func command(_ line: String) -> String? {
-        guard let commandCall else { return nil }
-        var answer = [CChar](repeating: 0, count: Self.longestAnswer)
+    func command(_ line: String, longest: Int) -> String? {
+        guard let commandCall else { return "err unknown\n" }
+        var answer = [CChar](repeating: 0, count: longest)
         _ = line.withCString { commandCall($0, &answer, answer.count) }
         return String(cString: answer)
     }

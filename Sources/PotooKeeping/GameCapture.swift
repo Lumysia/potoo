@@ -33,6 +33,14 @@ package actor GameCapture {
 
     package init() {}
 
+    /// Whether the window can be handed over, asking the player for the permission where it is missing.
+    @discardableResult
+    package func check(_ pid: Int32?) async throws(Reason) -> Int32 {
+        guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else { throw Reason.screenRecordingNotAllowed }
+        guard let pid, let game = await GameProcess.shown(by: pid) else { throw Reason.sessionEnded }
+        return game
+    }
+
     package func share(_ pid: Int32?, with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) {
         turn += 1
         guard let tap else { return await stop() }
@@ -54,8 +62,7 @@ package actor GameCapture {
     }
 
     private func open(_ pid: Int32, _ tap: any GameTap, _ size: GamePictureSize, in turn: Int) async throws(Reason) {
-        guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else { throw Reason.screenRecordingNotAllowed }
-        guard let game = await GameProcess.shown(by: pid) else { throw Reason.sessionEnded }
+        let game = try await check(pid)
         do {
             let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: false)
             let windows = content.windows.filter { $0.owningApplication?.processID == game && $0.windowLayer == 0 }
@@ -193,6 +200,8 @@ private final class CaptureOutput: NSObject, SCStreamOutput, SCStreamDelegate, @
 /// Only Macs run games in processes of their own that people see.
 package struct GameCapture: Sendable {
     package init() {}
+
+    package func check(_ pid: Int32?) async throws(Reason) { throw Reason.unsupported.with(["command": "share"]) }
 
     package func share(_ pid: Int32?, with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) {
         throw Reason.unsupported.with(["command": "share"])

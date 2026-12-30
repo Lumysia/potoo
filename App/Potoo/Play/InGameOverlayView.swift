@@ -181,7 +181,7 @@ struct InGameOverlayView: View {
     }
 }
 
-private extension View {
+extension View {
     func onGlassPage(title: Text? = nil) -> some View {
         modifier(GlassPage(title: title))
     }

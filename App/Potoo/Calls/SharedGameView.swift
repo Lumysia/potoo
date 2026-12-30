@@ -36,8 +36,10 @@ struct SharedGameView: View {
     private func play(_ watched: WatchedGame) async {
         var said: PadState?
         var ticks = 0
+        var chord = OverlayChordReader()
         while !Task.isCancelled {
             let held = PadState.held() ?? PadState()
+            if chord.read(isHeld: PadState.holdsOverlayChord(), at: ProcessInfo.processInfo.systemUptime) { return dismiss() }
             ticks += 1
             if held != said || ticks.isMultiple(of: 3) { watched.hold(held) }
             said = held

@@ -163,4 +163,17 @@ struct GameValueSearchTests {
         socket.remove()
         #expect(await socket.ask("holds") == nil)
     }
+
+    @Test
+    func whatIsSaidOftenKeepsItsConnectionUntilTheGameClosesIt() async throws {
+        let path = ControlSocket(session: SessionID(rawValue: UUID().uuidString), in: URL(fileURLWithPath: "/tmp", isDirectory: true)).path
+        let connections = Mutex(0)
+        let kept = KeptControl(path: path)
+        #expect(await kept.ask("guest 1 off") == nil)
+        let game = try LineServer(path: path, answersPerConnection: 3, connected: { connections.withLock { $0 += 1 } }) { _ in "ok 2\n" }
+        defer { game.stop() }
+        for _ in 0..<5 { #expect(await kept.ask("guest 1 off") == "ok 2\n") }
+        #expect(connections.withLock { $0 } == 2)
+        ControlSocket(path: path).remove()
+    }
 }

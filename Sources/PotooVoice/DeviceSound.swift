@@ -19,17 +19,22 @@ final class DeviceSound: CallSound, @unchecked Sendable {
     private var talking: AVAudioEngine?
     private var isProcessed = false
     private var microphone: UInt32?
+    private var isInterrupted = false
     private var watching: [any NSObjectProtocol] = []
 
     init(voices: VoiceMixer, games: GameSpeaker, heard: @escaping @Sendable (UnsafeBufferPointer<Float>) -> Void) {
         self.voices = voices
         self.games = games
         self.heard = heard
-        watch(.AVAudioEngineConfigurationChange) { $0.refresh() }
+        watch(.AVAudioEngineConfigurationChange) { sound, _ in sound.refresh() }
         #if os(iOS)
-        watch(AVAudioSession.routeChangeNotification) { $0.refresh() }
-        watch(AVAudioSession.interruptionNotification) { if case .room = $0.state { $0.refresh() } }
-        watch(AVAudioSession.mediaServicesWereResetNotification) { sound in
+        watch(AVAudioSession.routeChangeNotification) { sound, _ in sound.refresh() }
+        watch(AVAudioSession.interruptionNotification) { sound, kind in
+            guard let kind, case .room = sound.state else { return }
+            if kind == .began { sound.pause() } else { sound.resume() }
+        }
+        watch(AVAudioSession.mediaServicesWereResetNotification) { sound, _ in
+            sound.isInterrupted = false
             sound.dropEngines()
             sound.refresh()
         }
@@ -54,21 +59,35 @@ final class DeviceSound: CallSound, @unchecked Sendable {
 
     func apply(_ state: SoundState) throws(Reason) {
         let result = queue.sync { () -> Result<Void, any Error> in
+            if state != self.state { isInterrupted = false }
             self.state = state
             return Result { try settle() }
         }
         do { try result.get() } catch { throw Reason(error) }
     }
 
-    private func watch(_ name: Notification.Name, _ react: @escaping @Sendable (DeviceSound) -> Void) {
-        watching.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
+    private func watch(_ name: Notification.Name, _ react: @escaping @Sendable (DeviceSound, Interruption?) -> Void) {
+        watching.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { [weak self] notification in
             guard let self else { return }
-            queue.async { react(self) }
+            let interruption = Interruption(notification)
+            queue.async { react(self, interruption) }
         })
     }
 
+    /// Something else sounds, a call from the phone for one, and the session is not to be taken back before it is over.
+    private func pause() {
+        isInterrupted = true
+        listening?.stop()
+        talking?.stop()
+    }
+
+    private func resume() {
+        isInterrupted = false
+        refresh()
+    }
+
     private func refresh() {
-        guard state != .off else { return }
+        guard state != .off, !isInterrupted else { return }
         Self.log.attempt("route") { try settle() }
     }
 
@@ -198,6 +217,20 @@ final class DeviceSound: CallSound, @unchecked Sendable {
 
     private func setUpSession(for plan: MicrophonePlan?) throws {}
     #endif
+}
+
+private enum Interruption {
+    case began
+    case ended
+
+    init?(_ notification: Notification) {
+        #if os(iOS)
+        guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt, let kind = AVAudioSession.InterruptionType(rawValue: raw) else { return nil }
+        self = kind == .began ? .began : .ended
+        #else
+        return nil
+        #endif
+    }
 }
 
 /// Turns what the microphone gives into the one format the encoder takes.
