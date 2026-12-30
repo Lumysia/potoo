@@ -238,7 +238,7 @@ extension Reason {
     public static let modConflict = declare("mod-conflict")
     /// The picked folder or archive holds nothing the engine reads as a mod.
     public static let noModFound = declare("no-mod-found")
-    public static let noTexturePackFound = declare("no-texture-pack-found")
+    public static let noPSPModFound = declare("no-psp-mod-found")
     /// The mod's own folders name another game.
     public static let modForAnotherGame = declare("mod-for-another-game")
     /// The mod brings a kind of content this device can't use yet; details name the kind.

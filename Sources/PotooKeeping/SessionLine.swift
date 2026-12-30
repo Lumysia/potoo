@@ -9,6 +9,9 @@ package struct SessionLine: Codable, Equatable, Sendable {
         case codePlugin = "code_plugin"
     }
 
+    /// The outcome of a game that didn't start because a mod isn't made for it.
+    package static let modRefused = "mod_refused"
+
     package var event: Event?
     package var time: Date
     package var pid: Int32

@@ -107,6 +107,8 @@ package struct SessionHistory: Sendable {
             return .crashed(Reason.unexpected.with(details))
         case "gpu_lost" where playable:
             return .gpuReclaimed
+        case SessionLine.modRefused:
+            return .launchFailed(Reason.modDoesNotFit)
         default:
             return .launchFailed(Reason.launchFailed.with(details))
         }

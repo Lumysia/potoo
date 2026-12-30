@@ -7,6 +7,8 @@ import PotooPSP
 /// What a PSP game leaves on this device. Every player has a memory stick of their own.
 struct PSPHome: GameAppHome {
     static let shown = "first frame", ended = "ended", failed = "failed: "
+    /// What the engine says of a patch that isn't for this disc, or isn't one it can read.
+    private static let unfitPatch = ["The patch is for another disc.", "The patch could not be read."]
 
     let title: URL
     let name = ""
@@ -21,6 +23,9 @@ struct PSPHome: GameAppHome {
     var settings: URL { title.appendingPathComponent("settings.json") }
     /// A second memory stick, with copies of the player's saves of other games.
     var others: URL { title.appendingPathComponent("others", isDirectory: true) }
+    /// The mod with a patch for the disc, and the disc the engine makes with it.
+    private var patch: URL { title.appendingPathComponent("patch", isDirectory: true) }
+    var patched: URL { title.appendingPathComponent("patched", isDirectory: true) }
     private var cheats: URL { title.appendingPathComponent("cheats", isDirectory: true) }
     private var textures: URL { title.appendingPathComponent("textures", isDirectory: true) }
     var log: URL { title.appendingPathComponent("game.log") }
@@ -43,7 +48,27 @@ struct PSPHome: GameAppHome {
         saves.appendingPathComponent(save.folder, isDirectory: true)
     }
 
-    func lay(mods folders: [URL]) throws(Reason) { try Self.link(textures, to: folders.first) }
+    func lay(mods folders: [URL]) throws(Reason) {
+        try Self.link(textures, to: folders.first(where: PSPMods.isTexturePack))
+        let patches = folders.first { PSPMods.patch(in: $0) != nil }
+        try Self.link(patch, to: patches)
+        guard patches == nil, FileManager.default.fileExists(atPath: patched.path) else { return }
+        do {
+            try FileManager.default.removeItem(at: patched)
+        } catch {
+            throw Reason(error)
+        }
+    }
+
+    /// The patch for the disc and the ISO to make with it.
+    var patching: (patch: URL, disc: URL)? {
+        PSPMods.patch(in: patch).map { ($0, patched.appendingPathComponent(PSPGame.file(ending: "iso"))) }
+    }
+
+    func refusesMod() -> Bool {
+        guard let text = try? String(contentsOf: log, encoding: .utf8) else { return false }
+        return text.split(separator: "\n").contains { line in Self.unfitPatch.contains { line == Self.failed + $0 } }
+    }
 
     func lay(cheats folder: URL?, of build: GameBuildID) throws(Reason) { try Self.link(cheats, to: folder) }
 
