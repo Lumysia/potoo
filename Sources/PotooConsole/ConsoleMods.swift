@@ -54,7 +54,7 @@ public struct ConsoleMods: ModLayout {
             found.append(FoundMod(
                 name: manifest?.name ?? Self.name(of: folder, under: root),
                 folder: folder,
-                title: Self.title(of: folder, under: root) ?? manifest?.title.flatMap { Self.isTitle($0) ? TitleID($0.uppercased()) : nil }
+                title: Self.title(of: folder, under: root) ?? manifest?.title.flatMap(GamePlatform.nintendoSwitch.title)
             ))
             return
         }
@@ -104,10 +104,6 @@ public struct ConsoleMods: ModLayout {
         return number.allSatisfy(\.isNumber) ? Int(number) : nil
     }
 
-    private static func isTitle(_ name: String) -> Bool {
-        name.count == 16 && name.allSatisfy(\.isHexDigit)
-    }
-
     private static func isBuild(_ name: String) -> Bool {
         name.count >= 16 && name.allSatisfy(\.isHexDigit)
     }
@@ -119,11 +115,11 @@ public struct ConsoleMods: ModLayout {
 
     private static func name(of folder: URL, under root: URL) -> String {
         let names = ancestors(of: folder, under: root)
-        return names.last { !isTitle($0) && !layoutFolders.contains($0.lowercased()) } ?? root.lastPathComponent
+        return names.last { GamePlatform.nintendoSwitch.title($0) == nil && !layoutFolders.contains($0.lowercased()) } ?? root.lastPathComponent
     }
 
     private static func title(of folder: URL, under root: URL) -> TitleID? {
-        ancestors(of: folder, under: root).last(where: isTitle).map { TitleID($0) }
+        ancestors(of: folder, under: root).reversed().lazy.compactMap(GamePlatform.nintendoSwitch.title).first
     }
 
     private static func build(of patch: URL) -> GameBuildID? {

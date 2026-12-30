@@ -99,8 +99,9 @@ public enum DigestTag: IdentifierTag {}
 public enum SettingTag: IdentifierTag {}
 public enum WorkshopEntryTag: IdentifierTag {}
 public enum WorkshopKindTag: IdentifierTag {}
+public enum GamePlatformTag: IdentifierTag {}
 
-/// A game, as the engine names it (for nxnative, the 16-digit title id).
+/// A game, spelled as its platform spells it (`GamePlatform`).
 public typealias TitleID = Identifier<TitleTag>
 /// One build of a game's code, as the engine names it (for nxnative, the main module's build id).
 /// Cheats are chosen by it.
@@ -118,6 +119,8 @@ public typealias RoomRef = Identifier<RoomTag>
 public typealias BuildRequestID = Identifier<BuildRequestTag>
 /// A job on a build host; several requests for the same manifest share one job.
 public typealias BuildJobID = Identifier<BuildJobTag>
+/// What a game is made for, such as `switch`.
+public typealias GamePlatformID = Identifier<GamePlatformTag>
 /// An engine, such as `nxnative`.
 public typealias EngineID = Identifier<EngineTag>
 /// A content digest in `algorithm:hex` form, such as `sha256:…`.
