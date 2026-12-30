@@ -17,6 +17,7 @@ On a Mac (`PotooPPSSPP`):
 
 - A game runs in PPSSPP's own process, as every engine's games do there, because only an app that is signed for it may generate code, and a crash then leaves Potoo running. The branch brings that app: a window, sound and controls around the same library.
 - Every player has a memory stick of their own in the game's folder, and only its `PSP/SAVEDATA` is the save. PPSSPP keeps its shader cache on the stick too, so clearing the cache has to look there.
+- Saves from elsewhere are the folders with a `PARAM.SFO` on a memory stick, and the disc id their names start with says the game. What a player takes away is a whole stick under the game's id and the player's name, because some games save under another game's id. An engine says how its saves lie outside with `OutsideSaves`.
 - The app says on its output when it shows the first picture and when everything is saved and stopped. A keeper that lost the game reads the end from there.
 
 On iPhone and iPad (the same module, `InApp`):

@@ -7,6 +7,8 @@ package protocol GameAppEngine: Sendable {
     var minimumOS: OSVersion { get }
     /// What it can do besides what every game app can.
     var capabilities: Set<Capability> { get }
+    /// Nil when its saves lie outside as nxnative's do.
+    var outsideSaves: (any OutsideSaves)? { get }
 
     func runs(on device: DeviceClass) -> Bool
     /// The code the app itself loads, which has to be signed on this device.
@@ -44,6 +46,7 @@ package protocol GameAppHome: Sendable {
 }
 
 extension GameAppEngine {
+    package var outsideSaves: (any OutsideSaves)? { nil }
     package func runs(on device: DeviceClass) -> Bool { device == .mac }
     package func codeInApp(of install: URL) -> URL? { nil }
 }

@@ -6,7 +6,7 @@ import PotooSigning
 
 public actor GameAppRuntime: EngineRuntime {
     public nonisolated let engine: EngineID
-    private let games: any GameAppEngine
+    let games: any GameAppEngine
     private let root: URL
     let saves: any SharedSaves
     private let keeper: any SessionKeeper
