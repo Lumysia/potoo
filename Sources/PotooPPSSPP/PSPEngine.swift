@@ -28,6 +28,8 @@ package struct PSPEngine: GameAppEngine {
 
     package var capabilities: Set<Capability> { form == .framework ? [.inGameOverlay] : [] }
 
+    package var outsideSaves: (any OutsideSaves)? { PSPSaves() }
+
     package func runs(on device: DeviceClass) -> Bool { (device == .mac) == (form == .app) }
 
     package func codeInApp(of install: URL) -> URL? {

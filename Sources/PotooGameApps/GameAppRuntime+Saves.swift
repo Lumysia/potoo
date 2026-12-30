@@ -64,10 +64,16 @@ extension GameAppRuntime {
     }
 
     public func layOutSaves(_ copies: SaveCopies, in folder: URL) async throws(Reason) {
-        try await saves.layOutSaves(copies, in: folder)
+        guard let outside = games.outsideSaves else { return try await saves.layOutSaves(copies, in: folder) }
+        try await offThePool { () throws(Reason) in try copies.lay(as: outside, in: folder) }
     }
 
     public func findSaves(in source: URL, of title: TitleID?, staging: URL) async throws(Reason) -> [FoundSave] {
-        try await saves.findSaves(in: source, of: title, staging: staging)
+        guard let outside = games.outsideSaves else { return try await saves.findSaves(in: source, of: title, staging: staging) }
+        var found: [FoundSave] = []
+        for save in try await offThePool({ () throws(Reason) in outside.saves(in: source, of: title) }) {
+            if let staged = try await save.stage(in: staging, digest: saves.digest) { found.append(staged) }
+        }
+        return found
     }
 }

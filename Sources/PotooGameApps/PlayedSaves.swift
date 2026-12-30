@@ -23,6 +23,7 @@ struct PlayRecord: Codable, Hashable, Sendable {
 struct FolderStamp: Hashable, Sendable {
     private var files: [String] = []
     private(set) var latest: Date?
+    private(set) var bytes: Int64 = 0
 
     init(_ folder: URL?) {
         guard let folder else { return }
@@ -31,7 +32,9 @@ struct FolderStamp: Hashable, Sendable {
             guard let attributes = try? manager.attributesOfItem(atPath: folder.appendingPathComponent(path).path),
                   attributes[.type] as? FileAttributeType == .typeRegular else { continue }
             let modified = attributes[.modificationDate] as? Date ?? .distantPast
-            files.append("\(path) \((attributes[.size] as? NSNumber)?.int64Value ?? 0) \(modified.timeIntervalSince1970)")
+            let size = (attributes[.size] as? NSNumber)?.int64Value ?? 0
+            files.append("\(path) \(size) \(modified.timeIntervalSince1970)")
+            bytes += size
             latest = max(latest ?? modified, modified)
         }
     }
