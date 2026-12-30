@@ -9,7 +9,8 @@ enum PresentationSize {
     static let maximumHeight: CGFloat = 640
     static let sheetMaximumHeight: CGFloat = 720
     static let startingHeight: CGFloat = 320
-    static let settingsPaneMinimumHeight: CGFloat = 240
+    static let settingsSidebarWidth: CGFloat = 200
+    static let settingsHeights: ClosedRange<CGFloat> = 420...900
     static let mainWindow = CGSize(width: 1200, height: 800)
     static let mainWindowMinimum = CGSize(width: 800, height: 540)
 }
@@ -30,19 +31,20 @@ extension View {
             .inputLayer()
     }
 
-    func settingsPaneSize() -> some View {
-        frame(width: PresentationSize.width)
-            .modifier(FitsContentHeight(heights: PresentationSize.settingsPaneMinimumHeight...PresentationSize.maximumHeight, countsBars: false, animation: nil))
+    /// Beside a sidebar the page changes and the window doesn't, as in the Mac's System Settings.
+    func settingsWindowSize() -> some View {
+        frame(width: PresentationSize.settingsSidebarWidth + PresentationSize.width)
+            .frame(minHeight: PresentationSize.settingsHeights.lowerBound, idealHeight: PresentationSize.maximumHeight, maxHeight: PresentationSize.settingsHeights.upperBound)
     }
 
     private func fitsPage(width: CGFloat, maximumHeight: CGFloat = PresentationSize.maximumHeight) -> some View {
         frame(width: width)
-            .modifier(FitsContentHeight(heights: 0...maximumHeight, countsBars: true, animation: nil))
+            .modifier(FitsContentHeight(maximumHeight: maximumHeight, animation: nil))
     }
 
     func floatingPanelSize(maximumHeight: CGFloat) -> some View {
         frame(maxWidth: PresentationSize.popoverWidth)
-            .modifier(FitsContentHeight(heights: 0...min(maximumHeight, PresentationSize.maximumHeight), countsBars: true, animation: .spring(duration: 0.4, bounce: 0.2)))
+            .modifier(FitsContentHeight(maximumHeight: min(maximumHeight, PresentationSize.maximumHeight), animation: .spring(duration: 0.4, bounce: 0.2)))
     }
 }
 
@@ -148,8 +150,7 @@ private struct ReportsContentHeight: ViewModifier {
 }
 
 private struct FitsContentHeight: ViewModifier {
-    let heights: ClosedRange<CGFloat>
-    let countsBars: Bool
+    let maximumHeight: CGFloat
     let animation: Animation?
     @State private var fit = ContentFit()
 
@@ -161,8 +162,8 @@ private struct FitsContentHeight: ViewModifier {
     }
 
     private var height: CGFloat {
-        let wanted = fit.contentHeight.map { ($0 + (countsBars ? fit.barsHeight : 0)).rounded(.up) } ?? PresentationSize.startingHeight
-        return min(max(wanted, heights.lowerBound), heights.upperBound)
+        let wanted = fit.contentHeight.map { ($0 + fit.barsHeight).rounded(.up) } ?? PresentationSize.startingHeight
+        return min(wanted, maximumHeight)
     }
 }
 

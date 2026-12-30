@@ -7,91 +7,35 @@ import SwiftUI
 struct MacSettings: View {
     let players: PlayersModel
     let updates: AppUpdates?
-    @State private var shown = Pane.games
+    @State private var chosen = Pane.general
 
     var body: some View {
-        TabView(selection: $shown) {
-            Tab("Games", systemImage: "gamecontroller", value: Pane.games) {
-                pane {
-                    if let app = players.app {
-                        SettingsView(model: app.settings(for: nil))
-                            .environment(app)
-                    } else {
-                        PlayerSettingsUnavailable(phase: players.phase)
-                    }
+        NavigationSplitView {
+            List(selection: Binding<Pane?>(get: { shown }, set: { if let pane = $0 { chosen = pane } })) {
+                ForEach(panes, id: \.self) { pane in
+                    Label(pane.title, systemImage: pane.symbol)
                 }
             }
-            Tab("Appearance", systemImage: "paintpalette", value: Pane.appearance) {
-                pane {
-                    if let app = players.app {
-                        AppearanceView(model: app.appearance)
-                    } else {
-                        PlayerSettingsUnavailable(phase: players.phase)
-                    }
-                }
+            .navigationSplitViewColumnWidth(PresentationSize.settingsSidebarWidth)
+            .toolbar(removing: .sidebarToggle)
+        } detail: {
+            NavigationStack {
+                page.controllerFocusGroup()
             }
-            Tab("Notifications", systemImage: "bell.badge", value: Pane.notifications) {
-                pane {
-                    if let app = players.app {
-                        NotificationsView(model: app.notifications(), ringing: app.identity.isOnline ? app.ringing : nil)
-                    } else {
-                        PlayerSettingsUnavailable(phase: players.phase)
-                    }
-                }
-            }
-            Tab("Permissions", systemImage: "hand.raised", value: Pane.permissions) {
-                pane {
-                    if let app = players.app {
-                        PermissionsView(model: app.permissions)
-                    } else {
-                        PlayerSettingsUnavailable(phase: players.phase)
-                    }
-                }
-            }
-            if let app = players.app, app.callTests.isOffered || app.identity.burrow != nil {
-                Tab("Calls", systemImage: "phone", value: Pane.calls) {
-                    pane { CallTestsView(tests: app.callTests, burrow: app.identity.burrow).environment(app) }
-                }
-            }
-            Tab("Storage", systemImage: "internaldrive", value: Pane.storage) {
-                pane { GamesLocationSettings(model: players.gamesLocation, players: players) }
-            }
-            if let app = players.app {
-                if let console = app.systemFiles() {
-                    Tab("Console", systemImage: "externaldrive", value: Pane.console) {
-                        pane { FeaturePage.consoleFiles(console).environment(app) }
-                    }
-                }
-                if let signing = app.gameSigning {
-                    Tab("Signing", systemImage: "signature", value: Pane.signing) {
-                        pane { FeaturePage.gameSigning(signing).environment(app) }
-                    }
-                }
-                if let amiibo = app.amiibo() {
-                    Tab("amiibo", systemImage: "dot.radiowaves.left.and.right", value: Pane.amiibo) {
-                        pane { FeaturePage.amiibo(amiibo).environment(app).fillsPresentationHeight() }
-                    }
-                }
-                if let burrow = app.identity.burrow {
-                    Tab("Network", systemImage: "network", value: Pane.network) {
-                        pane { NetworkView(model: app.network(on: burrow)).environment(app) }
-                    }
-                }
-            }
-            if UpdateOffer.running != .none {
-                Tab("Updates", systemImage: "arrow.down.circle", value: Pane.updates) {
-                    pane { UpdatesSettings(updates: updates) }
-                }
-            }
+            .id(shown)
         }
-        .controllerPanes($shown, in: panes)
+        .settingsWindowSize()
+        .controllerPanes(Binding(get: { shown }, set: { chosen = $0 }), in: panes)
         .choicePanelHost()
         .environment(players)
         .environment(players.pictures)
     }
 
+    /// The chosen pane, or the first while the player who plays has no such pane.
+    private var shown: Pane { panes.contains(chosen) ? chosen : .general }
+
     private var panes: [Pane] {
-        var panes: [Pane] = [.games, .appearance, .notifications, .permissions, .storage]
+        var panes: [Pane] = [.general, .games, .notifications, .permissions, .storage]
         if let app = players.app {
             if app.callTests.isOffered || app.identity.burrow != nil { panes.insert(.calls, at: 4) }
             if app.systemFiles() != nil { panes.append(.console) }
@@ -99,19 +43,83 @@ struct MacSettings: View {
             if app.amiibo() != nil { panes.append(.amiibo) }
             if app.identity.burrow != nil { panes.append(.network) }
         }
-        if UpdateOffer.running != .none { panes.append(.updates) }
         return panes
     }
 
-    private func pane<Page: View>(@ViewBuilder _ page: () -> Page) -> some View {
-        NavigationStack {
-            page().controllerFocusGroup()
+    @ViewBuilder
+    private var page: some View {
+        switch shown {
+        case .general: MacGeneralSettings(updates: updates)
+        case .storage: GamesLocationSettings(model: players.gamesLocation, players: players)
+        default:
+            if let app = players.app {
+                page(of: app).environment(app).id(ObjectIdentifier(app))
+            } else {
+                PlayerSettingsUnavailable(phase: players.phase)
+                    .navigationTitle(Text(shown.title))
+            }
         }
-        .settingsPaneSize()
+    }
+
+    @ViewBuilder
+    private func page(of app: AppModel) -> some View {
+        switch shown {
+        case .general, .storage: EmptyView()
+        case .games: SettingsView(model: app.settings(for: nil))
+        case .notifications: NotificationsView(model: app.notifications(), ringing: app.identity.isOnline ? app.ringing : nil)
+        case .permissions: PermissionsView(model: app.permissions)
+        case .calls: CallTestsView(tests: app.callTests, burrow: app.identity.burrow)
+        case .console: if let files = app.systemFiles() { FeaturePage.consoleFiles(files) }
+        case .signing: if let signing = app.gameSigning { FeaturePage.gameSigning(signing) }
+        case .amiibo: if let amiibo = app.amiibo() { FeaturePage.amiibo(amiibo) }
+        case .network: if let burrow = app.identity.burrow { NetworkView(model: app.network(on: burrow)) }
+        }
     }
 
     private enum Pane: Hashable {
-        case games, appearance, notifications, permissions, calls, storage, console, signing, amiibo, network, updates
+        case general, games, notifications, permissions, calls, storage, console, signing, amiibo, network
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .general: "General"
+            case .games: "Game Defaults"
+            case .notifications: "Notifications"
+            case .permissions: "Permissions"
+            case .calls: "Calls"
+            case .storage: "Storage"
+            case .console: "Console Files"
+            case .signing: "Game Signing"
+            case .amiibo: "amiibo"
+            case .network: "Network"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .general: "gearshape"
+            case .games: "gamecontroller"
+            case .notifications: "bell.badge"
+            case .permissions: "hand.raised"
+            case .calls: "phone"
+            case .storage: "internaldrive"
+            case .console: "externaldrive"
+            case .signing: "signature"
+            case .amiibo: "dot.radiowaves.left.and.right"
+            case .network: "network"
+            }
+        }
+    }
+}
+
+private struct MacGeneralSettings: View {
+    let updates: AppUpdates?
+
+    var body: some View {
+        SettingsForm {
+            AccentColorRow()
+            if UpdateOffer.running != .none { UpdatesSections(updates: updates) }
+        }
+        .navigationTitle("General")
     }
 }
 
@@ -145,7 +153,7 @@ struct MacSettingsStarting: View {
                 ProgressView()
             }
         }
-        .settingsPaneSize()
+        .settingsWindowSize()
     }
 }
 #endif
