@@ -2,7 +2,7 @@ import Dispatch
 import Foundation
 import PotooInterface
 import PotooLoopback
-import PotooNxnative
+import PotooKeeping
 import Synchronization
 
 /// The room's network for a game that runs in a process of its own, over a socket the engine connects to. Its `lan_socket.h` has the messages.
@@ -57,7 +57,7 @@ final class PSPLanSocket: PSPLanEngine, @unchecked Sendable {
     private let sending: AsyncStream<Data>.Continuation
 
     static func path(for session: SessionID) -> String {
-        ControlSocket.path(of: session, named: "potoo-lan")
+        session.socketPath(named: "potoo-lan")
     }
 
     init(_ lan: PSPLan, at path: String) throws(Reason) {

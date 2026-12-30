@@ -2,6 +2,7 @@ import EngineStandIns
 import Foundation
 import PotooInterface
 import Synchronization
+@testable import PotooKeeping
 @testable import PotooNxnative
 
 protocol StandInSaves: SaveCalls {}

@@ -2,6 +2,7 @@ import Foundation
 import PotooInterface
 import Testing
 import ZIPFoundation
+@testable import PotooKeeping
 @testable import PotooNxnative
 
 @Suite struct GameIdentityTests {

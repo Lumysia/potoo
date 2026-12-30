@@ -2,6 +2,7 @@ import Foundation
 import PotooBuildHost
 import PotooGameApps
 import PotooInterface
+import PotooKeeping
 import PotooNxnative
 import PotooParts
 import PotooPSP
@@ -56,7 +57,7 @@ package struct PSPStandIn: StandIn {
         try PartList(entries: entries).lay(build, in: build.folder)
     }
 
-    package func runtime(beside nxnative: NxnativeRuntime, pace: SessionPace) -> any EngineRuntime { runtime(saves: nxnative, keeper: KeeperProgram.standIn(in: root), pace: pace) }
+    package func runtime(beside nxnative: NxnativeRuntime, pace: SessionPace) -> any EngineRuntime { runtime(saves: nxnative.saves, keeper: KeeperProgram.standIn(in: root), pace: pace) }
 
     package func runtime() -> GameAppRuntime {
         runtime(saves: saves, keeper: KeptHere(GameKeeper(PSPEngine(), root: places, saves: saves), saves: saves), pace: Self.pace)

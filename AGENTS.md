@@ -15,11 +15,12 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 | `Sources/PotooLibrary`, `PotooInstall`, `PotooPlay`, `PotooPlayers`, `PotooRooms`, `PotooSaves`, `PotooSettings` | One module each: the games a player has, the builds on this device, sessions and play time, who plays here, rooms and records, save history and sync, settings |
 | `Sources/PotooWorkshop` | The mods on a device: a folder per game and per mod, read through an engine's layout (`PotooConsole.ConsoleMods`) |
 | `Sources/PotooConsole` | The files the console's games bring: system data, cheats, amiibo, mods and save folders |
-| `Sources/PotooNxnative`, `PotooLoopback`, `NxnativeSaveSync` | The engine runtime, its local sockets, and the engine's own save sync in C (`vendor` stays as the engine has it; `.github/scripts/vendored-check.py --update` takes it again) |
+| `Sources/PotooKeeping`, `NxnativeSaveSync` | Keeping the saves and sessions of every engine's games, on nxnative's own save sync in C (`vendor` stays as the engine has it; `.github/scripts/vendored-check.py --update` takes it again) |
+| `Sources/PotooNxnative`, `PotooLoopback` | nxnative's runtime and its local sockets |
 | `Sources/PotooPSP` | What a PSP game is: its ids, its file formats and where its parts go |
 | `Sources/PotooParts` | The parts a build is made of and how a device lays them in the game's folder |
 | `Sources/PotooInProcess` | Runs an engine's game inside the app on iPhone and iPad: a fresh copy of its framework for each start, its window, and the end that lets the next game start |
-| `Sources/PotooGameApps`, `PotooMacNative`, `PotooS2Arm`, `PotooPPSSPP` | Engines whose games are apps of their own on a Mac: one runtime that starts them and plays the saves `PotooNxnative` keeps, and what each of MacNativeGames, S2Arm and PPSSPP needs of it. PPSSPP also runs inside Potoo on iPhone and iPad through the same runtime |
+| `Sources/PotooGameApps`, `PotooMacNative`, `PotooS2Arm`, `PotooPPSSPP` | Engines whose games are apps of their own on a Mac: one runtime that starts them and plays the saves `PotooKeeping` keeps, and what each of MacNativeGames, S2Arm and PPSSPP needs of it. PPSSPP also runs inside Potoo on iPhone and iPad through the same runtime |
 | `Sources/PotooSessionProgram`, `App/SessionTool` | The program Potoo starts with each of those games, which keeps and sends its saves while Potoo is closed |
 | `Sources/PotooVoice` | Voice in calls: Burrow's call lines, the microphone and speaker, and the audio session beside a running game |
 | `Sources/PotooRoomServer` | The online server a room's host runs inside the app |

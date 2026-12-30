@@ -7,9 +7,9 @@ package struct KeeperProgram: SessionKeeper {
     package struct Arguments: Sendable {
         package var engine: EngineID
         package var folder: SessionFolder
-        package var places: NxnativePlaces
+        package var places: EngineFolders
 
-        init(engine: EngineID, folder: SessionFolder, places: NxnativePlaces) {
+        init(engine: EngineID, folder: SessionFolder, places: EngineFolders) {
             self.engine = engine
             self.folder = folder
             self.places = places
@@ -18,7 +18,7 @@ package struct KeeperProgram: SessionKeeper {
         package init?(_ words: [String]) {
             guard words.count == 4 else { return nil }
             let folders = words.dropFirst().map { URL(fileURLWithPath: $0, isDirectory: true) }
-            self.init(engine: EngineID(words[0]), folder: SessionFolder(url: folders[0]), places: NxnativePlaces(root: folders[1], caches: folders[2]))
+            self.init(engine: EngineID(words[0]), folder: SessionFolder(url: folders[0]), places: EngineFolders(root: folders[1], caches: folders[2]))
         }
 
         var words: [String] { [engine.rawValue, folder.url.path, places.root.path, places.caches.path] }
@@ -36,9 +36,9 @@ package struct KeeperProgram: SessionKeeper {
     }
 
     private let program: URL
-    private let places: NxnativePlaces
+    private let places: EngineFolders
 
-    package init(_ program: URL, places: NxnativePlaces) {
+    package init(_ program: URL, places: EngineFolders) {
         self.program = program
         self.places = places
     }

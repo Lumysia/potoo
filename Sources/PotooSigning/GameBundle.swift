@@ -71,3 +71,9 @@ public struct GameBundle: Sendable {
         return nested
     }
 }
+
+extension DeviceSigner: BundleSigner {
+    public func prepare(bundle: URL) throws(Reason) { try prepare(GameBundle(bundle)) }
+
+    public func blocker(ofBundle bundle: URL) -> Reason? { blocker(of: GameBundle(bundle)) }
+}

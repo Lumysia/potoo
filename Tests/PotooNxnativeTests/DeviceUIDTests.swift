@@ -2,6 +2,7 @@ import EngineStandIns
 import Foundation
 import PotooInterface
 import Testing
+@testable import PotooKeeping
 @testable import PotooNxnative
 
 @Suite struct DeviceUIDTests {
@@ -21,7 +22,7 @@ import Testing
     @Test func aDeviceMakesItsIdOnce() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-uid-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        let places = NxnativePlaces(root: root, caches: root.appendingPathComponent("caches", isDirectory: true))
+        let places = EngineFolders(root: root, caches: root.appendingPathComponent("caches", isDirectory: true))
         let made = DeviceUID.device(places)
         #expect(DeviceUID.valid(made))
         #expect(DeviceUID.device(places) == made)
@@ -42,8 +43,8 @@ import Testing
     @Test func anAdoptedIdentityIsTheOneSessionsUseAndABadOneIsRefused() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-uid-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        let places = NxnativePlaces(root: root, caches: root.appendingPathComponent("caches", isDirectory: true))
-        let runtime = NxnativeRuntime(places: places)
+        let places = EngineFolders(root: root, caches: root.appendingPathComponent("caches", isDirectory: true))
+        let runtime = NxnativeRuntime(saves: KeptSaves(places: places))
         await #expect(throws: Reason.malformed) { try await runtime.adoptDeviceIdentity("not hex") }
         try await runtime.adoptDeviceIdentity("00AB00CD00EF0011")
         #expect(DeviceUID.device(places) == "00ab00cd00ef0011")

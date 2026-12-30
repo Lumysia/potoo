@@ -4,6 +4,7 @@ import PotooGameApps
 import PotooICloud
 import PotooInterface
 import PotooMacNative
+import PotooKeeping
 import PotooNxnative
 import PotooPPSSPP
 import PotooS2Arm
@@ -15,10 +16,10 @@ public enum SessionProgram {
     private static let wrongUse: Int32 = 64
 
     public static func run() async -> Never {
-        await run { NxnativeRuntime(places: $0) }
+        await run { KeptSaves(places: $0) }
     }
 
-    package static func run(store: (NxnativePlaces) -> any SharedSaves) async -> Never {
+    package static func run(store: (EngineFolders) -> any SharedSaves) async -> Never {
         guard let arguments = KeeperProgram.Arguments(Array(CommandLine.arguments.dropFirst())) else { exit(wrongUse) }
         let saves = store(arguments.places)
         guard let games = games(of: arguments.engine, places: arguments.places, saves: saves) else { exit(wrongUse) }
@@ -40,7 +41,7 @@ public enum SessionProgram {
         }
     }
 
-    private static func games(of engine: EngineID, places: NxnativePlaces, saves: any SharedSaves) -> (any FollowedGames)? {
+    private static func games(of engine: EngineID, places: EngineFolders, saves: any SharedSaves) -> (any FollowedGames)? {
         if engine == .nxnative { return NxnativeGames() }
         let engines: [any GameAppEngine] = [MacNativeEngine(screenshots: nil), PSPEngine(), S2ArmEngine()]
         return engines.first { $0.id == engine }.map { GameKeeper($0, places: places, saves: saves) }

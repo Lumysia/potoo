@@ -1,6 +1,6 @@
 import Foundation
 import PotooInterface
-import PotooNxnative
+import PotooKeeping
 
 package struct PlayedSave: Codable, Hashable, Sendable {
     package var part: SavePart

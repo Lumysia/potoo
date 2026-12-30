@@ -1,6 +1,7 @@
 import EngineStandIns
 import Foundation
 import PotooInterface
+import PotooKeeping
 import PotooNxnative
 import PotooSaveSync
 import Testing
@@ -41,7 +42,7 @@ struct Cloud {
         let bench = try Bench(), app = bench.app()
         defer { bench.remove() }
         try await bench.put(text, as: part, in: app)
-        try await app.store.allowSend(of: Bench.title, part: part, over: digest(part, in: app), damage: nil, in: place)
+        try await app.store.saves.allowSend(of: Bench.title, part: part, over: digest(part, in: app), damage: nil, in: place)
         guard try await app.store.sendSave(of: Bench.title, part: part, cloud: place, over: nil) else { throw Reason.cloudUnavailable }
     }
 

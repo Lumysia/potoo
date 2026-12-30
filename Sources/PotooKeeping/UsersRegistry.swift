@@ -1,7 +1,7 @@
 import Foundation
 import PotooInterface
 
-enum UsersRegistry {
+package enum UsersRegistry {
     static func text(_ users: [UserSlot: String]) -> String? {
         guard !users.isEmpty else { return nil }
         let mask = users.keys.reduce(0) { $0 | 1 << ($1.rawValue - 1) }
@@ -20,7 +20,7 @@ enum UsersRegistry {
         return names
     }
 
-    static func write(_ users: [UserSlot: String], save: URL) throws(Reason) {
+    package static func write(_ users: [UserSlot: String], save: URL) throws(Reason) {
         guard let text = text(users) else { return }
         let file = URL(fileURLWithPath: save.path + ".users")
         do {

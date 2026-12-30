@@ -1,6 +1,6 @@
 import Foundation
 import PotooInterface
-import PotooNxnative
+import PotooKeeping
 
 extension GameAppRuntime {
     public func saveReport(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) async throws(Reason) -> SaveReport {

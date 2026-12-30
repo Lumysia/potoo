@@ -4,11 +4,11 @@ import PotooInterface
 
 /// Games keep these ids in their saves, so a player needs the same one on every device and in any
 /// slot.
-enum DeviceUID {
+package enum DeviceUID {
     private static let fileName = "device-uid"
     private static let firstUser: UInt64 = 0x7862_6c00_0000_0001
 
-    static func users(of plan: SessionPlan, device: String) -> String? {
+    package static func users(of plan: SessionPlan, device: String) -> String? {
         guard let console = console(of: plan) else { return nil }
         let mine = console + userHalf(of: .primary)
         var ids = [plan.userSlot: mine]
@@ -43,7 +43,7 @@ enum DeviceUID {
         return valid(id) ? id : nil
     }
 
-    static func device(_ places: NxnativePlaces) -> String {
+    package static func device(_ places: EngineFolders) -> String {
         if let text = stored(in: places.root) { return text }
         let made = hex((0..<8).map { _ in UInt8.random(in: .min ... .max) })
         try? FileManager.default.createDirectory(at: places.root, withIntermediateDirectories: true)
@@ -51,7 +51,7 @@ enum DeviceUID {
         return made
     }
 
-    static func adopt(_ identity: String, places: NxnativePlaces) throws(Reason) {
+    static func adopt(_ identity: String, places: EngineFolders) throws(Reason) {
         try store(identity, in: places.root)
     }
 

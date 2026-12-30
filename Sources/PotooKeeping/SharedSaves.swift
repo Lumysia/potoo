@@ -33,55 +33,30 @@ package protocol SharedSaves: PlacedSaves {
 }
 
 /// The saves of a game that is starting, for the start itself: everyone else is kept out already.
-struct StartingSaves: PlacedSaves {
-    let calls: any SaveCalls
+package struct StartingSaves: PlacedSaves {
+    private let calls: any SaveCalls
 
-    func saveReport(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) async throws(Reason) -> SaveReport {
+    package init(calls: any SaveCalls) {
+        self.calls = calls
+    }
+
+    package func saveReport(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) async throws(Reason) -> SaveReport {
         try await offThePool { [calls] () throws(Reason) in try calls.report(of: title, part: part, cloud: cloud) }
     }
 
-    func exportCloudSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to folder: URL) async throws(Reason) {
+    package func exportCloudSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to folder: URL) async throws(Reason) {
         try await offThePool { [calls] () throws(Reason) in try calls.exportCloud(of: title, part: part, cloud: cloud, expecting: digest, to: folder) }
     }
 
-    func exportLocalSave(of title: TitleID, part: SavePart, to folder: URL) async throws(Reason) {
+    package func exportLocalSave(of title: TitleID, part: SavePart, to folder: URL) async throws(Reason) {
         try await offThePool { [calls] () throws(Reason) in try calls.exportLocal(of: title, part: part, to: folder) }
     }
 
-    func restoreSave(of title: TitleID, part: SavePart, from folder: URL) async throws(Reason) -> SaveVersion {
+    package func restoreSave(of title: TitleID, part: SavePart, from folder: URL) async throws(Reason) -> SaveVersion {
         try await offThePool { [calls] () throws(Reason) in try calls.restore(of: title, part: part, from: folder) }
     }
 
-    func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, damage: Digest?, in cloud: SaveCloudPlace) async throws(Reason) {
-        try await offThePool { [calls] () throws(Reason) in try calls.allowSend(of: title, part: part, over: digest, damage: damage, in: cloud) }
-    }
-}
-
-extension NxnativeRuntime: SharedSaves {
-    package func sendCopy(_ copy: URL, of title: TitleID, part: SavePart, cloud: SaveCloudPlace) async throws(Reason) -> Bool {
-        let saves = saves
-        return try await offThePool { () throws(Reason) in try saves.send(copy: copy, of: title, part: part, cloud: cloud) }
-    }
-
     package func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, damage: Digest?, in cloud: SaveCloudPlace) async throws(Reason) {
-        let saves = saves
-        try await workingOnSave(of: title) { () throws(Reason) in try saves.allowSend(of: title, part: part, over: digest, damage: damage, in: cloud) }
-    }
-
-    package func digest(ofSave folder: URL) async throws(Reason) -> Digest? {
-        let saves = saves
-        return try await offThePool { () throws(Reason) in try saves.hash(of: folder).map { Digest($0) } }
-    }
-
-    package func consoleUsers(of plan: SessionPlan) -> [UserSlot: String] {
-        DeviceUID.all(of: plan, device: DeviceUID.device(places))
-    }
-
-    package func lastCommit(of title: TitleID) throws(Reason) -> Int {
-        try lastCommitNumber(of: title)
-    }
-
-    package func recordCommit(_ number: Int, of title: TitleID) throws(Reason) {
-        try CommitNumbers(places.title(title)).record(number)
+        try await offThePool { [calls] () throws(Reason) in try calls.allowSend(of: title, part: part, over: digest, damage: damage, in: cloud) }
     }
 }

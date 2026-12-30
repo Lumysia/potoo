@@ -1,6 +1,7 @@
 #if os(macOS) || os(Linux)
 import Foundation
 import PotooInterface
+import PotooKeeping
 
 /// nxnative's games tell their own story and clone each save as they make it.
 package struct NxnativeGames: FollowedGames {

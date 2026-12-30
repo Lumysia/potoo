@@ -1,6 +1,6 @@
 import Foundation
 import PotooInterface
-import PotooNxnative
+import PotooKeeping
 
 /// How an engine's saves lie in files that come from elsewhere or leave Potoo.
 package protocol OutsideSaves: Sendable {

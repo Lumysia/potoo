@@ -1,5 +1,6 @@
 import Foundation
 import PotooInterface
+@testable import PotooKeeping
 @testable import PotooNxnative
 
 package struct NxnativeStandIn: StandIn {
@@ -71,17 +72,16 @@ package struct NxnativeStandIn: StandIn {
         if kinds == [.device] { mark(.device) }
     }
 
-    package static func places(in root: URL) -> NxnativePlaces {
-        NxnativePlaces(root: root.appendingPathComponent("engine", isDirectory: true), caches: root.appendingPathComponent("caches", isDirectory: true), screenshots: root.appendingPathComponent("screenshots", isDirectory: true))
+    package static func places(in root: URL) -> EngineFolders {
+        EngineFolders(root: root.appendingPathComponent("engine", isDirectory: true), caches: root.appendingPathComponent("caches", isDirectory: true), screenshots: root.appendingPathComponent("screenshots", isDirectory: true))
     }
 
-    package static func store(at places: NxnativePlaces) -> NxnativeRuntime {
-        NxnativeRuntime(places: places, starter: KeptStarter(keeper: nil), saves: saves(at: places))
+    package static func store(at places: EngineFolders) -> KeptSaves {
+        KeptSaves(places: places, calls: saves(at: places))
     }
 
     package static func runtime(in root: URL, keeper: any SessionKeeper, pace: SessionPace = pace) -> NxnativeRuntime {
-        let places = places(in: root)
-        return NxnativeRuntime(places: places, starter: KeptStarter(keeper: keeper), pace: pace, saves: saves(at: places))
+        NxnativeRuntime(saves: store(at: places(in: root)), starter: KeptStarter(keeper: keeper), pace: pace)
     }
 
     static func keptHere(in root: URL) -> KeptHere {
@@ -97,7 +97,7 @@ package struct NxnativeStandIn: StandIn {
         return Digest(digest)
     }
 
-    private static func saves(at places: NxnativePlaces) -> any SaveCalls {
+    private static func saves(at places: EngineFolders) -> any SaveCalls {
         #if canImport(Darwin)
         platformSaveCalls(places)
         #else

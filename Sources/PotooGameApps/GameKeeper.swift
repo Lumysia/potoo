@@ -1,13 +1,13 @@
 import Foundation
 import PotooInterface
-import PotooNxnative
+import PotooKeeping
 
 package struct GameKeeper: FollowedGames {
     private let games: any GameAppEngine
     private let root: URL
     private let saves: any SharedSaves
 
-    package init(_ games: any GameAppEngine, places: NxnativePlaces, saves: any SharedSaves) {
+    package init(_ games: any GameAppEngine, places: EngineFolders, saves: any SharedSaves) {
         self.init(games, root: places.folder(of: games.id), saves: saves)
     }
 
@@ -32,11 +32,5 @@ package struct GameKeeper: FollowedGames {
 
     func title(_ title: TitleID) -> URL {
         root.appendingPathComponent("titles", isDirectory: true).appendingPathComponent(title.rawValue, isDirectory: true)
-    }
-}
-
-extension NxnativePlaces {
-    func folder(of engine: EngineID) -> URL {
-        root.appendingPathComponent(engine.rawValue, isDirectory: true)
     }
 }

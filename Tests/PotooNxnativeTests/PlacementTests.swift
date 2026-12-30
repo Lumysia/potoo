@@ -3,6 +3,7 @@ import Foundation
 import PotooInterface
 import PotooParts
 import Testing
+@testable import PotooKeeping
 @testable import PotooNxnative
 
 @Suite struct PlacementTests {
@@ -41,7 +42,7 @@ import Testing
         let files: [Digest: URL] = ["code": chunks.appendingPathComponent("code"), "romfs": chunks.appendingPathComponent("romfs"), "pso": chunks.appendingPathComponent("pso")]
         for file in files.values { try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: file.path) }
         let build = InstalledBuild(request: "r1", artifact: manifest, files: files, folder: root.appendingPathComponent("placed", isDirectory: true))
-        try await NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("engine"), caches: root.appendingPathComponent("caches", isDirectory: true))).place(build)
+        try await NxnativeRuntime(saves: KeptSaves(places: EngineFolders(root: root.appendingPathComponent("engine"), caches: root.appendingPathComponent("caches", isDirectory: true)))).place(build)
         let layout = GameLayout(folder: build.folder)
         #expect(FileManager.default.isExecutableFile(atPath: layout.launcher.path))
         #expect(try FileManager.default.destinationOfSymbolicLink(atPath: layout.app.appendingPathComponent("Contents/Current").path) == "MacOS")
@@ -49,7 +50,7 @@ import Testing
         let pipelines = try #require(layout.pipelineArchive)
         #expect(pipelines.lastPathComponent == "pipelines")
         #expect(try FileManager.default.contentsOfDirectory(atPath: pipelines.path) == ["g17p.pso"])
-        let runtime = NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("engine"), caches: root.appendingPathComponent("caches", isDirectory: true)))
+        let runtime = NxnativeRuntime(saves: KeptSaves(places: EngineFolders(root: root.appendingPathComponent("engine"), caches: root.appendingPathComponent("caches", isDirectory: true))))
         let mac = DeviceInfo(id: "mac-1", deviceClass: .mac, os: OSVersion(26, 6), gpuArchitecture: "g17p")
         let phone = DeviceInfo(id: "phone-1", deviceClass: .iPhone, os: OSVersion(26), gpuArchitecture: "g17p")
         #expect(await runtime.launchBlocker(of: build, on: mac) == nil)
@@ -92,7 +93,7 @@ import Testing
         let manifest = ArtifactManifest(engine: .nxnative, engineCommit: "4660126b", title: "0100000000010000", gameBuild: "b1", buildKey: "k", chunks: [Chunk(role: .code, digest: "code", size: 4)], engineData: try artifact.engineData())
         let files: [Digest: URL] = ["code": chunks.appendingPathComponent("code"), "late": chunks.appendingPathComponent("late")]
         let build = InstalledBuild(request: "r1", artifact: manifest, files: files, folder: root.appendingPathComponent("placed", isDirectory: true), joined: [Chunk(role: .pipelines, digest: "late", size: 9, variant: "applegpu_g17p")])
-        try await NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("engine"), caches: root.appendingPathComponent("caches", isDirectory: true))).place(build)
+        try await NxnativeRuntime(saves: KeptSaves(places: EngineFolders(root: root.appendingPathComponent("engine"), caches: root.appendingPathComponent("caches", isDirectory: true)))).place(build)
         let pipelines = try #require(GameLayout(folder: build.folder).pipelineArchive)
         #expect(try FileManager.default.contentsOfDirectory(atPath: pipelines.path).sorted() == ["applegpu_g17p.mtl4a", "prebuilt.tsv"])
     }

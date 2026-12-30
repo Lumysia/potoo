@@ -1,5 +1,6 @@
 import Foundation
 import PotooInterface
+import PotooKeeping
 import Synchronization
 
 protocol GameControl: Sendable {

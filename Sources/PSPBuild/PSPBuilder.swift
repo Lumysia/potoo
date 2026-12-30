@@ -53,7 +53,7 @@ public struct PSPBuilder: EngineBuilder {
         var found: [SourceDescription?] = []
         for (index, file) in files.enumerated() {
             let art = control.appending(path: "\(index)", directoryHint: .isDirectory)
-            found.append(try await PSPFile.read(file.url, with: reader, art: art).description(art: art))
+            found.append(SourceDescription(try await reader.read(file.url, art: art), art: art))
         }
         return found
     }
@@ -80,7 +80,7 @@ public struct PSPBuilder: EngineBuilder {
         if let setting = manifest.options.keys.sorted().first { throw Reason.unsupported.with(["setting": setting.rawValue]) }
         let release = try await release(manifest.engineCommit)
         try FileManager.default.createDirectory(at: job.outputFolder, withIntermediateDirectories: true, reason: "output")
-        let packages = try await PSPPackages(of: job, with: release.reader)
+        let packages = try await release.reader.packages(of: job)
         guard let build = packages.game.gameBuild(of: manifest.base, updatedBy: packages.update?.about) else { throw Reason.malformed.with(["source": manifest.base.rawValue]) }
         let (engine, place) = manifest.target.platform == .macOS ? (release.app, PSPGame.app) : (release.framework, PSPGame.framework)
         var parts = [
@@ -88,9 +88,9 @@ public struct PSPBuilder: EngineBuilder {
             try archive(release.assets, as: PSPGame.assets, .code, in: job.outputFolder.appending(path: "assets.tar")),
             EnginePart(role: .gameData, file: packages.file, path: PSPGame.file(ending: packages.file.pathExtension.lowercased())),
         ]
-        for (index, extra) in ([packages.update].compactMap { $0 } + packages.addons).enumerated() {
+        for (index, extra) in packages.extras.enumerated() {
             let folder = job.workFolder.appending(path: "extra-\(index)", directoryHint: .isDirectory)
-            _ = try await Tool.output(release.reader.path, ["--unpack", extra.file.path, folder.path], environment: PSPConfig.environment)
+            try await release.reader.unpack(extra.file, to: folder)
             parts.append(try archive(folder, as: extra.place, .gameData, in: job.outputFolder.appending(path: "extra-\(index).tar")))
             try? FileManager.default.removeItem(at: folder)
         }

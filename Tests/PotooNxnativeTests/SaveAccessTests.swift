@@ -4,6 +4,7 @@ import Foundation
 import PotooInterface
 import PotooTestSupport
 import Testing
+@testable import PotooKeeping
 @testable import PotooNxnative
 
 struct HeldSaves: StandInSaves {
@@ -63,7 +64,7 @@ private actor Done {
         await saves.untilHeld()
         let plan = try game.plan("wait")
         async let started = runtime.start(plan)
-        try await eventually { runtime.saveWork.waiting(for: build.title) == 1 }
+        try await eventually { runtime.saves.work.waiting(for: build.title) == 1 }
         let startedEarly = await runtime.running[plan.id] != nil
         saves.release.signal()
         #expect(!startedEarly)
@@ -89,7 +90,7 @@ private actor Done {
             _ = try await runtime.sendSave(of: title, part: .player(.primary), cloud: SaveCloudPlace(folder: folder, people: [:], device: nil), over: nil)
             await done.add("sent")
         }()
-        try await eventually { runtime.saveWork.waiting(for: title) == 1 }
+        try await eventually { runtime.saves.work.waiting(for: title) == 1 }
         let early = await done.names
         saves.release.signal()
         _ = try await (restored, sent)

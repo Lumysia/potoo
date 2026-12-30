@@ -3,6 +3,7 @@ import Foundation
 @testable import NXNativeBuild
 import PotooBuildHost
 import PotooInterface
+import PotooKeeping
 import PotooNxnative
 import PotooParts
 import Testing

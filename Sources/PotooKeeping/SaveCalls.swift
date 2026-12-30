@@ -2,7 +2,7 @@ import Dispatch
 import Foundation
 import PotooInterface
 
-protocol SaveCalls: Sendable {
+package protocol SaveCalls: Sendable {
     func report(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) throws(Reason) -> SaveReport
     func exportCloud(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to target: URL) throws(Reason)
     func send(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, over known: Digest?) throws(Reason) -> Bool
@@ -25,7 +25,7 @@ protocol SaveCalls: Sendable {
 #if canImport(Darwin)
 extension SaveStore: SaveCalls {}
 
-func platformSaveCalls(_ places: NxnativePlaces) -> any SaveCalls {
+package func platformSaveCalls(_ places: EngineFolders) -> any SaveCalls {
     SaveStore(places: places)
 }
 #else
@@ -49,7 +49,7 @@ struct NoSaveCalls: SaveCalls {
     func tryOut(_ folder: URL) throws(Reason) { throw Reason.unsupported }
 }
 
-func platformSaveCalls(_ places: NxnativePlaces) -> any SaveCalls {
+package func platformSaveCalls(_ places: EngineFolders) -> any SaveCalls {
     NoSaveCalls()
 }
 #endif

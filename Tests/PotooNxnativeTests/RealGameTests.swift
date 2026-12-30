@@ -7,6 +7,7 @@ import PotooInterface
 import PotooSaveSync
 import PotooTestSupport
 import Testing
+@testable import PotooKeeping
 @testable import PotooNxnative
 
 /// A placed game, a script of `DM_KEYS` steps and a mod folder with an unchanged copy of files the
@@ -65,7 +66,7 @@ private struct Device {
     }
 
     let build: InstalledBuild
-    let places: NxnativePlaces
+    let places: EngineFolders
     private let keeper: KeeperProgram
 
     init(_ name: String, in root: URL, build: InstalledBuild) {
@@ -76,7 +77,7 @@ private struct Device {
     }
 
     func runtime(keys: String? = nil) -> NxnativeRuntime {
-        NxnativeRuntime(places: places, starter: QuietStarter(kept: KeptStarter(keeper: keeper), keys: keys))
+        NxnativeRuntime(saves: KeptSaves(places: places), starter: QuietStarter(kept: KeptStarter(keeper: keeper), keys: keys))
     }
 
     /// The app is gone from the first frame on, and comes back when the game has ended.
