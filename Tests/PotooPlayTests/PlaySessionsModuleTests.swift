@@ -413,6 +413,33 @@ private func record(_ session: String, on device: DeviceRef, from start: Date, m
         await sessions.waitUntilSettled(id)
     }
 
+    @Test(arguments: [RoomState.Kind.friends, .public]) func onlyAFriendRoomsGameListsFriends(kind: RoomState.Kind) async throws {
+        let device = try await FakeScenario.standard().device
+        let sessions = try module(on: device, database: try DatabaseQueue())
+        let burrow = FakeBurrow(.fresh("Mira"))
+        try await burrow.burrow.data.register(DataKinds.all)
+        let ines = burrow.requestFriendship(from: Profile(name: "Ines"))
+        try await burrow.burrow.friends.accept(ines)
+        await sessions.connect(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
+        let spec = RoomSpec(title: lantern, gameName: "Lantern Valley", compatibility: try await sessions.compatibility(of: lantern), capacity: 4)
+        let seat = try await sessions.seat(for: lantern, in: kind)
+        let room = kind == .public ? try await device.rooms.openPublic(spec, as: seat, consented: true) : try await device.rooms.open(spec, as: seat)
+
+        let id = try await sessions.start(LaunchRequest(title: lantern, room: room.id), decisions: FakeLaunchDecisions())
+        let engine = try #require(await device.engine.session(id))
+        #expect(engine.plan.friends.isEmpty == (kind == .public))
+        try burrow.setPresence(.online(nil), of: ines)
+        let update = EngineCommand.friends([SessionFriend(person: PersonRef(ines), name: "Ines", online: true)])
+        if kind == .friends {
+            try await eventually { await engine.received.contains(update) }
+        } else {
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(await !engine.received.contains(update))
+        }
+        await engine.end(.exited)
+        await sessions.waitUntilSettled(id)
+    }
+
     @Test func aLocalPlayerHasNoFriendList() async throws {
         let scenario = try await FakeScenario.standard()
         let sessions = try module(on: scenario.device, database: try DatabaseQueue())
