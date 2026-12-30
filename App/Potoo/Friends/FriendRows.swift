@@ -67,13 +67,7 @@ struct FriendRowContent<Accessory: View>: View {
         } subtitle: {
             VStack(alignment: .leading, spacing: 2) {
                 if let playing = row.playing {
-                    Label {
-                        Text("Playing \(playing.gameName)")
-                    } icon: {
-                        GameBadge(title: playing.title, size: 16)
-                    }
-                    .foregroundStyle(Theme.playing)
-                    .lineLimit(1)
+                    PlayingLine(playing: playing)
                 }
                 if let chat = row.chat, chat.last != nil {
                     ChatPreview(chat: chat)
@@ -85,6 +79,20 @@ struct FriendRowContent<Accessory: View>: View {
         } accessory: {
             accessory
         }
+    }
+}
+
+struct PlayingLine: View {
+    let playing: PlayingStatus
+
+    var body: some View {
+        Label {
+            Text("Playing \(playing.gameName)")
+        } icon: {
+            GameBadge(title: playing.title, size: 16)
+        }
+        .foregroundStyle(Theme.playing)
+        .lineLimit(1)
     }
 }
 

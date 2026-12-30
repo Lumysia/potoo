@@ -16,6 +16,7 @@ Potoo is young. Not every game runs, and some run with faults.
 
 ### All changes
 
+- Invite Friends, New Group, Add People and sharing a mod pick friends from the same list, sorted as the Friends tab is, with your favorites first and a search field on top. Search also finds a friend you gave a nickname by their own name. A mod can be sent to several friends and groups without opening the sheet again.
 - Potoo plays PSP games on iPhone, iPad and Mac, with PPSSPP. A Mac that builds games takes them as ISO, CSO, CHD or PBP, with PKG for updates and add-ons, and passes them on without a build. They have saves with a history, settings, cheats and texture packs, and friends in a room play their ad hoc modes together.
 - In a public room, a game's own friend list shows only the players in that room, not your friends from outside it.
 - Like, Comment and Share under a post are the same size and sit on one line.
