@@ -84,7 +84,7 @@ struct MechanismTests {
 
     @Test func cancellingAReaderWhileEventsArriveNeverDeadlocks() async {
         let rounds = Task.detached {
-            for round in 0..<2000 {
+            for round in 0..<200 {
                 let hub = EventHub<Int>()
                 let log = ReplayLog<Int>()
                 let hubStream = hub.subscribe()

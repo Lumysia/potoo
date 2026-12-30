@@ -32,16 +32,11 @@ struct DevicesModelTests {
         let model = app.devices(on: try #require(app.identity.burrow))
         let payload = LinkPayload.text(qr: Data([1, 2, 3, 4]), shortCode: "K7Q2-9F3M")
         let seen = Seen<Bool>()
-        let watching = Task {
-            for await state in Observations({ model.adding }) {
-                if case .compare(_, let confirmed) = state { seen.add(confirmed) }
-            }
-        }
+        seen.followWhatLeaves { if case .compare(_, let confirmed) = model.adding { confirmed } else { nil } }
         let adding = Task { await model.add(link: payload) }
-        try await eventually { seen.values == [false] }
+        try await eventually { if case .compare = model.adding { true } else { false } }
         await model.confirmWords(match: true, for: "test")
         await adding.value
-        watching.cancel()
         #expect(seen.values == [false, true])
     }
 
@@ -217,4 +212,14 @@ final class Seen<Value: Sendable>: @unchecked Sendable {
     var values: [Value] { lock.withLock { stored } }
 
     func add(_ value: Value) { lock.withLock { stored.append(value) } }
+
+    /// Notes every state as the next one replaces it, also one gone before `Observations` would look.
+    @MainActor func followWhatLeaves(_ state: @escaping @MainActor () -> Value?) {
+        withObservationTracking { _ = state() } onChange: {
+            MainActor.assumeIsolated {
+                if let leaving = state() { self.add(leaving) }
+                self.followWhatLeaves(state)
+            }
+        }
+    }
 }
