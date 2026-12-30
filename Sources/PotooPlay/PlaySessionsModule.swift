@@ -38,6 +38,7 @@ public actor PlaySessionsModule: PlaySessions {
     private struct Running {
         var summary: ActiveSession
         var connection: any EngineSession
+        var listsFriends: Bool
     }
 
     private let database: any DatabaseWriter
@@ -76,7 +77,8 @@ public actor PlaySessionsModule: PlaySessions {
         defer { starting = false }
         try await settleEvidence(blocking: request.title)
         let elsewhere = await presence.playingElsewhere(request.title)
-        let launch = try await LaunchPreparation.prepare(request, on: device, parts: parts, decisions: decisions, history: try await records(of: request.title), onlineIdentity: identity, friends: await currentFriends(), ring: await ring?(), playingElsewhere: elsewhere)
+        let listsFriends = await listsFriends(in: request.room)
+        let launch = try await LaunchPreparation.prepare(request, on: device, parts: parts, decisions: decisions, history: try await records(of: request.title), onlineIdentity: identity, friends: listsFriends ? await currentFriends() : [], ring: await ring?(), playingElsewhere: elsewhere)
         let plan = launch.plan
         let followed = launch.followed
         let connection: any EngineSession
@@ -89,6 +91,7 @@ public actor PlaySessionsModule: PlaySessions {
         LaunchPreparation.log.note("start session=\(plan.id.rawValue) phase=engine-started")
         let capabilities = await followed.runtime.capabilities(of: plan.build, on: device)
         follow(connection, followed, summary: ActiveSession(id: plan.id, title: request.title, started: Date(), room: followed.room, capabilities: capabilities))
+        follow(connection, followed, summary: ActiveSession(id: plan.id, title: request.title, started: Date(), room: followed.room, capabilities: capabilities), listsFriends: listsFriends)
         if leavesSound { _ = await leaveSound(toCall: true) }
         if let room = followed.room, let rooms = parts.rooms {
             do throws(Reason) {
@@ -279,8 +282,13 @@ public actor PlaySessionsModule: PlaySessions {
         await friends?.current() ?? []
     }
 
+    private func listsFriends(in room: RoomRef?) async -> Bool {
+        guard let room else { return true }
+        return await parts.rooms?.state(of: room)?.kind == .friends
+    }
+
     private func sendFriends() async {
-        guard let running else { return }
+        guard let running, running.listsFriends else { return }
         let friends = await currentFriends()
         do throws(Reason) {
             try await running.connection.send(.friends(friends))
@@ -297,8 +305,8 @@ public actor PlaySessionsModule: PlaySessions {
         }
     }
 
-    private func follow(_ connection: any EngineSession, _ followed: Followed, summary: ActiveSession) {
-        running = Running(summary: summary, connection: connection)
+    private func follow(_ connection: any EngineSession, _ followed: Followed, summary: ActiveSession, listsFriends: Bool = true) {
+        running = Running(summary: summary, connection: connection, listsFriends: listsFriends)
         let started = AsyncStream<Void>.makeStream()
         startedSignals[followed.id] = started.stream
         watchers[followed.id] = Task {
