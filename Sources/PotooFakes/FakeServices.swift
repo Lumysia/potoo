@@ -216,7 +216,8 @@ public actor FakeRoomServer: RoomServer {
     private let port: UInt16
     public private(set) var configuration: RoomServerConfiguration?
     public private(set) var clients: [any LANStream] = []
-    private var matchedAccounts: Set<String> = []
+    public private(set) var callers: [LANEndpoint] = []
+    private var matchedPlayers: Set<RoomServerPlayer> = []
     public private(set) var held: [KeptRecord] = []
     public private(set) var seeingOwnOnly: Set<String> = []
     public private(set) var friends: [String: Set<String>] = [:]
@@ -236,7 +237,7 @@ public actor FakeRoomServer: RoomServer {
 
     public func stop() async {
         configuration = nil
-        matchedAccounts = []
+        matchedPlayers = []
         held = []
         seeingOwnOnly = []
         friends = [:]
@@ -245,11 +246,12 @@ public actor FakeRoomServer: RoomServer {
 
     public func isRunning() async -> Bool { configuration != nil }
 
-    public func connect(port: UInt16) throws(Reason) -> any LANStream {
+    public func connect(from: LANEndpoint, port: UInt16) throws(Reason) -> any LANStream {
         guard configuration != nil else { throw .roomServerNotRunning }
         guard port == self.port else { throw .notFound }
         let (server, client) = MemoryLANStream.pair()
         clients.append(server)
+        callers.append(from)
         return client
     }
 
@@ -257,10 +259,14 @@ public actor FakeRoomServer: RoomServer {
         FakeResponder(natCheck: Set(lan.natCheck))
     }
 
-    public func matched() -> Set<String> { matchedAccounts }
+    public func matched() -> Set<RoomServerPlayer> { matchedPlayers }
 
     public func match(_ accounts: Set<String>) {
-        if configuration != nil { matchedAccounts = accounts }
+        match(players: Set(accounts.map { .account($0) }))
+    }
+
+    public func match(players: Set<RoomServerPlayer>) {
+        if configuration != nil { matchedPlayers = players }
     }
 
     public func log(_ event: String) {

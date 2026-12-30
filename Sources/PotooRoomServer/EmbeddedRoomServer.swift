@@ -39,7 +39,7 @@ public actor EmbeddedRoomServer: PotooInterface.RoomServer {
 
     public func isRunning() async -> Bool { running != nil }
 
-    public func connect(port: UInt16) async throws(Reason) -> any LANStream {
+    public func connect(from: LANEndpoint, port: UInt16) async throws(Reason) -> any LANStream {
         guard let running else { throw .roomServerNotRunning }
         guard port == RoomServerKit.RoomServer.gamePort else { throw .notFound }
         guard let stream = Loopback.connect(to: running.port, queue: queue) else { throw .roomServerNotRunning }
@@ -50,9 +50,9 @@ public actor EmbeddedRoomServer: PotooInterface.RoomServer {
         RoomResponder(lan)
     }
 
-    public func matched() async -> Set<String> {
+    public func matched() async -> Set<RoomServerPlayer> {
         guard running != nil else { return [] }
-        return Set(RoomServerKit.RoomServer.matched().map(Self.account))
+        return Set(RoomServerKit.RoomServer.matched().map { .account(Self.account($0)) })
     }
 
     public func keep(_ records: [PotooInterface.KeptRecord]) async {

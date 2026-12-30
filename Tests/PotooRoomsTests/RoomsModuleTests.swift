@@ -51,6 +51,8 @@ import Testing
         #expect(await server.receive() == Data("login".utf8))
         try await server.send(Data("ticket".utf8))
         #expect(await toServer.receive() == Data("ticket".utf8))
+        _ = await hostGame.port.open(from: 50002, to: LANEndpoint(LANAddress(10, 13, 255, 252), FakeRoomServer.gamePort))
+        try await eventually { await host.server.callers == [LANEndpoint(guestOnline.lan.address, 50000), LANEndpoint(hostOnline.lan.address, 50002)] }
 
         await hostGame.port.listen(on: 7000)
         let toHost = await guestGame.port.open(from: 50001, to: LANEndpoint(hostOnline.lan.address, 7000))
@@ -73,6 +75,10 @@ import Testing
         await host.server.match(["00000000000000a1", "00000000000000b2"])
         try await eventually { await guest.rooms.diagnostics(of: room.id)?.matched == true }
         #expect(await host.rooms.diagnostics(of: room.id)?.matched == true)
+        await host.server.match(players: [])
+        try await eventually { await guest.rooms.diagnostics(of: room.id)?.matched == false }
+        await host.server.match(players: [.address(hostOnline.lan.address), .address(guestOnline.lan.address)])
+        try await eventually { await guest.rooms.diagnostics(of: room.id)?.matched == true }
 
         guestGame.end()
         try await eventually { await host.rooms.state(of: room.id)?.playing == [1] }

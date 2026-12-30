@@ -63,6 +63,14 @@ public struct RecordedScore: Hashable, Sendable {
     }
 }
 
+/// A player as a room server knows them.
+public enum RoomServerPlayer: Hashable, Sendable {
+    /// By the account their game signs in with (`Seat.account`).
+    case account(String)
+    /// By their seat's address, for a game that has no accounts.
+    case address(LANAddress)
+}
+
 /// The game's official online services, played on the host's device for one room at a time,
 /// and the answers every member's device gives its own game (`responder`). Only one server can
 /// run per process; on iOS it starts before the game. The server trusts whoever reaches it:
@@ -75,14 +83,15 @@ public protocol RoomServer: Sendable {
     func stop() async
     func isRunning() async -> Bool
     /// A connection to the running server, for a game's stream to the server's address;
-    /// `roomServerNotRunning` without one, `notFound` for a port it doesn't serve.
-    func connect(port: UInt16) async throws(Reason) -> any LANStream
+    /// `roomServerNotRunning` without one, `notFound` for a port it doesn't serve. The room says
+    /// which seat `from` is, so a server never has to believe what the game says about it.
+    func connect(from: LANEndpoint, port: UInt16) async throws(Reason) -> any LANStream
     /// The NAT check and relay answers for the game on `lan`, made once per session, for the
     /// `services` its room runs. Others' packets aren't its to answer.
     func responder(for lan: LANPlan, services: Set<OnlineService>) -> any LANResponder
-    /// The accounts (`Seat.account`) whose games share a game session on the running server with
-    /// another player; empty when none runs.
-    func matched() async -> Set<String>
+    /// The players whose games share a game session on the running server with another player;
+    /// empty when none runs.
+    func matched() async -> Set<RoomServerPlayer>
     /// Gives the running server records kept from earlier rooms of the same game, so its boards
     /// and stored data hold them again; a record it can't read is skipped, and none is told
     /// back through `kept`.

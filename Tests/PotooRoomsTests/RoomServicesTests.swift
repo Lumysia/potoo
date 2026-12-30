@@ -7,6 +7,7 @@ import Testing
 struct RoomServicesTests {
     private let one = FakeRoomServer(services: ["one"], port: 1)
     private let two = FakeRoomServer(services: ["two"], port: 2)
+    private let caller = LANEndpoint(LANAddress(10, 13, 0, 2), 50000)
     private var both: RoomServices { RoomServices([one, two]) }
 
     private func room(_ services: Set<OnlineService>, in room: RoomRef = "room") -> RoomServerConfiguration {
@@ -34,10 +35,10 @@ struct RoomServicesTests {
     @Test func aStreamGoesToTheServerThatAnswersOnItsPort() async throws {
         let services = both
         try await services.start(room(["one", "two"]))
-        _ = try await services.connect(port: 2)
+        _ = try await services.connect(from: caller, port: 2)
         #expect(await one.clients.isEmpty)
         #expect(await two.clients.count == 1)
-        await #expect(throws: Reason.notFound) { _ = try await services.connect(port: 3) }
+        await #expect(throws: Reason.notFound) { _ = try await services.connect(from: caller, port: 3) }
     }
 
     @Test func aServiceThisVersionLacksStartsNothing() async throws {

@@ -98,7 +98,7 @@ actor RoomNetwork {
     private func opened(_ connection: LANConnection) async {
         let to = connection.to
         if to.address == RoomAddresses.server, let server {
-            await serve(connection.stream, port: to.port, on: server)
+            await serve(connection.stream, from: LANEndpoint(RoomAddresses.address(of: seat ?? RoomsModule.hostSeat), connection.from.port), port: to.port, on: server)
             return
         }
         let target = to.address == RoomAddresses.server ? RoomsModule.hostSeat : RoomAddresses.seat(of: to.address)
@@ -122,8 +122,8 @@ actor RoomNetwork {
         splice(connection.stream, stream, key: key)
     }
 
-    private func serve(_ game: any LANStream, port: UInt16, on server: any RoomServer) async {
-        guard let upstream = try? await server.connect(port: port) else {
+    private func serve(_ game: any LANStream, from: LANEndpoint, port: UInt16, on server: any RoomServer) async {
+        guard let upstream = try? await server.connect(from: from, port: port) else {
             await game.close()
             return
         }
@@ -152,11 +152,11 @@ actor RoomNetwork {
     private func accept(_ id: UInt32, from sender: Int, to: LANEndpoint, fromPort: UInt16) async {
         let key = StreamKey(opener: sender, id: id)
         let stream = RoomStream(id: id, peer: sender, opener: false, link: link)
-        let local: (any LANStream)?
+        let from = LANEndpoint(RoomAddresses.address(of: sender), fromPort), local: (any LANStream)?
         if to.address == RoomAddresses.server, let server {
-            local = try? await server.connect(port: to.port)
+            local = try? await server.connect(from: from, port: to.port)
         } else if let game, to.address == game.plan.address {
-            local = try? await game.port.connect(from: LANEndpoint(RoomAddresses.address(of: sender), fromPort), to: to)
+            local = try? await game.port.connect(from: from, to: to)
         } else {
             local = nil
         }
