@@ -7,8 +7,14 @@ package protocol RunningGame: Sendable {
     func isRunning() -> Bool
     func stop(asking: Bool) async
     func overlay(_ state: OverlayState) async
+    /// A call takes the app's audio session, or has given it back. A game of its own process has its own.
+    func leaveSound(_ isLeft: Bool) async
     func bringForward() async -> Bool
     func overlayRequests() -> AsyncStream<Void>
+}
+
+extension RunningGame {
+    package func leaveSound(_ isLeft: Bool) async {}
 }
 
 /// How a device runs the games of an engine.

@@ -16,6 +16,8 @@ Potoo is young. Not every game runs, and some run with faults.
 
 ### All changes
 
+- Potoo plays PSP games on iPhone, iPad and Mac, with PPSSPP. A Mac that builds games takes them as ISO, CSO, CHD or PBP, with PKG for updates and add-ons, and passes them on without a build. They have saves with a history, settings, cheats and texture packs, and friends in a room play their ad hoc modes together.
+- In a public room, a game's own friend list shows only the players in that room, not your friends from outside it.
 - Potoo for Mac updates itself. It looks for a new version once a day and shows what's new, though not while you play, are in a room or download a game. A Mac that builds games finishes the build it is on before its host is updated. Potoo › Check for Updates… looks right away. Settings › Updates turns the daily look off, or lets Potoo install new versions by itself.
 - The build host on a Mac can be removed, with a button on its page. It shows how much its engines, settings and finished builds take, keeps the builds unless you choose otherwise, and leaves the build hosts of the people who use it. Your game files stay.
 - Potoo Build Host is a second, small Mac app for a Mac that only prepares games. It has the build host's page and nothing else, updates itself, and can be on the same Mac as Potoo.

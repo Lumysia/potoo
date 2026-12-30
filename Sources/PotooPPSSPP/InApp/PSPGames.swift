@@ -87,6 +87,8 @@ private struct DeviceStage: PSPStage {
         sound.pause(paused)
     }
 
+    func restartSound() { sound.restart() }
+
     func holdInput(_ hold: Bool) { screen.holdInput(hold) }
 
     func end() async {
