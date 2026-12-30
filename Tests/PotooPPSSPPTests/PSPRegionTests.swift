@@ -27,6 +27,10 @@ struct PSPRegionTests {
         #expect(alone.sharedPlay == nil && alone.difference(from: europe) == .gameVersion)
     }
 
+    @Test func guestsPlayWhereTheGameRunsInTheApp() {
+        #expect(PSPEngine(.framework).capabilities.contains(.guests) && !PSPEngine(.app).capabilities.contains(.guests))
+    }
+
     @Test func onlyADiscHasCheats() {
         let engine = PSPEngine(.app)
         #expect(engine.capabilities(of: "PSP-ULUS10511").contains(.cheats))
