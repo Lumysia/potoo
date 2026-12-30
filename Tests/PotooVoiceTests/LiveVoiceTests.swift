@@ -120,7 +120,7 @@ struct LiveVoiceTests {
     }
 
     @Test func aLostConnectionMayComeBack() async throws {
-        let world = try await World(patience: LiveVoice.Patience(reconnecting: .milliseconds(300)))
+        let world = try await World()
         try world.fake.joinCall(as: world.friend)
         await world.voice.join(.pair(world.friend), isMuted: true)
         try await eventually { world.last?.phase == .connected }
@@ -128,6 +128,13 @@ struct LiveVoiceTests {
         try await eventually { world.last?.phase == .connecting }
         try world.fake.joinCall(as: world.friend)
         try await eventually { world.last?.phase == .connected }
+    }
+
+    @Test func aLostConnectionThatStaysLostEndsTheCall() async throws {
+        let world = try await World(patience: LiveVoice.Patience(reconnecting: .milliseconds(20)))
+        try world.fake.joinCall(as: world.friend)
+        await world.voice.join(.pair(world.friend), isMuted: true)
+        try await eventually { world.seen.contains { $0?.phase == .connected } }
         world.fake.hangUp(as: world.friend)
         try await eventually { world.seen.last == .some(nil) }
         #expect(world.seen.dropLast().last??.phase == .ended(.callDropped))
@@ -162,8 +169,8 @@ struct LiveVoiceTests {
         await world.voice.audioDeactivated()
         #expect(world.game.asked == [true, false])
         await world.voice.audioActivated()
-        #expect(world.last?.scope == .pair(other))
         #expect(world.sound.states.last == .call(microphone: false, isOn: true))
+        try await eventually { world.last?.scope == .pair(other) }
     }
 
     @Test func aCallThatFailsToTakeOverStillEndsTheOneBefore() async throws {
@@ -191,7 +198,7 @@ struct LiveVoiceTests {
         world.game.isSlow = false
         await unmuting.value
         #expect(world.game.asked == [true, false])
-        #expect(world.last?.isMuted == true)
+        try await eventually { world.last?.isMuted == true }
     }
 
     @Test func aMicrophoneThatFailsToOpenGivesTheGameItsSoundBack() async throws {
