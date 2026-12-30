@@ -31,6 +31,8 @@ public final class AppModel {
     public let appearance: AppearanceModel
     public let gameSigning: GameSigningModel?
     public let notices: Notices
+    /// Nil where this copy can't take part in calls.
+    public let calls: CallModel?
     public let bells: BellWays
     public let ringing: OwnRinging
     public let handingOver: HandingOver
@@ -60,6 +62,7 @@ public final class AppModel {
         bells = BellWays(identity: identity, services: services)
         ringing = OwnRinging(identity: identity, services: services)
         notices = Notices(identity: identity, library: library, play: play, bells: bells, ringing: ringing, services: services)
+        calls = services.voice.map { CallModel(voice: $0, games: services.sharing, sessions: services.sessions) }
         handingOver = HandingOver(identity: identity, notices: notices, hostPeople: hostPeople)
         connection = Connection(device: services.system.device)
         identity.onFinish { [weak self] route in
@@ -265,7 +268,8 @@ public final class AppModel {
         async let mods: Void = services.followMods()
         async let unsent: Void = handingOver.follow()
         async let connection: Void = connection.follow()
-        _ = await (library, overlay, now, imports, appearance, earlierPosts, alerts, mods, unsent, connection)
+        async let calls: Void? = calls?.follow()
+        _ = await (library, overlay, now, imports, appearance, earlierPosts, alerts, mods, unsent, connection, calls)
     }
 
     public func detail(of title: TitleID) -> GameDetailModel {

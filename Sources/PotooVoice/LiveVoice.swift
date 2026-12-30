@@ -31,6 +31,9 @@ public actor LiveVoice: Voice {
     private let leaveSound: @Sendable (_ toCall: Bool) async -> Bool
     private let patience: Patience
     private nonisolated let hub = EventHub<RunningCall?>()
+    private nonisolated let lineHub = EventHub<(any VoiceLine)?>()
+    /// Where a game this device watches is heard.
+    nonisolated let speaker: GameSpeaker
     private var calls: (any Calls)?
     private var me: PersonID?
     private var number = 0
@@ -39,14 +42,15 @@ public actor LiveVoice: Voice {
     private var owesSound = false
 
     /// `leaveSound` has the running game leave the audio session to the microphone or take it back.
-    package init(sound: any CallSound, talker: Talker, mixer: VoiceMixer, isSwitchedBySystem: Bool, leaveSound: @escaping @Sendable (_ toCall: Bool) async -> Bool) {
-        self.init(sound: sound, talker: talker, mixer: mixer, isSwitchedBySystem: isSwitchedBySystem, patience: Patience(), leaveSound: leaveSound)
+    package init(sound: any CallSound, talker: Talker, mixer: VoiceMixer, speaker: GameSpeaker, isSwitchedBySystem: Bool, leaveSound: @escaping @Sendable (_ toCall: Bool) async -> Bool) {
+        self.init(sound: sound, talker: talker, mixer: mixer, speaker: speaker, isSwitchedBySystem: isSwitchedBySystem, patience: Patience(), leaveSound: leaveSound)
     }
 
-    init(sound: any CallSound, talker: Talker, mixer: VoiceMixer, isSwitchedBySystem: Bool, patience: Patience, leaveSound: @escaping @Sendable (_ toCall: Bool) async -> Bool) {
+    init(sound: any CallSound, talker: Talker, mixer: VoiceMixer, speaker: GameSpeaker = GameSpeaker(), isSwitchedBySystem: Bool, patience: Patience, leaveSound: @escaping @Sendable (_ toCall: Bool) async -> Bool) {
         self.sound = sound
         self.talker = talker
         self.mixer = mixer
+        self.speaker = speaker
         self.isSwitchedBySystem = isSwitchedBySystem
         self.patience = patience
         self.leaveSound = leaveSound
@@ -74,6 +78,9 @@ public actor LiveVoice: Voice {
         }
     }
 
+    /// The line of the call from when it is there, and nil once it ends or another call takes its place.
+    nonisolated var lines: AsyncStream<(any VoiceLine)?> { lineHub.subscribe() }
+
     // MARK: Coming and going
 
     public func join(_ scope: Scope, isMuted: Bool) async {
@@ -87,6 +94,7 @@ public actor LiveVoice: Voice {
         before?.following?.cancel()
         before?.alone?.cancel()
         current = Current(number: number, call: RunningCall(scope: scope, phase: .connecting, isMuted: true))
+        if before?.line != nil { lineHub.send(nil) }
         let leaving = Task { await before?.line?.leave() }
         do {
             if let before {
@@ -124,6 +132,7 @@ public actor LiveVoice: Voice {
         }
         guard let call = current?.call, current?.number == number else { return await line.leave() }
         current?.line = line
+        lineHub.send(line)
         line.setMuted(call.isMuted)
         talker.use(line)
         wait(patience.answering, for: number, then: nil)
@@ -168,6 +177,7 @@ public actor LiveVoice: Voice {
         var call = ended.call
         call.phase = .ended(reason)
         if let reason { Self.log.problem("phase=ended reason=\(reason.code)") }
+        if ended.line != nil { lineHub.send(nil) }
         hub.send(call)
         hub.send(nil)
         await ended.line?.leave()

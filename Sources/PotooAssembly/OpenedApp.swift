@@ -29,6 +29,7 @@ public struct OpenedApp: Sendable {
     let rooms: RoomsModule
     let records: RecordsModule
     let voice: LiveVoice
+    let sharing: LiveSharing
     let ownDevice = OwnDevice()
 
     public var engines: EngineRegistry { parts.engines }
@@ -54,9 +55,10 @@ public struct OpenedApp: Sendable {
             parts: PlaySessionsModule.Parts(library: library, installer: installer, saves: saves, settings: settings, overlays: parts.overlays, engines: engines, rooms: rooms, players: parts.players, player: player.id, pictures: parts.system.pictures, photos: parts.system.photos)
         )
         let voice = LiveVoice(isSwitchedBySystem: parts.system.calls != nil) { [sessions] in await sessions.leaveSound(toCall: $0) }
+        let sharing = LiveSharing(voice: voice, sessions: sessions) { [library] title in await library.item(title)?.entry.name.resolved() ?? title.rawValue }
         return OpenedApp(
             player: player, device: parts.device, library: library, installer: installer, saves: saves, sessions: sessions,
-            settings: settings, parts: parts, running: running, rooms: rooms, records: records, voice: voice
+            settings: settings, parts: parts, running: running, rooms: rooms, records: records, voice: voice, sharing: sharing
         )
     }
 
@@ -184,6 +186,7 @@ public struct OpenedApp: Sendable {
             bellRelay: BellRelay.ofThisCopy,
             reportAddress: (Bundle.main.object(forInfoDictionaryKey: "PotooReportAddress") as? String).flatMap { $0.isEmpty ? nil : $0 },
             voice: voice,
+            sharing: sharing,
             thisMac: thisMacHost,
             systemFiles: parts.linked.systemFiles,
             gameSigning: parts.linked.gameSigning,

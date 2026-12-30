@@ -1,4 +1,5 @@
 #if os(iOS)
+import CoreVideo
 import Darwin
 import Foundation
 import PotooInProcess
@@ -55,6 +56,10 @@ struct FrameworkControl: GameControl {
         await MainActor.run { game.leaveSound(isLeft) }
     }
 
+    func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) {
+        guard await MainActor.run(body: { game.share(with: tap, at: size) }) else { throw Reason.engineTooOldToShare }
+    }
+
     func scanAmiibo(_ path: String) async -> AmiiboScan? {
         game.scanAmiibo(path)
     }
@@ -77,6 +82,9 @@ struct GameFramework: @unchecked Sendable {
     private typealias Scan = @convention(c) (UnsafePointer<CChar>) -> Int32
     private typealias Command = @convention(c) (UnsafePointer<CChar>, UnsafeMutablePointer<CChar>, Int) -> Int32
     private typealias Handler = @convention(c) (UnsafeMutableRawPointer?) -> Void
+    private typealias Picture = @convention(c) (UnsafeMutableRawPointer?, UInt64, UnsafeMutableRawPointer?) -> Void
+    private typealias Sound = @convention(c) (Int32, UnsafePointer<Int16>?, UInt32, UInt32, Int32, UInt64, UnsafeMutableRawPointer?) -> Void
+    private typealias Share = @convention(c) (Int32, Int32, Picture?, Sound?, UnsafeMutableRawPointer?) -> Void
     private typealias SetHandler = @convention(c) (Handler?, UnsafeMutableRawPointer?) -> Void
 
     static let apis: ClosedRange<Int32> = 1...2
@@ -93,6 +101,8 @@ struct GameFramework: @unchecked Sendable {
     private let amiiboCall: Scan?
     private let commandCall: Command?
     private let soundCall: Number?
+    private let shareCall: Share?
+    private let shared = SharedTap()
     private static let longestAnswer = 1 << 18
 
     init(_ framework: URL) throws(Reason) {
@@ -110,6 +120,7 @@ struct GameFramework: @unchecked Sendable {
         amiiboCall = image.optional("dm_amiibo_scan", as: Scan.self)
         commandCall = image.optional("dm_control", as: Command.self)
         soundCall = image.optional("dm_game_leave_sound", as: Number.self)
+        shareCall = image.optional("dm_game_share", as: Share.self)
     }
 
     @MainActor func start() -> String? {
@@ -164,6 +175,26 @@ struct GameFramework: @unchecked Sendable {
         return true
     }
 
+    @MainActor func share(with tap: (any GameTap)?, at size: GamePictureSize) -> Bool {
+        guard let shareCall else { return false }
+        guard let tap else {
+            shareCall(0, 0, nil, nil, nil)
+            shared.held = nil
+            return true
+        }
+        let held = HeldTap(tap)
+        shareCall(Int32(size.side), Int32(size.framesPerSecond), { buffer, time, context in
+            guard let buffer, let context else { return }
+            Unmanaged<HeldTap>.fromOpaque(context).takeUnretainedValue().tap.picture(Unmanaged<CVPixelBuffer>.fromOpaque(buffer).takeUnretainedValue(), at: time)
+        }, { output, samples, frames, channels, rate, time, context in
+            guard let samples, let context else { return }
+            let piece = GameSoundPiece(output: Int(output), samples: samples, frames: Int(frames), channels: Int(channels), rate: Int(rate), time: time)
+            Unmanaged<HeldTap>.fromOpaque(context).takeUnretainedValue().tap.sound(piece)
+        }, Unmanaged.passUnretained(held).toOpaque())
+        shared.held = held
+        return true
+    }
+
     func command(_ line: String) -> String? {
         guard let commandCall else { return nil }
         var answer = [CChar](repeating: 0, count: Self.longestAnswer)
@@ -190,6 +221,22 @@ struct GameFramework: @unchecked Sendable {
 }
 
 extension GameFramework: InProcessGame {}
+
+/// Keeps the tap the engine calls until the engine has the next one.
+@MainActor
+private final class SharedTap {
+    var held: HeldTap?
+
+    nonisolated init() {}
+}
+
+private final class HeldTap: Sendable {
+    let tap: any GameTap
+
+    init(_ tap: any GameTap) {
+        self.tap = tap
+    }
+}
 
 private final class MainThreadCall: @unchecked Sendable {
     let run: @MainActor () -> Void

@@ -407,6 +407,7 @@ final class TestSession: EngineSession {
     func overlayRequests() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
     func lan() async -> (any LANPort)? { port }
     func send(_ command: EngineCommand) async throws(Reason) {}
+    func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) {}
     func liveSettings() async -> Set<SettingID> { [] }
     func modsNotStarted() async -> [WorkshopEntryID] { [] }
 

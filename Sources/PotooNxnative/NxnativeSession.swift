@@ -13,6 +13,7 @@ protocol GameControl: Sendable {
     func command(_ line: String, patience: Duration) async -> String?
     func bringForward() async -> Bool
     func leaveSound(_ isLeft: Bool) async -> Bool
+    func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason)
 }
 
 enum AmiiboScan: Sendable {
@@ -32,6 +33,7 @@ extension GameControl {
     func command(_ line: String, patience: Duration) async -> String? { nil }
     func command(_ line: String) async -> String? { await command(line, patience: ControlLine.patience) }
     func leaveSound(_ isLeft: Bool) async -> Bool { true }
+    func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) { throw Reason.unsupported.with(["command": "share"]) }
     func bringForward() async -> Bool { await GameProcess.bringForward(processID) }
 }
 
@@ -158,6 +160,11 @@ final class NxnativeSession: EngineSession {
             guard let text = settings.text(value, of: env) else { throw Reason.malformed.with(["setting": setting.rawValue]) }
             guard await control.live(env, value: text) else { throw Reason.unsupported.with(["setting": setting.rawValue]) }
         }
+    }
+
+    func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) {
+        guard let control = state.withLock({ $0.control }), !log.isFinished else { throw Reason.sessionEnded }
+        try await control.share(with: tap, at: size)
     }
 
     func lan() async -> (any LANPort)? {

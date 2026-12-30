@@ -284,7 +284,8 @@ actor LiveStacks: PlayerStacks {
         let playing = Task { [voice = app.voice, changes = app.sessions.changes()] in
             for await change in changes { if case .started = change { await voice.gameStarted() } }
         }
-        let following = [sending, playing, EngineSettings.follow(installer: app.installer, engines: device.engines, settings: app.settings)]
+        let sharing = Task { [sharing = app.sharing] in await sharing.follow() }
+        let following = [sending, playing, sharing, EngineSettings.follow(installer: app.installer, engines: device.engines, settings: app.settings)]
         let opened: Opened
         do {
             let ready: Opened

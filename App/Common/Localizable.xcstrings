@@ -1665,6 +1665,46 @@
         }
       }
     },
+    "Hang Up": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auflegen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colgar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raccrocher"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電話を切る"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "挂断"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掛斷"
+          }
+        }
+      }
+    },
     "If the store makes a new certificate later, Potoo tells you here, and you get it once more.": {
       "localizations": {
         "de": {
@@ -1981,6 +2021,126 @@
           "stringUnit": {
             "state": "translated",
             "value": "它可能已損壞，也可能還沒傳完。稍等一下再試。如果還是不行，請在你上次玩的那部裝置上啟動遊戲，用那裡的存檔繼續。如果在這裡繼續玩，下次在那部裝置上玩時會再問你。"
+          }
+        }
+      }
+    },
+    "Microphone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Micrófono"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Micro"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マイク"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麦克风"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麥克風"
+          }
+        }
+      }
+    },
+    "Share Game": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiel teilen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir el juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partager le jeu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームを共有"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享游戏画面"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享遊戲畫面"
+          }
+        }
+      }
+    },
+    "Stop Sharing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilen beenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejar de compartir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter le partage"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有を停止"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止共享"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止分享"
           }
         }
       }
@@ -7188,6 +7348,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "移動完成後，這裡的設定就會恢復。"
+          }
+        }
+      }
+    },
+    "This copy of the game is too old to be shown to others. Update the game, then share it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Version des Spiels ist zu alt, um sie anderen zu zeigen. Aktualisiere das Spiel und teile es dann."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta copia del juego es demasiado antigua para mostrarla a otras personas. Actualiza el juego y luego compártelo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette version du jeu est trop ancienne pour être montrée à d’autres. Mettez le jeu à jour, puis partagez-le."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このゲームは古いバージョンのため、ほかの人に見せることができません。ゲームをアップデートしてから共有してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个游戏版本太旧，没法给别人看。更新游戏后再共享。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個遊戲版本太舊，無法給其他人看。更新遊戲後再分享。"
           }
         }
       }
@@ -58946,6 +59146,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "這個遊戲版本太舊，執行時不能同時使用麥克風，只能聽。更新遊戲後就能說話。"
+          }
+        }
+      }
+    },
+    "Potoo can’t record the game’s window. Allow Potoo under Screen & System Audio Recording in System Settings, then open Potoo again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo darf das Fenster des Spiels nicht aufnehmen. Erlaube es Potoo in den Systemeinstellungen unter „Bildschirm- & Systemaudioaufnahme“ und öffne Potoo dann erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo no puede grabar la ventana del juego. Permíteselo a Potoo en Ajustes del Sistema, en «Grabación de pantalla y audio del sistema», y vuelve a abrir Potoo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo ne peut pas enregistrer la fenêtre du jeu. Autorisez Potoo dans Réglages Système, sous « Enregistrement de l’écran et de l’audio du système », puis rouvrez Potoo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooはゲームのウインドウを収録できません。システム設定の「画面収録とシステムオーディオ録音」でPotooを許可してから、Potooを開き直してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 无法录制游戏窗口。请在“系统设置”的“录屏与系统录音”中允许 Potoo，然后重新打开 Potoo。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 無法錄製遊戲視窗。請在「系統設定」的「螢幕與系統錄音」中允許 Potoo，然後重新打開 Potoo。"
           }
         }
       }

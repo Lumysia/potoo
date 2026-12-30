@@ -1,6 +1,6 @@
 # Calls, room voice and game sharing
 
-Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This file is Potoo's side. Ringing (`CallKeeper`, `SystemCalls`) and the voice of calls (`PotooVoice`) are built; voice in rooms, sharing a game and the screens aren't.
+Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This file is Potoo's side. Ringing (`CallKeeper`, `SystemCalls`) and the voice of calls and shared games (`PotooVoice`) are built, with plain pages; voice in rooms, playing along with a guest's pad and the real screens aren't.
 
 - **One owner of sound.** `PotooVoice`, above the engine's session, owns the microphone and, while a call or room voice runs, the app's audio session. Talking goes on when a game starts or ends.
 - **Listening changes nothing for a game.** The microphone opens only on unmute. Until then the session stays `.playback` as the engine sets it, and voices play beside the game.
@@ -29,7 +29,12 @@ Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This
 - **The system switches the audio session on and off**, never Potoo. Answering on the system's screen starts with the microphone on, joining in Potoo starts muted.
 - **In the background** voice goes on with the audio background mode. A shared game stops there, since iOS stops the GPU: viewers read that the player left the game, and every guest's buttons are released.
 - **States people see:** connecting, direct, through a relay, reconnecting, and a reason when it fails; who is talking on their seat; Mute as the toggle `GlassCircleLook` describes, on the room's page and in the in-game menu, always in the same place.
-- **A shared game's picture comes from the engine**, never the screen, so nothing else can be in it: VideoToolbox HEVC, H.264 where that is missing. Engines Potoo doesn't build are captured by window with ScreenCaptureKit.
+- **On iPhone and iPad a shared game's picture and sound come from the engine** (`EngineSession.share`), never the screen, so nothing else can be in them: VideoToolbox HEVC, H.264 where that is missing.
+- **On a Mac they come from the game's window** through ScreenCaptureKit (`GameCapture`), the same for every engine, because the games run in processes of their own. Potoo picks the window itself, so nobody can share the wrong one by mistake, at the price of macOS's permission to record the screen, which it asks for at the first share. A window's title bar is in the picture. "Stop sharing" in the menu bar ends the share, and when the game replaces its window Potoo looks for the new one once.
+- **Sound that reaches Potoo after it was played moves the mix back**, by as much as it is late and at most 0.2 seconds, or a Mac's captured sound would come too late to be sent.
+- **The engine draws for others only while someone watches**, and size and frame rate follow the bitrate Burrow asks for (`PicturePace`), so a share nobody looks at costs neither heat nor battery.
+- **Every whole picture carries its codec and parameter sets**, so a viewer can begin at any of them, and the system's video layer decodes, which needs no decoder of ours.
+- **A watched game's sound plays in the call's own audio engine**, so it follows the call's route and stops with it.
 - **Guest input** is the whole pad state with the last few, as datagrams, only into a pad the player gave that guest. After 150 ms of silence everything is released.
 
 ## Checked on real devices before it is promised
@@ -49,4 +54,5 @@ Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This
 | Declining on the locked phone: the Mac stops ringing at once | calls ship |
 | Taking a call on the Mac: the phone stops ringing and shows no missed call | calls ship |
 | Name, picture and ringtone of the notification without Apple's permission | calls ship |
+| Sharing from a Mac: asking for the permission, windowed and full screen, going between them, a minimized window, "Stop sharing" in the menu bar | game sharing ships |
 | 20 minutes of a heavy game while encoding 1080p60: frame rate, heat, battery | game sharing ships |

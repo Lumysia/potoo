@@ -71,6 +71,11 @@ final class GameAppSession: EngineSession {
 
     func valueSearch() async -> (any ValueSearch)? { nil }
 
+    func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) {
+        guard tap == nil || !told.isFinished else { throw Reason.sessionEnded }
+        try await game.share(with: tap, at: size)
+    }
+
     func modsNotStarted() async -> [WorkshopEntryID] { modsLeftOut }
 
     func send(_ command: EngineCommand) async throws(Reason) {

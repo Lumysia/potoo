@@ -17,6 +17,7 @@ public final class InGameOverlayModel: Identifiable {
         case room(RoomRef)
         case adjustments
         case friends
+        case call
         case chat(Scope)
         case cheats
         case amiibo

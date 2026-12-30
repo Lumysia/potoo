@@ -1,0 +1,70 @@
+import BurrowCore
+import Observation
+import PotooBurrow
+import PotooInterface
+
+/// The call this device is in, with the games shared in it.
+@Observable
+public final class CallModel {
+    public private(set) var call: RunningCall?
+    public private(set) var sharing = Sharing()
+    /// Why the last call broke off or sharing couldn't start.
+    public var failure: Reason?
+    private let voice: any Voice
+    private let games: (any GameSharing)?
+    private let sessions: any PlaySessions
+
+    init(voice: any Voice, games: (any GameSharing)?, sessions: any PlaySessions) {
+        self.voice = voice
+        self.games = games
+        self.sessions = sessions
+    }
+
+    func follow() async {
+        await withTaskGroup { group in
+            group.addTask { for await call in self.voice.running { await self.show(call) } }
+            if let games {
+                group.addTask { for await sharing in games.sharing { await self.show(sharing) } }
+            }
+        }
+    }
+
+    public var isMuted: Bool { call?.isMuted ?? true }
+
+    /// Whether the running game can be shown to the others.
+    public func canShare() async -> Bool {
+        guard games != nil, call != nil else { return false }
+        return await sessions.current()?.capabilities.contains(.sharing) ?? false
+    }
+
+    public func join(_ scope: Scope) async {
+        failure = nil
+        await voice.join(scope, isMuted: true)
+    }
+
+    public func leave() async { await voice.leave() }
+
+    public func setMuted(_ isMuted: Bool) async { await voice.setMuted(isMuted) }
+
+    public func share() async {
+        guard let games else { return }
+        failure = await attempt { try await games.start() }
+    }
+
+    public func stopSharing() async { await games?.stop() }
+
+    public func watch(_ game: SharedGame) async -> WatchedGame? { await games?.watch(game.from) }
+
+    public func stopWatching() async { await games?.stopWatching() }
+
+    private func show(_ call: RunningCall?) {
+        if case .ended(let reason) = call?.phase {
+            if let reason { failure = reason }
+            self.call = nil
+        } else {
+            self.call = call
+        }
+    }
+
+    private func show(_ sharing: Sharing) { self.sharing = sharing }
+}

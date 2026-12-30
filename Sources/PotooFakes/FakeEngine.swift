@@ -56,7 +56,7 @@ public actor FakeEngineRuntime: EngineRuntime {
     private(set) var leavesSound = true
     private var caches: [TitleID: Int64] = [:]
 
-    public init(engine: EngineID = "fake", device: DeviceRef, cloud: FakeSaveCloud? = nil, capabilities: Set<Capability> = [.onlineRooms, .cloudSaves, .resourceMods, .codeMods, .cheats, .inGameOverlay, .screenshots, .amiibo], settings: [SettingDefinition] = FakeSamples.engineSettings) {
+    public init(engine: EngineID = "fake", device: DeviceRef, cloud: FakeSaveCloud? = nil, capabilities: Set<Capability> = [.onlineRooms, .cloudSaves, .resourceMods, .codeMods, .cheats, .inGameOverlay, .screenshots, .sharing, .amiibo], settings: [SettingDefinition] = FakeSamples.engineSettings) {
         self.engine = engine
         self.device = device
         clouds = cloud.map { [$0] } ?? []
@@ -285,6 +285,8 @@ public actor FakeEngineSession: EngineSession {
     private var playable = false
     private var running = true
     public private(set) var received: [EngineCommand] = []
+    public private(set) var tap: (any GameTap)?
+    public private(set) var pictureSize: GamePictureSize?
     public nonisolated let port: FakeLANPort?
 
     init(plan: SessionPlan, runtime: FakeEngineRuntime, networked: Bool) {
@@ -331,6 +333,13 @@ public actor FakeEngineSession: EngineSession {
         if command == .stop {
             await end(.exited)
         }
+    }
+
+    public func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) {
+        guard running else { throw .sessionEnded }
+        guard await runtime.capabilitySet.contains(.sharing) else { throw .engineTooOldToShare }
+        self.tap = tap
+        pictureSize = tap == nil ? nil : size
     }
 
     public var isRunning: Bool { running }
