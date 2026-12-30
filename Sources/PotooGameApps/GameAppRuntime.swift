@@ -63,7 +63,7 @@ public actor GameAppRuntime: EngineRuntime {
         games.capabilities.union([.cloudSaves, .multipleUserSlots])
     }
 
-    public func settings(of build: InstalledBuild) async throws(Reason) -> [SettingDefinition] { [] }
+    public func settings(of build: InstalledBuild) async throws(Reason) -> [SettingDefinition] { games.settings }
 
     public func saveKinds(of build: InstalledBuild) async -> Set<SaveKind> {
         games.saveKinds(in: build.folder)
@@ -105,6 +105,7 @@ public actor GameAppRuntime: EngineRuntime {
             try await offThePool { () throws(Reason) in
                 try home.lay(mods: mods)
                 try home.lay(cheats: cheats, of: facts.gameBuild)
+                try home.lay(settings: plan.settings)
             }
             let record = PlayRecord(home: home.name, saves: played, cheats: cheats)
             try folder.write(record)
@@ -113,7 +114,7 @@ public actor GameAppRuntime: EngineRuntime {
             let launch = try game.launch(players, inheriting: ProcessInfo.processInfo.environment)
             let pid = try await keeper.start(SessionJob(launch: launch, sends: sends, pace: pace), in: folder, of: engine)
             guard let played = launcher.running(pid, alive: AliveLock(file: folder.alive)) else { throw Reason.launchFailed.with(["phase": "keeper"]) }
-            return follow(GameAppSession(facts, folder: folder, game: played, quitsWhenAsked: home.quitsWhenAsked, modsLeftOut: modsLeftOut(of: plan.overlays)))
+            return follow(GameAppSession(facts, folder: folder, game: played, home: home, live: games.liveSettings, modsLeftOut: modsLeftOut(of: plan.overlays)))
         } catch {
             try? FileManager.default.removeItem(at: folder.url)
             throw error
@@ -153,7 +154,7 @@ public actor GameAppRuntime: EngineRuntime {
 
     private func adopt(_ folder: SessionFolder, _ facts: SessionFacts) -> GameAppSession? {
         guard starting != facts.title, folder.isAlive, let pid = folder.readProcessID(), let record = folder.readPlayed(), let game = launcher.running(pid, alive: AliveLock(file: folder.alive)) else { return nil }
-        return follow(GameAppSession(facts, folder: folder, game: game, quitsWhenAsked: settler.home(record, of: facts.title).quitsWhenAsked))
+        return follow(GameAppSession(facts, folder: folder, game: game, home: settler.home(record, of: facts.title), live: games.liveSettings))
     }
 
     public func unsettledSessions() async -> [SessionEvidence] {

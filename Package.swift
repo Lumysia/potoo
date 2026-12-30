@@ -98,7 +98,7 @@ let package = Package(
         .target(name: "PotooPSP", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .target(name: "PotooPPSSPP", dependencies: ["PotooGameApps", "PotooInProcess", "PotooInterface", "PotooNxnative", "PotooPSP"], swiftSettings: concurrency),
         .testTarget(name: "PotooPPSSPPTests", dependencies: ["EngineStandIns", "PotooGameApps", "PotooInterface", "PotooNxnative", "PotooPSP", "PotooPPSSPP", "PotooTestSupport"], swiftSettings: concurrency),
-        .testTarget(name: "PotooPSPTests", dependencies: ["PotooInterface", "PotooPSP"], swiftSettings: concurrency),
+        .testTarget(name: "PotooPSPTests", dependencies: ["PotooFakes", "PotooInterface", "PotooPSP"], swiftSettings: concurrency),
         .target(name: "PSPBuild", dependencies: ["EngineTools", "PotooBuildHost", "PotooInterface", "PotooParts", "PotooPSP"], swiftSettings: concurrency),
         .testTarget(name: "PSPBuildTests", dependencies: ["EngineTools", "PSPBuild", "PotooBuildHost", "PotooInterface", "PotooParts", "PotooPSP"], swiftSettings: concurrency),
         .target(

@@ -153,6 +153,12 @@ public protocol ModLayout: Sendable {
     /// The mods inside a folder the player picked, however deep; empty when there are none.
     func mods(in folder: URL) -> [FoundMod]
     func contents(of mod: URL) -> ModContents
+    /// What to tell someone who picked something without a mod in it.
+    var nothingFound: Reason { get }
+}
+
+extension ModLayout {
+    public var nothingFound: Reason { .noModFound }
 }
 
 /// The mods on this device and the ones friends share: adding, publishing and subscribing

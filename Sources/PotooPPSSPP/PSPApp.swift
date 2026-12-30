@@ -12,6 +12,7 @@ struct PSPApp: GameApp {
         var assets: String
         var memory: String
         var data: String
+        var settings: String
         var name: String
         var language: String
         var layer = true
@@ -54,12 +55,14 @@ struct PSPApp: GameApp {
             assets: install.appendingPathComponent(PSPGame.assets).path,
             memory: memory.path,
             data: place.data.path,
+            settings: place.settings.path,
             name: player.name,
             language: Locale.preferredLanguages.first ?? "en",
             jit: form == .app
         )
         do {
             try FileManager.default.createDirectory(at: memory, withIntermediateDirectories: true)
+            try place.plug(into: memory)
             try Wire.encode(config).write(to: place.config, options: .atomic)
         } catch {
             throw Reason(error)

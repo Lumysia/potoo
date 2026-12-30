@@ -211,7 +211,7 @@ import Testing
         for await _ in session.events() {}
     }
 
-    @Test(arguments: Engine.allCases) func theFirstOfTwoModsWinsAndOneTurnedOffIsGone(_ engine: Engine) async throws {
+    @Test(arguments: Engine.forSwitch) func theFirstOfTwoModsWinsAndOneTurnedOffIsGone(_ engine: Engine) async throws {
         let bench = try Bench(), app = bench.app()
         defer { bench.remove() }
         guard await app[engine].capabilities(of: bench[engine].build, on: Bench.mac).contains(.resourceMods) else { return }
@@ -229,7 +229,7 @@ import Testing
         }
     }
 
-    @Test(arguments: Engine.allCases) func aCheatIsOnFromTheStartOrTurnedOnWhilePlaying(_ engine: Engine) async throws {
+    @Test(arguments: Engine.forSwitch) func aCheatIsOnFromTheStartOrTurnedOnWhilePlaying(_ engine: Engine) async throws {
         let bench = try Bench(), app = bench.app()
         defer { bench.remove() }
         guard await app[engine].capabilities(of: bench[engine].build, on: Bench.mac).contains(.cheats) else { return }

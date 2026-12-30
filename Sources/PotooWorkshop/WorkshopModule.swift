@@ -72,7 +72,7 @@ public actor WorkshopModule: Workshop {
         let opened = try ModSource(source, scratch: scratch)
         defer { opened.discard() }
         let found = layout(of: title).mods(in: opened.folder)
-        try Self.check(found, for: title)
+        try check(found, for: title)
         var entries: [WorkshopEntry] = []
         for mod in found {
             entries.append(try place(mod, of: title).entry)
@@ -149,15 +149,15 @@ public actor WorkshopModule: Workshop {
 
     var titles: [TitleID] { Self.folders(in: folder).map { TitleID($0.lastPathComponent) } }
 
-    static func check(_ found: [FoundMod], for title: TitleID) throws(Reason) {
-        guard !found.isEmpty else { throw Reason.noModFound }
+    func check(_ found: [FoundMod], for title: TitleID) throws(Reason) {
+        guard !found.isEmpty else { throw layout(of: title).nothingFound }
         if let other = found.first(where: { $0.title != nil && $0.title != title }) {
             throw Reason.modForAnotherGame.with(["mod": other.name])
         }
     }
 
     private func problem(of mod: StoredMod) async -> Reason? {
-        guard !mod.contents.parts.isEmpty else { return refused[mod.folder.path]?.problem ?? Reason.noModFound }
+        guard !mod.contents.parts.isEmpty else { return refused[mod.folder.path]?.problem ?? layout(of: mod.title).nothingFound }
         let able = await capabilities?(mod.title)
         for part in mod.contents.parts {
             guard let kind = kinds[part.kind] else { return Reason.unknownWorkshopKind.with(["kind": part.kind.rawValue]) }

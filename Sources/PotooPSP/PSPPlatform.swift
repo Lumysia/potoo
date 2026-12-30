@@ -21,6 +21,13 @@ public enum PSPCode {
         code.count == 9 && code.prefix(4).allSatisfy { $0.isASCII && $0.isLetter } && code.dropFirst(4).allSatisfy { $0.isASCII && $0.isNumber }
     }
 
+    /// The id of the disc a title names; nil for homebrew.
+    public static func disc(of title: TitleID) -> String? {
+        guard GamePlatform.psp.has(title) else { return nil }
+        let code = String(title.rawValue.dropFirst(GamePlatform.psp.id.rawValue.count + 1))
+        return isDisc(code) ? code : nil
+    }
+
     public static func isHomebrew(_ code: String) -> Bool {
         code.count == homebrew.count + digits && code.hasPrefix(homebrew) && code.dropFirst(homebrew.count).allSatisfy(\.isHexDigit)
     }

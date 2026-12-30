@@ -34780,6 +34780,46 @@
         }
       }
     },
+    "No texture pack was found there. A texture pack is a folder with a textures.ini file inside, or a .zip file of one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dort wurde kein Texturpaket gefunden. Ein Texturpaket ist ein Ordner mit einer Datei „textures.ini“ darin oder eine ZIP-Datei davon."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha encontrado ningún paquete de texturas. Un paquete de texturas es una carpeta con un archivo textures.ini dentro, o un archivo .zip de una carpeta así."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun pack de textures n’a été trouvé ici. Un pack de textures est un dossier contenant un fichier textures.ini, ou une archive .zip d’un tel dossier."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テクスチャパックが見つかりませんでした。テクスチャパックは、textures.iniファイルが入ったフォルダ、またはそれを圧縮した.zipファイルです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "那里没有找到材质包。材质包是里面有 textures.ini 文件的文件夹，或者由它压缩成的 .zip 文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "那裡找不到材質包。材質包是內含 textures.ini 檔案的檔案夾，或由它壓縮成的 .zip 檔案。"
+          }
+        }
+      }
+    },
     "That file couldn’t be opened. Only .zip archives work here. Expand other archives first, then add the folder.": {
       "localizations": {
         "de": {

@@ -12,6 +12,8 @@ enum Engine: String, CaseIterable, CustomTestStringConvertible {
 
     /// Those whose games may keep a save that belongs to the device.
     static let withDeviceSaves = allCases.filter { $0 != .ppsspp }
+    /// Those whose mods and cheats are a Switch game's.
+    static let forSwitch = allCases.filter { $0 != .ppsspp }
 
     var testDescription: String { rawValue }
 
