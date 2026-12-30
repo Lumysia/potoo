@@ -20,7 +20,7 @@ public struct TribesPadBuilder: EngineBuilder {
     private let homebrew: String
 
     /// `tools` is where the port is built, since its folder's path may not have a space in it.
-    public init(config: TribesPadConfig, tools: HostTools = HostApp.potoo.tools, xcodes: Xcodes = Xcodes()) {
+    public init(config: TribesPadConfig, tools: HostTools, xcodes: Xcodes = Xcodes()) {
         self.init(config: config, tools: tools, xcodes: xcodes, homebrew: TribesPadConfig.homebrew)
     }
 
@@ -52,7 +52,7 @@ public struct TribesPadBuilder: EngineBuilder {
     }
 
     private func xcode(at commit: String) async throws(Reason) -> Xcode {
-        try await xcodes.pick(for: commit) { _ in XcodeVerdict(fits: true) }
+        try await xcodes.pick(for: commit) { TribesPadSource.verdict(on: $0.compiler.version) }
     }
 
     public func combines(_ packages: [PackageFormat], layered: Bool, at commit: String) -> Bool { packages.count == 1 }
@@ -71,42 +71,52 @@ public struct TribesPadBuilder: EngineBuilder {
     }
 
     public func build(_ job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EngineOutput {
-        let source: TribesPadSource, app: URL, commit = job.manifest.engineCommit
+        let port: TribesPadSource, app: URL, commit = job.manifest.engineCommit
         do throws(Reason) {
             guard job.codeMods.isEmpty else { throw Reason.unsupported.with(["mods": "code"]) }
             if let setting = job.manifest.options.keys.sorted().first { throw Reason.unsupported.with(["setting": setting.rawValue]) }
-            source = try await self.source(commit)
-            try prepare(source, with: job)
+            port = try await source(commit)
+            try prepare(port, with: job)
         } catch {
             throw EngineFailure(step: "prepare", logTail: [], reason: error)
         }
+        let work = port.work
+        defer { try? FileCloner.remove(work.folder) }
         var tail: [String] = []
         if let built = config.built?[commit] {
             app = URL(filePath: built, directoryHint: .isDirectory)
         } else {
-            tail = try await ScriptRun.run(python: "/bin/bash", arguments: ["scripts/build-tribespad.sh", "--platform", "macos", "--games", "tribes2"], in: source.folder, environment: environment(job, home: source.home), progress: TribesPadProgress(), events: events).tail
-            app = source.app
+            tail = try await ScriptRun.run(python: "/bin/bash", arguments: ["scripts/build-tribespad.sh", "--platform", "macos", "--games", "tribes2", "--no-zip"], in: work.folder, environment: environment(job, home: work.home), progress: TribesPadProgress(), events: events).tail
+            app = work.app
         }
+        let packing = ContinuousClock.now
+        events(TribesPadProgress.startedPacking)
         do throws(Reason) {
             let kept = job.outputFolder.appending(path: TribesPadGame.app, directoryHint: .isDirectory)
             try copy(app, to: kept)
             let parts = try FolderParts.split(kept, as: TribesPadGame.app, role: .code, bigFiles: .gameData, into: job.outputFolder.appending(path: "parts", directoryHint: .isDirectory))
-            try source.clean()
+            events(.stepEnded(StepOutcome(name: "packing", ok: true, summary: "", elapsed: ContinuousClock.now - packing)))
             return EngineOutput(gameBuild: GameBuildID("tribes2-\(job.manifest.base.rawValue.split(separator: ":").last?.prefix(12) ?? "")"), parts: parts)
         } catch {
-            throw EngineFailure(step: "collect", logTail: tail, reason: error)
+            throw EngineFailure(step: "packing", logTail: tail, reason: error)
         }
     }
 
-    private func prepare(_ source: TribesPadSource, with job: EngineJob) throws(Reason) {
-        let files = (try? FileManager.default.contentsOfDirectory(at: job.packageFolder, includingPropertiesForKeys: nil)) ?? []
-        guard files.count == 1, job.manifest.title == TribesPadGame.title, try source.isInstaller(files[0].resolvingSymlinksInPath()) else { throw Reason.malformed.with(["source": job.manifest.base.rawValue]) }
+    private func prepare(_ port: TribesPadSource, with job: EngineJob) throws(Reason) {
+        let files = (try? FileManager.default.contentsOfDirectory(at: job.packageFolder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
+        guard files.count == 1, job.manifest.title == TribesPadGame.title, try port.isInstaller(files[0].resolvingSymlinksInPath()) else { throw Reason.malformed.with(["source": job.manifest.base.rawValue]) }
         for folder in [job.workFolder, job.outputFolder] { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, reason: "output") }
         guard config.built?[job.manifest.engineCommit] == nil else { return }
-        let missing = TribesPadSource.missingTools(in: homebrew)
+        let missing = try port.missingTools(in: homebrew)
         guard missing.isEmpty else { throw Reason.hostToolsNeeded.with(["tools": missing.joined(separator: " ")]) }
-        try FileManager.default.createDirectory(at: source.home, withIntermediateDirectories: true, reason: "engine")
-        try source.lay(files[0])
+        try FileCloner.remove(port.work.folder)
+        do throws(Reason) {
+            try FileCloner.clone(port.folder, to: port.work.folder)
+            try port.work.lay(files[0])
+        } catch {
+            try? FileCloner.remove(port.work.folder)
+            throw error
+        }
     }
 
     private func environment(_ job: EngineJob, home: URL) -> ToolEnvironment {

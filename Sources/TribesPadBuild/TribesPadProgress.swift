@@ -11,13 +11,16 @@ struct TribesPadProgress: ScriptProgress {
         var seconds: Double
     }
 
+    private static let packing = Step(starts: "", name: "packing", seconds: 30)
     private static let steps = [
         Step(starts: "Python environment", name: "tools", seconds: 90),
         Step(starts: "Translating the game", name: "translating", seconds: 390),
         Step(starts: "Libraries for the macOS build tools", name: "runtime", seconds: 300),
         Step(starts: "TribesPad app", name: "app", seconds: 690),
-        Step(starts: "Package", name: "packing", seconds: 30),
     ]
+
+    /// What the builder does itself once the script is through.
+    static var startedPacking: EngineBuildEvent { started(packing, at: steps.count) }
 
     private(set) var step = "start"
     private(set) var failure: String?
@@ -28,14 +31,19 @@ struct TribesPadProgress: ScriptProgress {
         guard line.hasPrefix("==> ") else { return ([], line) }
         let said = line.dropFirst(4)
         guard let index = Self.steps.firstIndex(where: { said.hasPrefix($0.starts) }) else { return ([.stepProgress(EngineStepProgress(detail: String(said)))], line) }
-        let whole = Self.steps.reduce(0) { $0 + $1.seconds }, before = Self.steps[..<index].reduce(0) { $0 + $1.seconds }
-        let ended = finish()
+        let ended = end()
         step = Self.steps[index].name
         started = .now
-        return (ended + [.stepStarted(name: step, index: index, count: Self.steps.count, share: before / whole ... (before + Self.steps[index].seconds) / whole)], line)
+        return (ended + [Self.started(Self.steps[index], at: index)], line)
     }
 
-    private func finish() -> [EngineBuildEvent] {
-        step == "start" ? [] : [.stepEnded(StepOutcome(name: step, ok: true, summary: "", elapsed: ContinuousClock.now - started))]
+    private static func started(_ step: Step, at index: Int) -> EngineBuildEvent {
+        let whole = (steps + [packing]).reduce(0) { $0 + $1.seconds }, before = steps[..<index].reduce(0) { $0 + $1.seconds }
+        return .stepStarted(name: step.name, index: index, count: steps.count + 1, share: before / whole ... (before + step.seconds) / whole)
+    }
+
+    mutating func end() -> [EngineBuildEvent] {
+        defer { step = "start" }
+        return step == "start" ? [] : [.stepEnded(StepOutcome(name: step, ok: true, summary: "", elapsed: ContinuousClock.now - started))]
     }
 }

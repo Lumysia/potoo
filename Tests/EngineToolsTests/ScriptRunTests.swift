@@ -41,6 +41,12 @@ struct ScriptRunTests {
         #expect(failure.logTail == ["extract", "!no keys"])
     }
 
+    @Test func aLoudScriptKeepsItsLastLines() async throws {
+        let failure = try #require(try await failure(of: "yes warning | head -c 3000000 >&2; echo last >&2; exit 1"))
+        #expect(failure.reason == Reason.buildFailed.with(["exit": "1"]))
+        #expect(failure.logTail.count == 20 && failure.logTail.last == "last")
+    }
+
     @Test func aScriptStoppedFromOutsideIsCancelledAndOneThatBrokeHasFailed() async throws {
         #expect(try await ending(of: "exit 0") == nil)
         #expect(try await ending(of: "exit 143") == .cancelled)

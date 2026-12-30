@@ -14,10 +14,14 @@ public protocol ScriptProgress: Sendable {
     var failure: String? { get }
 
     mutating func take(_ line: String) -> (events: [EngineBuildEvent], remembered: String?)
+    /// What there is to say once the script has done its work.
+    mutating func end() -> [EngineBuildEvent]
 }
 
 extension ScriptProgress {
     public var failure: String? { nil }
+
+    public mutating func end() -> [EngineBuildEvent] { [] }
 }
 
 public enum ScriptRun {
@@ -35,7 +39,7 @@ public enum ScriptRun {
         let group = Mutex<pid_t?>(nil)
         defer { group.withLock { if let started = $0 { kill(-started, SIGKILL) } } }
         let reader = ScriptReader(progress)
-        let execution: ExecutionResult<Void, SequenceOutput, StringOutput<UTF8>>
+        let execution: ExecutionResult<[String], SequenceOutput, SequenceOutput>
         do {
             execution = try await Subprocess.run(
                 .path(FilePath(python)),
@@ -45,12 +49,14 @@ public enum ScriptRun {
                 platformOptions: options,
                 input: .none,
                 output: .sequence,
-                error: .string(limit: 1 << 20)
+                error: .sequence
             ) { execution in
                 group.withLock { $0 = execution.processIdentifier.value }
-                for try await line in execution.standardOutput.strings() {
+                async let problems = last(of: execution.standardError)
+                for try await line in execution.standardOutput.strings(bufferingPolicy: .unbounded) {
                     for event in reader.read(line) { events(event) }
                 }
+                return try await problems
             }
         } catch is CancellationError {
             throw EngineFailure(step: reader.currentStep, logTail: reader.tail, reason: .cancelled)
@@ -58,9 +64,10 @@ public enum ScriptRun {
             if Task.isCancelled { throw EngineFailure(step: reader.currentStep, logTail: reader.tail, reason: .cancelled) }
             throw EngineFailure(step: reader.currentStep, logTail: reader.tail, reason: Reason.unexpected.with(["error": String(describing: error)]))
         }
-        let stderrTail = execution.standardError.split(separator: "\n").suffix(tailLength).map(String.init)
+        let stderrTail = execution.closureResult
         switch execution.terminationStatus {
         case .exited(0):
+            for event in reader.end() { events(event) }
             return Result(tail: reader.tail)
         case _ where Task.isCancelled, .exited(129), .exited(130), .exited(143):
             throw EngineFailure(step: reader.currentStep, logTail: reader.tail + stderrTail, reason: .cancelled)
@@ -71,6 +78,15 @@ public enum ScriptRun {
         case .exited(let code):
             throw EngineFailure(step: reader.currentStep, logTail: reader.tail + stderrTail, reason: Reason.buildFailed.with(["exit": "\(code)", "error": reader.failure].compactMapValues { $0 }))
         }
+    }
+
+    private static func last(of output: SubprocessOutputSequence) async throws -> [String] {
+        var lines: [String] = []
+        for try await line in output.strings(bufferingPolicy: .unbounded) where !line.isEmpty {
+            if lines.count == tailLength { lines.removeFirst() }
+            lines.append(line)
+        }
+        return lines
     }
 }
 
@@ -89,6 +105,8 @@ final class ScriptReader<Progress: ScriptProgress>: Sendable {
     var tail: [String] { state.withLock { $0.lines } }
     var currentStep: String { state.withLock { $0.progress.step } }
     var failure: String? { state.withLock { $0.progress.failure } }
+
+    func end() -> [EngineBuildEvent] { state.withLock { $0.progress.end() } }
 
     func read(_ line: String) -> [EngineBuildEvent] {
         state.withLock { state in

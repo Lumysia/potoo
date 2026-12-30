@@ -13,10 +13,11 @@ struct TribesPadBuilderTests {
     private struct FakePort {
         static let commit = "0123456789abcdef0123456789abcdef01234567"
         private static let script = """
-        [ "$*" = "--platform macos --games tribes2" ] || exit 2
+        [ "$*" = "--platform macos --games tribes2 --no-zip" ] || exit 2
         echo "==> Python environment"; echo "==> Open-source dependencies"; echo "==> Translating the game (6 minutes)"
         app=generated/macos-engine-hw/TribesPad.app/Contents
         touch "$HOME/cache"; mkdir -p $app/MacOS $app/Resources build; cp ref/downloads/tribes2gsi.exe $app/Resources/game; echo port > $app/MacOS/TribesPad
+        [ ! -f fails ] || { echo dirty > scripts/left; exit 1; }
         """
 
         let root = FileManager.default.temporaryDirectory.appending(path: "tribespad-\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -32,11 +33,13 @@ struct TribesPadBuilderTests {
                 try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
             }
             try write("installer", installer)
+            try write("", root.appending(path: "packages/.DS_Store"))
             let digest = try Digest.sha256(ofFile: installer).rawValue.dropFirst(7)
             try write(#"{"files": [{"name": "other.zip", "sha256": "00", "bytes": 1}, {"name": "tribes2gsi.exe", "sha256": "\#(digest)", "bytes": 9}]}"#, made.appending(path: "inputs-manifest.json"))
+            try write(#"{"requirements": {"tools": [{"name": "/opt/homebrew/Cellar/llvm@20/20.1.8/bin/clang"}, {"name": "zstd"}]}}"#, made.appending(path: "padmint.json"))
             try write(Self.script, made.appending(path: "scripts/build-tribespad.sh"))
             try write("icon", made.appending(path: TribesPadSource.icon))
-            for tool in ["opt/llvm@20/bin/clang", "bin/cmake", "bin/ninja", "bin/7zz", "bin/zstd"] { try write("", root.appending(path: "homebrew/\(tool)")) }
+            for tool in ["Cellar/llvm@20/20.1.8/bin/clang", "bin/cmake", "bin/ninja", "bin/7zz", "bin/zstd"] { try write("", root.appending(path: "homebrew/\(tool)")) }
             try write("elsewhere", root.appending(path: "ready/TribesPad.app/Contents/MacOS/TribesPad"))
             let archive = root.appending(path: TribesPadConfig.archive)
             _ = try await Tool.output("/usr/bin/env", ["tar", "-czf", archive.path, "-C", made.path, "."], environment: TribesPadConfig.unpacking)
@@ -56,6 +59,10 @@ struct TribesPadBuilderTests {
             _ = try await Tool.output("/usr/bin/env", ["tar", "-xf", part.file.path, "-C", laid.path], environment: TribesPadConfig.unpacking)
             return try String(contentsOf: laid.appending(path: "Contents/MacOS/TribesPad"), encoding: .utf8)
         }
+
+        var source: URL { tools.engines.appending(path: "tribespad/\(Self.commit)/source", directoryHint: .isDirectory) }
+        /// What lies in the version's folder.
+        var version: [String] { get throws { try FileManager.default.contentsOfDirectory(atPath: source.deletingLastPathComponent().path) } }
 
         func remove() { try? FileManager.default.removeItem(at: root) }
     }
@@ -78,10 +85,20 @@ struct TribesPadBuilderTests {
         let steps = Steps(), output = try await port.builder.build(port.job) { steps.take($0) }
         #expect(try await port.program(of: output) == "port\n")
         #expect(output.gameBuild == "tribes2-001122334455")
-        #expect(steps.names == ["tools", "translating"])
-        let source = port.tools.engines.appending(path: "tribespad")
-        let left = try #require(FileManager.default.enumerator(atPath: source.path)).compactMap { ($0 as? String).map { URL(filePath: $0).lastPathComponent } }
-        #expect(left.contains("scripts") && Set(left).isDisjoint(with: ["ref", "generated", "build", ".home"]))
+        #expect(steps.names == ["tools", "translating", "packing"] && steps.ended == steps.names)
+        #expect(try port.version == ["source"])
+        #expect(!FileManager.default.fileExists(atPath: port.source.appending(path: "generated").path))
+    }
+
+    @Test func aFailedBuildLeavesTheSourceAsItWas() async throws {
+        let port = try await FakePort()
+        defer { port.remove() }
+        let builder = port.builder
+        try await builder.prepare(FakePort.commit)
+        try Data().write(to: port.source.appending(path: "fails"))
+        await #expect(throws: EngineFailure.self) { try await builder.build(port.job) { _ in } }
+        #expect(try port.version == ["source"])
+        #expect(!FileManager.default.fileExists(atPath: port.source.appending(path: "scripts/left").path))
     }
 
     @Test func anAppBuiltElsewhereNeedsNoToolsHere() async throws {
@@ -96,17 +113,22 @@ struct TribesPadBuilderTests {
     @Test func missingToolsAreNamedByTheirPackages() async throws {
         let port = try await FakePort()
         defer { port.remove() }
-        for tool in ["opt", "bin/7zz"] { try FileManager.default.removeItem(atPath: "\(port.homebrew)/\(tool)") }
+        for tool in ["Cellar", "bin/7zz"] { try FileManager.default.removeItem(atPath: "\(port.homebrew)/\(tool)") }
         let failure = await #expect(throws: EngineFailure.self) { try await port.builder.build(port.job) { _ in } }
         #expect(failure?.reason == .hostToolsNeeded.with(["tools": "llvm@20 sevenzip"]))
     }
 }
 
 private final class Steps: Sendable {
-    private let found = Mutex<[String]>([])
-    var names: [String] { found.withLock { $0 } }
+    private let found = Mutex<(started: [String], ended: [String])>(([], []))
+    var names: [String] { found.withLock { $0.started } }
+    var ended: [String] { found.withLock { $0.ended } }
 
     func take(_ event: EngineBuildEvent) {
-        if case let .stepStarted(name, _, _, _) = event { found.withLock { $0.append(name) } }
+        switch event {
+        case .stepStarted(let name, _, _, _): found.withLock { $0.started.append(name) }
+        case .stepEnded(let step): found.withLock { $0.ended.append(step.name) }
+        default: break
+        }
     }
 }

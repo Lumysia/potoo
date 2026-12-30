@@ -21,7 +21,7 @@ struct EngineSetupsTests {
             let adapter = EngineAdapter(engine: LocalHostSettings.firstEngine) { [self] () throws(Reason) in
                 asked.withLock { $0 += 1 }
                 return try answer.withLock { $0 }.get()
-            } setUp: { _, output throws(Reason) in
+            } setUp: { _, output, _ throws(Reason) in
                 Self.engine(["by-hand"])
             } released: { _, _, _, _ in Self.engine(["a", "b"]) }
             return EngineSetups(home: home, output: home, keys: keys, tools: HostTools(caches: home), adapters: [adapter])
@@ -89,7 +89,7 @@ struct EngineSetupsTests {
     @Test(arguments: [true, false]) func onlyAnEngineThatReadsWithConsoleKeysWaitsForThem(needsKeys: Bool) throws {
         let home = FileManager.default.temporaryDirectory.appending(path: "engine-setups-\(UUID().uuidString)", directoryHint: .isDirectory)
         let engine = TestEngine("lantern", needsConsoleKeys: needsKeys)
-        let adapter = EngineAdapter(engine: "lantern") { () throws(Reason) in throw .offline } setUp: { _, _ throws(Reason) in engine } released: { _, _, _, _ in engine }
+        let adapter = EngineAdapter(engine: "lantern") { () throws(Reason) in throw .offline } setUp: { _, _, _ throws(Reason) in engine } released: { _, _, _, _ in engine }
         let setups = EngineSetups(home: home, output: home, keys: home.appending(path: "prod.keys"), tools: HostTools(caches: home), adapters: [adapter])
         #expect(try setups.read(nil).first?.missing == (needsKeys ? .consoleKeysNeeded : nil))
     }
