@@ -11,6 +11,13 @@ struct MomentPage: View {
     @State private var answering: MomentComment?
     @Environment(\.dismiss) private var dismiss
     @Environment(PlayersModel.self) private var players
+    @Environment(AppModel.self) private var app
+    @Environment(\.scenePhase) private var scenePhase
+
+    private struct Sight: Hashable {
+        let moment: Moment.ID
+        let isShown: Bool
+    }
 
     private var moment: Moment? { model.moments.first { $0.id == id } }
 
@@ -58,8 +65,12 @@ struct MomentPage: View {
         .momentDeletion($deleting, by: model)
         .commentDeletion($deletingComment, in: moment, by: model)
         .failureAlert(model.failure, covered: composing != nil) { model.failure = nil }
-        .onChange(of: moment == nil) { _, isGone in
-            if isGone { dismiss() }
+        .task(id: Sight(moment: id, isShown: scenePhase == .active)) { await app.notices.keepSeen(id, isShown: scenePhase == .active) }
+        .task(id: id) {
+            if await !model.find(id) { dismiss() }
+        }
+        .onChange(of: moment?.id) { before, now in
+            if before == id, now == nil { dismiss() }
         }
     }
 }

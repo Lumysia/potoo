@@ -20,7 +20,6 @@ public final class DevicesModel: BurrowActing, Identifiable {
     }
 
     public let burrow: Burrow
-    public private(set) var requests: [DeviceRequest] = []
     public private(set) var details: [Device.ID: DeviceDetails] = [:]
     public private(set) var adding: Adding?
     public var failure: BurrowError?
@@ -36,6 +35,7 @@ public final class DevicesModel: BurrowActing, Identifiable {
     }
 
     public var devices: [Device] { burrow.identity.devices.all }
+    public var requests: [DeviceRequest] { burrow.identity.devices.requests }
 
     public var entries: [DeviceEntry] {
         devices
@@ -63,16 +63,7 @@ public final class DevicesModel: BurrowActing, Identifiable {
     public func follow() async {
         let kind = PerDeviceRecords<DeviceDetails>(DeviceDetails.self)
         details = (try? await burrow.data.values(in: kind)) ?? [:]
-        await withTaskGroup { group in
-            group.addTask {
-                for await values in self.burrow.data.changes(in: kind) { await self.take(details: values) }
-            }
-            group.addTask {
-                for await event in self.burrow.events() {
-                    if case .deviceRequested(let request) = event { await self.received(request) }
-                }
-            }
-        }
+        for await values in burrow.data.changes(in: kind) { details = values }
     }
 
     public func add(link payload: String) async {
@@ -122,12 +113,10 @@ public final class DevicesModel: BurrowActing, Identifiable {
     public func approve(_ request: DeviceRequest, for purpose: String) async {
         guard await isOwner(for: purpose) else { return }
         await perform { () async throws(BurrowError) in try await self.burrow.identity.approve(request) }
-        requests.removeAll { $0.id == request.id }
     }
 
     public func deny(_ request: DeviceRequest) async {
         await burrow.identity.deny(request)
-        requests.removeAll { $0.id == request.id }
     }
 
     public func remove(_ device: Device, for purpose: String) async {
@@ -143,14 +132,6 @@ public final class DevicesModel: BurrowActing, Identifiable {
     private func isOwner(for purpose: String) async -> Bool {
         guard isMainDevice else { return true }
         return await owner.passes(for: purpose) { refusal = $0 }
-    }
-
-    private func take(details: [Device.ID: DeviceDetails]) {
-        self.details = details
-    }
-
-    private func received(_ request: DeviceRequest) {
-        if !requests.contains(where: { $0.id == request.id }) { requests.append(request) }
     }
 
     public func setRing(_ color: String, of device: Device) async {

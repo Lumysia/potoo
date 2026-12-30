@@ -1,5 +1,6 @@
 import BurrowCore
 import PotooAppModel
+import PotooBell
 import PotooInterface
 import SwiftUI
 
@@ -22,12 +23,42 @@ extension Notice {
             NoticeText(title: String(localized: "New Friend"), body: String(localized: "\(name.text) accepted your friend request."))
         case .roomLine(let line, let game):
             NoticeText(title: line.author.name, subtitle: game.isEmpty ? nil : String(localized: "Room chat in \(game)"), body: line.saidText)
+        case .comment(let comment, let author, let isReply):
+            NoticeText(title: author.text, subtitle: isReply ? String(localized: "Replied to your comment") : String(localized: "Commented on your post"), body: MessageGist(.text(comment.text), mediaTypes: comment.attachments.map(\.mediaType)).text)
+        case .groupAdded(let group, let person):
+            NoticeText(title: group, body: String(localized: "\(person.text) added you to this group."))
+        case .deviceRequest(""):
+            NoticeText(title: String(localized: "Waiting for Approval"), body: String(localized: "A device wants to join your devices."))
+        case .deviceRequest(let name):
+            NoticeText(title: String(localized: "Waiting for Approval"), body: String(localized: "\(name) wants to join your devices."))
+        case .roomRequest(let game):
+            NoticeText(title: String(localized: "Someone asks to join"), body: game)
+        case .security(let notice): notice.text
         case .game(let name, .ready):
             NoticeText(title: name, body: String(localized: "Ready to play."))
         case .game(let name, .failed):
             NoticeText(title: name, body: String(localized: "Getting the game ready stopped. Open it to see why and try again."))
         case .game(let name, .update):
             NoticeText(title: name, body: String(localized: "An update is available."))
+        }
+    }
+}
+
+private extension SecurityNotice {
+    var text: NoticeText {
+        switch self {
+        case .friendIdentity(let name):
+            NoticeText(title: name.text, body: String(localized: "This person’s identity changed. Compare the safety code with them before you trust it."))
+        case .ownIdentity:
+            NoticeText(title: String(localized: "Security Warning"), body: String(localized: "Your identity was replaced twice. Someone else may have your recovery phrase."))
+        case .copiedDevice(""):
+            NoticeText(title: String(localized: "Security Warning"), body: String(localized: "One of your devices may have been copied. Remove it from your devices, then add it again."))
+        case .copiedDevice(let name):
+            NoticeText(title: String(localized: "Security Warning"), body: String(localized: "\(name) may have been copied. Remove it from your devices, then add it again."))
+        case .addedDevice(""):
+            NoticeText(title: String(localized: "New Device"), body: String(localized: "A device joined your devices. If you didn’t add it, remove it on your main device."))
+        case .addedDevice(let name):
+            NoticeText(title: String(localized: "New Device"), body: String(localized: "\(name) joined your devices. If you didn’t add it, remove it on your main device."))
         }
     }
 }

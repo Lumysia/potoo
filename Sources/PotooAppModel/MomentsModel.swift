@@ -176,6 +176,21 @@ public final class MomentsModel: BurrowActing {
         return sent
     }
 
+    /// Loads older posts until `moment` is there. False only when no page has it, so it is gone.
+    public func find(_ moment: Moment.ID) async -> Bool {
+        let feed = burrow.moments.feed
+        while !feed.moments.contains(where: { $0.id == moment }) {
+            guard feed.hasOlder else { return false }
+            if feed.isLoadingOlder {
+                guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return true }
+            } else {
+                await loadOlder()
+                guard !loadingFailed, !Task.isCancelled else { return true }
+            }
+        }
+        return true
+    }
+
     public func loadOlder() async {
         let feed = burrow.moments.feed
         guard feed.hasOlder, !feed.isLoadingOlder, !Task.isCancelled else { return }

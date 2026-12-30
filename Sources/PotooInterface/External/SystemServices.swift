@@ -35,7 +35,8 @@ public enum FreeSpace {
     public static let reserve: Int64 = 512 * 1024 * 1024
 }
 
-/// What a notification is about. Each kind has its own switch, and its own buttons on the
+/// What a notification is about. Each kind has its own switch, but
+/// for security warnings, which always come, and its own buttons on the
 /// notification, under the kind's raw value as the category.
 public enum NoticeKind: String, Codable, Hashable, Sendable, CaseIterable {
     case message
@@ -45,7 +46,14 @@ public enum NoticeKind: String, Codable, Hashable, Sendable, CaseIterable {
     case friendRequest = "friend-request"
     case friendAccepted = "friend-accepted"
     case roomChat = "room-chat"
+    case roomRequest = "room-request"
+    case comment
+    case groupAdded = "group-added"
+    case deviceRequest = "device-request"
     case game
+    case security
+
+    public var hasSwitch: Bool { self != .security }
 }
 
 /// A local notification. A thread shows one at a time: posting again under the same thread

@@ -136,6 +136,11 @@ private struct ActivityFeed: View {
         }
         .mediaViewer(item: $viewing, store: model.media)
         .momentDeletion($deleting, by: model)
+        .onChange(of: app.momentToShow, initial: true) { _, moment in
+            guard let moment else { return }
+            opened = moment
+            app.momentToShow = nil
+        }
         .navigationDestination(item: $opened) { MomentPage(id: $0, model: model).controllerBack() }
         .navigationDestination(isPresented: $isShowingPlayingNow) { PlayingNowPage(activity: activity, model: model).controllerBack() }
         .failureAlert(model.failure, covered: composing != nil || opened != nil || app.presented != nil) { model.failure = nil }

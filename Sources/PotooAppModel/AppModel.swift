@@ -17,6 +17,7 @@ public final class AppModel {
     public var featured: TitleID?
     private var opened: AppPresentation?
     public var friendsDestination: FriendsDestination?
+    public var momentToShow: MomentID?
     public let library: LibraryModel
     public let downloads: DownloadsModel
     public let play: PlayModel
@@ -132,7 +133,7 @@ public final class AppModel {
         case .addGame: canAddGames
         case .addBuildHost: usesBuildHosts
         case .bell: bells.isOffered
-        case .section, .me, .game, .downloads, .addFriend, .newMoment, .play, .join, .friend, .chat, .groupChat, .room: true
+        case .section, .me, .game, .downloads, .addFriend, .newMoment, .devices, .moment, .play, .join, .friend, .chat, .groupChat, .room: true
         }
     }
 
@@ -171,6 +172,12 @@ public final class AppModel {
             present(.addBuildHost(code))
         case .bell:
             present(.bell)
+        case .devices:
+            present(.devices)
+        case .moment(let moment):
+            if case .profile = opened { opened = nil }
+            section = .activity
+            momentToShow = moment
         case .newMoment:
             section = .activity
             present(.newMoment)

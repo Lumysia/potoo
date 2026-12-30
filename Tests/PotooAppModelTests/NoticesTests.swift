@@ -208,7 +208,7 @@ struct NoticesTests {
         #expect(app.friendsDestination == nil)
     }
 
-    private static func running() async throws -> (AppModel, FakeBurrow, FakeNotifier, Task<Void, Never>) {
+    static func running() async throws -> (AppModel, FakeBurrow, FakeNotifier, Task<Void, Never>) {
         let fake = FakeBurrow()
         let device = try await FakeScenario.preview(deviceClass: .iPhone).device
         let app = AppModel(services: TestWorld.services(on: device, burrow: .ready(fake.burrow)))
@@ -219,7 +219,7 @@ struct NoticesTests {
         return (app, fake, device.notifier, running)
     }
 
-    private static let wording: NoticeWording = { notice in
+    static let wording: NoticeWording = { notice in
         let body = switch notice {
         case .unsent: ""
         case .message(let message, _, _): if case .text(let text) = message.content { text } else { "" }
@@ -228,6 +228,11 @@ struct NoticesTests {
         case .friendRequest(let name), .friendAccepted(let name): name.ofOther ?? ""
         case .roomLine(let line, _): if case .text(let text) = line.body { text } else { "" }
         case .game(_, let change): "\(change)"
+        case .comment(let comment, _, let isReply): (isReply ? "reply: " : "") + comment.text
+        case .groupAdded(let group, _): group
+        case .deviceRequest(let name): name
+        case .roomRequest(let game): game
+        case .security(let notice): "\(notice)"
         }
         return NoticeText(title: notice.kind.rawValue, body: body)
     }
