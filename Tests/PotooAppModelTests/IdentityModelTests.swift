@@ -121,16 +121,11 @@ struct IdentityModelTests {
         let app = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPad))
         app.identity.begin()
         let seen = Seen<Bool>()
-        let watching = Task {
-            for await step in Observations({ app.identity.step }) {
-                if case .compareWords(_, let confirmed) = step { seen.add(confirmed) }
-            }
-        }
+        seen.followWhatLeaves { if case .compareWords(_, let confirmed) = app.identity.step { confirmed } else { nil } }
         let linking = Task { await app.identity.link(deviceName: "Test iPad") }
-        try await eventually { seen.values == [false] }
+        try await eventually { if case .compareWords = app.identity.step { true } else { false } }
         await app.identity.confirmWords(match: true)
         await linking.value
-        watching.cancel()
         #expect(seen.values == [false, true])
     }
 
