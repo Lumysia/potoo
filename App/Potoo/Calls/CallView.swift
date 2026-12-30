@@ -8,6 +8,7 @@ struct CallView: View {
     @Bindable var calls: CallModel
     let friends: FriendsModel
     @State private var canShare = false
+    @State private var canBePlayedAlong = false
 
     var body: some View {
         Form {
@@ -28,7 +29,12 @@ struct CallView: View {
                         }
                         .disabled(game.needsDirectPath)
                     }
-                    if calls.sharing.own != nil {
+                    if let own = calls.sharing.own {
+                        if canBePlayedAlong {
+                            ForEach(own.viewers, id: \.self) { viewer in
+                                Toggle("Let \(friends.burrow.friends.directory.name(of: viewer.person).text) play along", isOn: Binding(get: { own.players.contains(viewer) }, set: { plays in Task { await calls.letPlay(viewer, plays) } }))
+                            }
+                        }
                         AsyncButton("Stop Sharing", systemImage: "rectangle.on.rectangle.slash") { await calls.stopSharing() }
                     } else if canShare {
                         AsyncButton("Share Game", systemImage: "rectangle.on.rectangle") { await calls.share() }
@@ -43,6 +49,7 @@ struct CallView: View {
         .navigationTitle(Text("Voice call"))
         .failureAlert($calls.failure)
         .task(id: calls.call?.scope) { canShare = await calls.canShare() }
+        .task(id: calls.sharing.own?.title) { canBePlayedAlong = await calls.canBePlayedAlong() }
     }
 }
 

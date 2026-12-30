@@ -37,6 +37,11 @@ public final class CallModel {
         return await sessions.current()?.capabilities.contains(.sharing) ?? false
     }
 
+    /// Whether those who watch can play along in the running game.
+    public func canBePlayedAlong() async -> Bool {
+        await sessions.current()?.capabilities.contains(.guests) ?? false
+    }
+
     public func join(_ scope: Scope) async {
         failure = nil
         await voice.join(scope, isMuted: true)
@@ -52,6 +57,11 @@ public final class CallModel {
     }
 
     public func stopSharing() async { await games?.stop() }
+
+    public func letPlay(_ viewer: PeerDevice, _ plays: Bool) async {
+        guard let games else { return }
+        failure = await attempt { try await games.letPlay(viewer, plays) }
+    }
 
     public func watch(_ game: SharedGame) async -> WatchedGame? { await games?.watch(game.from) }
 

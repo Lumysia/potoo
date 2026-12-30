@@ -170,6 +170,12 @@ enum GameLines {
         }
     }
 
+    static func guest(_ number: Int, holds pad: PadState?) -> String {
+        guard let pad else { return "guest \(number) off" }
+        let axes = [pad.leftStick.x, pad.leftStick.y, pad.rightStick.x, pad.rightStick.y].map(String.init).joined(separator: " ")
+        return "guest \(number) \(String(pad.buttons.rawValue, radix: 16)) \(axes)"
+    }
+
     static func first(of reply: String) throws(Reason) -> [Substring] {
         let words = reply.prefix { $0 != "\n" }.split(separator: " ")
         guard let verdict = words.first else { throw Reason.unexpected.with(["answer": "empty"]) }

@@ -16,6 +16,13 @@ public actor LiveSharing: GameSharing {
         var pace: PicturePace
         var following: [Task<Void, Never>] = []
         var sending: Task<Void, Never>?
+        var guests: [PeerDevice: Guest] = [:]
+    }
+
+    private struct Guest {
+        let number: Int
+        /// Whether Burrow has shown the viewer with a controller, so that one without has lost it.
+        var isSeen = false
     }
 
     private struct Watched {
@@ -26,6 +33,7 @@ public actor LiveSharing: GameSharing {
 
     private static let log = Log("sharing")
     private static let start = 8_000_000
+    private static let mostGuests = 7
 
     private let lines: AsyncStream<(any VoiceLine)?>
     private let speaker: GameSpeaker
@@ -41,6 +49,7 @@ public actor LiveSharing: GameSharing {
     private var number = 0
     private var isStarting = false
     private var turn: Task<Void, Never>?
+    private var guestTurn: Task<Void, Never>?
 
     /// `name` is what a game is called for the others.
     package init(voice: LiveVoice, sessions: any PlaySessions, name: @escaping @Sendable (TitleID) async -> String, makeEncoder: @escaping @Sendable () -> any PictureEncoder) {
@@ -149,6 +158,7 @@ public actor LiveSharing: GameSharing {
                 await self.stop(number)
             },
             Task { for await wish in share.wishes { await self.take(wish, number) } },
+            Task { for await input in share.inputs { await self.take(input, number) } },
         ]
         await settle()
     }
@@ -166,14 +176,23 @@ public actor LiveSharing: GameSharing {
         ended.line.stop()
         show { $0.own = nil }
         await settle()
+        for guest in ended.guests.values { try? await tell(guest.number, nil) }
         ended.feed.encoder.end()
     }
 
     /// The engine draws and encodes only while someone watches.
     private func meet(_ viewers: [ShareViewer], _ number: Int) async {
         guard let share = own, share.number == number else { return }
-        show { $0.own?.viewers = viewers.map(\.peer) }
-        guard viewers.isEmpty == (share.sending != nil) else { return }
+        show {
+            $0.own?.viewers = viewers.map(\.peer)
+            $0.own?.players = Set(viewers.filter(\.hasPad).map(\.peer))
+        }
+        for viewer in viewers where viewer.hasPad { own?.guests[viewer.peer]?.isSeen = true }
+        for (peer, guest) in own?.guests ?? [:] {
+            let viewer = viewers.first { $0.peer == peer }
+            if viewer == nil || (guest.isSeen && viewer?.hasPad == false) { await dismiss(peer, number) }
+        }
+        guard own?.number == number, viewers.isEmpty == (share.sending != nil) else { return }
         share.sending?.cancel()
         own?.sending = viewers.isEmpty ? nil : Task(priority: .high) { await share.feed.sendSound() }
         await settle()
@@ -189,6 +208,49 @@ public actor LiveSharing: GameSharing {
             share.feed.encoder.setBitrate(bitrate, framesPerSecond: size.framesPerSecond)
             if size != share.pace.size, share.sending != nil { await settle() }
         }
+    }
+
+    // MARK: Playing along
+
+    public func letPlay(_ viewer: PeerDevice, _ plays: Bool) async throws(Reason) {
+        guard let share = own else { throw .sessionEnded }
+        guard plays else {
+            share.line.setPad(viewer, false)
+            return await dismiss(viewer, share.number)
+        }
+        guard share.guests[viewer] == nil else { return }
+        let taken = Set(share.guests.values.map(\.number))
+        guard let number = (1...Self.mostGuests).first(where: { !taken.contains($0) }) else { throw .busy }
+        own?.guests[viewer] = Guest(number: number)
+        do throws(Reason) { try await tell(number, PadState()) } catch {
+            if own?.number == share.number { own?.guests[viewer] = nil }
+            throw error
+        }
+        guard own?.number == share.number, own?.guests[viewer]?.number == number else { return }
+        share.line.setPad(viewer, true)
+    }
+
+    private func dismiss(_ viewer: PeerDevice, _ number: Int) async {
+        guard own?.number == number, let guest = own?.guests.removeValue(forKey: viewer) else { return }
+        try? await tell(guest.number, nil)
+    }
+
+    private func take(_ input: PadInput, _ number: Int) async {
+        guard own?.number == number, let guest = own?.guests[input.from] else { return }
+        try? await tell(guest.number, input.state.flatMap(PadBytes.unpack) ?? PadState())
+    }
+
+    /// One after the other, so what a guest let go stays let go.
+    private func tell(_ guest: Int, _ pad: PadState?) async throws(Reason) {
+        let before = guestTurn
+        let sessions = sessions
+        let next = Task { () -> Reason? in
+            await before?.value
+            do throws(Reason) { try await sessions.guest(guest, holds: pad) } catch { return error }
+            return nil
+        }
+        guestTurn = Task { _ = await next.value }
+        if let reason = await next.value { throw reason }
     }
 
     /// Tells the engine what is wanted now, one after the other, so the last word is the newest.
@@ -240,7 +302,7 @@ public actor LiveSharing: GameSharing {
         }
         picture.onTermination = { _ in Task { await self.stopWatching(number) } }
         watched = Watched(number: number, share: share, following: following)
-        return WatchedGame(pictures: pictures) { share.askForWholePicture() }
+        return WatchedGame(pictures: pictures, askForWholePicture: { share.askForWholePicture() }, mayPlay: share.hasPad, hold: { share.sendInput(PadBytes.pack($0)) })
     }
 
     public func stopWatching() {

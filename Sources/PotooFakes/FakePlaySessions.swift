@@ -175,6 +175,11 @@ public actor FakePlaySessions: PlaySessions {
         try await activeSession.share(with: tap, at: size)
     }
 
+    public func guest(_ number: Int, holds pad: PadState?) async throws(Reason) {
+        guard let activeSession else { throw .sessionEnded }
+        try await activeSession.send(.guest(number, pad))
+    }
+
     public func scanAmiibo(_ file: URL) async throws(Reason) {
         guard let activeSession else { throw .sessionEnded }
         try await activeSession.send(.scanAmiibo(file))

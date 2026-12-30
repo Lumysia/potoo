@@ -1,6 +1,6 @@
 # Calls, room voice and game sharing
 
-Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This file is Potoo's side. Ringing (`CallKeeper`, `SystemCalls`) and the voice of calls and shared games (`PotooVoice`) are built, with plain pages; voice in rooms, playing along with a guest's pad and the real screens aren't.
+Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This file is Potoo's side. Ringing (`CallKeeper`, `SystemCalls`) and the voice of calls and shared games (`PotooVoice`) are built, with plain pages; voice in rooms, playing along without a controller and the real screens aren't.
 
 - **One owner of sound.** `PotooVoice`, above the engine's session, owns the microphone and, while a call or room voice runs, the app's audio session. Talking goes on when a game starts or ends.
 - **Listening changes nothing for a game.** The microphone opens only on unmute. Until then the session stays `.playback` as the engine sets it, and voices play beside the game.
@@ -35,7 +35,7 @@ Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This
 - **The engine draws for others only while someone watches**, and size and frame rate follow the bitrate Burrow asks for (`PicturePace`), so a share nobody looks at costs neither heat nor battery.
 - **Every whole picture carries its codec and parameter sets**, so a viewer can begin at any of them, and the system's video layer decodes, which needs no decoder of ours.
 - **A watched game's sound plays in the call's own audio engine**, so it follows the call's route and stops with it.
-- **Guest input** is the whole pad state with the last few, as datagrams, only into a pad the player gave that guest. After 150 ms of silence everything is released.
+- **Guest input** is the whole pad state with the last few, as datagrams, only into a pad the player gave that guest. After 150 ms of silence everything is released. The engine puts each guest on a player of their own beside the controllers of the sharing device (`EngineCommand.guest`); in a one-player game they press for player 1. Only engines Potoo builds take guests.
 
 ## Checked on real devices before it is promised
 

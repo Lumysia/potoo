@@ -31,6 +31,16 @@ public final class FakeGameSharing: GameSharing {
 
     public func stop() async { change { $0.own = nil } }
 
+    public func letPlay(_ viewer: PeerDevice, _ plays: Bool) async throws(Reason) {
+        if let refusal = state.withLock({ $0.refusal }) { throw refusal }
+        change { shown in
+            if plays { shown.own?.players.insert(viewer) } else { shown.own?.players.remove(viewer) }
+        }
+    }
+
+    /// Someone in the call watches the own game.
+    public func join(_ viewer: PeerDevice) { change { $0.own?.viewers.append(viewer) } }
+
     public func watch(_ sharer: PeerDevice) async -> WatchedGame? {
         guard shown.offered.contains(where: { $0.from == sharer }) else { return nil }
         await stopWatching()

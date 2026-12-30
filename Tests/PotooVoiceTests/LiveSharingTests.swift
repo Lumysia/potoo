@@ -85,6 +85,33 @@ struct LiveSharingTests {
         #expect(await world.session.tap == nil)
     }
 
+    @Test func aFriendWhoMayPlayAlongPressesInTheGame() async throws {
+        let world = try await World()
+        let friend = try await world.callWithFriend()
+        try await world.sharing.start()
+        let share = friend.watch(try #require(try await first(friend.shares) { !$0.isEmpty }.first).from)
+        try await eventually { world.shown.own?.viewers.count == 1 }
+        let viewer = try #require(world.shown.own?.viewers.first)
+        try await world.sharing.letPlay(viewer, true)
+        _ = try await first(share.hasPad) { $0 }
+        try await eventually { world.shown.own?.players == [viewer] }
+
+        let held = PadState(buttons: [.right, .dpadDown], leftStick: .init(-1, 0.5))
+        share.sendInput(PadBytes.pack(held))
+        try await eventually { await world.session.received.last == .guest(1, held) }
+        try await world.sharing.letPlay(viewer, false)
+        try await eventually { world.shown.own?.players == [] }
+        #expect(await world.session.received.last == .guest(1, nil))
+        share.sendInput(PadBytes.pack(held))
+
+        try await world.sharing.letPlay(viewer, true)
+        share.stop()
+        try await eventually { await world.session.received.last == .guest(1, nil) }
+
+        await world.device.engine.setCapabilities([.sharing])
+        await #expect(throws: Reason.engineTooOldForGuests) { try await world.sharing.letPlay(viewer, true) }
+    }
+
     @Test func aBuildThatCannotShareSaysSo() async throws {
         let world = try await World()
         let friend = try await world.callWithFriend()

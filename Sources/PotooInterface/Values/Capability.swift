@@ -22,6 +22,8 @@ extension Identifier where Tag == CapabilityTag {
     public static let screenshots: Capability = "screenshots"
     /// Others can watch the game while it runs.
     public static let sharing: Capability = "sharing"
+    /// People on other devices can play along with their own controllers (`EngineCommand.guest`).
+    public static let guests: Capability = "guests"
     /// The game reads amiibo, and the engine can put one from a dump file on its reader.
     public static let amiibo: Capability = "amiibo"
 }

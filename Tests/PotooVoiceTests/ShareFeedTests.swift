@@ -17,6 +17,13 @@ struct ShareFeedTests {
         for length in 0..<304 { #expect(PictureBytes.unpack(GamePicture(time: 0, isWhole: true, bytes: first.bytes.prefix(length)), after: nil) == nil) }
     }
 
+    @Test func aControllersStateSurvivesTheWay() {
+        let pad = PadState(buttons: [.bottom, .menu, .dpadDown], leftStick: .init(x: .min, y: 1), rightStick: .init(x: -300, y: .max))
+        #expect(PadBytes.unpack(PadBytes.pack(pad)) == pad)
+        #expect(pad.leftStick.x == -PadState.Stick.most)
+        for length in [0, 9, 11] { #expect(PadBytes.unpack(Data(repeating: 1, count: length)) == nil) }
+    }
+
     @Test func aLongNameIsCutToWhatFits() throws {
         let bytes = ShareDetails(title: "0100000000010000", name: String(repeating: "ゲーム", count: 200)).bytes
         #expect(bytes.count <= Limits.shareDetailsBytes)
