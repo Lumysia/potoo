@@ -42,7 +42,7 @@ package struct PSPPreparer: GamePreparer {
         let base = packages.game.flatMap { digests[$0.file] }, update = packages.update.flatMap { digests[$0.file] }
 
         var parts = try Self.kept(of: installed, beside: packages)
-        if let game = packages.game { parts.append(PreparedPart(source: .file(game.file), path: PSPGame.file(ending: game.file.pathExtension.lowercased()))) }
+        if let game = packages.game { parts += try await self.parts(of: game, in: folder) }
         if let update = packages.update { parts.append(try await unpacked(update, as: PSPGame.update, in: folder)) }
         let known = Set(before?.addOns.map(\.digest) ?? [])
         var addOns = before?.addOns ?? [], place = Self.nextAddon(after: parts)
@@ -56,11 +56,12 @@ package struct PSPPreparer: GamePreparer {
         let version = packages.update?.about.version ?? (before?.update == nil ? packages.game?.about.version : nil) ?? before?.version?.display ?? first.about.version
         let gameBuild = (packages.game ?? packages.update).map { $0.about.gameBuild(of: base, version: version) } ?? installed?.artifact.gameBuild
         guard let gameBuild else { throw Reason.malformed.with(["source": first.file.lastPathComponent]) }
-        let art = packages.game.flatMap { game in files.firstIndex { $0.url == game.file } }
+        let art = packages.game.flatMap { game in files.firstIndex { $0.url == game.file } }.map { Self.art($0, in: folder) }
         return PreparedGame(
             title: title, name: LocalizedText(packages.game?.about.names ?? [:]), gameBuild: gameBuild, base: base, update: update ?? before?.update,
             version: PSPFile.number(version), displayVersion: version,
-            addOns: addOns, covers: art.flatMap { packages.game?.about.covers(in: Self.art($0, in: folder)) } ?? [:], parts: parts
+            addOns: addOns,
+            covers: art.flatMap { packages.game?.about.covers(in: $0) } ?? [:], banner: art.flatMap { packages.game?.about.banner(in: $0) }, parts: parts
         )
     }
 
@@ -76,7 +77,7 @@ package struct PSPPreparer: GamePreparer {
         let chunks = Dictionary(installed.artifact.chunks.map { ($0.digest, $0) }) { first, _ in first }
         return try PartList(engineData: installed.artifact.engineData).entries.compactMap { entry in
             guard let chunk = chunks[entry.chunk] else { return nil }
-            if PSPGame.isFile(entry.path), packages.game != nil { return nil }
+            if PSPGame.isFile(entry.path) || entry.path == PSPGame.beside, packages.game != nil { return nil }
             if entry.path == PSPGame.update, packages.update != nil { return nil }
             return PreparedPart(role: chunk.role, source: .installed(chunk), path: entry.path, isArchive: entry.form == .archive)
         }
@@ -87,10 +88,25 @@ package struct PSPPreparer: GamePreparer {
         return (taken.max() ?? -1) + 1
     }
 
+    private func parts(of game: PSPPackages.Package, in folder: URL) async throws(Reason) -> [PreparedPart] {
+        guard game.about.isPacked else { return [PreparedPart(source: .file(game.file), path: PSPGame.file(ending: game.file.pathExtension.lowercased()))] }
+        let files = folder.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try await reader.unpack(game.file, to: files)
+        let unpacked = try PSPPackedGame(in: files)
+        let itself = PreparedPart(source: .file(unpacked.file), path: PSPGame.file(ending: PSPPackedGame.ending))
+        guard let beside = unpacked.beside else { return [itself] }
+        return [itself, try archived(beside, as: PSPGame.beside)]
+    }
+
     private func unpacked(_ package: PSPPackages.Package, as path: String, in folder: URL) async throws(Reason) -> PreparedPart {
-        let files = folder.appendingPathComponent(UUID().uuidString, isDirectory: true), archive = files.appendingPathExtension("tar")
-        defer { try? FileManager.default.removeItem(at: files) }
+        let files = folder.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try await reader.unpack(package.file, to: files)
+        return try archived(files, as: path)
+    }
+
+    private func archived(_ files: URL, as path: String) throws(Reason) -> PreparedPart {
+        defer { try? FileManager.default.removeItem(at: files) }
+        let archive = files.appendingPathExtension("tar")
         try FolderArchive.write(files, to: archive)
         return PreparedPart(source: .file(archive), path: path, isArchive: true)
     }

@@ -6,7 +6,7 @@ extension Identifier where Tag == OnlineServiceTag {
     public static let pspAdhoc: OnlineService = "psp-adhoc"
 }
 
-/// Plays PPSSPP's ad hoc server (adhocctl, version 1) for one room: it keeps the groups that PSP games open and join, and tells the members each other's addresses. What they then say to each other goes over the room's LAN.
+/// Plays PPSSPP's ad hoc server (adhocctl, version 1) for one room, which is of one game whatever disc id a region gave it: it keeps the groups that PSP games open and join, and tells the members each other's addresses. What they then say to each other goes over the room's LAN.
 public actor PSPGroupServer: RoomServer {
     public static let port: UInt16 = 27312
 
@@ -15,12 +15,7 @@ public actor PSPGroupServer: RoomServer {
         var toGame: ChunkInbox
         var buffer = Data()
         var login: PSPGroupMessage.Login?
-        var group: GroupID?
-    }
-
-    private struct GroupID: Hashable {
-        var game: Data
-        var name: Data
+        var group: Data?
     }
 
     private struct Group {
@@ -31,7 +26,7 @@ public actor PSPGroupServer: RoomServer {
     public nonisolated let services: Set<OnlineService> = [.pspAdhoc]
     private var room: RoomRef?
     private var members: [Int: Member] = [:]
-    private var groups: [GroupID: Group] = [:]
+    private var groups: [Data: Group] = [:]
     private var next = 0
     private let told = EventHub<RoomServerLog>()
 
@@ -113,13 +108,13 @@ public actor PSPGroupServer: RoomServer {
             return false
         case .connect(let name):
             guard member.group == nil else { return false }
-            join(GroupID(game: login.game, name: name), id, login)
+            join(name, id, login)
         case .disconnect:
             guard member.group != nil else { return false }
             leave(id)
         case .scan:
             guard member.group == nil else { return false }
-            for (group, found) in groups where group.game == login.game { member.toGame.arrive(PSPGroupMessage.found(group.name, found.bssid)) }
+            for (name, found) in groups { member.toGame.arrive(PSPGroupMessage.found(name, found.bssid)) }
             member.toGame.arrive(PSPGroupMessage.scanned)
         case .chat(let text):
             guard let group = member.group else { return true }
@@ -128,7 +123,7 @@ public actor PSPGroupServer: RoomServer {
         return true
     }
 
-    private func join(_ name: GroupID, _ id: Int, _ login: PSPGroupMessage.Login) {
+    private func join(_ name: Data, _ id: Int, _ login: PSPGroupMessage.Login) {
         guard let member = members[id] else { return }
         let group = groups[name, default: Group()]
         for other in group.members {
@@ -157,7 +152,7 @@ public actor PSPGroupServer: RoomServer {
         members.removeValue(forKey: id)?.toGame.arrive(nil)
     }
 
-    private func tell(_ group: GroupID, but id: Int, _ message: Data) {
+    private func tell(_ group: Data, but id: Int, _ message: Data) {
         for other in groups[group]?.members ?? [] where other != id { members[other]?.toGame.arrive(message) }
     }
 

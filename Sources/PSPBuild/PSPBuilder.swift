@@ -35,8 +35,11 @@ public struct PSPBuilder: EngineBuilder {
 
     public func compiler(at commit: String) async throws(Reason) -> Compiler? { nil }
 
-    /// A build is one game file with what was made for it.
-    public func combines(_ packages: [PackageFormat], layered: Bool, at commit: String) -> Bool { packages.count { $0 != .pspUpdate } == 1 }
+    /// A build is one game file with what was made for it. A `.pkg` can be that file too, which only
+    /// reading it tells.
+    public func combines(_ packages: [PackageFormat], layered: Bool, at commit: String) -> Bool {
+        !packages.isEmpty && packages.count { $0 != .pspUpdate } <= 1
+    }
 
     public func describe(_ files: [PackageSource], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {
         let reader = try await release(commit).reader
@@ -76,8 +79,16 @@ public struct PSPBuilder: EngineBuilder {
         var parts = [
             try archive(engine, as: place, .code, in: job.outputFolder.appending(path: "engine.tar")),
             try archive(release.assets, as: PSPGame.assets, .code, in: job.outputFolder.appending(path: "assets.tar")),
-            EnginePart(role: .gameData, file: game.file, path: PSPGame.file(ending: game.file.pathExtension.lowercased())),
         ]
+        if game.about.isPacked {
+            let folder = job.workFolder.appending(path: "game", directoryHint: .isDirectory)
+            try await release.reader.unpack(game.file, to: folder)
+            let unpacked = try PSPPackedGame(in: folder)
+            parts.append(EnginePart(role: .gameData, file: unpacked.file, path: PSPGame.file(ending: PSPPackedGame.ending)))
+            if let beside = unpacked.beside { parts.append(try archive(beside, as: PSPGame.beside, .gameData, in: job.outputFolder.appending(path: "beside.tar"))) }
+        } else {
+            parts.append(EnginePart(role: .gameData, file: game.file, path: PSPGame.file(ending: game.file.pathExtension.lowercased())))
+        }
         let extras = [packages.update].compactMap { $0.map { ($0, PSPGame.update) } } + packages.addons.enumerated().map { ($1, "\(PSPGame.addons)/\($0)") }
         for (index, (extra, place)) in extras.enumerated() {
             let folder = job.workFolder.appending(path: "extra-\(index)", directoryHint: .isDirectory)

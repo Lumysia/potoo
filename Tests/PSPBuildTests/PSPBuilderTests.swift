@@ -8,7 +8,8 @@ import PotooPSP
 import Testing
 
 struct PSPBuilderTests {
-    private static let disc = #"{"kind": "disc", "DISC_ID": "ULJS00001", "TITLE": "ランタン", "CATEGORY": "UG", "DISC_VERSION": "1.02", "titles": {"1": "Lantern\nLights", "40": "?"}, "icon": true, "picture": false}"#
+    private static let disc = #"{"kind": "disc", "DISC_ID": "ULJS00001", "TITLE": "ランタン", "CATEGORY": "UG", "DISC_VERSION": "1.02", "titles": {"1": "Lantern\nLights", "40": "?"}, "icon": true, "picture": true}"#
+    private static let packed = #"{"kind": "package", "packed": true, "DISC_ID": "NPUH10001", "TITLE": "Lantern", "CATEGORY": "EG", "DISC_VERSION": "1.01", "icon": false}"#
 
     private static func homebrew(_ title: String) -> String {
         #"{"kind": "package", "DISC_ID": "UCJS10041", "TITLE": "\#(title)", "CATEGORY": "MG", "DISC_VERSION": "1.00", "titles": {}, "icon": false, "picture": false}"#
@@ -22,6 +23,7 @@ struct PSPBuilderTests {
         #expect(game.names == ["ja": "ランタン", "en-US": "Lantern Lights"])
         let cover = try #require(game.covers?["ja"])
         #expect(FileManager.default.fileExists(atPath: cover.path))
+        #expect(game.banner.map { FileManager.default.fileExists(atPath: $0.path) } == true)
     }
 
     @Test(arguments: ["-9223372036854775808.0", "9223372036854775807.99", "1", "../../1.00", "1.-1", ""])
@@ -104,7 +106,7 @@ struct PSPBuilderTests {
         #expect(update.title == "PSP-ULJS00001" && update.kind == .update && update.version == 103 && update.displayVersion == "1.03")
         #expect(addon.title == "PSP-ULJS00001" && addon.kind == .dlc && addon.names == ["ja": "Paper Kites"])
         #expect(engine.builder.combines([.pspUpdate, .pspDisc, .pspUpdate], layered: false, at: FakeRelease.commit))
-        #expect(!engine.builder.combines([.pspUpdate], layered: false, at: FakeRelease.commit))
+        #expect(!engine.builder.combines([.pspDisc, .pspPackage], layered: false, at: FakeRelease.commit))
     }
 
     @Test func aBuildBringsTheFilesOfItsUpdateAndAddOns() async throws {
@@ -119,6 +121,18 @@ struct PSPBuilderTests {
         try FileManager.default.createDirectory(at: laid, withIntermediateDirectories: true)
         try Ustar.extract(output.parts[3].file, into: laid)
         #expect(try String(contentsOf: laid.appending(path: "data/file"), encoding: .utf8) == Self.update())
+    }
+
+    @Test func aWholeGameInAPackageIsTakenOutOfIt() async throws {
+        let engine = try await FakeRelease()
+        defer { engine.remove() }
+        let file = try engine.file("a.pkg", Self.packed)
+        let game = try #require(try await engine.describe([file]).first ?? nil)
+        #expect(game.title == "PSP-NPUH10001" && game.kind == .base && game.version == 101 && game.banner == nil)
+        #expect(engine.builder.combines([file.format], layered: false, at: FakeRelease.commit))
+        let output = try await engine.builder.build(engine.job(game.title, for: .iOS)) { _ in }
+        #expect(output.parts.map(\.path) == [PSPGame.framework, PSPGame.assets, "game.pbp", PSPGame.beside])
+        #expect(try String(contentsOf: output.parts[2].file, encoding: .utf8) == Self.packed)
     }
 
     @Test func anotherGamesUpdateIsRefused() async throws {

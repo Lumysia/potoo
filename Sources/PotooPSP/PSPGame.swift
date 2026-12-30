@@ -9,7 +9,9 @@ public enum PSPGame {
     public static let framework = "engine/PPSSPP.framework"
     public static let app = "engine/PPSSPP.app"
     public static let assets = "assets"
-    /// Its files go into the game's folder on the memory stick.
+    /// What lay beside the game in its own `.pkg`; its files go into the game's folder on the memory
+    /// stick, as those of the update do.
+    public static let beside = "beside"
     public static let update = "update"
     /// A folder for each add-on, whose files go to the same place.
     public static let addons = "addons"

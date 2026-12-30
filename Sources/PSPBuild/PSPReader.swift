@@ -36,7 +36,7 @@ extension SourceDescription {
         case .addon: .dlc
         }
         self.init(
-            title: title, kind: kind, version: PSPFile.number(file.version), covers: file.covers(in: art),
+            title: title, kind: kind, version: PSPFile.number(file.version), covers: file.covers(in: art), banner: file.part == .game ? file.banner(in: art) : nil,
             displayVersion: file.part == .addon ? nil : file.version, names: file.part == .update ? [:] : file.names
         )
     }

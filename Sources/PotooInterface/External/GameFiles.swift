@@ -48,9 +48,11 @@ public struct PreparedGame: Hashable, Sendable {
     public var addOns: [HostGame.Content]
     /// Its square art by BCP-47 language tag; empty for the art it already has.
     public var covers: [String: URL]
+    /// Its wide key art; nil for the one it already has.
+    public var banner: URL?
     public var parts: [PreparedPart]
 
-    public init(title: TitleID, name: LocalizedText = LocalizedText([:]), gameBuild: GameBuildID, base: Digest?, update: Digest? = nil, version: Int64, displayVersion: String? = nil, addOns: [HostGame.Content] = [], covers: [String: URL] = [:], parts: [PreparedPart]) {
+    public init(title: TitleID, name: LocalizedText = LocalizedText([:]), gameBuild: GameBuildID, base: Digest?, update: Digest? = nil, version: Int64, displayVersion: String? = nil, addOns: [HostGame.Content] = [], covers: [String: URL] = [:], banner: URL? = nil, parts: [PreparedPart]) {
         self.title = title
         self.name = name
         self.gameBuild = gameBuild
@@ -60,6 +62,7 @@ public struct PreparedGame: Hashable, Sendable {
         self.displayVersion = displayVersion
         self.addOns = addOns
         self.covers = covers
+        self.banner = banner
         self.parts = parts
     }
 }

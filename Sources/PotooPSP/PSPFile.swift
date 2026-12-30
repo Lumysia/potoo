@@ -8,14 +8,16 @@ package struct PSPFile: Decodable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case kind, icon, name = "TITLE", titles, disc = "DISC_ID", category = "CATEGORY", discVersion = "DISC_VERSION", appVersion = "APP_VER"
+        case kind, packed, icon, picture, name = "TITLE", titles, disc = "DISC_ID", category = "CATEGORY", discVersion = "DISC_VERSION", appVersion = "APP_VER"
     }
 
     private static let homebrew = "MG", patch = "PG"
-    private static let icon = "icon.png"
+    private static let icon = "icon.png", picture = "picture.png"
 
     var kind: String
+    var packed: Bool?
     var icon: Bool
+    var picture: Bool?
     var name: String?
     var titles: [String: String]?
     var disc: String?
@@ -40,6 +42,9 @@ package struct PSPFile: Decodable, Sendable {
 
     package var isHomebrew: Bool { kind == "package" && category == Self.homebrew }
 
+    /// A whole game sold as a `.pkg`, which has to be unpacked before it plays.
+    package var isPacked: Bool { packed == true }
+
     package var part: Part {
         switch kind {
         case "update": .update
@@ -60,6 +65,11 @@ package struct PSPFile: Decodable, Sendable {
     /// The picture the reader put into `art`, by the language it is in.
     package func covers(in art: URL) -> [String: URL] {
         icon ? [PSPLanguage.of(disc: realDisc): art.appending(path: Self.icon)] : [:]
+    }
+
+    /// The background the game shows on the console, if the reader put one into `art`.
+    package func banner(in art: URL) -> URL? {
+        picture == true ? art.appending(path: Self.picture) : nil
     }
 
     /// The same for every copy of a disc however it was compressed. Homebrew rarely counts its

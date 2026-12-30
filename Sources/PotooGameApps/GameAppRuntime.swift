@@ -59,7 +59,7 @@ public actor GameAppRuntime: EngineRuntime {
     }
 
     public func capabilities(of build: InstalledBuild, on device: DeviceInfo) async -> Set<Capability> {
-        games.capabilities.union([.cloudSaves, .multipleUserSlots])
+        games.capabilities(of: build.title).union([.cloudSaves, .multipleUserSlots])
     }
 
     public func settings(of build: InstalledBuild) async throws(Reason) -> [SettingDefinition] { games.settings }
@@ -68,7 +68,7 @@ public actor GameAppRuntime: EngineRuntime {
         games.saveKinds(in: build.folder)
     }
 
-    public func sharedPlay(of build: InstalledBuild) async -> SharedPlay? { nil }
+    public func sharedPlay(of build: InstalledBuild) async -> SharedPlay? { games.sharedPlay(of: build) }
 
     public func onlineServices(of build: InstalledBuild) async -> Set<OnlineService> { games.onlineServices(in: build.folder) }
 

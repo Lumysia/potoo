@@ -12,7 +12,7 @@ On the build host (`PSPBuild`):
 - What a file is comes from the engine's own reader. Videos, PS1 games and programs without a title aren't offered.
 - A disc is its disc id (`PSP-ULUS10041`). Homebrew is a digest of its title: the PSP's development kit gives all of it the same disc id, so two homebrew games would share one entry and one set of saves. Another version with another title is another game.
 - Two copies of a disc are the same build for cheats and rooms, however they were compressed: its id and version name it. Homebrew seldom counts its versions, so there it is the file.
-- Updates and add-ons are `.pkg` files. The reader says which of the two one is, and unpacks it. Each travels as a part of its own, so a new add-on doesn't send the game again. An update raises the version in a build's name, because players in a room need the same one.
+- Updates and add-ons are `.pkg` files, and so are whole games from the store. The reader says which one is, and unpacks it. Of a whole game the `EBOOT.PBP` is the game's file, and what lay beside it goes to the memory stick with the add-ons. Each travels as a part of its own, so a new add-on doesn't send the game again. An update raises the version in a build's name, because players in a room need the same one.
 - Its host doesn't need a console's keys, which is why each builder says whether it does (`needsConsoleKeys`).
 
 On a Mac (`PotooPPSSPP`):
@@ -29,7 +29,7 @@ In a room:
 - What the games then say to each other goes over the room's network. The engine has no sockets of its own and calls Potoo instead: directly on iPhone and iPad (`PSPEngineLink`), and through a local socket on a Mac, where the game is another process (`PSPLanSocket`). `PSPLan` is the same for both.
 - A console's network address is made from its seat (`02:00` and the seat's four bytes), and the group server refuses any other. Two consoles in a room never share one, and nobody can speak for somebody else.
 - Every game in a room runs at 100% and without cheats, whatever the player's settings say. The players' consoles have to keep the same time, and a cheat would change the others' game.
-- Players need the same disc id and version. PPSSPP can also match some regional versions of a game, which waits in the [queue](../queue.md).
+- Players need the same disc id and version, or discs of one game from two regions. PPSSPP keeps a list of those, which every engine release brings along (`pairs.json`). Each region numbers its discs for itself, so between them only an update has to be the same.
 
 On iPhone and iPad (the same module, `InApp`):
 

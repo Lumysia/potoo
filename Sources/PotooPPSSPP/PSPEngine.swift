@@ -39,6 +39,15 @@ package struct PSPEngine: GameAppEngine {
         return capabilities
     }
 
+    /// Cheats go by a disc's id, which homebrew has none of its own of.
+    package func capabilities(of title: TitleID) -> Set<Capability> {
+        PSPCode.disc(of: title) == nil ? capabilities.subtracting([.cheats]) : capabilities
+    }
+
+    package func sharedPlay(of build: InstalledBuild) -> SharedPlay? {
+        PSPRegions(in: (codeInApp(of: build.folder) == nil ? carried : nil) ?? build.folder)?.sharedPlay(of: build)
+    }
+
     package var outsideSaves: (any OutsideSaves)? { PSPSaves() }
 
     package var settings: [SettingDefinition] { PSPSettings.all }

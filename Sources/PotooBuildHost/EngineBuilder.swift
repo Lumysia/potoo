@@ -140,17 +140,20 @@ public struct SourceDescription: Codable, Hashable, Sendable {
     public var version: Int64
     /// Nil when the engine can't read art, so the host asks again once it can.
     public var covers: [String: URL]?
+    /// Wide key art the package itself carries.
+    public var banner: URL?
     public var displayVersion: String?
     public var names: [String: String]
     /// Its update holds only what changed since the version below it, so a build needs every
     /// version down to the base game.
     public var isLayered: Bool
 
-    public init(title: TitleID, kind: Kind, version: Int64, covers: [String: URL]? = nil, displayVersion: String? = nil, names: [String: String] = [:], isLayered: Bool = false) {
+    public init(title: TitleID, kind: Kind, version: Int64, covers: [String: URL]? = nil, banner: URL? = nil, displayVersion: String? = nil, names: [String: String] = [:], isLayered: Bool = false) {
         self.title = title
         self.kind = kind
         self.version = version
         self.covers = covers
+        self.banner = banner
         self.displayVersion = displayVersion
         self.names = names
         self.isLayered = isLayered

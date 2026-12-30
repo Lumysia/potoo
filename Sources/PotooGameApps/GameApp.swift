@@ -5,7 +5,7 @@ import PotooKeeping
 package protocol GameAppEngine: Sendable {
     var id: EngineID { get }
     var minimumOS: OSVersion { get }
-    /// What it can do besides what every game app can.
+    /// What it can do in any game besides what every game app can.
     var capabilities: Set<Capability> { get }
     /// Nil when its saves lie outside as nxnative's do.
     var outsideSaves: (any OutsideSaves)? { get }
@@ -13,6 +13,9 @@ package protocol GameAppEngine: Sendable {
     /// Those a running game follows.
     var liveSettings: Set<SettingID> { get }
 
+    func capabilities(of title: TitleID) -> Set<Capability>
+    /// Which games this one plays with; nil when only its own build fits.
+    func sharedPlay(of build: InstalledBuild) -> SharedPlay?
     func runs(on device: DeviceClass) -> Bool
     /// The code the app itself loads, which has to be signed on this device.
     func codeInApp(of install: URL) -> URL?
@@ -73,6 +76,8 @@ extension GameAppEngine {
     package var outsideSaves: (any OutsideSaves)? { nil }
     package var settings: [SettingDefinition] { [] }
     package var liveSettings: Set<SettingID> { [] }
+    package func capabilities(of title: TitleID) -> Set<Capability> { capabilities }
+    package func sharedPlay(of build: InstalledBuild) -> SharedPlay? { nil }
     package func runs(on device: DeviceClass) -> Bool { device == .mac }
     package func codeInApp(of install: URL) -> URL? { nil }
     package func onlineServices(in install: URL) -> Set<OnlineService> { [] }

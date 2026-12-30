@@ -43,6 +43,7 @@ import Testing
         #expect(await ben.stream.receive() == Data([4]) + padded("LOBBY", 8) + made.dropFirst())
         #expect(await ben.stream.receive() == Data([5]))
         try await other.say(4)
+        #expect(await other.stream.receive() == Data([4]) + padded("LOBBY", 8) + made.dropFirst())
         #expect(await other.stream.receive() == Data([5]))
 
         try await ben.join("LOBBY")

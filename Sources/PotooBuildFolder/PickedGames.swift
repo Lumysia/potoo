@@ -86,22 +86,24 @@ public actor PickedGames: DeviceHost, GameFiles {
             }
         }
         var covers: [String: CoverImage] = [:]
-        for (language, file) in game.covers {
-            let digest = try Digest.sha256(ofFile: file)
-            covers[language] = CoverImage(digest: digest, size: try Self.keep(file, as: digest, in: target))
-        }
+        for (language, file) in game.covers { covers[language] = try Self.keep(image: file, in: target) }
         if covers.isEmpty, let before {
             for (language, cover) in before.game.covers {
-                _ = try Self.keep(try before.folder.chunk(cover.digest), as: cover.digest, in: target)
-                covers[language] = cover
+                covers[language] = try Self.keep(image: try before.folder.chunk(cover.digest), in: target)
             }
+        }
+        var banner: CoverImage?
+        if let file = game.banner {
+            banner = try Self.keep(image: file, in: target)
+        } else if let before, let image = before.game.banner {
+            banner = try Self.keep(image: try before.folder.chunk(image.digest), in: target)
         }
         let offer = preparer.offer
         let manifest = BuildManifest(title: game.title, engine: offer.id, engineCommit: offer.current, target: try offer.traits.target(for: device), base: base, update: game.update, dlc: game.addOns.map(\.digest))
         let artifact = ArtifactManifest(engine: offer.id, engineCommit: offer.current, title: game.title, gameBuild: game.gameBuild, buildKey: .sha256(of: try manifest.canonicalBytes()), chunks: parts.map(\.chunk), engineData: try preparer.engineData(for: parts))
         let version = HostGame.Version(update: game.update, number: game.version, display: game.displayVersion, engines: [offer.id: offer.traits.targets.map(\.device)])
         let name = game.name.values.isEmpty ? before?.game.name ?? game.name : game.name
-        let listed = HostGame(title: game.title, name: name, base: base, versions: [version], dlc: game.addOns, covers: covers)
+        let listed = HostGame(title: game.title, name: name, base: base, versions: [version], dlc: game.addOns, covers: covers, banner: banner)
         let index = BuildFolder.Index(host: "", catalog: HostCatalog(games: [listed], engines: [offer], published: Date()), builds: [BuildFolder.Build(manifest: manifest, artifact: artifact, pipelines: [])])
         do {
             try Wire.encode(index).write(to: target.index, options: .atomic)
@@ -116,6 +118,11 @@ public actor PickedGames: DeviceHost, GameFiles {
         } catch {
             throw Reason(error)
         }
+    }
+
+    private static func keep(image file: URL, in folder: BuildFolder) throws(Reason) -> CoverImage {
+        let digest = try Digest.sha256(ofFile: file)
+        return CoverImage(digest: digest, size: try keep(file, as: digest, in: folder))
     }
 
     private static func keep(_ file: URL, as digest: Digest, in folder: BuildFolder) throws(Reason) -> Int64 {
