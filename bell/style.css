@@ -7,3 +7,5 @@ p, li { line-height: 1.45; }
 ol { text-align: start; padding-inline-start: 1.5rem; }
 li + li { margin-top: 0.5rem; }
 button, .button { display: block; box-sizing: border-box; width: 100%; margin-top: 1.5rem; padding: 0.875rem; border: 0; border-radius: 14px; background: var(--accent); color: white; font: inherit; font-weight: 600; text-decoration: none; }
+[hidden] { display: none !important; }
+.quiet { background: none; color: var(--accent); }

@@ -14,7 +14,9 @@ const texts = {
     doneTitle: "Notifications are on",
     doneWhy: "Copy this device's bell address. Whoever has it can ring this device, so share it only where you were asked to.",
     copyButton: "Copy Bell Address",
-    copied: "Copied.",
+    copied: "Copied. In Potoo, open Settings > Notifications > When Potoo Is Closed and paste it.",
+    renewButton: "New Address",
+    renewWhy: "If someone has your address who shouldn't, make a new one. The old one stops working at once.",
     openTitle: "Something new in Potoo",
     openButton: "Open Potoo",
   },
@@ -33,7 +35,9 @@ const texts = {
     doneTitle: "通知已打开",
     doneWhy: "拷贝这台设备的提醒地址。拿到地址的人都能提醒这台设备，请只发给需要它的地方。",
     copyButton: "拷贝提醒地址",
-    copied: "已拷贝。",
+    copied: "已拷贝。在 Potoo 中打开“设置”>“通知”>“Potoo 关闭时”，再粘贴。",
+    renewButton: "新地址",
+    renewWhy: "如果地址落到了不该有的人手里，换一个新的。旧地址立刻失效。",
     openTitle: "Potoo 有新消息",
     openButton: "打开 Potoo",
   },
@@ -61,8 +65,11 @@ async function subscribe() {
   try {
     await window.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(signer.open) });
     localStorage.setItem("signer", JSON.stringify(signer));
+    element("copied").textContent = "";
+    element("paste").hidden = true;
     show("done");
   } catch {
+    show("ask");
     element("refused").hidden = false;
   }
 }
@@ -73,6 +80,15 @@ async function copy() {
   const address = { url: subscription.endpoint, key: base64URL(subscription.getKey("p256dh")), secret: base64URL(subscription.getKey("auth")), signer: signer.secret };
   await navigator.clipboard.writeText(JSON.stringify(address));
   element("copied").textContent = text.copied;
+  element("paste").hidden = false;
+}
+
+async function renew() {
+  const subscription = await window.pushManager.getSubscription();
+  await subscription?.unsubscribe();
+  localStorage.removeItem("signer");
+  signer = await newSigner();
+  await subscribe();
 }
 
 async function start() {
@@ -98,5 +114,6 @@ document.documentElement.lang = language;
 for (const item of document.querySelectorAll("[data-text]")) item.textContent = text[item.dataset.text];
 element("allow").addEventListener("click", subscribe);
 element("copy").addEventListener("click", copy);
+element("renew").addEventListener("click", renew);
 addEventListener("hashchange", start);
 start();
