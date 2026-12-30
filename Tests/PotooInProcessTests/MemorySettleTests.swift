@@ -1,7 +1,7 @@
 import Foundation
 import Synchronization
 import Testing
-@testable import PotooNxnative
+@testable import PotooInProcess
 
 @Suite struct MemorySettleTests {
     private final class Script: Sendable {

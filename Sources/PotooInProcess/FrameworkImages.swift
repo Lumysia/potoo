@@ -1,29 +1,29 @@
 import PotooInterface
 
-@MainActor protocol EndableGame {
+@MainActor package protocol EndableGame {
     var canEnd: Bool { get }
     func stop()
     func end(_ done: @escaping @MainActor () -> Void)
 }
 
-@MainActor protocol GameScreen {
+@MainActor package protocol GameScreen {
     func leave()
     func close()
 }
 
 /// A start waits until the image of the game before it is dormant, since that image puts its
 /// environment back as it goes. One that never gets there refuses the start instead of hanging it.
-@MainActor final class FrameworkImages {
+@MainActor package final class FrameworkImages {
     private let screen: any GameScreen
     private var ending = false
-    private(set) var hasEnded = false
+    package private(set) var hasEnded = false
     private var waiting: [CheckedContinuation<Void, Never>] = []
 
-    init(screen: any GameScreen) {
+    package init(screen: any GameScreen) {
         self.screen = screen
     }
 
-    func end(_ game: some EndableGame) {
+    package func end(_ game: some EndableGame) {
         guard game.canEnd else {
             game.stop()
             return
@@ -38,7 +38,7 @@ import PotooInterface
         }
     }
 
-    func idle(atMost cap: Duration = .seconds(20)) async throws(Reason) {
+    package func idle(atMost cap: Duration = .seconds(20)) async throws(Reason) {
         guard ending else { return }
         let limit = Task {
             try await Task.sleep(for: cap)
