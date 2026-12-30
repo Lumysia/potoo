@@ -155,7 +155,6 @@ struct RoomSeatsCard: View {
     @Binding var isInviting: Bool
     let ask: (ChoiceList) -> Void
     @Environment(AppModel.self) private var app
-    @Environment(\.report) private var report
 
     var body: some View {
         Section("Players") {
@@ -221,7 +220,7 @@ struct RoomSeatsCard: View {
         let voice = voice(of: seat)
         let cell = SeatCell(seat: seat, link: link, isHost: seat.person == state.host, voice: voice, isTalking: voice.map { app.calls?.isTalking($0.peer) == true } ?? false)
         let opensProfile = !inGame && PersonIconView.isKnown(seat.person, in: app)
-        if isManaged(seat) || reporting(seat) != nil {
+        if state.isHost, seat.person != state.host {
             ChoicesMenu(list: seatChoices(seat, opensProfile: opensProfile)) {
                 cell
             }
@@ -245,22 +244,11 @@ struct RoomSeatsCard: View {
         return calls.company.people.first { DeviceRef($0.peer.device) == seat.device }
     }
 
-    private func isManaged(_ seat: Seat) -> Bool { state.isHost && seat.person != state.host }
-
-    private func reporting(_ seat: Seat) -> ReportAction? {
-        let own = state.isHost ? state.host : state.seat.flatMap { state.seats.seat($0)?.person }
-        return seat.person == own || app.ownDevice(of: seat) != nil ? nil : report
-    }
-
     private func seatChoices(_ seat: Seat, opensProfile: Bool) -> ChoiceList {
         var choices: [Choice] = []
         if opensProfile {
             choices.append(Choice(id: "profile", title: Text("View Profile"), systemImage: "person.crop.circle") { profile = seat.person })
         }
-        if let report = reporting(seat) {
-            choices.append(.report(ReportedItem(person: seat.person, name: seat.name), with: report))
-        }
-        guard isManaged(seat) else { return ChoiceList(id: "seat-\(seat.number)", title: Text(verbatim: seat.name), choices: choices) }
         if let voice = voice(of: seat) {
             choices.append(Choice(id: "silence", title: voice.isSilenced ? Text("Allow to Speak") : Text("Silence for Everyone"), systemImage: voice.isSilenced ? "mic" : "mic.slash") {
                 Task { await model.silence(seat, !voice.isSilenced) }

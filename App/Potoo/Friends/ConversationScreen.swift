@@ -103,7 +103,6 @@ struct ConversationScreen: View {
         .presentsSheet(isPresented: $showsGroupInfo) {
             if let activeGroup {
                 GroupInfoView(id: activeGroup, friends: friends, pictures: players.pictures)
-                    .takesReports()
                     .sheetSize()
                     .growsFrom(.picture, in: picture)
             }
@@ -111,7 +110,6 @@ struct ConversationScreen: View {
         .presentsSheet(item: $info) { target in
             if let view {
                 MessageInfoView(id: target.id, view: view, friends: friends)
-                    .takesReports()
                     .sheetSize()
             }
         }

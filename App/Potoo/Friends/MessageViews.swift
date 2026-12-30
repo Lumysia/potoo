@@ -57,7 +57,6 @@ struct MessageRow: View {
     let open: (MediaViewing) -> Void
     var isNewest = false
     @Environment(AppModel.self) private var app
-    @Environment(\.report) private var report
     @State private var confirmsDelete = false
 
     private var message: Message { bubble.message }
@@ -147,7 +146,6 @@ struct MessageRow: View {
         if actions.canUnsend {
             ends.append(Choice(id: "unsend", title: Text("Undo Send"), systemImage: "arrow.uturn.backward.circle", role: .destructive) { Task { await friends.unsend(message) } })
         }
-        if let report, let item = ReportedItem(message, name: sender.text, me: me) { ends.append(.report(item, with: report)) }
         ends.append(deletion)
         return [uses, ends]
     }
