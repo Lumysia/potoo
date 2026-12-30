@@ -90,7 +90,6 @@ public actor PlaySessionsModule: PlaySessions {
         }
         LaunchPreparation.log.note("start session=\(plan.id.rawValue) phase=engine-started")
         let capabilities = await followed.runtime.capabilities(of: plan.build, on: device)
-        follow(connection, followed, summary: ActiveSession(id: plan.id, title: request.title, started: Date(), room: followed.room, capabilities: capabilities))
         follow(connection, followed, summary: ActiveSession(id: plan.id, title: request.title, started: Date(), room: followed.room, capabilities: capabilities), listsFriends: listsFriends)
         if leavesSound { _ = await leaveSound(toCall: true) }
         if let room = followed.room, let rooms = parts.rooms {
