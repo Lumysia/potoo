@@ -31,13 +31,13 @@ struct Engines: AsyncParsableCommand {
     }
 
     struct Update: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(abstract: "Ask for the newest releases of the engines that are on and get the versions the host builds with, as a running host does once a day.")
+        static let configuration = CommandConfiguration(abstract: "Ask for the newest releases of the engines that are on and get the versions the host builds with, as a running host does by itself as often as its owner chose.")
 
         @OptionGroup var options: HostOptions
 
         func run() async throws {
             let places = try options.places(), engines = places.engines()
-            try await engines.refresh(places.settings, after: .zero)
+            try await engines.refresh(places.settings, asked: true)
             let host = try places.host(engines: engines)
             try await host.fetchEngines()
             List.show(await host.hostEngines())

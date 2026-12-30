@@ -164,6 +164,18 @@ public actor LocalBuildHost: ThisMacHost {
         try await change("set-engine") { $0.engines = ($0.engines ?? [:]).merging([engine: setting]) { $1 } }
     }
 
+    public func engineUpdates() async -> UpdateFrequency {
+        (try? app.settings.read())?.engineUpdates ?? .daily
+    }
+
+    public func setEngineUpdates(_ frequency: UpdateFrequency) async throws(Reason) {
+        try await change("set-engine-updates") { $0.engineUpdates = frequency }
+    }
+
+    public func engineCheck() async -> EngineCheck {
+        report()?.engineCheck ?? EngineCheck()
+    }
+
     public func order(_ order: HostOrder) async throws(Reason) {
         let folder = app.home.appending(path: HostOrder.folderName, directoryHint: .isDirectory)
         do {

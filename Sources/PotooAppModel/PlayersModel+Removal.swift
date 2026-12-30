@@ -14,6 +14,11 @@ public struct DataRemoval: Hashable, Sendable {
 extension PlayersModel {
     private var thisMacHost: (any ThisMacHost)? { app?.services.thisMac ?? stacks.thisMac }
 
+    /// This Mac as a build host, whoever plays; nil where it can't be one.
+    public func thisMac() -> ThisMacHostModel? {
+        thisMacHost.map { ThisMacHostModel(host: $0) }
+    }
+
     /// Whether a player's part is being opened or closed, or a new one set up.
     public var isBusy: Bool { opening || joining != nil }
 

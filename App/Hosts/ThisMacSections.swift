@@ -124,6 +124,28 @@ struct ThisMacEngines: View {
     }
 }
 
+/// How often this Mac looks for newer engines to build with.
+struct ThisMacEngineUpdates: View {
+    let model: ThisMacHostModel
+
+    var body: some View {
+        if !model.engines.isEmpty {
+            Section("Engine Updates") {
+                UpdateFrequencyRows(frequency: model.engineUpdates, last: model.engineCheck.last, canCheck: model.isOn) { frequency in
+                    Task { await model.setEngineUpdates(frequency) }
+                } check: {
+                    Task { await model.checkEngines() }
+                }
+                if model.isOn, let problem = model.engineCheck.problem {
+                    Text(problem.message)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}
+
 /// The folders this Mac reads games from and keeps its builds in.
 struct ThisMacFolders: View {
     private enum Picking {

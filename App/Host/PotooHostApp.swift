@@ -28,8 +28,8 @@ struct PotooHostApp: App {
         .defaultSize(width: 520, height: 620)
         .defaultLaunchBehavior(.suppressed)
         Settings {
-            NavigationStack { UpdatesSettings(updates: updates) }
-                .frame(width: 520, height: 320)
+            NavigationStack { HostSettings(host: host.model, updates: updates) }
+                .frame(width: 520, height: 460)
         }
     }
 }
@@ -47,6 +47,20 @@ private struct HostRoot: View {
         .choicePanelHost()
         .presentationWindow()
         .frame(minWidth: 480, minHeight: 420)
+        .task { await host.follow() }
+    }
+}
+
+private struct HostSettings: View {
+    let host: ThisMacHostModel
+    let updates: AppUpdates?
+
+    var body: some View {
+        SettingsForm {
+            UpdatesSections(updates: updates)
+            ThisMacEngineUpdates(model: host)
+        }
+        .navigationTitle("General")
         .task { await host.follow() }
     }
 }

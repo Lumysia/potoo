@@ -98,7 +98,13 @@ public protocol ThisMacHost: Sendable {
     func setting(for engine: EngineID) async -> EngineSwitch
     /// Takes effect without a restart: what the host is building goes on.
     func set(_ engine: EngineID, to setting: EngineSwitch) async throws(Reason)
-    /// Tells the host what its owner decided: about a person, a job or a stored build. The host
+    /// How often the host looks for newer engines by itself; kept whether the host is on or off.
+    func engineUpdates() async -> UpdateFrequency
+    /// Takes effect without a restart.
+    func setEngineUpdates(_ frequency: UpdateFrequency) async throws(Reason)
+    /// How the look for newer engines stands, as the host last said.
+    func engineCheck() async -> EngineCheck
+    /// Tells the host what its owner decided: about a person, a job, a stored build or its engines. The host
     /// carries it out when it next runs.
     func order(_ order: HostOrder) async throws(Reason)
     /// The host's jobs and stored builds as it last wrote them; empty while it is off.

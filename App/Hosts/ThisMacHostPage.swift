@@ -24,6 +24,7 @@ struct ThisMacHostPage: View {
             sharing(card)
         }
         ThisMacEngines(model: model, console: console, needsKeysOnly: quit != nil)
+        ThisMacEngineUpdates(model: model)
         if !model.people.isEmpty {
             people
         }

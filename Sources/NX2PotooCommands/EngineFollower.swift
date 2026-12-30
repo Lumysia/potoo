@@ -19,29 +19,47 @@ struct EngineFollower {
         want.yield()
         await withTaskGroup { group in
             group.addTask { await follow(want) }
+            group.addTask { for await _ in engines.requests { want.yield() } }
             group.addTask {
-                while (try? await Task.sleep(for: EngineSetups.day)) != nil { want.yield() }
-            }
-            group.addTask {
-                for await _ in wanted where await !fetch() {
-                    Task {
-                        try? await Task.sleep(for: Self.pause)
-                        want.yield()
+                var next: Task<Void, Never>?
+                defer { next?.cancel() }
+                for await _ in wanted {
+                    next?.cancel()
+                    let pause = await fetch() ? untilNextCheck() : Self.pause
+                    next = pause.map { pause in
+                        Task {
+                            guard (try? await Task.sleep(for: pause)) != nil else { return }
+                            want.yield()
+                        }
                     }
                 }
             }
         }
     }
 
+    private func untilNextCheck() -> Duration? {
+        do throws(Reason) {
+            return try engines.nextCheck(try settings()).map { max(Self.pause, .seconds($0.timeIntervalSinceNow)) }
+        } catch {
+            return Self.pause
+        }
+    }
+
     private func follow(_ want: AsyncStream<Void>.Continuation) async {
         await tell()
         #if os(macOS)
+        var frequency = (try? settings())?.engineUpdates
         while !Task.isCancelled {
             let compilers = await Xcodes.folders()
             let signals = FolderSignals(directories: [places.home, EngineFolder.root(in: places.home)] + EngineFolder.all(in: places.home).map(\.url) + compilers + importedFiles)
             do throws(Reason) {
-                if await service.use(try engines.read(try settings())) {
+                let settings = try settings()
+                if await service.use(try engines.read(settings)) {
                     await tell()
+                    want.yield()
+                }
+                if settings?.engineUpdates != frequency {
+                    frequency = settings?.engineUpdates
                     want.yield()
                 }
             } catch {
@@ -76,6 +94,7 @@ struct EngineFollower {
             BuildHostServer.log("engine releases not read, trying again in \(Self.pause.formatted()): \(error)")
             isDone = false
         }
+        tellCheck()
         do throws(Reason) {
             if await service.use(try engines.read(try settings())) { await tell() }
         } catch {
@@ -106,6 +125,11 @@ struct EngineFollower {
 
     private func tell() async {
         report.write(await service.hostEngines())
+        tellCheck()
         await server.catalogChanged()
+    }
+
+    private func tellCheck() {
+        if let check = try? engines.check(try settings()) { report.write(check) }
     }
 }

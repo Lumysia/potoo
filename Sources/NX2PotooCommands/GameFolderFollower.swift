@@ -10,6 +10,7 @@ struct GameFolderFollower {
     let service: BuildService
     let server: BuildHostServer
     let places: HostPlaces
+    let engines: EngineSetups
     let report: ReportFile
 
     func run(_ games: [String]) async {
@@ -63,7 +64,7 @@ struct GameFolderFollower {
         let dated = files.map { ($0, (try? $0.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast) }
         for (file, _) in dated.sorted(by: { $0.1 < $1.1 }) {
             if let data = try? Data(contentsOf: file), let order = try? JSONDecoder().decode(HostOrder.self, from: data) {
-                await server.carryOut(order)
+                if order == .checkEngines { engines.checkNow() } else { await server.carryOut(order) }
             }
             try? FileManager.default.removeItem(at: file)
         }
@@ -100,6 +101,11 @@ final class ReportFile: Sendable {
     @discardableResult
     func write(_ engines: [HostEngine]) -> Bool {
         change { $0.engines = engines }
+    }
+
+    @discardableResult
+    func write(_ check: EngineCheck) -> Bool {
+        change { $0.engineCheck = check }
     }
 
     @discardableResult

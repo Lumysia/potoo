@@ -153,6 +153,8 @@ public actor FakeThisMacHost: ThisMacHost {
         case .delete(let build):
             shown.builds.removeAll { $0.id == build }
             shown.storedBytes = shown.builds.map(\.bytes).reduce(0, +)
+        case .checkEngines:
+            check = EngineCheck(last: Date())
         }
         changed()
     }
@@ -199,6 +201,28 @@ public actor FakeThisMacHost: ThisMacHost {
         case .version(let commit): commit
         }
         changed()
+    }
+
+    private var frequency = UpdateFrequency.daily
+    private var check = EngineCheck()
+
+    public func report(_ check: EngineCheck) {
+        self.check = check
+        changed()
+    }
+
+    public func engineUpdates() async -> UpdateFrequency {
+        frequency
+    }
+
+    public func setEngineUpdates(_ frequency: UpdateFrequency) async throws(Reason) {
+        if let refusal { throw refusal }
+        self.frequency = frequency
+        changed()
+    }
+
+    public func engineCheck() async -> EngineCheck {
+        check
     }
 
     public func makesPipelineArchives() async -> Bool {
