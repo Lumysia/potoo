@@ -31,7 +31,7 @@ package struct S2ArmStandIn: StandIn {
         frame) echo "[起局] nnMain → 首帧上屏（游戏自身加载） +2963.2 ms" >&2 ;;
         save:*) printf '%s' "${step#save:}" > "$store/0000000000000001/0/progress.sav" ;;
         device:*) [ -d "$store/0000000000000002" ] || take "" '\\003' $none; printf '%s' "${step#device:}" > "$store/0000000000000002/0/progress.sav" ;;
-        go:*) while [ ! -f "$here/${step#go:}" ]; do sleep 0.02; done ;;
+        go:*) while [ ! -f "$here/${step#go:}" ]; do \(testIsThere) || exit 0; sleep 0.02; done ;;
         wait) i=0; while [ $i -lt 400 ]; do sleep 0.02; i=$((i+1)); done ;;
         mod) for from in "$S2A_MODS_DIR"/*/romfs; do if [ -f "$from/shared.txt" ] && [ ! -L "$from" ]; then cat "$from/shared.txt" > "$here/mod"; fi; done ;;
         cheats) on > "$here/cheats" ;;

@@ -20,7 +20,7 @@ package struct MacNativeStandIn: StandIn {
         frame) echo "[boot] 0.2 first presented frame" >> "$logs/lantern.log" ;;
         save:*) printf '%s' "${step#save:}" > "$save/progress.sav" ;;
         device:*) mkdir -p "$device"; printf '%s' "${step#device:}" > "$device/progress.sav" ;;
-        go:*) while [ ! -f "$here/${step#go:}" ]; do sleep 0.02; done ;;
+        go:*) while [ ! -f "$here/${step#go:}" ]; do \(testIsThere) || exit 0; sleep 0.02; done ;;
         wait) i=0; while [ $i -lt 400 ]; do sleep 0.02; i=$((i+1)); done ;;
         kill) kill -9 $$ ;;
         crash) exit 134 ;;
