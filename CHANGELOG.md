@@ -16,6 +16,7 @@ Potoo is young. Not every game runs, and some run with faults.
 
 ### All changes
 
+- Messages can be searched: the search field in Friends also finds what was said in any chat, and Search in Chat in a chat's menu looks through that chat. Choosing a result opens the chat at that message.
 - A message can be forwarded, with its photos, videos and files, to any of your friends and groups: touch and hold it (right-click on a Mac) and choose Forward.
 - New Post can add any game you have played, not just the last six, and Play Together, Invite to Play and Create Room choose the game from a list you can search, with the games you played last on top.
 - Invite Friends in a room, and the friends in the in-game menu on iPhone and iPad, can invite a whole group at once. The invitation goes into the group's chat.

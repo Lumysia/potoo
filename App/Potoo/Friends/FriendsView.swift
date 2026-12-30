@@ -34,11 +34,16 @@ struct FriendsSection: View {
     }
 }
 
+private enum FriendsRow: Hashable {
+    case page(FriendsDestination)
+    case message(MessageID)
+}
+
 private struct FriendsView: View {
     @State private var model: FriendsModel
     @State private var isAddingGroup = false
     @State private var groupInfo: GroupInfoTarget?
-    @State private var controllerRow: FriendsDestination?
+    @State private var controllerRow: FriendsRow?
     @State private var menuRunner: ChatActionRunner?
     @Environment(\.showChoices) private var showChoices
     @Environment(AppModel.self) private var app
@@ -81,7 +86,7 @@ private struct FriendsView: View {
         .meButton(sizeClass == .compact)
         #endif
         .overlay {
-            if !model.hasAnyone, !hasDirectoryRows, !model.searchText.isEmpty, !model.showsSavedMessages(titled: ChatTitle.saved.text) {
+            if !model.hasAnyone, !hasDirectoryRows, model.messages.found.isEmpty, model.messages.query == SearchQuery(model.searchText), !model.searchText.isEmpty, !model.showsSavedMessages(titled: ChatTitle.saved.text) {
                 ContentUnavailableView.search(text: model.searchText)
             } else if !model.hasAnyone, !hasDirectoryRows, model.searchText.isEmpty {
                 ContentUnavailableView {
@@ -182,6 +187,7 @@ private struct FriendsView: View {
             .controllerBar()
             .chatActionConfirmation(menuRunner, title: menuRunner.flatMap { title(of: $0.scope) } ?? "")
             .task { await model.follow() }
+            .task(id: model.searchText) { await model.messages.find(model.searchText) }
             .presentsSheet(isPresented: $isAddingGroup) {
                 NewGroupView(model: model) { app.friendsDestination = .chat($0) }
                     .sheetSize()
@@ -193,6 +199,7 @@ private struct FriendsView: View {
                     .sheetSize()
             }
             .failureAlert(model.failure, covered: app.presented != nil || isAddingGroup || groupInfo != nil) { model.failure = nil }
+            .failureAlert(model.messages.failure) { model.messages.failure = nil }
     }
 
     @ViewBuilder
@@ -260,9 +267,25 @@ private struct FriendsView: View {
                 }
             }
         }
+        if !model.messages.found.isEmpty {
+            Section("Messages") {
+                ForEach(model.messages.found) { found in
+                    Button { app.show(found) } label: {
+                        FoundMessageRow(found: found, query: model.messages.query, title: model.burrow.conversations.list.title(of: found.scope).text)
+                    }
+                    .buttonStyle(.wholeArea)
+                    .inputFocus(controllerRow == .message(found.id), .ring(.rounded(10)))
+                    .id(FriendsRow.message(found.id))
+                }
+            }
+        }
     }
 
-    private var rows: [FriendsDestination] {
+    private var rows: [FriendsRow] {
+        pages.map(FriendsRow.page) + model.messages.found.map { .message($0.id) }
+    }
+
+    private var pages: [FriendsDestination] {
         var rows: [FriendsDestination] = []
         if model.showsSavedMessages(titled: ChatTitle.saved.text) { rows.append(.chat(.own)) }
         if !model.requests.isEmpty { rows.append(.requests) }
@@ -276,16 +299,19 @@ private struct FriendsView: View {
         switch command {
         case .move(let direction):
             guard direction == .up || direction == .down else { return false }
-            let moved = GridSelection.moved(from: controllerRow ?? app.friendsDestination, direction, columns: 1, sections: [rows])
+            let moved = GridSelection.moved(from: controllerRow ?? app.friendsDestination.map(FriendsRow.page), direction, columns: 1, sections: [rows])
             guard moved != controllerRow else { return false }
             controllerRow = moved
             return true
         case .activate:
             guard let row = controllerRow, rows.contains(row) else { return false }
-            app.friendsDestination = row
+            switch row {
+            case .page(let page): app.friendsDestination = page
+            case .message(let id): model.messages.found.first { $0.id == id }.map(app.show)
+            }
             return true
         case .menu:
-            guard case .chat(let scope) = controllerRow, let title = title(of: scope) else { return false }
+            guard case .page(.chat(let scope)) = controllerRow, let title = title(of: scope) else { return false }
             let runner = ChatActionRunner(scope: scope, model: model, showInfo: { showInfo(scope) }, ended: { ended($0, scope) })
             let panel = runner.panel(title: title)
             guard !panel.choices.isEmpty else { return false }
@@ -346,9 +372,9 @@ private struct FriendsView: View {
 }
 
 private extension View {
-    func listRow(_ destination: FriendsDestination, controllerRow: FriendsDestination?) -> some View {
-        inputFocus(controllerRow == destination, .ring(.rounded(10)))
-            .id(destination)
+    func listRow(_ destination: FriendsDestination, controllerRow: FriendsRow?) -> some View {
+        inputFocus(controllerRow == .page(destination), .ring(.rounded(10)))
+            .id(FriendsRow.page(destination))
             .tag(destination)
     }
 

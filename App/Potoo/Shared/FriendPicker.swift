@@ -173,7 +173,7 @@ extension View {
         navigationSubtitle(count == 0 ? Text(verbatim: "") : Text("\(count) selected"))
     }
 
-    fileprivate func pickerSearch(text: Binding<String>) -> some View {
+    func pickerSearch(text: Binding<String>) -> some View {
         #if os(iOS)
         searchable(text: text, placement: .navigationBarDrawer(displayMode: .always))
         #else

@@ -23,6 +23,7 @@ public final class FriendsModel: BurrowActing {
     private let connection: Connection
 
     public let playing: FriendsPlaying
+    public let messages: MessageSearch
 
     public init(burrow: Burrow, services: AppServices, attachments: AttachmentStore, playing: FriendsPlaying, hosts: BuildHostPeople, connection: Connection) {
         self.connection = connection
@@ -31,6 +32,7 @@ public final class FriendsModel: BurrowActing {
         self.burrow = burrow
         self.services = services
         self.attachments = attachments
+        messages = MessageSearch(burrow: burrow) { burrow.conversations.list.items.map(\.id).filter { !hosts.contains($0) } }
     }
 
     public var sections: [FriendSection] {
@@ -119,6 +121,23 @@ public final class FriendsModel: BurrowActing {
         return view
     }
 
+    /// Brings older pages of a chat until the message is among them. False when it isn't there any more.
+    public func load(_ message: MessageID, in view: ConversationView) async -> Bool {
+        while !view.messages.contains(where: { $0.id == message }) {
+            guard view.hasOlder, !Task.isCancelled else { return false }
+            if view.isLoadingOlder {
+                for await isLoading in Observations({ view.isLoadingOlder }) where !isLoading { break }
+            } else if await perform({ () async throws(BurrowError) in try await view.loadOlder() }) == nil {
+                return false
+            }
+        }
+        return true
+    }
+
+    public func hasMessages(in scope: Scope) -> Bool {
+        burrow.conversations.list.summaries[scope]?.last != nil
+    }
+
     public func unread(in scope: Scope) -> Int {
         burrow.conversations.list.summaries[scope]?.unread ?? 0
     }
@@ -156,7 +175,7 @@ public final class FriendsModel: BurrowActing {
             actions.append(favorites.contains(person.id) ? .unfavorite : .favorite)
         }
         if hasInfo(scope) { actions.append(.showInfo) }
-        if burrow.conversations.list.summaries[scope]?.last != nil || outdatedGroup(in: scope) != nil { actions.append(.delete) }
+        if hasMessages(in: scope) || outdatedGroup(in: scope) != nil { actions.append(.delete) }
         if let person = person(in: scope), person.relation == .friend, !hosts.contains(person) { actions.append(.removeFriend) }
         if case .group(let group) = scope, burrow.friends.directory.groups[group]?.myRole != nil { actions.append(.leaveGroup) }
         return actions
