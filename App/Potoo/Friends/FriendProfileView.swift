@@ -75,6 +75,7 @@ private struct FriendProfileView: View {
     @State var model: FriendProfileModel
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.report) private var report
     @State private var isConfirmingRemoval = false
     @State private var isConfirmingBlock = false
 
@@ -123,6 +124,10 @@ private struct FriendProfileView: View {
                     if model.isFriend {
                         Button("Remove Friend", role: .destructive) { isConfirmingRemoval = true }
                             .controllerFocus { isConfirmingRemoval = true }
+                    }
+                    if let report {
+                        Button("Report", role: .destructive) { report(ReportedItem(person: model.id, name: person.displayName)) }
+                            .controllerFocus { report(ReportedItem(person: model.id, name: person.displayName)) }
                     }
                     if model.isBlocked {
                         AsyncButton("Unblock") { await model.setBlocked(false) }

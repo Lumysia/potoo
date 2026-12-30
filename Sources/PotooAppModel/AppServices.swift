@@ -32,6 +32,8 @@ public struct AppServices: Sendable {
     /// What this copy shares with its notification extension, nil where it has none.
     public var bell: BellPlace?
     public var bellRelay: BellRelay?
+    /// Where reports about people go by mail, nil in a copy that names no address.
+    public var reportAddress: String?
     /// Nil where this copy can't take part in calls.
     public var voice: (any Voice)?
     public var thisMac: (any ThisMacHost)?
@@ -64,6 +66,7 @@ public struct AppServices: Sendable {
         gameFiles: (any GameFiles)? = nil,
         bell: BellPlace? = nil,
         bellRelay: BellRelay? = nil,
+        reportAddress: String? = nil,
         voice: (any Voice)? = nil,
         thisMac: (any ThisMacHost)? = nil,
         systemFiles: (any SystemFiles)? = nil,
@@ -97,6 +100,7 @@ public struct AppServices: Sendable {
         self.gameFiles = gameFiles
         self.bell = bell
         self.bellRelay = bellRelay
+        self.reportAddress = reportAddress
         self.voice = voice
         self.thisMac = thisMac
         self.systemFiles = systemFiles

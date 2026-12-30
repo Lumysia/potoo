@@ -50,6 +50,7 @@ struct RootView: View {
         .environment(\.sheetOrigins, sheetOrigins)
         .environment(\.profileOrigin, $profileOrigin)
         .environment(\.hasRoomForPopovers, width == .regular)
+        .takesReports()
         .presentedSheet(of: model, hasRoomForPopovers: width == .regular, profileOrigin: $profileOrigin)
         #if os(iOS)
         .onChange(of: play.overlay?.id) { InGameOverlayWindow.shared.show(play.overlay, app: model, players: players) }

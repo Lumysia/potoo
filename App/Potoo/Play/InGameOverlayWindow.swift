@@ -41,6 +41,7 @@ private struct OverlayRoot: View {
 
     var body: some View {
         InGameOverlayView(overlay: overlay, play: app.play)
+            .takesReports()
             .appModels(app, players: players)
             .environment(\.inputLayer, InputLayer.overlay)
             .background { WindowInput().accessibilityHidden(true) }

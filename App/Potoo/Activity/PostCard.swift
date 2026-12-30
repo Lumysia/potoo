@@ -11,6 +11,7 @@ struct PostCard: View {
     let view: (MediaViewing) -> Void
     let delete: (Moment) -> Void
     @State private var deletingComment: MomentComment?
+    @Environment(\.report) private var report
     @Environment(PlayersModel.self) private var players
     @Environment(\.verticalSizeClass) private var height
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -148,7 +149,7 @@ struct PostCard: View {
     }
 
     private var menu: ChoiceList {
-        Self.actions(for: moment, model: model, compose: compose, delete: delete)
+        Self.actions(for: moment, model: model, report: report, compose: compose, delete: delete)
     }
 
     @ViewBuilder private var momentActions: some View {
@@ -160,13 +161,15 @@ struct PostCard: View {
         ForEach(choices.filter(\.isDestructive)) { ChoiceButton(choice: $0) }
     }
 
-    static func actions(for moment: Moment, model: MomentsModel, compose: @escaping (MomentComposer.Mode) -> Void, delete: @escaping (Moment) -> Void) -> ChoiceList {
+    static func actions(for moment: Moment, model: MomentsModel, report: ReportAction?, compose: @escaping (MomentComposer.Mode) -> Void, delete: @escaping (Moment) -> Void) -> ChoiceList {
         var choices = [Choice(id: "comment", title: Text("Comment"), systemImage: "bubble.right") { compose(.comment(moment)) }]
         if !moment.text.isEmpty {
             choices.append(Choice(id: "copy", title: Text("Copy"), systemImage: "doc.on.doc") { Pasteboard.copy(moment.text, sensitive: false) })
         }
         if model.isMine(moment.author) {
             choices.append(Choice(id: "delete", title: Text("Delete Post"), systemImage: "trash", role: .destructive) { delete(moment) })
+        } else if let report {
+            choices.append(.report(ReportedItem(moment, name: model.name(of: moment.author).text), with: report))
         }
         return ChoiceList(id: "post-\(moment.id)", title: moment.text.isEmpty ? Text("Post") : Text(verbatim: moment.text), choices: choices)
     }
@@ -332,10 +335,13 @@ extension View {
 }
 
 private extension MomentsModel {
-    func actions(for comment: MomentComment, in moment: Moment, reply: @escaping () -> Void, delete: @escaping () -> Void) -> ChoiceList {
+    func actions(for comment: MomentComment, in moment: Moment, report: ReportAction?, reply: @escaping () -> Void, delete: @escaping () -> Void) -> ChoiceList {
         var choices = [Choice(id: "reply", title: Text("Reply"), systemImage: "arrowshape.turn.up.left", perform: reply)]
         if !comment.text.isEmpty {
             choices.append(Choice(id: "copy", title: Text("Copy"), systemImage: "doc.on.doc") { Pasteboard.copy(comment.text, sensitive: false) })
+        }
+        if let report, !isMine(comment.author) {
+            choices.append(.report(ReportedItem(comment, name: name(of: comment.author).text), with: report))
         }
         if canDelete(comment, in: moment) {
             choices.append(Choice(id: "delete", title: Text("Delete Comment"), systemImage: "trash", role: .destructive, perform: delete))
@@ -369,6 +375,7 @@ private struct CommentLine: View {
     let model: MomentsModel
     let reply: () -> Void
     let delete: () -> Void
+    @Environment(\.report) private var report
 
     var body: some View {
         Button(action: reply) {
@@ -394,7 +401,7 @@ private struct CommentLine: View {
         .buttonStyle(.wholeArea)
         .accessibilityHint(Text("Replies to this comment"))
         .controllerFocus(action: reply)
-        .contextChoices(model.actions(for: comment, in: moment, reply: reply, delete: delete))
+        .contextChoices(model.actions(for: comment, in: moment, report: report, reply: reply, delete: delete))
     }
 }
 
@@ -405,6 +412,7 @@ struct CommentRow: View {
     let reply: () -> Void
     let delete: () -> Void
     let view: (MediaViewing) -> Void
+    @Environment(\.report) private var report
     @Environment(PlayersModel.self) private var players
 
     private var ownName: String? { players.active?.name }
@@ -441,7 +449,7 @@ struct CommentRow: View {
                 .buttonStyle(.wholeArea)
                 .accessibilityHint(Text("Replies to this comment"))
                 .controllerFocus(action: reply)
-                .contextChoices(model.actions(for: comment, in: moment, reply: reply, delete: delete))
+                .contextChoices(model.actions(for: comment, in: moment, report: report, reply: reply, delete: delete))
                 if !comment.attachments.isEmpty {
                     MediaGrid(attachments: comment.attachments, store: model.media, compact: true) { view(MediaViewing(attachments: comment.attachments, index: $0)) }
                 }

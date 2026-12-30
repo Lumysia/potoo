@@ -117,6 +117,7 @@ struct RoomSeatsCard: View {
     @Binding var isInviting: Bool
     let ask: (ChoiceList) -> Void
     @Environment(AppModel.self) private var app
+    @Environment(\.report) private var report
 
     var body: some View {
         Section("Players") {
@@ -181,7 +182,7 @@ struct RoomSeatsCard: View {
     private func seatView(_ seat: Seat, link: RoomDiagnostics.Link?) -> some View {
         let cell = SeatCell(seat: seat, link: link, isHost: seat.person == state.host)
         let opensProfile = !inGame && PersonIconView.isKnown(seat.person, in: app)
-        if state.isHost, seat.person != state.host {
+        if isManaged(seat) || reporting(seat) != nil {
             ChoicesMenu(list: seatChoices(seat, opensProfile: opensProfile)) {
                 cell
             }
@@ -199,11 +200,22 @@ struct RoomSeatsCard: View {
         }
     }
 
+    private func isManaged(_ seat: Seat) -> Bool { state.isHost && seat.person != state.host }
+
+    private func reporting(_ seat: Seat) -> ReportAction? {
+        let own = state.isHost ? state.host : state.seat.flatMap { state.seats.seat($0)?.person }
+        return seat.person == own || app.ownDevice(of: seat) != nil ? nil : report
+    }
+
     private func seatChoices(_ seat: Seat, opensProfile: Bool) -> ChoiceList {
         var choices: [Choice] = []
         if opensProfile {
             choices.append(Choice(id: "profile", title: Text("View Profile"), systemImage: "person.crop.circle") { profile = seat.person })
         }
+        if let report = reporting(seat) {
+            choices.append(.report(ReportedItem(person: seat.person, name: seat.name), with: report))
+        }
+        guard isManaged(seat) else { return ChoiceList(id: "seat-\(seat.number)", title: Text(verbatim: seat.name), choices: choices) }
         choices.append(Choice(id: "remove", title: Text("Remove from Room"), systemImage: "person.badge.minus", role: .destructive) {
             ask(ChoiceList(id: "remove-\(seat.number)", title: Text("Remove \(seat.name) from the Room?"), choices: [
                 Choice(id: "remove", title: Text("Remove from Room"), role: .destructive) { Task { await model.remove(seat) } },
