@@ -68,7 +68,7 @@ The app isn't signed with an Apple developer certificate, so macOS refuses to op
 2. Open System Settings › Privacy & Security, scroll down to the line about Potoo and click Open Anyway.
 3. Confirm with your password or Touch ID.
 
-After that Potoo updates itself: it looks for a new version once a day and asks before it installs one. This only works from the Applications folder, not from the opened disk image.
+After that Potoo updates itself: it looks for a new version once a day, or as often as you choose in Settings › General, and asks before it installs one. This only works from the Applications folder, not from the opened disk image.
 
 With a paid Apple developer account you can sign the app again with your own team and an iCloud container, or [build it yourself](#building-it-yourself) that way, and your saves sync through iCloud. Potoo reads the container from its signature. Such a copy doesn't update itself, so sign or build each new version again. To send updates to your own copies, put your own `SUFeedURL` and `SUPublicEDKey` into `Info.plist` before you sign; [Sparkle's guide](https://sparkle-project.org/documentation/publishing/) explains the feed, which has to be on https and signed.
 
@@ -151,7 +151,7 @@ Potoo has no server and collects nothing. It does use public services run by oth
 - Devices and friends connect directly when they can, and through public [iroh](https://www.iroh.computer) relays when they can't. Chats, transfers and rooms are end-to-end encrypted, so a relay sees only that two addresses talk.
 - Small signed records that help friends find each other go to public Nostr and pkarr servers and the BitTorrent DHT. A room you make public is listed there for anyone to see.
 - Covers and names of Switch games come from Nintendo's site and nlib.cc, and their cheats and the amiibo list from projects on GitHub. A PSP game brings its own name and picture, and you add its cheats yourself.
-- The Mac apps ask GitHub once a day whether there is a new version. You can turn that off in Settings › General, or in Potoo Build Host's Settings.
+- The Mac apps ask GitHub once a day whether there is a new version, and a build host asks there for newer engines. In Settings › General, in Potoo as in Potoo Build Host, you can make each weekly or only when you ask.
 - A build host downloads its engines and tools from GitHub, Python's package index and conda-forge.
 
 You can change the relays and servers under Network in Potoo's settings.

@@ -47,8 +47,6 @@ extension EngineFolder {
 }
 
 final class EngineSetups: Sendable {
-    static let day: Duration = .seconds(24 * 3600)
-
     private struct Known {
         var setup: Data?
         var releases: [EngineRelease]
@@ -57,7 +55,7 @@ final class EngineSetups: Sendable {
 
     private struct State {
         var builders: [EngineID: Known] = [:]
-        var asked: [EngineID: ContinuousClock.Instant] = [:]
+        var isAsked = false
         var problems: [EngineID: Reason] = [:]
     }
 
@@ -67,6 +65,7 @@ final class EngineSetups: Sendable {
     private let tools: HostTools
     private let adapters: [EngineAdapter]
     private let state = Mutex(State())
+    private let asking = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
 
     init(home: URL, output: URL, keys: URL?, tools: HostTools, adapters: [EngineAdapter] = EngineAdapter.all) {
         self.home = home
@@ -102,16 +101,61 @@ final class EngineSetups: Sendable {
         )
     }
 
-    /// Asks for newer releases of the engines that are on, unless it did so less than `age` ago.
-    /// Throws why one couldn't be asked; the host goes on with the releases it has.
-    func refresh(_ settings: LocalHostSettings?, after age: Duration = day) async throws(Reason) {
-        var failure: Reason?
-        for adapter in adapters {
-            let folder = EngineFolder(engine: adapter.engine, in: home)
-            let isDue = state.withLock { $0.asked[adapter.engine].map { $0.duration(to: .now) >= age } ?? true }
-            guard isDue, !folder.isKeptByHand else { continue }
+    /// One element whenever a person wants to know now whether there are newer engines.
+    var requests: AsyncStream<Void> { asking.stream }
+
+    /// The next `refresh` asks for every engine that is on.
+    func checkNow() {
+        state.withLock { $0.isAsked = true }
+        asking.continuation.yield()
+    }
+
+    /// The engines that are on and follow their releases.
+    private func followed(_ settings: LocalHostSettings?) throws(Reason) -> [(adapter: EngineAdapter, setup: EngineSetup)] {
+        var followed: [(adapter: EngineAdapter, setup: EngineSetup)] = []
+        for adapter in adapters where !EngineFolder(engine: adapter.engine, in: home).isKeptByHand {
             let setup = try read(adapter, settings)
-            guard setup.setting != .off, setup.builder.traits.buildsOn.contains(.current) else { continue }
+            if setup.setting != .off, setup.builder.traits.buildsOn.contains(.current) { followed.append((adapter, setup)) }
+        }
+        return followed
+    }
+
+    private func lastCheck(of engine: EngineID) -> Date? {
+        try? EngineFolder(engine: engine, in: home).lastCheck.read()
+    }
+
+    /// When an engine is next asked about by itself: at once while it never was, so one just turned
+    /// on arrives, and never when its owner asks for updates by hand.
+    private func nextCheck(of engine: EngineID, _ settings: LocalHostSettings?) -> Date? {
+        guard let last = lastCheck(of: engine), last <= .now else { return .distantPast }
+        return (settings?.engineUpdates ?? .daily).interval.map(last.addingTimeInterval)
+    }
+
+    /// When the host next has to `refresh`, nil when only a person makes it.
+    func nextCheck(_ settings: LocalHostSettings?) throws(Reason) -> Date? {
+        try followed(settings).compactMap { nextCheck(of: $0.adapter.engine, settings) }.min()
+    }
+
+    func check(_ settings: LocalHostSettings?) throws(Reason) -> EngineCheck {
+        let engines = try followed(settings).map(\.adapter.engine), checks = engines.compactMap(lastCheck)
+        let problems = state.withLock { $0.problems }
+        return EngineCheck(
+            last: checks.count == engines.count ? checks.min() : nil,
+            problem: engines.lazy.compactMap { problems[$0] }.first
+        )
+    }
+
+    /// Asks for newer releases of the engines that are on and due, or of all of them when a person
+    /// `asked`. Throws why one couldn't be asked; the host goes on with the releases it has.
+    func refresh(_ settings: LocalHostSettings?, asked: Bool = false) async throws(Reason) {
+        let isAsked = state.withLock { state in
+            defer { state.isAsked = false }
+            return asked || state.isAsked
+        }
+        var failure: Reason?
+        for (adapter, setup) in try followed(settings) {
+            guard isAsked || nextCheck(of: adapter.engine, settings).map({ $0 <= .now }) == true else { continue }
+            let folder = EngineFolder(engine: adapter.engine, in: home)
             do throws(Reason) {
                 let newest = try await adapter.newest(), known = try folder.releases.read() ?? []
                 let previous = known.map(\.version.commit).last { $0 != newest.version.commit && setup.builder.isReady($0) }
@@ -120,7 +164,8 @@ final class EngineSetups: Sendable {
                     try folder.releases.write(releases)
                     try releases.removeSpareTools(of: known, for: adapter.engine, in: tools.engines)
                 }
-                state.withLock { ($0.asked[adapter.engine], $0.problems[adapter.engine]) = (.now, nil) }
+                try folder.lastCheck.write(.now)
+                state.withLock { $0.problems[adapter.engine] = nil }
             } catch {
                 state.withLock { $0.problems[adapter.engine] = error }
                 failure = failure ?? error

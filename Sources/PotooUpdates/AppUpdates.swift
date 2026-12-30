@@ -11,7 +11,7 @@ import Sparkle
 public final class AppUpdates {
     public private(set) var canCheck = false
     public private(set) var lastCheck: Date?
-    public private(set) var checksByItself = false
+    public private(set) var frequency = UpdateFrequency.daily
     public private(set) var installsByItself = false
 
     @ObservationIgnored private let updater: SPUUpdater
@@ -29,7 +29,9 @@ public final class AppUpdates {
         manners.show = { [weak self] in self?.check() }
         updater.publisher(for: \.canCheckForUpdates).sink { [weak self] in self?.canCheck = $0 }.store(in: &following)
         updater.publisher(for: \.lastUpdateCheckDate).sink { [weak self] in self?.lastCheck = $0 }.store(in: &following)
-        updater.publisher(for: \.automaticallyChecksForUpdates).sink { [weak self] in self?.checksByItself = $0 }.store(in: &following)
+        updater.publisher(for: \.automaticallyChecksForUpdates).combineLatest(updater.publisher(for: \.updateCheckInterval))
+            .sink { [weak self] checks, interval in self?.frequency = checks ? UpdateFrequency(every: interval) : .manually }
+            .store(in: &following)
         updater.publisher(for: \.automaticallyDownloadsUpdates).sink { [weak self] in self?.installsByItself = $0 }.store(in: &following)
     }
 
@@ -37,8 +39,9 @@ public final class AppUpdates {
         updater.checkForUpdates()
     }
 
-    public func setChecksByItself(_ on: Bool) {
-        updater.automaticallyChecksForUpdates = on
+    public func setFrequency(_ frequency: UpdateFrequency) {
+        if let interval = frequency.interval { updater.updateCheckInterval = interval }
+        updater.automaticallyChecksForUpdates = frequency != .manually
     }
 
     public func setInstallsByItself(_ on: Bool) {

@@ -21,14 +21,17 @@ public struct LocalHostSettings: Codable, Hashable, Sendable {
     public var output: String?
     /// What the owner chose for each engine; `setting(for:in:)` says how one that isn't here is.
     public var engines: [EngineID: EngineSwitch]?
+    /// How often the host looks for newer engines; nil is daily.
+    public var engineUpdates: UpdateFrequency?
 
-    public init(owner: String? = nil, program: String? = nil, pipelineArchives: Bool = false, gameFolders: [String] = [], output: String? = nil, engines: [EngineID: EngineSwitch]? = nil) {
+    public init(owner: String? = nil, program: String? = nil, pipelineArchives: Bool = false, gameFolders: [String] = [], output: String? = nil, engines: [EngineID: EngineSwitch]? = nil, engineUpdates: UpdateFrequency? = nil) {
         self.owner = owner
         self.program = program
         self.pipelineArchives = pipelineArchives
         self.gameFolders = gameFolders
         self.output = output
         self.engines = engines
+        self.engineUpdates = engineUpdates
     }
 
     /// The engine a new host builds with before its owner chooses any.
@@ -71,6 +74,8 @@ public struct EngineFolder: Hashable, Sendable {
 
     /// Oldest first.
     public var versions: StoredFile<[EngineVersion]> { StoredFile(url.appendingPathComponent("versions.json")) }
+    /// When the host last heard which release is the newest.
+    public var lastCheck: StoredFile<Date> { StoredFile(url.appendingPathComponent("last-check.json")) }
     public var setup: URL { url.appendingPathComponent("setup.json") }
     public var isSetUp: Bool { FileManager.default.fileExists(atPath: setup.path) }
 }
@@ -171,12 +176,15 @@ public struct HostReport: Codable, Hashable, Sendable {
     public var problem: Reason?
     /// The engines set up on it, also those that are off; nil until the host has looked.
     public var engines: [HostEngine]?
+    /// How its look for newer engines stands; nil until the host has looked.
+    public var engineCheck: EngineCheck?
 
-    public init(folders: [GameFolderReport] = [], people: [HostPerson] = [], problem: Reason? = nil, engines: [HostEngine]? = nil) {
+    public init(folders: [GameFolderReport] = [], people: [HostPerson] = [], problem: Reason? = nil, engines: [HostEngine]? = nil, engineCheck: EngineCheck? = nil) {
         self.folders = folders
         self.people = people
         self.problem = problem
         self.engines = engines
+        self.engineCheck = engineCheck
     }
 }
 

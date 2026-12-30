@@ -49,7 +49,7 @@ struct MacSettings: View {
     @ViewBuilder
     private var page: some View {
         switch shown {
-        case .general: MacGeneralSettings(updates: updates)
+        case .general: MacGeneralSettings(players: players, updates: updates)
         case .storage: GamesLocationSettings(model: players.gamesLocation, players: players)
         default:
             if let app = players.app {
@@ -112,14 +112,22 @@ struct MacSettings: View {
 }
 
 private struct MacGeneralSettings: View {
+    let players: PlayersModel
     let updates: AppUpdates?
+    @State private var host: ThisMacHostModel?
 
     var body: some View {
         SettingsForm {
             AccentColorRow()
             if UpdateOffer.running != .none { UpdatesSections(updates: updates) }
+            if let host { ThisMacEngineUpdates(model: host) }
         }
         .navigationTitle("General")
+        .failureAlert(Binding(get: { host?.failure }, set: { host?.failure = $0 }))
+        .task {
+            host = players.thisMac()
+            await host?.follow()
+        }
     }
 }
 

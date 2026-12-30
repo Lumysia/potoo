@@ -50,7 +50,7 @@ extension BuildService {
         case .buildAgain(let job): try await buildAgain(BuildJobID(job))
         case .build(let title, let platform): try await buildAhead(title, for: platform)
         case .delete(let build): try await delete(build: Digest(build))
-        case .answer: break
+        case .answer, .checkEngines: break
         }
         activityChanged.yield()
     }

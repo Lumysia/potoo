@@ -19,6 +19,20 @@ struct ThisMacHostModelTests {
         #expect(model.failure == nil)
     }
 
+    @Test func enginesAreLookedForDailyUntilThePersonChoosesAndWheneverTheyAsk() async {
+        let host = FakeThisMacHost()
+        let model = ThisMacHostModel(host: host)
+        await model.reload()
+        #expect(model.engineUpdates == .daily && model.engineCheck.last == nil)
+        await model.setEngineUpdates(.manually)
+        #expect(model.engineUpdates == .manually)
+        await model.checkEngines()
+        #expect(model.engineCheck.last != nil && model.failure == nil)
+        await host.refuse(with: .offline)
+        await model.setEngineUpdates(.weekly)
+        #expect(model.engineUpdates == .manually && model.failure == .offline)
+    }
+
     @Test func foldersAreKeptWhileTheHostIsOffAndBuildsGoToTheDefaultUntilChosen() async {
         let model = ThisMacHostModel(host: FakeThisMacHost())
         let games = URL(fileURLWithPath: "/Volumes/Disk/Games", isDirectory: true)

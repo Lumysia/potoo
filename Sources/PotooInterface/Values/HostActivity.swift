@@ -145,4 +145,6 @@ public enum HostOrder: Codable, Hashable, Sendable {
     case build(title: TitleID, platform: Platform)
     /// Removes a stored build and every file only it uses.
     case delete(build: String)
+    /// Looks for newer engines now, whatever the owner chose for how often.
+    case checkEngines
 }

@@ -71,7 +71,7 @@ struct Serve: AsyncParsableCommand {
         try JSONEncoder().encode(card).write(to: places.home.appending(path: HostCard.fileName), options: .atomic)
         FileHandle.standardError.write(Data("serving as \(card.name), friend code \(card.friendCode)\n".utf8))
         let server = BuildHostServer(service: service, burrow: burrow, incoming: incoming, ownerFile: places.ownerFile)
-        let follower = Task { [games] in await GameFolderFollower(service: service, server: server, places: places, report: report).run(games) }
+        let follower = Task { [games] in await GameFolderFollower(service: service, server: server, places: places, engines: engines, report: report).run(games) }
         let engineFollower = Task { await EngineFollower(service: service, server: server, places: places, engines: engines, report: report).run() }
         let activity = Task { await ActivityFile(server: server, service: service, home: places.home).run() }
         let cable = Task { [service] in await Self.serveCable(for: service) }

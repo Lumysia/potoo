@@ -9,6 +9,8 @@ public final class ThisMacHostModel {
     public private(set) var people: [HostPerson] = []
     public private(set) var problem: Reason?
     public private(set) var engines: [Engine] = []
+    public private(set) var engineUpdates = UpdateFrequency.daily
+    public private(set) var engineCheck = EngineCheck()
     public private(set) var makesPipelineArchives = false
     public private(set) var started: Date?
     public private(set) var unfinished: [HostJob] = []
@@ -64,6 +66,8 @@ public final class ThisMacHostModel {
         var engines: [Engine] = []
         for engine in await host.engines() { engines.append(Engine(engine: engine, setting: await host.setting(for: engine.id))) }
         self.engines = engines
+        engineUpdates = await host.engineUpdates()
+        engineCheck = await host.engineCheck()
         makesPipelineArchives = await host.makesPipelineArchives()
         started = await host.started()
         isSetUp = await host.isSetUp()
@@ -93,6 +97,16 @@ public final class ThisMacHostModel {
 
     public func set(_ engine: EngineID, to setting: EngineSwitch) async {
         failure = await attempt { try await self.host.set(engine, to: setting) }
+        await reload()
+    }
+
+    public func setEngineUpdates(_ frequency: UpdateFrequency) async {
+        failure = await attempt { try await self.host.setEngineUpdates(frequency) }
+        await reload()
+    }
+
+    public func checkEngines() async {
+        failure = await attempt { try await self.host.order(.checkEngines) }
         await reload()
     }
 
