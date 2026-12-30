@@ -4,6 +4,7 @@
 
 - [psp-engine](https://github.com/potoo-app/psp-engine) builds it: PPSSPP's release as it is, and beside it the library Potoo loads, which PPSSPP's own build takes in through a hook. A fork was tried first and dropped, because every PPSSPP release then meant merging by hand.
 - It follows PPSSPP by itself. A new PPSSPP release is built and tested, and published if everything passes, so a build host has it without anybody doing something. If it doesn't pass, hosts keep the last good one.
+- The copy inside the app for iPhone and iPad follows too. A daily job builds Potoo with the newest engine release and commits the new pin to `main` only after that build, so `main` never holds one that doesn't build. If it fails, the job opens an issue and leaves the pin.
 - An engine version is a release of that repository, named after PPSSPP's (`2.0.2-potoo.1`), with everything in one archive: the reader and library for the host, the framework for iPhone and iPad, the Mac app, and PPSSPP's assets. Building it on the host was passed on, since a host would need PPSSPP's whole toolchain for the same bytes.
 
 On the build host (`PSPBuild`):
