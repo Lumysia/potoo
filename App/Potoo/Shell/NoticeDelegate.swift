@@ -38,7 +38,18 @@ final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         let content = notification.request.content
-        return content.categoryIdentifier == NoticeKind.unsent.rawValue || content.userInfo[BellNote.quietKey] != nil ? [] : [.banner, .list, .sound]
+        if content.categoryIdentifier == NoticeKind.unsent.rawValue || content.userInfo[BellNote.quietKey] != nil { return [] }
+        if content.categoryIdentifier == NoticeKind.call.rawValue, await shows(ringing: content.threadIdentifier) { return [.list, .sound] }
+        return [.banner, .list, .sound]
+    }
+
+    /// Whether Potoo's window shows the call that rings, so a banner would say it twice.
+    private func shows(ringing thread: String) -> Bool {
+        guard let app, let call = app.callInBar, call.scope.callThread == thread else { return false }
+        #if os(iOS)
+        guard app.play.now?.isRunning != true else { return false }
+        #endif
+        return IncomingCallMark.isInFront
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {

@@ -1,5 +1,6 @@
 import BurrowCore
 import BurrowVoice
+import Foundation
 import PotooBurrow
 import PotooInterface
 
@@ -22,12 +23,14 @@ public actor LiveVoice: Voice {
         var line: (any VoiceLine)?
         var following: Task<Void, Never>?
         var alone: Task<Void, Never>?
+        var company = CallCompany()
     }
 
     /// The voice of a room this device sits in.
     public typealias RoomLines = @Sendable (RoomRef) async throws(Reason) -> any VoiceLine
 
     static let log = Log("voice")
+    private static let listening = Duration.milliseconds(100)
 
     nonisolated let sound: any CallSound
     let talker: Talker
@@ -38,12 +41,13 @@ public actor LiveVoice: Voice {
     private let leaveSound: @Sendable (_ toCall: Bool) async -> Bool
     private let patience: Patience
     private nonisolated let hub = EventHub<RunningCall?>()
+    private nonisolated let companyHub = EventHub<CallCompany>()
     private nonisolated let lineHub = EventHub<(any VoiceLine)?>()
     /// Where a game this device watches is heard.
     nonisolated let speaker: GameSpeaker
     private var calls: (any Calls)?
     private var rooms: RoomLines?
-    private var me: PersonID?
+    private var me: PeerDevice?
     private var number = 0
     private var current: Current?
     private var isAudioOn = false
@@ -66,7 +70,7 @@ public actor LiveVoice: Voice {
         self.leaveSound = leaveSound
     }
 
-    public func connect(_ calls: any Calls, rooms: @escaping RoomLines, as me: PersonID) {
+    public func connect(_ calls: any Calls, rooms: @escaping RoomLines, as me: PeerDevice) {
         self.calls = calls
         self.rooms = rooms
         self.me = me
@@ -83,6 +87,18 @@ public actor LiveVoice: Voice {
         return AsyncStream { continuation in
             let following = Task {
                 continuation.yield(await self.current?.call)
+                for await change in changes { continuation.yield(change) }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in following.cancel() }
+        }
+    }
+
+    public nonisolated var company: AsyncStream<CallCompany> {
+        let changes = companyHub.subscribe()
+        return AsyncStream { continuation in
+            let following = Task {
+                continuation.yield(await self.current?.company ?? CallCompany())
                 for await change in changes { continuation.yield(change) }
                 continuation.finish()
             }
@@ -112,6 +128,7 @@ public actor LiveVoice: Voice {
         before?.alone?.cancel()
         current = Current(number: number, call: RunningCall(place: place, phase: .connecting, isMuted: true))
         if before?.line != nil { lineHub.send(nil) }
+        companyHub.send(CallCompany())
         let leaving = Task { await before?.line?.leave() }
         do {
             if let before {
@@ -157,23 +174,30 @@ public actor LiveVoice: Voice {
             wait(patience.answering, for: number, then: nil)
         } else {
             current?.call.phase = .connected
+            current?.company.since = Date()
             show()
         }
         let mixer = mixer
         await withTaskGroup { group in
             group.addTask { for await packet in line.packets { mixer.receive(packet) } }
             group.addTask { for await people in line.people { await self.meet(people, in: number) } }
+            let listening = Task { while (try? await Task.sleep(for: Self.listening)) != nil { listen(in: number) } }
+            await group.waitForAll()
+            listening.cancel()
         }
         await end(number, nil)
     }
 
     private func meet(_ people: [VoicePerson], in number: Int) {
-        guard let call = current?.call, current?.number == number, call.place.room == nil, !people.isEmpty else { return }
-        let isAlone = people.allSatisfy { $0.peer.person == me }
+        guard let call = current?.call, current?.number == number else { return }
+        change { $0.people = people }
+        guard call.place.room == nil, !people.isEmpty else { return }
+        let isAlone = people.allSatisfy { $0.peer.person == me?.person }
         switch (call.phase, isAlone) {
         case (.connecting, false):
             current?.alone?.cancel()
             current?.call.phase = .connected
+            change { $0.since = $0.since ?? Date() }
             show()
         case (.connected, true):
             current?.call.phase = .connecting
@@ -181,6 +205,22 @@ public actor LiveVoice: Voice {
             wait(patience.reconnecting, for: number, then: .callDropped)
         default: break
         }
+    }
+
+    private func listen(in number: Int) {
+        guard current?.number == number else { return }
+        var talking = mixer.speaking
+        if talker.isHeard, let me, current?.company.people.first(where: { $0.peer == me })?.isSilenced != true { talking.insert(me) }
+        change { $0.talking = talking }
+    }
+
+    private func change(_ body: (inout CallCompany) -> Void) {
+        guard let before = current?.company else { return }
+        var company = before
+        body(&company)
+        guard company != before else { return }
+        current?.company = company
+        companyHub.send(company)
     }
 
     private func wait(_ time: Duration, for number: Int, then reason: Reason?) {
@@ -203,6 +243,7 @@ public actor LiveVoice: Voice {
         if ended.line != nil { lineHub.send(nil) }
         hub.send(call)
         hub.send(nil)
+        companyHub.send(CallCompany())
         await ended.line?.leave()
         ended.following?.cancel()
         if ended.call.place.room == nil { owesSound = true }

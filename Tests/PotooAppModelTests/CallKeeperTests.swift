@@ -205,7 +205,10 @@ struct CallKeeperTests {
         await world.system.refuse(.cancelled)
         try world.fake.joinCall(as: world.friend)
         try await eventually { await world.notifier.posted.contains { $0.kind == .call && $0.body == "calling" } }
-        try await world.fake.burrow.calls.decline(.pair(world.friend))
+        let call = try #require(world.notices.callsRinging.first)
+        #expect(call.scope == .pair(world.friend))
+        #expect(await world.notices.decline(call) == nil)
+        try await eventually { world.notices.callsRinging.isEmpty }
         try await eventually { await !world.notifier.posted.contains { $0.kind == .call } }
     }
 }
@@ -220,13 +223,15 @@ private struct World {
     let player: PlayerID
     let friend: PersonID
     let keeper: CallKeeper?
+    let notices: Notices
     private let running: Task<Void, Never>
 
     init(patience: CallKeeper.Patience = .init(), voice: (any Voice)? = FakeVoice()) async throws {
         self.voice = voice as? FakeVoice ?? FakeVoice()
         let device = try await FakeScenario.preview(deviceClass: .iPhone).device
         let app = AppModel(services: TestWorld.services(on: device, burrow: .ready(fake.burrow), bell: place, voice: voice))
-        keeper = app.notices.calls
+        notices = app.notices
+        keeper = notices.calls
         keeper?.patience = patience
         app.notices.settle = .milliseconds(20)
         app.notices.wording = { notice in
@@ -255,6 +260,7 @@ private func start(_ until: Date) -> MessageContent {
 
 private struct SilentVoice: Voice {
     var running: AsyncStream<RunningCall?> { AsyncStream { $0.yield(nil) } }
+    var company: AsyncStream<CallCompany> { AsyncStream { $0.yield(CallCompany()) } }
     func join(_ place: CallPlace, isMuted: Bool) async {}
     func leave() async {}
     func setMuted(_ isMuted: Bool) async {}

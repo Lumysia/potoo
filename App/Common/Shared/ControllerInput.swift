@@ -169,7 +169,6 @@ import UIKit.UIGestureRecognizerSubclass
         return state
     }
 
-    #if os(iOS)
     private static func chordInputs(of pad: GCExtendedGamepad) -> [GCControllerButtonInput]? {
         let sticks = [pad.leftThumbstickButton, pad.rightThumbstickButton].compactMap(\.self)
         switch OverlayChord.of(hasStickClicks: sticks.count == 2, hasMinus: pad.buttonOptions != nil) {
@@ -179,15 +178,14 @@ import UIKit.UIGestureRecognizerSubclass
         }
     }
 
-    private static func chordButtons(of pad: GCExtendedGamepad) -> ChordButtons? {
+    static func chordButtons(of pad: GCExtendedGamepad) -> ChordButtons? {
         guard let inputs = chordInputs(of: pad), inputs.count == 2, let first = ChordButton(inputs[0]), let second = ChordButton(inputs[1]) else { return nil }
         return ChordButtons(first: first, second: second)
     }
 
-    private static func holdsChord(_ pad: GCExtendedGamepad) -> Bool {
+    static func holdsChord(_ pad: GCExtendedGamepad) -> Bool {
         chordInputs(of: pad)?.allSatisfy(\.isPressed) ?? false
     }
-    #endif
 
     #if os(macOS)
     private static let didBecomeActive = NSApplication.didBecomeActiveNotification
@@ -198,7 +196,6 @@ import UIKit.UIGestureRecognizerSubclass
     #endif
 }
 
-#if os(iOS)
 struct ChordButtons: Equatable {
     let first: ChordButton
     let second: ChordButton
@@ -214,7 +211,6 @@ struct ChordButton: Equatable {
         self.name = name
     }
 }
-#endif
 
 enum InputSource {
     case pointer

@@ -99,7 +99,7 @@ import Testing
         let pass = try #require(room.hosting?.pass)
         _ = try await guest.rooms.sit(.pass(pass), as: SeatRequest(title: "0100000000010000", userSlot: .primary, account: "00000000000000b2", name: "Ines", compatibility: Self.build))
         for seated in [host, guest] {
-            await #expect(throws: Reason.roomNotAllowed) { try await seated.rooms.voiceLine(in: room.id) }
+            _ = try await seated.rooms.voiceLine(in: room.id)
         }
     }
 

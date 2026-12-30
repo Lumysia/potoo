@@ -17,6 +17,7 @@ private struct FriendsNow {
 
 private enum Shown: Hashable {
     case now(NowPlaying)
+    case call
     case friends([FriendsActivity.Now])
 }
 
@@ -58,6 +59,7 @@ private struct RoomAccessoryHost: ViewModifier {
 
     private var shown: Shown? {
         if let now = app.play.now { return height == .compact ? nil : .now(now) }
+        if app.calls?.call != nil { return height == .compact ? nil : .call }
         guard section == .activity, !ActivityStyle.hasSidebar(width: width, isShort: height == .compact), let playing = friends?.activity.playingNow, !playing.isEmpty else { return nil }
         return .friends(playing)
     }
@@ -67,13 +69,20 @@ private struct RoomAccessory: View {
     let shown: Shown
     let showAll: () -> Void
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+    @Environment(AppModel.self) private var app
+    @Environment(\.sheetOrigins) private var origins
 
     var body: some View {
         let isInline = placement == .inline
         Group {
             switch shown {
             case .now(let now):
-                NowBar(now: now, badge: isInline ? 28 : 36, showsDetail: !isInline)
+                NowBar(now: now, badge: isInline ? 28 : 36, showsDetail: !isInline, carriesCall: true)
+            case .call:
+                if let calls = app.calls {
+                    CallBar(calls: calls, face: isInline ? 26 : 34, showsDetail: !isInline) { app.present(.call) }
+                        .sheetOrigin(.call, in: origins)
+                }
             case .friends(let playing):
                 FriendsBar(playing: playing, isInline: isInline, showAll: showAll)
             }

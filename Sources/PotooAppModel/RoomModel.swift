@@ -112,6 +112,10 @@ public final class RoomModel {
         await reload()
     }
 
+    public func silence(_ seat: Seat, _ isSilenced: Bool) async {
+        failure = await attempt { try await self.services.rooms.silence(seat: seat.number, isSilenced, in: self.id) }
+    }
+
     public func block(_ seat: Seat) async {
         failure = await attempt { try await self.services.rooms.block(seat: seat.number, in: self.id) }
         await reload()

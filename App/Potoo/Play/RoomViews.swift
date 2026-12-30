@@ -82,7 +82,6 @@ struct RoomView: View {
     let play: PlayModel
     let inGame: Bool
     @State private var isInviting = false
-    @State private var isTalking = false
     @State private var profile: PersonRef?
     @State private var asking: ChoiceList?
     @Environment(AppModel.self) private var app
@@ -121,16 +120,6 @@ struct RoomView: View {
         .navigationDestination(isPresented: $isInviting) {
             RoomInviteView(model: model)
                 .controllerBack()
-        }
-        .navigationDestination(isPresented: $isTalking) {
-            if let calls = app.calls, let burrow = app.identity.burrow {
-                let page = CallView(calls: calls, friends: app.friends(on: burrow))
-                #if os(iOS)
-                if inGame { page.onGlassPage().controllerBack() } else { page.controllerBack() }
-                #else
-                page.controllerBack()
-                #endif
-            }
         }
     }
 
@@ -179,17 +168,12 @@ struct RoomView: View {
                 if let requests = state.hosting?.requests, !requests.isEmpty {
                     JoinRequestsCard(model: model, requests: requests)
                 }
+                if let calls = app.calls, state.kind == .friends {
+                    Section { RoomVoiceRow(calls: calls, state: state) }
+                }
                 RoomSeatsCard(model: model, state: state, lobby: lobby, inGame: inGame, profile: $profile, isInviting: $isInviting) { asking = $0 }
                 if lobby.status.isSettling, let diagnostics = model.diagnostics {
                     RoomConnectionCard(state: state, diagnostics: diagnostics, isFlowing: model.silentPairs().isEmpty)
-                }
-                if let calls = app.calls, state.kind == .friends {
-                    Section {
-                        Button("Voice call", systemImage: "phone") {
-                            isTalking = true
-                            Task { await calls.join(.room(model.id)) }
-                        }
-                    }
                 }
                 Section {
                     RoomEndButton(isHost: state.isHost, end: askToEnd)

@@ -7,11 +7,13 @@ import Synchronization
 public final class FakeVoice: Voice {
     private struct State {
         var call: RunningCall?
+        var company = CallCompany()
         var isAudioOn = false
     }
 
     private let state = Mutex(State())
     private let hub = EventHub<RunningCall?>()
+    private let companyHub = EventHub<CallCompany>()
 
     public init() {}
 
@@ -29,6 +31,25 @@ public final class FakeVoice: Voice {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+
+    public var company: AsyncStream<CallCompany> {
+        let changes = companyHub.subscribe()
+        let now = state.withLock { $0.company }
+        return AsyncStream { continuation in
+            let task = Task {
+                continuation.yield(now)
+                for await change in changes { continuation.yield(change) }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    /// Who is in the call from now on.
+    public func gather(_ company: CallCompany) {
+        state.withLock { $0.company = company }
+        companyHub.send(company)
     }
 
     public func join(_ place: CallPlace, isMuted: Bool) async { show(RunningCall(place: place, phase: .connecting, isMuted: isMuted)) }
@@ -57,6 +78,7 @@ public final class FakeVoice: Voice {
         call.phase = .ended(reason)
         show(call)
         show(nil)
+        gather(CallCompany())
     }
 
     private func show(_ call: RunningCall?) {

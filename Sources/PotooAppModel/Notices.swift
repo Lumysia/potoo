@@ -110,6 +110,14 @@ public final class Notices {
         )
     }
 
+    /// The calls that ring in Potoo's own window, because the system doesn't ring for them.
+    public var callsRinging: [RingingCall] { calls?.ringing ?? [] }
+
+    public func decline(_ call: RingingCall) async -> Reason? {
+        guard let burrow = identity.burrow else { return nil }
+        return await attempt { try await burrow.calls.decline(call.scope, until: call.until) }
+    }
+
     private var notifier: any Notifier { services.system.notifier }
 
     func follow() async {

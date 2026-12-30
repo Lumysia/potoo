@@ -68,6 +68,7 @@ final class TestHostedRoom: BurrowCore.FriendRoom, PublicRoomHost {
     let asking: AsyncStream<BurrowCore.JoinRequest>.Continuation
     let isPublic: Bool
     let isDropping = Mutex(false)
+    let silenced = Mutex<Set<PeerDevice>>([])
 
     init(id: RoomID, me: PeerDevice, limit: Int?, isPublic: Bool) {
         self.id = id
@@ -167,9 +168,9 @@ final class TestHostedRoom: BurrowCore.FriendRoom, PublicRoomHost {
         depart(guest, as: .removed)
     }
 
-    func joinVoice() async throws(BurrowError) -> any VoiceLine { throw .notAllowed }
+    func joinVoice() async throws(BurrowError) -> any VoiceLine { QuietLine() }
     func setVoiceAllowed(_ isAllowed: Bool) async {}
-    func silence(_ member: PeerDevice, _ isSilenced: Bool) async {}
+    func silence(_ member: PeerDevice, _ isSilenced: Bool) async { silenced.withLock { if isSilenced { $0.insert(member) } else { $0.remove(member) } } }
 
     func close() async {
         let guests = state.withLock { $0.guests.keys }
@@ -200,7 +201,7 @@ final class TestJoinedRoom: JoinedRoom {
     func send(_ message: Data, to recipient: RoomRecipient) async throws(ChannelError) { room.route(message, from: me, to: recipient, datagram: false) }
     func sendDatagram(_ datagram: Data, to recipient: RoomRecipient) throws(ChannelError) { room.route(datagram, from: me, to: recipient, datagram: true) }
     func block(_ member: PeerDevice) async { mailbox.blocked.withLock { _ = $0.insert(member) } }
-    func joinVoice() async throws(BurrowError) -> any VoiceLine { throw .notAllowed }
+    func joinVoice() async throws(BurrowError) -> any VoiceLine { QuietLine() }
     func leave() async { room.depart(me, as: .left) }
 
     func end(_ reason: RoomEnd) {
@@ -273,4 +274,16 @@ final class TestLive: Live {
         guard let room = board.rooms.withLock({ $0[listing.id] }) else { throw .notFound }
         return try await room.admit(await Fresh.peer(), by: nil)
     }
+}
+
+struct QuietLine: VoiceLine {
+    var people: AsyncStream<[VoicePerson]> { AsyncStream { $0.finish() } }
+    var packets: AsyncStream<VoicePacket> { AsyncStream { $0.finish() } }
+    var shares: AsyncStream<[GameShare]> { AsyncStream { $0.finish() } }
+
+    func send(_ frame: VoiceFrame) {}
+    func setMuted(_ muted: Bool) {}
+    func share(_ details: Data) throws(BurrowError) -> any ShareLine { throw .notAllowed }
+    func watch(_ sharer: PeerDevice) -> any WatchedShare { fatalError() }
+    func leave() async {}
 }

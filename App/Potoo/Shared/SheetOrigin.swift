@@ -8,6 +8,7 @@ enum SheetOrigin: Hashable {
     case newMoment
     case addGame
     case playingNow
+    case call
     case picture
 }
 

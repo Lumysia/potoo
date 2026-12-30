@@ -1,10 +1,10 @@
 # Calls, room voice and game sharing
 
-Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This file is Potoo's side. Ringing (`CallKeeper`, `SystemCalls`) and the voice of calls, rooms and shared games (`PotooVoice`) are built, with plain pages; playing along without a controller and the real screens aren't.
+Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This file is Potoo's side. Ringing (`CallKeeper`, `SystemCalls`) and the voice of calls, rooms and shared games (`PotooVoice`) and the screens are built; playing along without a controller isn't.
 
 - **One owner of sound.** `PotooVoice`, above the engine's session, owns the microphone and, while a call or room voice runs, the app's audio session. Talking goes on when a game starts or ends.
 - **Listening changes nothing for a game.** The microphone opens only on unmute. Until then the session stays `.playback` as the engine sets it, and voices play beside the game.
-- **The route decides how the microphone opens, with no setting**, and the page names the microphone in use:
+- **The route decides how the microphone opens, with no setting**:
 
 | Sound comes out of | Session | Apple's voice processing |
 |---|---|---|
@@ -29,7 +29,14 @@ Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This
 - **A room's voice is a call nobody is rung for** (`CallPlace.room`): it is connected as soon as the line is there, stays open for one person alone, and ends with the seat. A device is in one voice at a time, so taking a call leaves the room's voice. Public rooms don't offer it, since talking to strangers needs the host's switches first.
 - **The system switches a call's audio session on and off**, never Potoo. A room's voice, which the system knows nothing of, switches it on itself, again once an interruption is over, and never off, because the room's game may be sounding. Answering on the system's screen starts with the microphone on, joining in Potoo starts muted.
 - **In the background** voice goes on with the audio background mode. A shared game stops there, since iOS stops the GPU: viewers read that the player left the game, and every guest's buttons are released.
-- **States people see:** connecting, direct, through a relay, reconnecting, and a reason when it fails; who is talking on their seat; Mute as the toggle `GlassCircleLook` describes, on the room's page and in the in-game menu, always in the same place.
+- **A call follows the person through the app.** One capsule (`CallBar`) stands above the tab bar, in a wide window's toolbar, or in the row of the running game, always with Mute and Hang Up at its end; the rest of it opens the sheet with everyone (`CallPage`). A chat on a small screen hides the tab bar, so it carries the capsule itself.
+- **A chat says when its people are in a call** (`ChatCallBar`) and lets one join. A call's start is a quiet line in the chat, not a message with its sender's picture.
+- **A room says who is in its voice before one joins.** Burrow tells that only to those in the voice, so each seat tells the host (`RoomNotice.talks`) and the host everyone (`RoomNotice.talkers`). A Potoo that doesn't know these notices ignores them. The host can silence a seat for everyone while in the voice too, since only there one knows who is silenced.
+- **Potoo's own incoming bar is for calls the system doesn't ring for:** on a Mac, and on iPhone and iPad while Apple's permission or the system's call screen is missing. Two ringing screens at once would leave it open which one counts. While that bar can be seen, the notification of the same call makes its sound without a banner. A controller answers with it only once it has shown for a second. It lies at the top and covers nothing one needs.
+- **Who talks is a ring around their picture** (`voiceMarks`), read from the sound itself ten times a second. Faces keep their order, so nothing jumps while people talk, and `CallCompany` is apart from `RunningCall` so a syllable doesn't wake what watches the call.
+- **Over a running game a face shows only while that person talks**, in a window without touches that is gone 0.6 seconds later, because a second window above the game costs it the direct way to the screen. On a Mac the game is another app's window, and nothing lies over it.
+- **On a Mac** the call sits in the toolbar with a popover, a menu bar item offers Mute and Hang Up while a game is in front, and a shared game has a window of its own that can go full screen.
+- **A failed unmute says why**, as an alert, but never over a running game on iPhone and iPad: there it waits in the in-game menu.
 - **On iPhone and iPad a shared game's picture and sound come from the engine** (`EngineSession.share`), never the screen, so nothing else can be in them: VideoToolbox HEVC, H.264 where that is missing.
 - **On a Mac they come from the game's window** through ScreenCaptureKit (`GameCapture`), the same for every engine, because the games run in processes of their own. Potoo picks the window itself, so nobody can share the wrong one by mistake, at the price of macOS's permission to record the screen, which it asks for at the first share. A window's title bar is in the picture. "Stop sharing" in the menu bar ends the share, and when the game replaces its window Potoo looks for the new one once.
 - **Sound that reaches Potoo after it was played moves the mix back**, by as much as it is late and at most 0.2 seconds, or a Mac's captured sound would come too late to be sent. It moves forward again within 20 seconds once nothing is that late.

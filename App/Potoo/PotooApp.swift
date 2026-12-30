@@ -77,6 +77,25 @@ struct PotooApp: App {
         }
         .keyboardShortcut("b", modifiers: [.command, .shift])
         .defaultSize(width: 720, height: 520)
+        Window("Shared Game", id: SharedGameWindow.id) {
+            if case .ready(let players) = launch.phase, let app = players.app {
+                SharedGameWindow(app: app)
+                    .appModels(app, players: players)
+            }
+        }
+        .commandsRemoved()
+        .restorationBehavior(.disabled)
+        .defaultSize(width: 1120, height: 630)
+        MenuBarExtra(isInserted: Binding(get: { players?.app?.calls?.call != nil }, set: { _ in })) {
+            if let app = players?.app, let calls = app.calls, let call = calls.call {
+                Section(app.callTitle(call.place)) {
+                    Toggle("Mute Microphone", isOn: Binding(get: { calls.isMuted }, set: { isMuted in Task { await calls.setMuted(isMuted) } }))
+                    Button("Hang Up") { Task { await calls.leave() } }
+                }
+            }
+        } label: {
+            Label("Voice call", systemImage: players?.app?.calls?.isMuted == false ? "mic.fill" : "mic.slash.fill")
+        }
         Window("Licenses", id: LicensesView.id) {
             NavigationStack { LicensesView() }
         }

@@ -7,20 +7,24 @@ import PotooInterface
 @Observable
 public final class CallModel {
     public private(set) var call: RunningCall?
+    /// Who is in the call, this device too, and who talks.
+    public private(set) var company = CallCompany()
     public private(set) var sharing = Sharing()
+    /// The shared game on this device's screen.
+    public var watching: SharedGame?
     /// Why the last call broke off or sharing couldn't start.
     public var failure: Reason?
+    /// Whether the player asked to talk and hasn't heard back.
+    private var isAskingToTalk = false
     private var played: Set<Capability> = []
     private let voice: any Voice
     private let games: (any GameSharing)?
     private let sessions: any PlaySessions
-    private let rooms: any Rooms
 
-    init(voice: any Voice, games: (any GameSharing)?, sessions: any PlaySessions, rooms: any Rooms) {
+    init(voice: any Voice, games: (any GameSharing)?, sessions: any PlaySessions) {
         self.voice = voice
         self.games = games
         self.sessions = sessions
-        self.rooms = rooms
     }
 
     func follow() async {
@@ -29,6 +33,7 @@ public final class CallModel {
         await withTaskGroup { group in
             group.addTask { for await _ in changes { await self.lookAtGame() } }
             group.addTask { for await call in self.voice.running { await self.show(call) } }
+            group.addTask { for await company in self.voice.company { await self.show(company) } }
             if let games {
                 group.addTask { for await sharing in games.sharing { await self.show(sharing) } }
             }
@@ -43,20 +48,19 @@ public final class CallModel {
     /// Whether those who watch can play along in the running game.
     public var canBePlayedAlong: Bool { played.contains(.guests) }
 
-    /// The names people have in the room this voice belongs to, which not all of them are friends in.
-    public func seatNames() async -> [PersonRef: String] {
-        guard let room = call?.place.room, let state = await rooms.state(of: room) else { return [:] }
-        return Dictionary(state.seats.seats.map { ($0.person, $0.name) }) { first, _ in first }
-    }
+    public func isTalking(_ peer: PeerDevice) -> Bool { company.talking.contains(peer) }
 
-    public func join(_ place: CallPlace) async {
+    public func join(_ place: CallPlace, isMuted: Bool = true) async {
         failure = nil
-        await voice.join(place, isMuted: true)
+        await voice.join(place, isMuted: isMuted)
     }
 
     public func leave() async { await voice.leave() }
 
-    public func setMuted(_ isMuted: Bool) async { await voice.setMuted(isMuted) }
+    public func setMuted(_ isMuted: Bool) async {
+        isAskingToTalk = !isMuted
+        await voice.setMuted(isMuted)
+    }
 
     public func share() async {
         guard let games else { return }
@@ -79,11 +83,18 @@ public final class CallModel {
             if let reason { failure = reason }
             self.call = nil
         } else {
+            if let reason = call?.mutedBecause, isAskingToTalk || reason != self.call?.mutedBecause { failure = reason }
+            if call == nil || call?.isMuted == false || call?.mutedBecause != nil { isAskingToTalk = false }
             self.call = call
         }
     }
 
     private func lookAtGame() async { played = await sessions.current()?.capabilities ?? [] }
 
-    private func show(_ sharing: Sharing) { self.sharing = sharing }
+    private func show(_ company: CallCompany) { self.company = company }
+
+    private func show(_ sharing: Sharing) {
+        self.sharing = sharing
+        if let watching, !sharing.offered.contains(where: { $0.from == watching.from }) { self.watching = nil }
+    }
 }

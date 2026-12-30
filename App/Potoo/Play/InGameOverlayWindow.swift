@@ -16,7 +16,7 @@ import UIKit
         }
         guard window == nil, let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive }) else { return }
         let beneath = scene.keyWindow
-        let host = OverlayHostingController(rootView: OverlayRoot(overlay: overlay, app: app, players: players), over: beneath?.rootViewController)
+        let host = GameCoverController(rootView: OverlayRoot(overlay: overlay, app: app, players: players), over: beneath?.rootViewController)
         host.view.backgroundColor = .clear
         let window = UIWindow(windowScene: scene)
         window.windowLevel = .normal + 1
@@ -48,10 +48,11 @@ private struct OverlayRoot: View {
     }
 }
 
-private final class OverlayHostingController: UIHostingController<OverlayRoot> {
+/// A page above a running game, which turns with the game and keeps the system's bars away.
+final class GameCoverController<Page: View>: UIHostingController<Page> {
     private let orientations: UIInterfaceOrientationMask
 
-    init(rootView: OverlayRoot, over game: UIViewController?) {
+    init(rootView: Page, over game: UIViewController?) {
         orientations = game?.supportedInterfaceOrientations ?? .all
         super.init(rootView: rootView)
     }

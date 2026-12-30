@@ -6,9 +6,23 @@ struct NowBar: View {
     let now: NowPlaying
     let badge: CGFloat
     let showsDetail: Bool
+    /// Whether the controls of a call stand at the end of the row.
+    var carriesCall = false
+    var isInBar = false
     @Environment(AppModel.self) private var app
 
+    private var call: CallModel? { carriesCall ? app.calls.flatMap { $0.call == nil ? nil : $0 } : nil }
+
     var body: some View {
+        HStack(spacing: 10) {
+            row
+            if let call {
+                CallInGameRow(calls: call, side: showsDetail ? 34 : 28, showsFaces: showsDetail, isInBar: isInBar) { app.present(.call) }
+            }
+        }
+    }
+
+    private var row: some View {
         Button(action: open) {
             HStack(spacing: 10) {
                 GameBadge(title: now.title, size: badge)
@@ -26,7 +40,7 @@ struct NowBar: View {
                 }
                 .lineLimit(1)
                 Spacer(minLength: 0)
-                if showsDetail, let room = now.room {
+                if showsDetail, call == nil, let room = now.room {
                     SeatFaces(seats: room.others, size: badge * 2 / 3)
                 }
             }
