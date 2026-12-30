@@ -4,9 +4,9 @@ import PotooInterface
 import PotooNxnative
 import PotooPSP
 
-/// A PSP game and the app that plays it, as they lie in the game's folder.
+/// A PSP game and the engine that plays it, as they lie in the game's folder.
 struct PSPApp: GameApp {
-    /// What the engine's app reads when it starts.
+    /// What the engine reads when it starts.
     struct Config: Codable, Hashable {
         var game: String
         var assets: String
@@ -15,25 +15,32 @@ struct PSPApp: GameApp {
         var name: String
         var language: String
         var layer = true
-        var jit = true
+        var jit: Bool
     }
 
     private let place: PSPHome
     private let install: URL
     private let file: String
+    private let form: PSPForm
 
-    init(in install: URL, title: URL) throws(Reason) {
+    init(in install: URL, title: URL, form: PSPForm) throws(Reason) {
         place = PSPHome(title: title)
         self.install = install
+        self.form = form
         let names = (try? FileManager.default.contentsOfDirectory(atPath: install.path)) ?? []
         guard let file = names.first(where: { PSPGame.isFile($0) }) else { throw Reason.notInstalled.with(["missing": "game"]) }
         self.file = file
-        guard FileManager.default.isExecutableFile(atPath: program.path) else { throw Reason.damagedFile.with(["missing": "launcher"]) }
+        guard FileManager.default.fileExists(atPath: program.path) else { throw Reason.damagedFile.with(["missing": "launcher"]) }
     }
 
     var home: any GameAppHome { place }
 
-    private var program: URL { install.appendingPathComponent(PSPGame.app).appendingPathComponent("Contents/MacOS/PPSSPP") }
+    private var program: URL {
+        switch form {
+        case .app: install.appendingPathComponent(PSPGame.app).appendingPathComponent("Contents/MacOS/PPSSPP")
+        case .framework: install.appendingPathComponent(PSPGame.framework).appendingPathComponent("PPSSPP")
+        }
+    }
 
     func canKeep(_ kinds: Set<SaveKind>) -> Bool { kinds == [.player] }
 
@@ -48,7 +55,8 @@ struct PSPApp: GameApp {
             memory: memory.path,
             data: place.data.path,
             name: player.name,
-            language: Locale.preferredLanguages.first ?? "en"
+            language: Locale.preferredLanguages.first ?? "en",
+            jit: form == .app
         )
         do {
             try FileManager.default.createDirectory(at: memory, withIntermediateDirectories: true)

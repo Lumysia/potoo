@@ -8,6 +8,9 @@ package protocol GameAppEngine: Sendable {
     /// What it can do besides what every game app can.
     var capabilities: Set<Capability> { get }
 
+    func runs(on device: DeviceClass) -> Bool
+    /// The code the app itself loads, which has to be signed on this device.
+    func codeInApp(of install: URL) -> URL?
     func game(in install: URL, title: URL) throws(Reason) -> any GameApp
     func home(_ name: String, title: URL) -> any GameAppHome
     func saveKinds(in install: URL) -> Set<SaveKind>
@@ -38,6 +41,11 @@ package protocol GameAppHome: Sendable {
     /// `folders` hold game files, the first winning.
     func lay(mods folders: [URL]) throws(Reason)
     func lay(cheats folder: URL?, of build: GameBuildID) throws(Reason)
+}
+
+extension GameAppEngine {
+    package func runs(on device: DeviceClass) -> Bool { device == .mac }
+    package func codeInApp(of install: URL) -> URL? { nil }
 }
 
 extension GameAppHome {

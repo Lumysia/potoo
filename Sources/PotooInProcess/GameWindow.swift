@@ -13,6 +13,9 @@ extension FrameworkImages {
     private weak var app: UIWindow?
     private var observers: [NSObjectProtocol] = []
 
+    package var isShown: Bool { window != nil }
+    package var isActive: Bool { window?.windowScene?.activationState == .foregroundActive }
+
     package func show(_ controller: UIViewController, focus: @escaping @MainActor (GameFocus.Event) -> Void) {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first else { return }

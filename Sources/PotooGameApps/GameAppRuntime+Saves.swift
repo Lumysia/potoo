@@ -1,4 +1,3 @@
-#if os(macOS) || os(Linux)
 import Foundation
 import PotooInterface
 import PotooNxnative
@@ -72,4 +71,3 @@ extension GameAppRuntime {
         try await saves.findSaves(in: source, of: title, staging: staging)
     }
 }
-#endif

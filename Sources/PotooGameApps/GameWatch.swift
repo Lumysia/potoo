@@ -1,4 +1,3 @@
-#if os(macOS) || os(Linux)
 import Foundation
 import PotooInterface
 import PotooNxnative
@@ -13,6 +12,7 @@ actor GameWatch: GameFollower {
     }
 
     private static let busyTries = 50
+    private static let settling: Duration = .seconds(15)
 
     private let folder: SessionFolder
     private let facts: SessionFacts
@@ -25,7 +25,7 @@ actor GameWatch: GameFollower {
     private var history: SessionHistory
     private var watched: [Watched]
     private var frame: LogMark
-    private var game: PlayedGame?
+    private var game: (any RunningGame)?
     private var watching: Task<Void, Never>?
     private var isEnded = false
 
@@ -45,13 +45,25 @@ actor GameWatch: GameFollower {
         }
     }
 
-    func play(_ game: PlayedGame) {
+    func play(_ game: any RunningGame) {
         self.game = game
         if history.started == nil {
             record(SessionLine(event: .start, time: Date(), pid: game.pid))
         }
         watching = Task { [weak self, look = pace.look] in
             while await self?.look() == true { try? await Task.sleep(for: look) }
+        }
+    }
+
+    func settle() async {
+        let end = ContinuousClock.now + Self.settling
+        while !isEnded, history.playable != nil, !isSettled, ContinuousClock.now < end { try? await Task.sleep(for: .milliseconds(100)) }
+    }
+
+    private var isSettled: Bool {
+        watched.allSatisfy { entry in
+            let stamp = FolderStamp(home.live(entry.save))
+            return stamp.isEmpty || stamp == entry.kept
         }
     }
 
@@ -171,4 +183,3 @@ actor GameWatch: GameFollower {
         history.evidence(facts, heartbeat: folder.readHeartbeat(), exit: folder.readExit())
     }
 }
-#endif

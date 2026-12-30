@@ -10,6 +10,7 @@ package struct GameFocus: Sendable, Equatable {
     package typealias Event = Int32
 
     package static let leftTheApp: Event = 1
+    package static let isActive: Event = 3
 
     package private(set) var scene = Level.active
     package private(set) var suspended = false
@@ -42,7 +43,7 @@ package struct GameFocus: Sendable, Equatable {
         switch event {
         case 0, 2: .inactive
         case leftTheApp: .background
-        case 3: .active
+        case isActive: .active
         default: nil
         }
     }

@@ -6,6 +6,11 @@ import PotooInterface
     func end(_ done: @escaping @MainActor () -> Void)
 }
 
+@MainActor package protocol InProcessGame: EndableGame, Sendable {
+    func focus(_ event: GameFocus.Event)
+    func holdInput(_ hold: Bool)
+}
+
 @MainActor package protocol GameScreen {
     func leave()
     func close()
