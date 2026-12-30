@@ -30,7 +30,6 @@ private struct SheetPresenter: ViewModifier {
             profileOrigin = nil
         } content: { sheet in
             PresentedSheet(sheet: sheet, app: app, profileOrigin: profileOrigin)
-                .takesReports()
                 .launchFeedback(app.play, inFront: app.presented == sheet)
                 .callFailure(app.calls, inFront: app.presented == sheet && app.calls?.watching == nil)
                 .connectionTestQuestion(app.connectionTestAnswers, inFront: app.presented == sheet)

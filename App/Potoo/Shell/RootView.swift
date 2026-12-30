@@ -53,7 +53,6 @@ struct RootView: View {
         .environment(\.sheetOrigins, sheetOrigins)
         .environment(\.profileOrigin, $profileOrigin)
         .environment(\.hasRoomForPopovers, width == .regular)
-        .takesReports()
         .presentedSheet(of: model, hasRoomForPopovers: width == .regular, profileOrigin: $profileOrigin)
         #if os(iOS)
         .onChange(of: isTalkedInGame) { _, isTalking in SpeakingFacesWindow.shared.show(isTalking, app: model, players: players) }

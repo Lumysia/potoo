@@ -8,8 +8,6 @@
 	<string>$(BELL_RELAY)</string>
 	<key>PotooBellRelayKey</key>
 	<string>$(BELL_RELAY_KEY)</string>
-	<key>PotooReportAddress</key>
-	<string>$(REPORT_ADDRESS)</string>
 	<key>PotooPushEnvironment</key>
 	<string>$(APS_ENVIRONMENT)</string>
 	<key>NSUserActivityTypes</key>
