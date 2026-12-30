@@ -13,7 +13,7 @@ extension GuidePage {
         case .buildHost: FormIntro(symbol: "hammer", title: "Where Games Are Built", text: Self.buildHostText)
         case .storage: FormIntro(symbol: "internaldrive", title: "Where Games Are Kept", text: "A game can take tens of gigabytes. Choose a drive with enough space.")
         case .macNeeds: FormIntro(symbol: "wrench.and.screwdriver", title: "Tools for Building", text: "You install Xcode. Potoo gets everything else by itself.")
-        case .consoleFiles: FormIntro(symbol: "externaldrive", title: "Files from Your Console", text: "Game files open only with your own console’s keys.")
+        case .consoleFiles: FormIntro(symbol: "externaldrive", title: "Files from Your Console", text: "Switch games open only with your own console’s keys.")
         case .gameFolders: FormIntro(symbol: "folder", title: "Your Game Files", text: "Choose the folders that hold your games.")
         case .gameSigning: FormIntro(symbol: "signature", title: "Game Signing", text: "Potoo signs your games with the certificate it was installed with.")
         case .saves: FormIntro(symbol: "arrow.triangle.2.circlepath", title: "Your Saves", text: "Choose how they get to your other devices.")

@@ -161,7 +161,7 @@ struct ThisMacFolders: View {
         } header: {
             Text("Game Folders")
         } footer: {
-            Text("Potoo finds NSP, XCI and NUP game files in these folders and their subfolders, however they’re arranged, and matches updates and add-on content to their games. Your files are never moved or changed.")
+            Text("Potoo finds game files in these folders and their subfolders, however they’re arranged: NSP, XCI and NUP for Switch, and ISO, CSO, CHD and PBP for PSP. Updates and add-on content are matched to their games. Your files are never moved or changed.")
         }
     }
 

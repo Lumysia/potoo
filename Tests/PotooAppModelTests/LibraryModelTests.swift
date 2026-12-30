@@ -65,6 +65,29 @@ struct LibraryModelTests {
         #expect(model.shown.map(\.id) == [FakeSamples.lanternValley.title])
     }
 
+    @Test func platformsShowOnceTheLibraryHasGamesOfSeveral() async throws {
+        let bare = GamePlatform.unprefixed(id: "kite", name: "Kite") { $0.count == 16 }, gull = GamePlatform(id: "gull", name: "Gull")
+        let world = try await FakeScenario.preview(deviceClass: .iPhone)
+        let model = LibraryModel(services: TestWorld.services(on: world.device, platforms: try GamePlatforms([bare, gull])))
+        await model.reload()
+        #expect(model.platforms.isEmpty)
+        #expect(model.platformName(of: FakeSamples.lanternValley.title) == nil)
+
+        var other = FakeSamples.harborRacers
+        other.title = "GULL-7"
+        try await world.device.library.add(other, from: FakeScenario.hostPerson)
+        await model.reload()
+        #expect(model.platforms.map(\.name) == ["Kite", "Gull"])
+        #expect(model.platformName(of: other.title) == "Gull")
+        model.platform = gull.id
+        #expect(model.shown.map(\.id) == [other.title])
+        #expect(model.shelves.isEmpty)
+
+        #expect(await model.remove(other.title) == nil)
+        #expect(model.platform == nil)
+        #expect(model.shown.count == 2)
+    }
+
     @Test func arrowKeysMoveTheSelectionThroughTheShownGames() async throws {
         let model = LibraryModel(services: try await TestWorld.services(.preview, deviceClass: .iPad))
         await model.reload()

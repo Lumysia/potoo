@@ -4,6 +4,7 @@ import SwiftUI
 
 struct OfferTile: View {
     let offer: GameOffer
+    let platform: String?
     let isSelected: Bool
     let showDetail: () -> Void
     let get: () -> Void
@@ -23,7 +24,7 @@ struct OfferTile: View {
                     .accessibilityLabel(Text("Get \(offer.game.name.resolved())"))
             }
             Button(action: showDetail) {
-                OfferSummary(offer: offer, nameLines: 2)
+                OfferSummary(offer: offer, platform: platform, nameLines: 2)
             }
             .buttonStyle(.wholeArea)
             .accessibilityHint(Text("Shows details"))
@@ -42,6 +43,7 @@ struct OfferTile: View {
 
 struct OfferRow: View {
     let offer: GameOffer
+    let platform: String?
     let isSelected: Bool
     let showDetail: () -> Void
     let get: () -> Void
@@ -57,7 +59,7 @@ struct OfferRow: View {
             .coverTransitionSource(offer.id)
             .inputFocus(isSelected, .lift)
             Button(action: showDetail) {
-                OfferSummary(offer: offer, nameLines: 3)
+                OfferSummary(offer: offer, platform: platform, nameLines: 3)
             }
             .buttonStyle(.wholeArea)
             .accessibilityHint(Text("Shows details"))
@@ -73,11 +75,13 @@ struct OfferRow: View {
 
 private struct OfferSummary: View {
     let offer: GameOffer
+    let platform: String?
     let nameLines: Int
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(offer.game.name.resolved()).font(.headline).lineLimit(nameLines)
+            PlatformLabel(name: platform)
             if let version = offer.game.versions.last {
                 Text(version.shown).font(.subheadline).foregroundStyle(.secondary)
             }

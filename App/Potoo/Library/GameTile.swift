@@ -33,6 +33,7 @@ enum LibraryGrid {
 
 struct GameTile: View {
     let game: Game
+    let platform: String?
     let primary: GameActions
     var isSelected = false
     @State private var isHovered = false
@@ -66,6 +67,7 @@ struct GameTile: View {
                     Text(game.name)
                         .font(.headline)
                         .lineLimit(2)
+                    PlatformLabel(name: platform)
                     GameStatus(game: game)
                 }
                 .multilineTextAlignment(.leading)
@@ -85,6 +87,19 @@ struct GameTile: View {
         #else
         true
         #endif
+    }
+}
+
+/// Names a game's platform, where there are games of several.
+struct PlatformLabel: View {
+    let name: String?
+
+    var body: some View {
+        if let name {
+            Text(verbatim: name)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
     }
 }
 

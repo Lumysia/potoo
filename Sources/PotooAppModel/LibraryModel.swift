@@ -22,11 +22,15 @@ public final class LibraryModel {
 
     public private(set) var games: [Game] = []
     public private(set) var offers: [GameOffer] = []
+    /// The platforms with a game here, empty while they are all of one.
+    public private(set) var platforms: [GamePlatform] = []
     public private(set) var isLoaded = false
     public private(set) var unreadable: Reason?
     public var isEmpty: Bool { games.isEmpty && offers.isEmpty }
     public var searchText = ""
     public var filter = Filter.all
+    /// The platform whose games are shown, nil for every one.
+    public var platform: GamePlatformID?
     public var order = Order.recent
     public private(set) var selection: TitleID?
 
@@ -39,8 +43,17 @@ public final class LibraryModel {
     public var shown: [Game] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return games.filter { game in
-            (filter == .all || game.isInstalled) && (query.isEmpty || game.name.localizedStandardContains(query))
+            (filter == .all || game.isInstalled) && isOnShownPlatform(game.id) && (query.isEmpty || game.name.localizedStandardContains(query))
         }.sorted(by: order.areInIncreasingOrder)
+    }
+
+    /// Nil while the library has games of one platform only.
+    public func platformName(of title: TitleID) -> String? {
+        platforms.first { $0.has(title) }?.name
+    }
+
+    private func isOnShownPlatform(_ title: TitleID) -> Bool {
+        platform == nil || services.platforms.platform(of: title)?.id == platform
     }
 
     public var selectedGame: Game? {
@@ -65,7 +78,7 @@ public final class LibraryModel {
     public var shelves: [Shelf] {
         guard filter == .all else { return [] }
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let fitting = offers.filter { query.isEmpty || $0.game.name.resolved().localizedStandardContains(query) }
+        let fitting = offers.filter { isOnShownPlatform($0.id) && (query.isEmpty || $0.game.name.resolved().localizedStandardContains(query)) }
         return Dictionary(grouping: fitting, by: \.host).map { Shelf(host: $0.key, offers: $0.value) }
             .sorted { $0.host.name.localizedStandardCompare($1.host.name) == .orderedAscending }
     }
@@ -159,6 +172,9 @@ public final class LibraryModel {
         self.games = games
         let owned = Set(games.map(\.id))
         offers = await services.offers { !owned.contains($0) }
+        let present = Set((games.map(\.id) + offers.map(\.id)).compactMap { services.platforms.platform(of: $0)?.id })
+        platforms = present.count > 1 ? services.platforms.all.filter { present.contains($0.id) } : []
+        if !platforms.contains(where: { $0.id == platform }) { platform = nil }
         isLoaded = true
     }
 }

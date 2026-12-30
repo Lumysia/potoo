@@ -5,7 +5,7 @@ import PotooInterface
 /// only the names the host gives its own files are ever deleted.
 public struct HostData: Sendable {
     public static let buildItems = ["host.sqlite", "host.sqlite-wal", "host.sqlite-shm", "sources", "chunks", "snapshots", "staged", "jobs", "incoming"]
-    public static let engineItems = ["nxnative", "macnative", "s2arm", "engines", "engines-removed", "nxnative-shaders.json"]
+    public static let engineItems = ["nxnative", "macnative", "s2arm", "ppsspp", "engines", "engines-removed", "nxnative-shaders.json"]
     static let lock = "in-use.json"
 
     let home: URL
