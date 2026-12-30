@@ -77,6 +77,9 @@ private struct PresentedSheet: View {
                     .sheetSize()
                     .growsFrom(.newMoment, in: origins)
             }
+        case .bell:
+            BellSheet(bells: app.bells)
+                .sheetSize()
         case .gameSigning:
             if let signing = app.gameSigning {
                 FeaturePage.gameSigningSheet(signing)

@@ -1,4 +1,6 @@
 STORE_BUNDLE_IDENTIFIER = io.github.potoo-app.potoo.store
 APP_GROUP = group.$(STORE_BUNDLE_IDENTIFIER)
 ICLOUD_CONTAINER = iCloud.io.github.potoo-app.potoo
+BELL_RELAY =
+BELL_RELAY_KEY =
 #include? "Local.xcconfig"

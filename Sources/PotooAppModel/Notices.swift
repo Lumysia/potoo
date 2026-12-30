@@ -74,13 +74,15 @@ public final class Notices {
     private let play: PlayModel
     private let services: AppServices
     private let keeper: PocketKeeper?
+    private let bells: BellWays
     private var asked: Set<PersonID> = []
 
-    init(identity: IdentityModel, library: LibraryModel, play: PlayModel, services: AppServices) {
+    init(identity: IdentityModel, library: LibraryModel, play: PlayModel, bells: BellWays, services: AppServices) {
         self.identity = identity
         self.library = library
         self.play = play
         self.services = services
+        self.bells = bells
         keeper = services.bell.map { PocketKeeper(place: $0, services: services) }
     }
 
@@ -121,6 +123,7 @@ public final class Notices {
             }
             group.addTask { await self.followRead(on: burrow) }
             group.addTask { await self.followRequests(on: burrow) }
+            group.addTask { await self.bells.follow() }
             if let keeper = self.keeper { group.addTask { await keeper.follow(burrow) } }
         }
     }

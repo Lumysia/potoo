@@ -385,6 +385,8 @@ public actor FakeNotifier: Notifier {
     public private(set) var badge: Int?
     private var decided: NoticePermission?
     private var answer = NoticePermission.allowed
+    private var token: Data?
+    private var tokenListeners: [AsyncStream<Data>.Continuation] = []
 
     public init() {}
 
@@ -413,6 +415,20 @@ public actor FakeNotifier: Notifier {
 
     public func willAnswer(_ permission: NoticePermission) {
         answer = permission
+    }
+
+    public func pushTokens() async -> AsyncStream<Data> {
+        let (stream, listener) = AsyncStream.makeStream(of: Data.self)
+        tokenListeners.append(listener)
+        if let token { listener.yield(token) }
+        return stream
+    }
+
+    /// The system tells the app its token, with the player's permission as it is now.
+    public func register(_ token: Data, permission: NoticePermission = .allowed) {
+        self.token = token
+        decided = permission
+        for listener in tokenListeners { listener.yield(token) }
     }
 
     public func thread(_ thread: String) -> AppNotification? {

@@ -4,6 +4,7 @@ import SwiftUI
 
 struct NotificationsView: View {
     @Bindable var model: NotificationsModel
+    var bells: BellWays?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
@@ -31,6 +32,11 @@ struct NotificationsView: View {
                 }
             } footer: {
                 Text("A muted chat never sends notifications.")
+            }
+            if let bells, bells.isOffered {
+                Section {
+                    PageLink("When Potoo Is Closed") { BellView(bells: bells) }
+                }
             }
         }
         .navigationTitle("Notifications")

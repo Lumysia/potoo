@@ -4,6 +4,12 @@
 <dict>
 	<key>PotooAppGroup</key>
 	<string>$(APP_GROUP)</string>
+	<key>PotooBellRelay</key>
+	<string>$(BELL_RELAY)</string>
+	<key>PotooBellRelayKey</key>
+	<string>$(BELL_RELAY_KEY)</string>
+	<key>PotooPushEnvironment</key>
+	<string>$(APS_ENVIRONMENT)</string>
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>INSendMessageIntent</string>

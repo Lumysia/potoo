@@ -17,6 +17,7 @@ public struct BellPocket: Sendable {
     private var pages: URL { folder.appending(path: "pages", directoryHint: .isDirectory) }
     private var pictures: URL { folder.appending(path: "pictures", directoryHint: .isDirectory) }
     private var claims: URL { folder.appending(path: "claims", directoryHint: .isDirectory) }
+    private var registrations: URL { folder.appending(path: "registrations", directoryHint: .isDirectory) }
     private var waiting: URL { folder.appending(path: "waiting", directoryHint: .isDirectory) }
     private var unread: URL { folder.appending(path: "unread") }
     private var current: URL { folder.appending(path: "player") }
@@ -47,6 +48,7 @@ public struct BellPocket: Sendable {
     public func forget(_ player: PlayerID) {
         remove(file(of: player))
         remove(claims(of: player))
+        remove(registrations.appending(path: player.rawValue))
         if isOpen(player) { remove(current) }
         dropUnusedPictures()
     }
@@ -96,6 +98,16 @@ public struct BellPocket: Sendable {
                 remove(file)
             }
         }
+    }
+
+    // MARK: Registrations
+
+    func registration(of player: PlayerID) -> BellRegistration? {
+        (try? Data(contentsOf: registrations.appending(path: player.rawValue))).flatMap { try? Wire.decode(BellRegistration.self, from: $0) }
+    }
+
+    func keep(_ registration: BellRegistration, of player: PlayerID) throws(Reason) {
+        try write(try Wire.encode(registration), to: registrations.appending(path: player.rawValue))
     }
 
     // MARK: The badge

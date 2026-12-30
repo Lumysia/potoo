@@ -2,6 +2,7 @@
 import BurrowCore
 import Foundation
 import PotooAppModel
+import PotooBell
 import PotooBurrow
 import PotooICloud
 import PotooInstall
@@ -99,7 +100,7 @@ public struct OpenedApp: Sendable {
     func registerModuleSettings() async {
         await settings.register(SavesModule.settings, from: "saves", for: nil)
         await settings.register([AccentTheme.definition], from: "appearance", for: nil)
-        await settings.register(NoticeKind.definitions, from: "notifications", for: nil)
+        await settings.register(NoticeKind.definitions + [BellWays.definition], from: "notifications", for: nil)
         await settings.register(GameRecordSettings.definitions, from: "scores", for: nil)
     }
 
@@ -174,6 +175,7 @@ public struct OpenedApp: Sendable {
             players: players,
             usesBuildHosts: parts.linked.usesBuildHosts,
             bell: parts.bell,
+            bellRelay: BellRelay.ofThisCopy,
             thisMac: thisMacHost,
             systemFiles: parts.linked.systemFiles,
             gameSigning: parts.linked.gameSigning,

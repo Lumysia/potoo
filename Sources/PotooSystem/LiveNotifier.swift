@@ -45,6 +45,14 @@ public struct LiveNotifier: Notifier {
         return await permission()
     }
 
+    public func pushTokens() async -> AsyncStream<Data> {
+        #if os(iOS)
+        await PushRegistration.shared.tokens()
+        #else
+        AsyncStream { $0.finish() }
+        #endif
+    }
+
     private static func permission(of settings: UNNotificationSettings) -> NoticePermission {
         switch settings.authorizationStatus {
         case .notDetermined: .undecided
@@ -62,5 +70,7 @@ public struct LiveNotifier: Notifier {
     public func permission() async -> NoticePermission { .denied }
 
     public func askPermission() async -> NoticePermission { .denied }
+
+    public func pushTokens() async -> AsyncStream<Data> { AsyncStream { $0.finish() } }
     #endif
 }
