@@ -46,6 +46,7 @@ struct NowBar: View {
             }
         }
         .buttonStyle(.wholeArea)
+        .controllerFocus(isInBar: isInBar, shape: .capsule, action: open)
         .accessibilityElement(children: .combine)
         .accessibilityHint(now.room == nil ? Text("Goes back to the game") : Text("Shows the room"))
     }

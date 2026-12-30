@@ -74,16 +74,54 @@ extension RoomsModule {
         if entry.state.isHost {
             await note(seat, isPlaying: isConnected, in: id)
         } else {
-            try? await entry.link.send(.notice(.connected(isConnected)), to: Self.hostSeat)
+            await tell(.connected, in: id)
         }
     }
 
     func tellVoice(isIn: Bool, in id: RoomRef) async {
+        rooms[id]?.isInVoice = isIn
         guard let entry = rooms[id], let seat = entry.state.seat else { return }
         if entry.state.isHost {
             await note(seat, isInVoice: isIn, in: id)
         } else {
-            try? await entry.link.send(.notice(.talks(isIn)), to: Self.hostSeat)
+            await tell(.voice, in: id)
+        }
+    }
+
+    /// Tells the others where something stands, and again until it went out.
+    private func tell(_ told: Told, in id: RoomRef) async {
+        guard await !send(told, in: id), rooms[id]?.untold.insert(told).inserted == true else { return }
+        Self.log.problem("notice room=\(id.rawValue) told=\(told) phase=not-sent")
+        rooms[id]?.tasks.append(Task { [weak self, repeatWait] in
+            while (try? await Task.sleep(for: repeatWait)) != nil {
+                guard await self?.tellAgain(told, in: id) == false else { return }
+            }
+        })
+    }
+
+    private func tellAgain(_ told: Told, in id: RoomRef) async -> Bool {
+        guard rooms[id]?.untold.contains(told) == true else { return true }
+        return await send(told, in: id)
+    }
+
+    private func send(_ told: Told, in id: RoomRef) async -> Bool {
+        guard let entry = rooms[id], let notice = Self.notice(told, of: entry) else { return true }
+        do {
+            try await entry.link.send(.notice(notice), to: entry.state.isHost ? nil : Self.hostSeat)
+            rooms[id]?.untold.remove(told)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    private static func notice(_ told: Told, of entry: Entry) -> RoomNotice? {
+        switch told {
+        case .table: entry.state.capacity.map { .table(entry.state.seats, services: entry.state.services, capacity: $0) }
+        case .playing: .playing(entry.state.playing)
+        case .talkers: .talkers(entry.state.talkers)
+        case .connected: .connected(!entry.sessions.isEmpty)
+        case .voice: .talks(entry.isInVoice)
         }
     }
 
@@ -91,24 +129,14 @@ extension RoomsModule {
         guard let before = rooms[id]?.state.talkers, before.contains(seat) != isInVoice else { return }
         if isInVoice { rooms[id]?.state.talkers.insert(seat) } else { rooms[id]?.state.talkers.remove(seat) }
         hub.send(.state(id))
-        await tellTalkers(in: id)
-    }
-
-    private func tellTalkers(in id: RoomRef) async {
-        guard let entry = rooms[id] else { return }
-        try? await entry.link.send(.notice(.talkers(entry.state.talkers)), to: nil)
+        await tell(.talkers, in: id)
     }
 
     private func note(_ seat: Int, isPlaying: Bool, in id: RoomRef) async {
         guard let before = rooms[id]?.state.playing, before.contains(seat) != isPlaying else { return }
         if isPlaying { rooms[id]?.state.playing.insert(seat) } else { rooms[id]?.state.playing.remove(seat) }
         hub.send(.state(id))
-        await tellPlaying(in: id)
-    }
-
-    private func tellPlaying(in id: RoomRef) async {
-        guard let entry = rooms[id] else { return }
-        try? await entry.link.send(.notice(.playing(entry.state.playing)), to: nil)
+        await tell(.playing, in: id)
     }
 
     func receivedDatagram(_ packet: RoomPacket, in id: RoomRef) async {
@@ -160,10 +188,10 @@ extension RoomsModule {
         rooms[id]?.state.talkers.formIntersection(table.seats.map(\.number))
         entry.link.update(table, hostSeat: Self.hostSeat)
         noteSeats(since: entry.state.seats, in: id)
-        if entry.state.isHost, let capacity = entry.state.capacity {
-            try? await entry.link.send(.notice(.table(table, services: entry.state.services, capacity: capacity)), to: nil)
-            await tellPlaying(in: id)
-            await tellTalkers(in: id)
+        if entry.state.isHost {
+            await tell(.table, in: id)
+            await tell(.playing, in: id)
+            await tell(.talkers, in: id)
             await editInvites(of: id)
         }
         for session in entry.sessions.values { try? await session.send(.seats(table)) }

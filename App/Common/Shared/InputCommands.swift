@@ -12,8 +12,8 @@ extension View {
         modifier(KeyCommands(perform: perform, keys: keys))
     }
 
-    func controllerCommands(layer: Int? = nil, isEnabled: Bool = true, isFallback: Bool = false, _ perform: @escaping (InputCommand) -> Bool) -> some View {
-        modifier(ControllerTarget(layer: layer, isEnabled: isEnabled, isFallback: isFallback, perform: perform))
+    func controllerCommands(layer: Int? = nil, isEnabled: Bool = true, isFallback: Bool = false, isLast: Bool = false, _ perform: @escaping (InputCommand) -> Bool) -> some View {
+        modifier(ControllerTarget(layer: layer, isEnabled: isEnabled, isFallback: isFallback, isLast: isLast, perform: perform))
     }
 
     func controllerBack() -> some View {
@@ -81,6 +81,7 @@ private struct ControllerTarget: ViewModifier {
     let layer: Int?
     let isEnabled: Bool
     let isFallback: Bool
+    let isLast: Bool
     let perform: (InputCommand) -> Bool
     @Environment(\.inputLayer) private var inherited
     @Environment(\.appearsActive) private var appearsActive
@@ -97,7 +98,7 @@ private struct ControllerTarget: ViewModifier {
             .onDisappear { isShown = false }
             .onChange(of: isAnswering, initial: true) { _, answering in
                 if answering {
-                    ControllerInput.shared.add(id, layer: layer ?? inherited, isFallback: isFallback) { handler.perform($0) }
+                    ControllerInput.shared.add(id, layer: layer ?? inherited, isFallback: isFallback, isLast: isLast) { handler.perform($0) }
                 } else {
                     ControllerInput.shared.remove(id)
                 }

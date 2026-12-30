@@ -172,12 +172,33 @@ struct CallView: View {
 
 #if os(iOS)
 /// The system's own button for where the sound comes out.
-private struct RouteButton: UIViewRepresentable {
+private struct RouteButton: View {
+    @State private var opener = RouteOpener()
+
+    var body: some View {
+        RoutePicker(opener: opener)
+            .controllerFocus(shape: .circle, action: opener.open)
+    }
+}
+
+/// Presses the button inside the system's view, which has no call of its own to open its list.
+private final class RouteOpener {
+    weak var picker: AVRoutePickerView?
+
+    func open() {
+        picker?.subviews.lazy.compactMap { $0 as? UIControl }.first?.sendActions(for: .touchUpInside)
+    }
+}
+
+private struct RoutePicker: UIViewRepresentable {
+    let opener: RouteOpener
+
     func makeUIView(context: Context) -> AVRoutePickerView {
         let picker = AVRoutePickerView()
         picker.tintColor = .label
         picker.activeTintColor = .label
         picker.prioritizesVideoDevices = false
+        opener.picker = picker
         return picker
     }
 

@@ -10,7 +10,7 @@ extension EnvironmentValues {
 }
 
 enum ControllerRegion: Hashable {
-    case bar, pane
+    case bar, pane, accessory
 }
 
 struct ControllerRegions {
@@ -63,6 +63,16 @@ extension View {
 
     func controllerPane(isAlone: Bool) -> some View {
         modifier(RegionOwner(region: .pane, entry: .right, isAlone: isAlone))
+    }
+
+    /// The bar above the tabs, entered with down from the last thing on any page.
+    func controllerAccessory() -> some View {
+        modifier(RegionOwner(region: .accessory, entry: .down, isAlone: false))
+    }
+
+    func inControllerAccessory() -> some View {
+        transformEnvironment(\.controllerRegions) { $0.set(.accessory, isIn: true) }
+            .environment(\.showsInputFocus, ControllerInput.shared.isControllerInUse)
     }
 
     func inControllerPane() -> some View {
@@ -184,7 +194,7 @@ private struct RegionOwner: ViewModifier {
                 regions[region] = group
                 regions.set(region, isIn: false)
             }
-            .controllerCommands(isFallback: true, answer)
+            .controllerCommands(isFallback: true, isLast: region == .accessory, answer)
             .transformEnvironment(\.controllerRegions) { regions in
                 regions[region] = group
                 regions.set(region, isIn: true)
@@ -264,7 +274,7 @@ private struct FocusStop: ViewModifier {
     }
 
     private var group: ControllerFocusGroup? {
-        pageGroup ?? (isInBar ? regions[.bar] : nil) ?? (regions.isIn(.pane) ? regions[.pane] : nil)
+        pageGroup ?? (isInBar ? regions[.bar] : nil) ?? (regions.isIn(.pane) ? regions[.pane] : nil) ?? (regions.isIn(.accessory) ? regions[.accessory] : nil)
     }
 
     private var isInSectionBar: Bool { pageGroup == nil && isInBar && regions[.bar] != nil }

@@ -8,7 +8,6 @@ package final class Talker: Sendable {
         var encoder: Encoding?
         var line: (any VoiceLine)?
         var recording: [Float]?
-        var spoke: ContinuousClock.Instant?
     }
 
     private struct Encoding: @unchecked Sendable {
@@ -17,15 +16,11 @@ package final class Talker: Sendable {
 
     private let state = Mutex(State())
 
-    /// The loudness a voice has at least, as those who listen take it.
-    private static let audible: UInt8 = 77
-    private static let lasting = Duration.milliseconds(300)
-
     package init() {}
 
     /// Whether the others hear the player now.
     var isHeard: Bool {
-        state.withLock { $0.spoke.map { .now - $0 < Self.lasting } ?? false }
+        state.withLock { $0.line != nil && $0.encoder?.encoder.isSpeaking == true }
     }
 
     func begin() throws(BurrowError) {
@@ -40,10 +35,7 @@ package final class Talker: Sendable {
     }
 
     func setMuted(_ isMuted: Bool) {
-        state.withLock { state in
-            state.encoder?.encoder.isMuted = isMuted
-            if isMuted { state.spoke = nil }
-        }
+        state.withLock { $0.encoder?.encoder.isMuted = isMuted }
     }
 
     func end() {
@@ -67,7 +59,6 @@ package final class Talker: Sendable {
             state.recording?.append(contentsOf: samples)
             guard let frames = state.encoder?.encoder.add(samples), let line = state.line else { return }
             for frame in frames { line.send(frame) }
-            if frames.contains(where: { $0.loudness >= Self.audible }) { state.spoke = .now }
         }
     }
 }

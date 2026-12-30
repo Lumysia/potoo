@@ -36,8 +36,10 @@ private struct RoomAccessoryHost: ViewModifier {
             .tabViewBottomAccessory(isEnabled: shown != nil) {
                 if let shown {
                     RoomAccessory(shown: shown) { isShowingPlayingNow = true }
+                        .inControllerAccessory()
                 }
             }
+            .controllerAccessory()
             .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
             .task(id: app.identity.burrow.map(ObjectIdentifier.init)) {
                 guard let burrow = app.identity.burrow else {
@@ -125,6 +127,7 @@ private struct FriendsBar: View {
                 }
             }
             .buttonStyle(.wholeArea)
+            .controllerFocus(shape: .capsule, action: showAll)
             .sheetOrigin(.playingNow, in: origins)
             .accessibilityElement(children: .combine)
             .accessibilityHint(Text("Shows who is playing now"))
@@ -191,12 +194,14 @@ private struct FriendsBar: View {
             Button("Join") { app.open(.join(room.pass)) }
                 .buttonStyle(.glassProminent)
                 .fontWeight(.semibold)
+                .controllerFocus(shape: .capsule) { app.open(.join(room.pass)) }
                 .accessibilityLabel(Text("Join \(only.person.displayName)"))
         } else if rooms.isEmpty {
             HostRoomButton {
                 Label("Host Room Short", systemImage: "plus")
             }
             .buttonStyle(.glass)
+            .controllerFocus(shape: .capsule) { app.present(.playTogether(nil)) }
         }
     }
 }

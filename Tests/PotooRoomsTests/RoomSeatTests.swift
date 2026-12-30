@@ -57,6 +57,25 @@ import Testing
         await host.rooms.close(id)
     }
 
+    @Test func whatCouldNotBeSentIsToldAgainAsItStandsThen() async throws {
+        let board = Switchboard()
+        let host = await Device(board, name: "Mira", repeatWait: .milliseconds(20)), guest = await Device(board, name: "Ines", repeatWait: .milliseconds(20))
+        let (id, pass) = try await Self.open(on: host)
+        _ = try await guest.rooms.enter(.pass(pass), as: Self.seat("Ines"))
+        let room = try #require(board.rooms.withLock { $0.values.first })
+        room.isFailing.withLock { $0 = true }
+        let left = try await guest.rooms.voiceLine(in: id)
+        await left.leave()
+        _ = try await guest.rooms.voiceLine(in: id)
+        _ = try await host.rooms.voiceLine(in: id)
+        #expect(await host.rooms.state(of: id)?.talkers == [1])
+        #expect(await guest.rooms.state(of: id)?.talkers == [])
+        room.isFailing.withLock { $0 = false }
+        try await eventually { await host.rooms.state(of: id)?.talkers == [1, 2] }
+        try await eventually { await guest.rooms.state(of: id)?.talkers == [1, 2] }
+        await host.rooms.close(id)
+    }
+
     @Test func aSeatWhoseDeviceIsGoneIsFreedAndPlaysNoMore() async throws {
         let board = Switchboard()
         let host = await Device(board, name: "Mira"), guest = await Device(board, name: "Ines")
