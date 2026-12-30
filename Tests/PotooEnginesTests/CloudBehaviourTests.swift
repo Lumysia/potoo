@@ -109,7 +109,7 @@ import Testing
         #expect(try await cloud.save() == "day2")
     }
 
-    @Test(arguments: Engine.allCases) func thePlayersAndTheDevicesSavesGoToTheirOwnPlaces(_ engine: Engine) async throws {
+    @Test(arguments: Engine.withDeviceSaves) func thePlayersAndTheDevicesSavesGoToTheirOwnPlaces(_ engine: Engine) async throws {
         let bench = try Bench(keeping: [.player, .device]), cloud = try Cloud(), app = bench.app()
         defer { bench.remove(); cloud.remove() }
         _ = try await bench[engine].play(cloud.plan("frame save:moved device:grown exit:0", on: engine, of: bench), on: app[engine])
@@ -117,7 +117,7 @@ import Testing
         #expect(try await cloud.save(.device) == "grown")
     }
 
-    @Test(arguments: Engine.allCases) func savesKeptInTwoPlacesNeverMeet(_ engine: Engine) async throws {
+    @Test(arguments: Engine.withDeviceSaves) func savesKeptInTwoPlacesNeverMeet(_ engine: Engine) async throws {
         let bench = try Bench(keeping: [.player, .device]), cloud = try Cloud(), other = try Cloud(), app = bench.app()
         defer { bench.remove(); cloud.remove(); other.remove() }
         _ = try await bench[engine].play(plan("frame save:moved device:grown exit:0", keeping: mine, in: cloud, .device, in: other, on: engine, of: bench), on: app[engine])
@@ -129,7 +129,7 @@ import Testing
         #expect(try other.owners() == [LineageFile.name(of: .device(of: "ana"))])
     }
 
-    @Test(arguments: Engine.allCases) func aPlaceOutOfReachHoldsBackNoOtherPlacesHistory(_ engine: Engine) async throws {
+    @Test(arguments: Engine.withDeviceSaves) func aPlaceOutOfReachHoldsBackNoOtherPlacesHistory(_ engine: Engine) async throws {
         let bench = try Bench(keeping: [.player, .device]), cloud = try Cloud(), other = try Cloud(), app = bench.app()
         defer { bench.remove(); cloud.remove(); other.remove() }
         let plan = try plan("frame go:first save:moved device:grown exit:0", keeping: mine, in: cloud, .device, in: other, on: engine, of: bench)
@@ -188,7 +188,7 @@ import Testing
         return try bench[engine].plan(steps, saves: SavePlan(starts: [:], cloud: place, history: SaveHistoryStart(device: "mac", peer: nil, entries: [:])))
     }
 
-    @Test(arguments: Engine.allCases) func aDeviceSaveNobodyOwnsStaysHere(_ engine: Engine) async throws {
+    @Test(arguments: Engine.withDeviceSaves) func aDeviceSaveNobodyOwnsStaysHere(_ engine: Engine) async throws {
         let bench = try Bench(keeping: [.device]), cloud = try Cloud(), app = bench.app()
         defer { bench.remove(); cloud.remove() }
         let unowned = SaveCloudPlace(folder: cloud.folder, people: cloud.place.people, device: nil)

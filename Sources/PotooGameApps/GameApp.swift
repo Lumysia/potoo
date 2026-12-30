@@ -10,7 +10,7 @@ package protocol GameAppEngine: Sendable {
 
     func game(in install: URL, title: URL) throws(Reason) -> any GameApp
     func home(_ name: String, title: URL) -> any GameAppHome
-    func control(in install: URL) -> URL
+    func saveKinds(in install: URL) -> Set<SaveKind>
     func caches(title: URL) -> [URL]
 }
 

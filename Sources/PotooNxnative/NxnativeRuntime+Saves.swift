@@ -3,7 +3,7 @@ import PotooInterface
 
 extension NxnativeRuntime {
     public func saveKinds(of build: InstalledBuild) async -> Set<SaveKind> {
-        SaveKinds.read((try? Data(contentsOf: GameLayout(folder: build.folder).control)) ?? Data())
+        SaveKinds.read(at: GameLayout(folder: build.folder).control)
     }
 
     /// Both: they share one listener, and no build says which ones its game calls.

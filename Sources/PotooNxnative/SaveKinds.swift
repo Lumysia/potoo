@@ -5,6 +5,10 @@ package enum SaveKinds {
     private static let playerSize = 0x3080
     private static let deviceSize = 0x3090
 
+    package static func read(at control: URL) -> Set<SaveKind> {
+        read((try? Data(contentsOf: control)) ?? Data())
+    }
+
     package static func read(_ control: Data) -> Set<SaveKind> {
         var kinds: Set<SaveKind> = []
         if size(in: control, at: playerSize) > 0 { kinds.insert(.player) }

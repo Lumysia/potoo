@@ -12,3 +12,9 @@ On the build host (`PSPBuild`):
 - A disc is its disc id (`PSP-ULUS10041`). Homebrew is a digest of its title: the PSP's development kit gives all of it the same disc id, so two homebrew games would share one entry and one set of saves. Another version with another title is another game.
 - Two copies of a disc are the same build for cheats and rooms, however they were compressed: its id and version name it. Homebrew seldom counts its versions, so there it is the file.
 - Its host doesn't need a console's keys, which is why each builder says whether it does (`needsConsoleKeys`).
+
+On a Mac (`PotooPPSSPP`):
+
+- A game runs in PPSSPP's own process, as every engine's games do there, because only an app that is signed for it may generate code, and a crash then leaves Potoo running. The branch brings that app: a window, sound and controls around the same library.
+- Every player has a memory stick of their own in the game's folder, and only its `PSP/SAVEDATA` is the save. PPSSPP keeps its shader cache on the stick too, so clearing the cache has to look there.
+- The app says on its output when it shows the first picture and when everything is saved and stopped. A keeper that lost the game reads the end from there.

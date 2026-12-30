@@ -1,6 +1,7 @@
 import Foundation
 import PotooGameApps
 import PotooInterface
+import PotooNxnative
 
 package struct MacNativeEngine: GameAppEngine {
     package let id: EngineID = .macNative
@@ -21,8 +22,8 @@ package struct MacNativeEngine: GameAppEngine {
         MacNativeHome(title: title, name: name)
     }
 
-    package func control(in install: URL) -> URL {
-        PlacedPort.folder(in: install).appendingPathComponent(MacNativePort.control)
+    package func saveKinds(in install: URL) -> Set<SaveKind> {
+        SaveKinds.read(at: PlacedPort.folder(in: install).appendingPathComponent(MacNativePort.control))
     }
 
     package func caches(title: URL) -> [URL] {

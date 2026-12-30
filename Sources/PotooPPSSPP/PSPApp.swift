@@ -1,0 +1,61 @@
+import Foundation
+import PotooGameApps
+import PotooInterface
+import PotooNxnative
+import PotooPSP
+
+/// A PSP game and the app that plays it, as they lie in the game's folder.
+struct PSPApp: GameApp {
+    /// What the engine's app reads when it starts.
+    struct Config: Codable, Hashable {
+        var game: String
+        var assets: String
+        var memory: String
+        var data: String
+        var name: String
+        var language: String
+        var layer = true
+        var jit = true
+    }
+
+    private let place: PSPHome
+    private let install: URL
+    private let file: String
+
+    init(in install: URL, title: URL) throws(Reason) {
+        place = PSPHome(title: title)
+        self.install = install
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: install.path)) ?? []
+        guard let file = names.first(where: { PSPGame.isFile($0) }) else { throw Reason.notInstalled.with(["missing": "game"]) }
+        self.file = file
+        guard FileManager.default.isExecutableFile(atPath: program.path) else { throw Reason.damagedFile.with(["missing": "launcher"]) }
+    }
+
+    var home: any GameAppHome { place }
+
+    private var program: URL { install.appendingPathComponent(PSPGame.app).appendingPathComponent("Contents/MacOS/PPSSPP") }
+
+    func canKeep(_ kinds: Set<SaveKind>) -> Bool { kinds == [.player] }
+
+    func saveFolder(of part: SavePart, kinds: Set<SaveKind>, user: String) -> String { PSPHome.saveFolder(of: user) }
+
+    func launch(_ players: [GamePlayer], inheriting environment: [String: String]) throws(Reason) -> GameLaunch {
+        guard let player = players.first(where: \.isPlaying) else { throw Reason.unexpected.with(["missing": "user"]) }
+        let memory = place.memory(of: player.id)
+        let config = Config(
+            game: install.appendingPathComponent(file).path,
+            assets: install.appendingPathComponent(PSPGame.assets).path,
+            memory: memory.path,
+            data: place.data.path,
+            name: player.name,
+            language: Locale.preferredLanguages.first ?? "en"
+        )
+        do {
+            try FileManager.default.createDirectory(at: memory, withIntermediateDirectories: true)
+            try Wire.encode(config).write(to: place.config, options: .atomic)
+        } catch {
+            throw Reason(error)
+        }
+        return GameLaunch(program: program, arguments: [place.config.path], environment: environment, output: place.log)
+    }
+}

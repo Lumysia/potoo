@@ -5,6 +5,7 @@ import PotooICloud
 import PotooInterface
 import PotooMacNative
 import PotooNxnative
+import PotooPPSSPP
 import PotooS2Arm
 import PotooSaveSync
 import PotooSystem
@@ -41,7 +42,7 @@ public enum SessionProgram {
 
     private static func games(of engine: EngineID, places: NxnativePlaces, saves: any SharedSaves) -> (any FollowedGames)? {
         if engine == .nxnative { return NxnativeGames() }
-        let engines: [any GameAppEngine] = [MacNativeEngine(screenshots: nil), S2ArmEngine()]
+        let engines: [any GameAppEngine] = [MacNativeEngine(screenshots: nil), PSPEngine(), S2ArmEngine()]
         return engines.first { $0.id == engine }.map { GameKeeper($0, places: places, saves: saves) }
     }
 
