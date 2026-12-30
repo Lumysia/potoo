@@ -16,12 +16,25 @@ public final class AddGameModel {
     public private(set) var owned: Set<TitleID> = []
     public private(set) var isLoaded = false
     public private(set) var isTakingFiles = false
+    public var searchText = ""
     public var failure: Reason?
 
     private let services: AppServices
 
     public init(services: AppServices) {
         self.services = services
+    }
+
+    public var isSearching: Bool { !SearchQuery(searchText).isEmpty }
+
+    public var shown: [Shelf] {
+        let query = SearchQuery(searchText)
+        guard !query.isEmpty else { return shelves }
+        return shelves.compactMap { shelf in
+            var shelf = shelf
+            shelf.games.removeAll { !query.matches($0.name.resolved()) }
+            return shelf.games.isEmpty ? nil : shelf
+        }
     }
 
     /// Endings of the game files this device can add by itself; empty where it can't.

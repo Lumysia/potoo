@@ -67,7 +67,7 @@ private struct PostAudienceView: View {
     var body: some View {
         SettingsForm {
             Section {
-                PostAudienceOption(isPicked: audience == .allFriends) {
+                PickedRow(isPicked: audience == .allFriends) {
                     audience = .allFriends
                 } label: {
                     Text("All Friends")
@@ -87,7 +87,7 @@ private struct PostAudienceView: View {
             if !model.postableGroups.isEmpty {
                 Section("Groups") {
                     ForEach(model.postableGroups) { group in
-                        PostAudienceOption(isPicked: audience == .group(group.id)) {
+                        PickedRow(isPicked: audience == .group(group.id)) {
                             audience = .group(group.id)
                         } label: {
                             PickerRow(title: group.name) {
@@ -164,34 +164,6 @@ private struct PostFriendsPage: View {
         .navigationTitle(title)
         .toolbarTitleDisplayMode(.inline)
         .pickedCount(picked.count)
-    }
-}
-
-private struct PostAudienceOption<Label: View>: View {
-    let isPicked: Bool
-    let pick: () -> Void
-    @ViewBuilder let label: Label
-
-    var body: some View {
-        Button(action: pick) {
-            HStack {
-                label
-                Spacer(minLength: 0)
-                if isPicked { PickedMark() }
-            }
-        }
-        .buttonStyle(.wholeArea)
-        .accessibilityAddTraits(isPicked ? .isSelected : [])
-        .controllerFocus(action: pick)
-    }
-}
-
-private struct PickedMark: View {
-    var body: some View {
-        Image(systemName: "checkmark")
-            .fontWeight(.semibold)
-            .foregroundStyle(.tint)
-            .accessibilityHidden(true)
     }
 }
 

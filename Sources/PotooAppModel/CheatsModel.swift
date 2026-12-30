@@ -21,6 +21,7 @@ public final class CheatsModel {
     public private(set) var installedVersion: VersionName?
     public private(set) var otherVersions: [VersionName] = []
     public private(set) var isFetching = false
+    public var searchText = ""
     public var failure: Reason?
 
     private let library: any CheatLibrary
@@ -35,6 +36,13 @@ public final class CheatsModel {
     public var turnedOn: [Cheat] {
         guard let cheats = list?.cheats, cheats.count > Folding.limit else { return [] }
         return cheats.filter(\.isOn)
+    }
+
+    public var isSearching: Bool { !SearchQuery(searchText).isEmpty }
+
+    public var found: [Cheat] {
+        let query = SearchQuery(searchText)
+        return (list?.cheats ?? []).filter { query.matches($0.name, $0.section) }
     }
 
     public func load() async {

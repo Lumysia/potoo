@@ -18,6 +18,9 @@ struct CheatsModelTests {
         await model.load()
         #expect(model.list?.cheats.map(\.name) == ["Full Health", "Moon Jump"])
         #expect(model.failure == nil)
+        model.searchText = " moon "
+        #expect(model.isSearching && model.found.map(\.name) == ["Moon Jump"])
+        model.searchText = ""
         await model.turn(try #require(model.list?.cheats.last), on: true)
         #expect(model.list?.cheats.map(\.isOn) == [false, true])
 

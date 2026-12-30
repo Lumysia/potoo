@@ -71,11 +71,9 @@ public final class MomentsModel: BurrowActing {
     public var moments: [Moment] { burrow.moments.feed.moments }
 
     public var shown: [Moment] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let query = SearchQuery(searchText)
         guard !query.isEmpty else { return moments }
-        return moments.filter { moment in
-            moment.text.localizedStandardContains(query) || person(moment.author)?.displayName.localizedStandardContains(query) == true
-        }
+        return moments.filter { query.matches($0.text, person($0.author)?.displayName, game(of: $0)?.gameName) }
     }
 
     public func posts(by author: PersonID) -> [Moment] {
