@@ -122,7 +122,11 @@ private struct GuideStart: View {
             } header: {
                 Text("Already Have One")
             } footer: {
-                Text("Your name, friends, chats and build hosts come with it.")
+                if guide.parts.app.usesBuildHosts {
+                    Text("Your name, friends, chats and build hosts come with it.")
+                } else {
+                    Text("Your name, friends and chats come with it.")
+                }
             }
         }
         .guideButtons(GuideButton(title: "Set Up as New") { await guide.proceed() })

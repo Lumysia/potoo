@@ -21,6 +21,30 @@ settings:
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
     ENABLE_USER_SCRIPT_SANDBOXING: YES
+settingGroups:
+  app:
+    GENERATE_INFOPLIST_FILE: YES
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    "LD_RUNPATH_SEARCH_PATHS[sdk=iphone*]": "$(inherited) @executable_path/Frameworks"
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
+    TARGETED_DEVICE_FAMILY: "1,2"
+    INFOPLIST_KEY_CFBundleDisplayName: Potoo
+    INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.games
+    INFOPLIST_KEY_GCSupportsControllerUserInteraction: YES
+    "INFOPLIST_KEY_GCSupportsGameMode[sdk=iphone*]": YES
+    INFOPLIST_KEY_NSCameraUsageDescription: Potoo uses the camera to scan the code a new device of yours shows, so it can join your identity.
+    INFOPLIST_KEY_NSFaceIDUsageDescription: Potoo uses Face ID to make sure it’s you before it shows your recovery phrase, changes your devices or removes your identity.
+    INFOPLIST_KEY_NSLocalNetworkUsageDescription: Potoo looks for your friends’ devices on the same network or close by, so you can chat and play together directly.
+    INFOPLIST_KEY_NSMicrophoneUsageDescription: Potoo passes your voice to a game that listens to the microphone, once you turn that on in the game’s settings.
+    INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: Potoo adds the screenshots you take in a game to your photo library. It can’t see your photos.
+    INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
+    INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+    INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown
+    SUPPORTS_MACCATALYST: NO
+    CODE_SIGN_STYLE: Automatic
 targets:
   Potoo:
     type: application
@@ -67,33 +91,12 @@ targets:
         copy:
           destination: executables
     settings:
+      groups: [app]
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.potoo-app.potoo
         PRODUCT_NAME: Potoo
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         "LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": "$(inherited) @executable_path/../Frameworks"
-        "LD_RUNPATH_SEARCH_PATHS[sdk=iphone*]": "$(inherited) @executable_path/Frameworks"
-        MARKETING_VERSION: 0.1.0
-        CURRENT_PROJECT_VERSION: 1
-        TARGETED_DEVICE_FAMILY: "1,2"
-        SUPPORTS_MACCATALYST: NO
-        GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: Config/Info.plist
-        INFOPLIST_KEY_CFBundleDisplayName: Potoo
-        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.games
-        INFOPLIST_KEY_GCSupportsControllerUserInteraction: YES
-        "INFOPLIST_KEY_GCSupportsGameMode[sdk=iphone*]": YES
-        INFOPLIST_KEY_NSCameraUsageDescription: Potoo uses the camera to scan the code a new device of yours shows, so it can join your identity.
-        INFOPLIST_KEY_NSFaceIDUsageDescription: Potoo uses Face ID to make sure it’s you before it shows your recovery phrase, changes your devices or removes your identity.
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Potoo looks for your friends’ devices on the same network or close by, so you can chat and play together directly.
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: Potoo passes your voice to a game that listens to the microphone, once you turn that on in the game’s settings.
-        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: Potoo adds the screenshots you take in a game to your photo library. It can’t see your photos.
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown
-        CODE_SIGN_STYLE: Automatic
         "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
   PotooHost:
     type: application
@@ -115,6 +118,8 @@ targets:
         product: PotooAppModel
       - package: Potoo
         product: PotooMacHost
+      - package: Potoo
+        product: PotooConsole
       - package: Potoo
         product: PotooUpdates
       - target: nx2potoo
@@ -139,6 +144,32 @@ targets:
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: Potoo Build Host looks for the devices of the people it builds for on the same network, so they can get their games directly.
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "-"
+  PotooStore:
+    type: application
+    platform: iOS
+    sources:
+      - path: Potoo
+        type: syncedFolder
+      - path: Common
+        type: syncedFolder
+      - path: Store
+        type: syncedFolder
+    dependencies:
+      - package: Potoo
+        product: PotooAppModel
+      - package: Potoo
+        product: PotooAssembly
+      - package: Potoo
+        product: PotooBurrow
+      - package: Potoo
+        product: PotooEnginesStore
+    settings:
+      groups: [app]
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(STORE_BUNDLE_IDENTIFIER)
+        PRODUCT_NAME: PotooStore
+        INFOPLIST_FILE: Config/Store-Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/Store.entitlements
   PotooUITests:
     type: bundle.ui-testing
     supportedDestinations: [iOS]
@@ -201,5 +232,11 @@ schemes:
     build:
       targets:
         PotooHost: all
+    run:
+      config: Debug
+  PotooStore:
+    build:
+      targets:
+        PotooStore: all
     run:
       config: Debug

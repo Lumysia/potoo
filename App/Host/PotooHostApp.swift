@@ -1,11 +1,12 @@
 import PotooAppModel
+import PotooConsole
 import PotooMacHost
 import PotooUpdates
 import SwiftUI
 
 @main
 struct PotooHostApp: App {
-    @State private var host = StandaloneHost()
+    @State private var host = StandaloneHost { ConsoleSystemFiles(keysFile: $0, systemFolder: $0.deletingLastPathComponent()) }
     @State private var updates = UpdateOffer.running == .feed ? AppUpdates(isBusy: { false }, waits: { false }) : nil
 
     var body: some Scene {

@@ -9,5 +9,8 @@ public func linkedEngines(at place: EnginePlace) -> EngineSet {
     #if BUILD_HOSTS
     set.usesBuildHosts = true
     #endif
+    #if DOWNLOADED_CODE
+    set.takesDownloadedCode = true
+    #endif
     return set
 }

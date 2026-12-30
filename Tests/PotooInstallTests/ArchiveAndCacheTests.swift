@@ -21,6 +21,22 @@ struct ArchiveAndCacheTests {
         await rig.finish()
     }
 
+    @Test("only a pipeline archive joins a build that is already installed")
+    func nothingElseArrivesAsAnArchive() async throws {
+        let rig = try await Rig.make()
+        await rig.host.failPipelines(.notEnoughSpace)
+        let build = try await rig.install()
+        let late = Data("late".utf8)
+        for role in [ChunkRole.code, .shaderLibrary, .gameData] {
+            await rig.installer.archiveArrived(Chunk(role: role, digest: await rig.world.put(late), size: Int64(late.count)), for: build.request)
+            await rig.joinArchives()
+        }
+        #expect(await rig.state().current?.files.count == build.files.count)
+        await rig.installer.archiveArrived(Chunk(role: .pipelines, digest: await rig.world.put(late), size: Int64(late.count)), for: build.request)
+        try await eventually { await rig.state().current?.files.count == build.files.count + 1 }
+        await rig.finish()
+    }
+
     @Test("an archive for a build a session runs is laid out only once the session ended")
     func archiveWaitsForTheSession() async throws {
         let rig = try await Rig.make()

@@ -52,7 +52,7 @@ struct DeviceDownloadsTests {
         try await games.add(Self.game, from: PersonRef(host))
         try await games.choose(PlayChoice(title: Self.title, host: PersonRef(host), base: "base", chosen: Date(timeIntervalSince1970: 1_000)))
         let folders = try FolderBuildClient(folder: storage.root.appending(path: "Builds"), state: storage.root.appending(path: "requests.json"))
-        clients = BuildClients(folders: folders) {
+        clients = BuildClients(folders: folders, asksFriends: true) {
             BurrowBuildClient(roots: roots) { _ in
                 fetches.start()
                 return AsyncStream { $0.finish() }
@@ -60,7 +60,7 @@ struct DeviceDownloadsTests {
         }
         installer = try GameInstaller(
             database: try DatabaseQueue(), device: device, library: games, client: clients,
-            engines: try EngineRegistry([EngineDescriptor(id: engine.engine, name: "Fake engine", runtime: engine)]),
+            engines: try EngineRegistry([EngineDescriptor(id: engine.engine, name: "Fake engine", runtime: engine)]), takesDownloadedCode: true,
             storage: storage, workshopKinds: try Registry(WorkshopKind.standard)
         )
         downloads = DeviceDownloads(clients: clients, installer: installer)
