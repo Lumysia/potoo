@@ -214,3 +214,5 @@ Known leftovers, each with what would close it.
 - A Mac app built in Xcode without a team keeps one fixed label for its launch agent, so on macOS 27 its build host starts only for the first build. `.github/release/agent-label.sh` followed by signing the app again gives it a label of its own.
 - A file that holds two games goes to the game the first engine finds in it, and an engine that finds the other one is left out (`BuildService+Control.swift`). MacNativeGames picks by title and could make either, so for such a file it should be asked for the known title instead.
 - Some PSP games read the save of another game, such as an earlier part of a series. Potoo gives each game a memory stick of its own, so they don't find it; the player's other PSP saves could lie there as copies that are never kept.
+- A homebrew PSP game has no disc id for its cheats to go by, so adding one is refused, yet its page still offers Cheats. The page should leave it out, or cheats should go by Potoo's own id.
+- A PSP game's cover is the wide icon from its disc, cropped to the tile, and its banner is empty. The game's own background picture (`PIC1.PNG`) would fill the banner.

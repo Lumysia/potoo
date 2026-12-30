@@ -5,6 +5,7 @@ import NXNativeBuild
 import PotooBuildHost
 import PotooHostBurrow
 import PotooInterface
+import PSPBuild
 import S2ArmBuild
 import Synchronization
 
@@ -30,6 +31,11 @@ struct EngineAdapter: Sendable {
         } setUp: { setup, output throws(Reason) in
             S2ArmBuilder(config: try .read(setup), root: output)
         } released: { releases, keys, output, _ in S2ArmBuilder(config: .released(releases, keys: keys), root: output) },
+        EngineAdapter(engine: PSPBuilder.id) { () throws(Reason) in
+            try await PSPConfig.newest(of: PSPConfig.releases)
+        } setUp: { setup, output throws(Reason) in
+            PSPBuilder(config: try .read(setup), root: output)
+        } released: { releases, _, output, _ in PSPBuilder(config: .released(releases), root: output) },
     ]
 }
 

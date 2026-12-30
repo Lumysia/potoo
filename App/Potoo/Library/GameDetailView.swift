@@ -282,6 +282,9 @@ struct GameDetailView: View {
     @ViewBuilder
     private func facts(_ game: Game) -> some View {
         Group {
+            if let platform = app.library.platformName(of: model.title) {
+                LabeledContent("Platform", value: platform)
+            }
             if let release = model.source?.release {
                 let version = switch release {
                 case .original: String(localized: "Original Release")

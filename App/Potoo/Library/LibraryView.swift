@@ -89,9 +89,9 @@ struct LibraryView: View {
                     VStack(spacing: 14) {
                         SectionHeading(title: Text("Available from \(shelf.host.name)"), count: Text("\(shelf.offers.count) Not Installed"))
                         CoverLayout(shelf.offers, isWide: isWide) { offer in
-                            OfferTile(offer: offer, isSelected: model.selection == offer.id) { actions.showDetail(offer.id) } get: { getting = offer }
+                            OfferTile(offer: offer, platform: model.platformName(of: offer.id), isSelected: model.selection == offer.id) { actions.showDetail(offer.id) } get: { getting = offer }
                         } row: { offer in
-                            OfferRow(offer: offer, isSelected: model.selection == offer.id) { actions.showDetail(offer.id) } get: { getting = offer }
+                            OfferRow(offer: offer, platform: model.platformName(of: offer.id), isSelected: model.selection == offer.id) { actions.showDetail(offer.id) } get: { getting = offer }
                         }
                     }
                 }
@@ -101,6 +101,7 @@ struct LibraryView: View {
             .padding(.horizontal, LibraryGrid.margin)
             .padding(.vertical, 12)
             .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: model.filter)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: model.platform)
             .animation(reduceMotion ? nil : .smooth(duration: 0.32), value: model.order)
         }
     }
@@ -109,13 +110,13 @@ struct LibraryView: View {
     private func installed(_ games: [Game]) -> some View {
         if !games.isEmpty {
             CoverLayout(games, isWide: isWide) { game in
-                GameTile(game: game, primary: actions, isSelected: model.selection == game.id)
+                GameTile(game: game, platform: model.platformName(of: game.id), primary: actions, isSelected: model.selection == game.id)
             } row: { game in
-                GameRow(game: game, primary: actions, isSelected: model.selection == game.id)
+                GameRow(game: game, platform: model.platformName(of: game.id), primary: actions, isSelected: model.selection == game.id)
             }
         } else if !model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             ContentUnavailableView.search(text: model.searchText)
-        } else {
+        } else if model.filter == .installed {
             ContentUnavailableView("No Installed Games", systemImage: "arrow.down.circle", description: Text("Games installed on this device appear here."))
         }
     }
@@ -264,6 +265,9 @@ private struct LibraryViewOptions: View {
     var body: some View {
         Menu {
             Picker("Show", selection: $model.filter) { tags(Self.filters) }
+            if !model.platforms.isEmpty {
+                Picker("Platform", selection: $model.platform) { tags(platforms) }
+            }
             Picker("Sort By", selection: $model.order) { tags(Self.orders) }
         } label: {
             Label("View Options", systemImage: "line.3.horizontal.decrease")
@@ -273,6 +277,10 @@ private struct LibraryViewOptions: View {
 
     private static var filters: [(value: LibraryModel.Filter, name: Text)] {
         [(.all, Text("All Games")), (.installed, Text("Installed"))]
+    }
+
+    private var platforms: [(value: GamePlatformID?, name: Text)] {
+        [(nil, Text("All Platforms"))] + model.platforms.map { ($0.id, Text(verbatim: $0.name)) }
     }
 
     private static var orders: [(value: LibraryModel.Order, name: Text)] {
@@ -286,6 +294,7 @@ private struct LibraryViewOptions: View {
     private var options: ChoiceList {
         ChoiceList(id: "view-options", title: Text("View Options"), sections: [
             Self.filters.map { choice($0, \.filter) },
+            model.platforms.isEmpty ? [] : platforms.map { choice($0, \.platform) },
             Self.orders.map { choice($0, \.order) },
         ])
     }

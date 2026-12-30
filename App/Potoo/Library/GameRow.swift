@@ -4,6 +4,7 @@ import SwiftUI
 
 struct GameRow: View {
     let game: Game
+    let platform: String?
     let primary: GameActions
     var isSelected = false
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -28,6 +29,7 @@ struct GameRow: View {
                 NavigationLink(value: LibraryDestination.game(game.id)) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(game.name).font(.headline).lineLimit(3)
+                        PlatformLabel(name: platform)
                         GameStatus(game: game)
                     }
                     .multilineTextAlignment(.leading)

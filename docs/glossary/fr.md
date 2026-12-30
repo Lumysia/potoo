@@ -33,6 +33,7 @@ System words follow Apple's own localization and game words follow Nintendo's. [
 | Recovery Phrase | Phrase de récupération |
 | Device, Main Device | Appareil, Appareil principal |
 | Relay | Relais |
+| Platform | Plateforme |
 | Build Host | Hôte de compilation |
 | Build (the result) | Version compilée |
 | Log | Journal |

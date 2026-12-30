@@ -6,20 +6,20 @@ import GRDB
 import PotooAppModel
 import PotooBuildFolder
 import PotooConsole
+import PotooGameApps
 import PotooICloud
 import PotooInstall
 import PotooInterface
 import PotooLibrary
 #if os(macOS)
-import PotooGameApps
-#if os(macOS)
 import PotooMacHost
-#endif
 import PotooMacNative
 import PotooS2Arm
 #endif
 import PotooNxnative
 import PotooPlayers
+import PotooPPSSPP
+import PotooPSP
 import PotooSaveSync
 import PotooSigning
 import PotooSystem
@@ -94,8 +94,9 @@ public enum Assembly {
         let engine = NxnativeRuntime(places: places, signer: signer, keeper: keeper)
         let engines = [nxnative(engine)] + apps(beside: engine, places: places, keeper: keeper)
         #else
-        let engine = NxnativeRuntime(places: places, signer: signer, history: HistoryWriter(ICloudFiles()))
-        let engines = [nxnative(engine)]
+        let history = HistoryWriter(ICloudFiles())
+        let engine = NxnativeRuntime(places: places, signer: signer, history: history)
+        let engines = [nxnative(engine), ppsspp(beside: engine, places: places, signer: signer, history: history)]
         #endif
         let workshopKinds = try Registry(WorkshopKind.standard)
         let shared = ICloudSharedFiles(container: iCloudContainer, local: console(root: root))
@@ -104,7 +105,7 @@ public enum Assembly {
             deviceClass: deviceClass,
             iCloudContainer: iCloudContainer,
             hasICloud: AppSignature.running.hasICloud,
-            platforms: try GamePlatforms([.nintendoSwitch]),
+            platforms: try GamePlatforms([.nintendoSwitch, .psp]),
             engine: engine,
             engines: try EngineRegistry(engines),
             device: device,
@@ -114,12 +115,12 @@ public enum Assembly {
             library: try database("library", in: databases),
             installs: try database("install", in: databases),
             saves: try database("saves", in: databases),
-            workshop: WorkshopModule(folder: mods(root: root), scratch: caches(root: root).appendingPathComponent("mods", isDirectory: true), layouts: ByPlatform([(.nintendoSwitch, ConsoleMods())]), kinds: workshopKinds, platform: deviceClass.platform),
+            workshop: WorkshopModule(folder: mods(root: root), scratch: caches(root: root).appendingPathComponent("mods", isDirectory: true), layouts: ByPlatform([(.nintendoSwitch, ConsoleMods()), (.psp, PSPMods())]), kinds: workshopKinds, platform: deviceClass.platform),
             workshopKinds: workshopKinds,
             players: try PlayersModule(database: try database("players", in: databases), firstName: firstPlayerName),
             systemFiles: ConsoleSystemFiles(keysFile: LocalHostSettings.consoleKeys(in: root), systemFolder: places.system),
             signer: signer,
-            cheats: PlatformCheats(ByPlatform([(.nintendoSwitch, ConsoleCheats(files: shared))])),
+            cheats: PlatformCheats(ByPlatform([(.nintendoSwitch, ConsoleCheats(files: shared)), (.psp, PSPCheats(files: shared))])),
             amiibo: ConsoleAmiibo(files: shared, cache: caches(root: root).appendingPathComponent("amiibo", isDirectory: true))
         )
     }
@@ -131,8 +132,19 @@ public enum Assembly {
 
     #if os(macOS)
     private static func apps(beside nxnative: NxnativeRuntime, places: NxnativePlaces, keeper: KeeperProgram) -> [EngineDescriptor] {
-        let apps: [(engine: any GameAppEngine, name: String)] = [(MacNativeEngine(screenshots: places.screenshots), "MacNativeGames"), (S2ArmEngine(), "S2Arm")]
-        return apps.map { EngineDescriptor(id: $0.engine.id, name: $0.name, runtime: GameAppRuntime($0.engine, places: places, saves: nxnative, keeper: keeper, launcher: ChildGames()), mods: $0.engine.capabilities) }
+        let apps: [(engine: any GameAppEngine, name: String, savesOf: Set<GamePlatformID>)] = [
+            (MacNativeEngine(screenshots: places.screenshots), "MacNativeGames", []),
+            (S2ArmEngine(), "S2Arm", []),
+            (PSPEngine(), "PPSSPP", [GamePlatform.psp.id]),
+        ]
+        return apps.map { EngineDescriptor(id: $0.engine.id, name: $0.name, runtime: GameAppRuntime($0.engine, places: places, saves: nxnative, keeper: keeper, launcher: ChildGames()), mods: $0.engine.capabilities, savesOf: $0.savesOf) }
+    }
+    #else
+    private static func ppsspp(beside nxnative: NxnativeRuntime, places: NxnativePlaces, signer: DeviceSigner, history: any SaveHistoryWriter) -> EngineDescriptor {
+        let engine = PSPEngine(), launcher = PSPGames()
+        let keeper = KeptHere(SessionKeeping(GameKeeper(engine, places: places, saves: nxnative), saves: nxnative, history: history, launcher: launcher))
+        let runtime = GameAppRuntime(engine, places: places, saves: nxnative, keeper: keeper, launcher: launcher, signer: signer)
+        return EngineDescriptor(id: engine.id, name: "PPSSPP", runtime: runtime, mods: engine.capabilities, savesOf: [GamePlatform.psp.id])
     }
     #endif
 
