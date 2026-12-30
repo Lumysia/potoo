@@ -26,10 +26,10 @@ struct PickedGamesTests {
             let engine = FakeEngineRuntime(device: device.id)
             games = try HomeMenu(library)
             picked = PickedGames(folder: root.appending(path: "Picked"), preparers: [FakeGamePreparer()], device: device) { title async throws(Reason) in try await installed.current(of: title) }
-            clients = BuildClients(onDevice: [picked], asksFriends: false) { BurrowBuildClient(roots: [:]) { _ in AsyncStream { $0.finish() } } }
+            clients = BuildClients(onDevice: [picked]) { BurrowBuildClient(roots: [:]) { _ in AsyncStream { $0.finish() } } }
             installer = try GameInstaller(
                 database: installs, device: device, library: games, client: clients,
-                engines: try EngineRegistry([EngineDescriptor(id: engine.engine, name: "Fake engine", runtime: engine)]), takesDownloadedCode: false,
+                engines: try EngineRegistry([EngineDescriptor(id: engine.engine, name: "Fake engine", runtime: engine)]),
                 storage: storage, workshopKinds: try Registry(WorkshopKind.standard)
             )
         }

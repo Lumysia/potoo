@@ -2,7 +2,9 @@ import Foundation
 import Observation
 import PotooAppModel
 import PotooAssembly
+import PotooEngines
 import PotooInterface
+import PotooSigning
 #if os(macOS)
 import PotooUpdates
 #else
@@ -53,7 +55,7 @@ final class Launch {
         if updates == nil { updates = .ofPotoo { self.players } }
         #endif
         do throws(Reason) {
-            let players = PlayersModel(stacks: try Assembly.live(root: Assembly.defaultRoot, deviceClass: .current, engines: Flavour.engines, hasICloud: Flavour.hasICloud, firstPlayerName: String(localized: "Player 1"), pictures: PlayerPictureRenderer(), calls: Self.systemCalls))
+            let players = PlayersModel(stacks: try Assembly.live(root: Assembly.defaultRoot, deviceClass: .current, engines: linkedEngines, hasICloud: AppSignature.running.hasICloud, firstPlayerName: String(localized: "Player 1"), pictures: PlayerPictureRenderer(), calls: Self.systemCalls))
             phase = .ready(players)
             waitingLinks.forEach(players.open)
             waitingLinks = []

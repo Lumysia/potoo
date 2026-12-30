@@ -45,35 +45,6 @@ struct GameInstallerTests {
         await rig.finish()
     }
 
-    @Test("a copy of the app that takes no downloaded code refuses a build with code before fetching anything")
-    func codeIsRefusedWhereNoEngineTakesIt() async throws {
-        let rig = try await Rig.make(takesDownloadedCode: false)
-        try await rig.installer.prepare(rig.title, on: nil)
-        try await eventually { if case .failed = await rig.state().preparation { true } else { false } }
-        let state = await rig.state()
-        #expect(state.preparation == .failed(.noEngineForDevice))
-        #expect(state.current == nil)
-        let chunks = rig.storage.folder(.installs).appending(path: "chunks").path
-        #expect((try? FileManager.default.contentsOfDirectory(atPath: chunks)) ?? [] == [])
-        await rig.finish()
-    }
-
-    @Test("a file that is code under any of its names counts as code")
-    func codeListedUnderASecondRoleIsRefusedToo() async throws {
-        let rig = try await Rig.make(takesDownloadedCode: false)
-        await rig.host.hold(true)
-        try await rig.installer.prepare(rig.title, on: nil)
-        try await eventually { await rig.world.messages(BuildRequest.self, for: rig.host.id).last != nil }
-        let asked = try #require(await rig.world.messages(BuildRequest.self, for: rig.host.id).last)
-        let file = await rig.world.put(Data("code".utf8)), manifest = asked.content.manifest
-        let chunks = [ChunkRole.dlc, .code].map { Chunk(role: $0, digest: file, size: 4) }
-        let artifact = ArtifactManifest(engine: manifest.engine, engineCommit: manifest.engineCommit, title: rig.title, gameBuild: "b1", buildKey: "k", chunks: chunks)
-        _ = try await rig.world.send(BuildFinished(request: asked.content.id, result: .built(artifact)), from: rig.host.id, to: [asked.from])
-        try await eventually { let state = await rig.state(); return state.current != nil || state.preparation == .failed(.noEngineForDevice) }
-        #expect(await rig.state().current == nil)
-        await rig.finish()
-    }
-
     @Test("an update keeps the old build until the new one reaches a first frame")
     func updateKeepsOldBuildUntilFirstFrame() async throws {
         let rig = try await Rig.make()

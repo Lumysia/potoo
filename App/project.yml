@@ -56,8 +56,6 @@ targets:
         type: syncedFolder
       - path: Hosts
         type: syncedFolder
-      - path: Open
-        type: syncedFolder
       - path: LaunchAgents/io.github.potoo-app.potoo.build-host.plist
         destinationFilters: [macOS]
         buildPhase:
@@ -72,7 +70,7 @@ targets:
       - package: Potoo
         product: PotooBurrow
       - package: Potoo
-        product: PotooEnginesOpen
+        product: PotooEngines
       - package: Potoo
         product: PotooSigning
       - package: Potoo
@@ -145,32 +143,6 @@ targets:
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: Potoo Build Host looks for the devices of the people it builds for on the same network, so they can get their games directly.
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "-"
-  PotooStore:
-    type: application
-    platform: iOS
-    sources:
-      - path: Potoo
-        type: syncedFolder
-      - path: Common
-        type: syncedFolder
-      - path: Store
-        type: syncedFolder
-    dependencies:
-      - package: Potoo
-        product: PotooAppModel
-      - package: Potoo
-        product: PotooAssembly
-      - package: Potoo
-        product: PotooBurrow
-      - package: Potoo
-        product: PotooEnginesStore
-    settings:
-      groups: [version, app]
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(STORE_BUNDLE_IDENTIFIER)
-        PRODUCT_NAME: PotooStore
-        INFOPLIST_FILE: Config/Store-Info.plist
-        CODE_SIGN_ENTITLEMENTS: Config/Store.entitlements
   PotooUITests:
     type: bundle.ui-testing
     supportedDestinations: [iOS]
@@ -233,11 +205,5 @@ schemes:
     build:
       targets:
         PotooHost: all
-    run:
-      config: Debug
-  PotooStore:
-    build:
-      targets:
-        PotooStore: all
     run:
       config: Debug

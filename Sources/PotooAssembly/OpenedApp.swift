@@ -180,7 +180,6 @@ public struct OpenedApp: Sendable {
             player: player.id,
             slot: player.slot,
             players: players,
-            usesBuildHosts: parts.linked.usesBuildHosts,
             gameFiles: parts.picked,
             voice: voice,
             sharing: sharing,

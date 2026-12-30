@@ -16,7 +16,7 @@ public final class GuideModel: Identifiable {
 
         init(_ app: AppModel) {
             self.app = app
-            hosts = app.identity.burrow.flatMap(app.buildHosts)
+            hosts = app.identity.burrow.map(app.buildHosts)
             systemFiles = app.systemFiles()
             games = app.addGame()
         }
@@ -81,7 +81,6 @@ public final class GuideModel: Identifiable {
         var facts = GuideFacts()
         facts.isOnline = app.identity.isOnline && !app.identity.isBeingSetUp
         facts.isBringingIdentity = isBringingIdentity
-        facts.usesBuildHosts = app.usesBuildHosts
         if case .saveRecoveryPhrase = app.identity.step { facts.holdsUnsavedPhrase = true }
         if let hosts = parts.hosts {
             facts.isBuildHost = hosts.thisMac?.isOn == true
@@ -195,7 +194,7 @@ public final class GuideModel: Identifiable {
             return true
         }
         guard !url.isFileURL, case .addBuildHost(let code)? = try? AppRoute(url: url) else { return false }
-        if parts.app.usesBuildHosts { hostCode = code }
+        hostCode = code
         return true
     }
 

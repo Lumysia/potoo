@@ -106,7 +106,6 @@ struct InstallScreensTests {
         let world = FakeWorld()
         let device = try await FakeDevice.make(world: world, person: FakeScenario.player, deviceClass: .iPhone, cloud: FakeSaveCloud(), hosts: [])
         var services = TestWorld.services(on: device)
-        services.usesBuildHosts = false
         #expect(AddGameModel(services: services).fileEndings.isEmpty)
         services.gameFiles = FakeGameFiles(["lantern.game": lantern], in: world, client: device.client)
         let model = AddGameModel(services: services)

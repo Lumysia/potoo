@@ -36,7 +36,7 @@ struct GuidePageView: View {
             IdentitySteps(model: app.identity) { ProgressView() }
                 .identityAlerts(app.identity)
         case .buildHost, .macNeeds, .gameFolders, .firstGame:
-            FeaturePage.guide(page, guide)
+            GuideHostPage(page: page, guide: guide)
         case .storage:
             #if os(macOS)
             GamesLocationSettings(model: players.gamesLocation, players: players, isInGuide: true)
@@ -44,11 +44,11 @@ struct GuidePageView: View {
             #endif
         case .consoleFiles:
             if let files = guide.parts.systemFiles {
-                FeaturePage.consoleFiles(files).guideContinues(guide)
+                ConsoleFilesView(model: files).guideContinues(guide)
             }
         case .gameSigning:
             if let signing = app.gameSigning {
-                FeaturePage.gameSigning(signing).guideContinues(guide)
+                GameSigningView(model: signing).guideContinues(guide)
             }
         case .saves:
             if let sync = app.saveSync {
@@ -77,9 +77,7 @@ private struct GuideWelcome: View {
         SettingsForm {
             Section {
                 GuidePoint(symbol: "gamecontroller", title: "Your Games", text: "Your own games run natively on Mac, iPhone and iPad.")
-                if guide.parts.app.usesBuildHosts {
-                    GuidePoint(symbol: "desktopcomputer", title: "Built on a Mac", text: "Your Mac, or a friend’s, builds each game for your devices.")
-                }
+                GuidePoint(symbol: "desktopcomputer", title: "Built on a Mac", text: "Your Mac, or a friend’s, builds each game for your devices.")
                 GuidePoint(symbol: "person.2", title: "With Friends", text: "Chat and play together, without an account.")
             }
         }
@@ -122,11 +120,7 @@ private struct GuideStart: View {
             } header: {
                 Text("Already Have One")
             } footer: {
-                if guide.parts.app.usesBuildHosts {
-                    Text("Your name, friends, chats and build hosts come with it.")
-                } else {
-                    Text("Your name, friends and chats come with it.")
-                }
+                Text("Your name, friends, chats and build hosts come with it.")
             }
         }
         .guideButtons(GuideButton(title: "Set Up as New") { await guide.proceed() })
@@ -188,9 +182,7 @@ private struct GuideIdentity: View {
     var body: some View {
         SettingsForm {
             Section {
-                if guide.parts.app.usesBuildHosts {
-                    GuidePoint(symbol: "desktopcomputer", title: "Games", text: "Build hosts send games only to people they know.")
-                }
+                GuidePoint(symbol: "desktopcomputer", title: "Games", text: "Build hosts send games only to people they know.")
                 GuidePoint(symbol: "person.2", title: "Friends", text: "Chat, play together and see what friends play.")
                 GuidePoint(symbol: "lock", title: "No Account", text: "There’s no email address or password. The identity is made here and kept on your devices.")
             }

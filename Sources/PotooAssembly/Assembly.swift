@@ -29,8 +29,7 @@ struct DeviceParts: Sendable {
     let device: DeviceInfo
     let storage: LiveStorage
     let system: SystemServices
-    /// Nil in a copy whose engines take nothing from build hosts.
-    let folders: FolderBuildClient?
+    let folders: FolderBuildClient
     /// Nil in a copy whose engines take no picked files.
     let picked: PickedGames?
     let library: DatabaseQueue
@@ -115,7 +114,7 @@ public enum Assembly {
             device: device,
             storage: storage,
             system: system,
-            folders: linked.usesBuildHosts ? try FolderBuildClient(folder: buildFolders(root: root), state: root.appendingPathComponent("build-folder-requests.json")) : nil,
+            folders: try FolderBuildClient(folder: buildFolders(root: root), state: root.appendingPathComponent("build-folder-requests.json")),
             picked: linked.preparers.isEmpty ? nil : PickedGames(folder: root.appendingPathComponent("Picked", isDirectory: true), preparers: linked.preparers, device: device) { title async throws(Reason) in try await installed.current(of: title) },
             library: try database("library", in: databases),
             installs: installs,

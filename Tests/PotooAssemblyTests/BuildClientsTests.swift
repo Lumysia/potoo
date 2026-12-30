@@ -15,12 +15,12 @@ struct BuildClientsTests {
     private let device = DeviceInfo(id: "phone", deviceClass: .iPhone, os: OSVersion(26), gpuArchitecture: "applegpu_g17p")
 
     private func clients() throws -> BuildClients {
-        BuildClients(onDevice: [try FolderBuildClient(folder: root.appending(path: "Builds"), state: root.appending(path: "requests.json"))], asksFriends: true) {
+        BuildClients(onDevice: [try FolderBuildClient(folder: root.appending(path: "Builds"), state: root.appending(path: "requests.json"))]) {
             BurrowBuildClient(roots: [:]) { _ in AsyncStream { $0.finish() } }
         }
     }
 
-    @MainActor @Test(arguments: [true, false]) func aFriendWhoHostsBuildsIsOnlyAskedWhereTheCopyUsesHosts(_ asksFriends: Bool) async throws {
+    @MainActor @Test func aFriendWhoHostsBuildsIsAsked() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let fake = FakeBurrow()
         let host = fake.requestFriendship(from: Profile(name: "Studio"))
@@ -29,7 +29,7 @@ struct BuildClientsTests {
         let catalog = HostCatalog(games: [], engines: [], published: Date(timeIntervalSince1970: 1000))
         fake.receive(.app(AppPayload(kind: KindName(HostCatalog.descriptor.name), version: HostCatalog.descriptor.version, bytes: try catalog.encoded())), from: host)
         let made = Mutex<[BurrowBuildClient]>([])
-        let clients = BuildClients(onDevice: [try FolderBuildClient(folder: root.appending(path: "Builds"), state: root.appending(path: "requests.json"))], asksFriends: asksFriends) {
+        let clients = BuildClients(onDevice: [try FolderBuildClient(folder: root.appending(path: "Builds"), state: root.appending(path: "requests.json"))]) {
             let client = BurrowBuildClient(roots: [:]) { _ in AsyncStream { $0.finish() } }
             made.withLock { $0.append(client) }
             return client
@@ -37,12 +37,7 @@ struct BuildClientsTests {
         _ = await clients.enter("first")
         #expect(await clients.connect(fake.burrow, of: "first"))
         let client = try #require(made.withLock { $0.last })
-        #expect(await client.known.contains(PersonRef(host)) == asksFriends)
-        guard !asksFriends else { return }
-        let destination = root.appending(path: "cover")
-        await #expect(throws: Reason.noEngineForDevice) {
-            try await clients.fetchCover(CoverImage(digest: Digest("sha256:cover"), size: 1), from: PersonRef(host), to: destination)
-        }
+        #expect(await client.known.contains(PersonRef(host)))
         await clients.leave(stayingOpen: false)
     }
 
@@ -79,7 +74,7 @@ struct BuildClientsTests {
     @Test @MainActor func aCatalogHeardWhileAnotherPlayerWasOnHoldsUntilANewerOfferArrives() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let made = Mutex<[BurrowBuildClient]>([])
-        let clients = BuildClients(onDevice: [try FolderBuildClient(folder: root.appending(path: "Builds"), state: root.appending(path: "requests.json"))], asksFriends: true) {
+        let clients = BuildClients(onDevice: [try FolderBuildClient(folder: root.appending(path: "Builds"), state: root.appending(path: "requests.json"))]) {
             let client = BurrowBuildClient(roots: [:]) { _ in AsyncStream { $0.finish() } }
             made.withLock { $0.append(client) }
             return client

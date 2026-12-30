@@ -69,9 +69,9 @@ struct MacSettings: View {
         case .notifications: NotificationsView(model: app.notifications(), ringing: app.identity.isOnline ? app.ringing : nil)
         case .permissions: PermissionsView(model: app.permissions)
         case .calls: CallTestsView(tests: app.callTests, burrow: app.identity.burrow)
-        case .console: if let files = app.systemFiles() { FeaturePage.consoleFiles(files) }
-        case .signing: if let signing = app.gameSigning { FeaturePage.gameSigning(signing) }
-        case .amiibo: if let amiibo = app.amiibo() { FeaturePage.amiibo(amiibo) }
+        case .console: if let files = app.systemFiles() { ConsoleFilesView(model: files) }
+        case .signing: if let signing = app.gameSigning { GameSigningView(model: signing) }
+        case .amiibo: if let amiibo = app.amiibo() { AmiiboView(model: amiibo) }
         case .network: if let burrow = app.identity.burrow { NetworkView(model: app.network(on: burrow)) }
         }
     }
