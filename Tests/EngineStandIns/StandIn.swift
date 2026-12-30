@@ -25,6 +25,7 @@ package enum StandInMark: String, CaseIterable {
 
 extension StandIn {
     package static var title: TitleID { "0100000000010000" }
+    static var testIsThere: String { "[ -d \"$here\" ] && kill -0 \(ProcessInfo.processInfo.processIdentifier) 2>/dev/null" }
     package static var pace: SessionPace { SessionPace(look: .milliseconds(20), quiet: 0.1, beat: 0.05, assumedShown: 60) }
 
     package init(kinds: Set<SaveKind> = [.player]) throws {

@@ -79,11 +79,14 @@ struct Bench {
         return ShelfOfSaves.text(in: SaveCopy.save(in: copy))
     }
 
+    func game(of session: SessionID, on engine: Engine) -> Int32? {
+        let place = engine == .nxnative ? "engine" : "engine/\(engine.rawValue.lowercased())"
+        return SessionFolder(url: root.appendingPathComponent("\(place)/sessions/\(session.rawValue)", isDirectory: true)).readProcessID()
+    }
+
     /// The keeper of a session, which is what started its game.
     func keeper(of session: SessionID, on engine: Engine) throws -> Int32? {
-        let place = engine == .nxnative ? "engine" : "engine/\(engine.rawValue.lowercased())"
-        let folder = SessionFolder(url: root.appendingPathComponent("\(place)/sessions/\(session.rawValue)", isDirectory: true))
-        guard let game = folder.readProcessID() else { return nil }
+        guard let game = game(of: session, on: engine) else { return nil }
         let process = Process(), output = Pipe()
         process.executableURL = URL(filePath: "/bin/ps")
         process.arguments = ["-o", "ppid=", "-p", String(game)]

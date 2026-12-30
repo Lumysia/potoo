@@ -30,7 +30,7 @@ package struct NxnativeStandIn: StandIn {
         unhashed:*) set -- $(echo "${step#unhashed:}" | tr ':' ' '); mkdir -p "$DM_SAVE_SNAPSHOTS/$1-$2/save"; printf '%s' "$3" > "$DM_SAVE_SNAPSHOTS/$1-$2/save/progress.sav"; ev commit ",\\"user\\":$1,\\"n\\":$2" ;;
         end:*) end "${step#end:}" ;;
         sleep:*) sleep "${step#sleep:}" ;;
-        go:*) while [ ! -f "$here/${step#go:}" ]; do sleep 0.02; done ;;
+        go:*) while [ ! -f "$here/${step#go:}" ]; do \(testIsThere) || exit 0; sleep 0.02; done ;;
         wait) i=0; while [ $i -lt 400 ]; do sleep 0.02; i=$((i+1)); done ;;
         mod) (IFS=:; for from in $DM_ROMFS_OVERLAY; do if [ -f "$from/shared.txt" ]; then cat "$from/shared.txt"; break; fi; done) > "$here/mod" ;;
         cheats) on > "$here/cheats" ;;

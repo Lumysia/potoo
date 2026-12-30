@@ -34,6 +34,16 @@ import Testing
         #expect(events.isPlayable == ending.rawValue.hasPrefix("frame"))
     }
 
+    @Test(arguments: Engine.allCases) func aStandInEndsWithTheTestThatLeftIt(_ engine: Engine) async throws {
+        let bench = try Bench(), app = bench.app()
+        defer { bench.remove() }
+        let plan = try bench[engine].plan("frame go:never"), session = try await app[engine].start(plan)
+        for await event in session.events() where event.isPlayable { break }
+        let game = try #require(bench.game(of: plan.id, on: engine))
+        bench.remove()
+        try await eventually { kill(game, 0) != 0 }
+    }
+
     @Test(arguments: Engine.allCases) func aGamePlaysOnFromTheOneStoreAndPutsItsSaveBack(_ engine: Engine) async throws {
         let bench = try Bench(), app = bench.app()
         defer { bench.remove() }
