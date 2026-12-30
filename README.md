@@ -151,7 +151,7 @@ Potoo has no server and collects nothing. It does use public services run by oth
 - Devices and friends connect directly when they can, and through public [iroh](https://www.iroh.computer) relays when they can't. Chats, transfers and rooms are end-to-end encrypted, so a relay sees only that two addresses talk.
 - Small signed records that help friends find each other go to public Nostr and pkarr servers and the BitTorrent DHT. A room you make public is listed there for anyone to see.
 - Covers and names of Switch games come from Nintendo's site and nlib.cc, and their cheats and the amiibo list from projects on GitHub. A PSP game brings its own name and picture, and you add its cheats yourself.
-- The Mac apps ask GitHub once a day whether there is a new version. You can turn that off in Settings › Updates, or in Potoo Build Host's Settings.
+- The Mac apps ask GitHub once a day whether there is a new version. You can turn that off in Settings › General, or in Potoo Build Host's Settings.
 - A build host downloads its engines and tools from GitHub, Python's package index and conda-forge.
 
 You can change the relays and servers under Network in Potoo's settings.

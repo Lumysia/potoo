@@ -14,7 +14,7 @@ struct SettingsView: View {
     }
 
     private var title: String {
-        if model.live != nil { String(localized: "Adjustments") } else if model.title == nil { String(localized: "Settings") } else { String(localized: "Game Settings") }
+        if model.live != nil { String(localized: "Adjustments") } else if model.title == nil { String(localized: "Game Defaults") } else { String(localized: "Game Settings") }
     }
 
     var body: some View {
