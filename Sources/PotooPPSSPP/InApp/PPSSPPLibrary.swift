@@ -15,6 +15,8 @@ struct PPSSPPLibrary: @unchecked Sendable {
     private typealias Audio = @convention(c) (UnsafeMutablePointer<Int16>, Int32, Int32) -> Int32
     private typealias Pause = @convention(c) (Bool) -> Void
     private typealias SetLan = @convention(c) (UnsafeRawPointer?) -> Void
+    private typealias Read = @convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>?, UnsafeMutablePointer<CChar>, Int32) -> Int32
+    private typealias Unpack = @convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>) -> Int32
     private typealias Plain = @convention(c) () -> Void
 
     private static let api: Int32 = 1
@@ -27,6 +29,8 @@ struct PPSSPPLibrary: @unchecked Sendable {
     private let pauseCall: Pause
     private let endCall: Plain
     private let lanCall: SetLan
+    private let readCall: Read
+    private let unpackCall: Unpack
     private let link: PSPEngineLink
 
     init(_ binary: URL) throws(Reason) {
@@ -39,6 +43,8 @@ struct PPSSPPLibrary: @unchecked Sendable {
         audioCall = try image.symbol("potoo_engine_audio", as: Audio.self)
         pauseCall = try image.symbol("potoo_engine_pause", as: Pause.self)
         lanCall = try image.symbol("potoo_engine_lan", as: SetLan.self)
+        readCall = try image.symbol("potoo_engine_read", as: Read.self)
+        unpackCall = try image.symbol("potoo_engine_unpack", as: Unpack.self)
         link = try PSPEngineLink(image)
         endCall = try image.symbol("potoo_engine_end", as: Plain.self)
     }
@@ -67,6 +73,19 @@ struct PPSSPPLibrary: @unchecked Sendable {
     func fill(_ sound: UnsafeMutablePointer<Int16>, frames: Int, rate: Double) { _ = audioCall(sound, Int32(frames), Int32(rate)) }
 
     func pause(_ paused: Bool) { pauseCall(paused) }
+
+    /// What a file is, while no game runs.
+    func read(_ file: URL, art: URL) -> Data {
+        var text = [CChar](repeating: 0, count: 1 << 16)
+        var length = Int(readCall(file.path, art.path, &text, Int32(text.count)))
+        if length >= text.count {
+            text = [CChar](repeating: 0, count: length + 1)
+            length = Int(readCall(file.path, art.path, &text, Int32(text.count)))
+        }
+        return Data(text.prefix(max(0, length)).map { UInt8(bitPattern: $0) })
+    }
+
+    func unpack(_ file: URL, to folder: URL) -> Bool { unpackCall(file.path, folder.path) == 0 }
 
     /// Returns once everything is saved, stopped and freed.
     func end() { endCall() }

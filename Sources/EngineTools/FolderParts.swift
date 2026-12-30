@@ -1,6 +1,7 @@
 import Foundation
 import PotooBuildHost
 import PotooInterface
+import PotooParts
 
 public enum FolderParts {
     public static let bigFile: Int64 = 32 << 20

@@ -1,33 +1,31 @@
 import Foundation
 import PotooInterface
 
-/// The files of one build, sorted by what each is.
+/// The files of one game, sorted by what each is.
 package struct PSPPackages: Sendable {
-    package struct Extra: Sendable {
+    package struct Package: Sendable {
         package var file: URL
         package var about: PSPFile
-        package var place: String
+
+        package init(file: URL, about: PSPFile) {
+            self.file = file
+            self.about = about
+        }
     }
 
-    package var file: URL
-    package var game: PSPFile
-    package var update: Extra?
-    package var addons: [Extra] = []
+    package var game: Package?
+    package var update: Package?
+    package var addons: [Package] = []
 
-    package var extras: [Extra] { [update].compactMap { $0 } + addons }
-
-    package init(_ files: [(file: URL, about: PSPFile)], of title: TitleID) throws(Reason) {
-        var games: [(file: URL, about: PSPFile)] = [], updates: [Extra] = []
-        for (file, about) in files {
-            guard about.title == title else { throw Reason.malformed.with(["source": file.lastPathComponent]) }
-            switch about.part {
-            case .game: games.append((file, about))
-            case .update: updates.append(Extra(file: file, about: about, place: PSPGame.update))
-            case .addon: addons.append(Extra(file: file, about: about, place: "\(PSPGame.addons)/\(addons.count)"))
+    package init(_ files: [Package], of title: TitleID) throws(Reason) {
+        for package in files {
+            guard package.about.title == title else { throw Reason.malformed.with(["source": package.file.lastPathComponent]) }
+            switch package.about.part {
+            case .game where game == nil: game = package
+            case .update where update == nil: update = package
+            case .addon: addons.append(package)
+            case .game, .update: throw Reason.malformed.with(["packages": "\(files.count)"])
             }
         }
-        guard games.count == 1, updates.count <= 1 else { throw Reason.malformed.with(["packages": "\(files.count)"]) }
-        (file, game) = games[0]
-        update = updates.first
     }
 }

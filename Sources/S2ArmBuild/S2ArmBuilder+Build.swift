@@ -2,6 +2,7 @@ import EngineTools
 import Foundation
 import PotooBuildHost
 import PotooInterface
+import PotooParts
 import PotooS2Arm
 
 extension S2ArmBuilder {

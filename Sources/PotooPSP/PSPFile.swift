@@ -64,10 +64,10 @@ package struct PSPFile: Decodable, Sendable {
 
     /// The same for every copy of a disc however it was compressed. Homebrew rarely counts its
     /// versions, so there each file is a build of its own.
-    package func gameBuild(of file: Digest, updatedBy update: PSPFile?) -> GameBuildID? {
+    package func gameBuild(of file: Digest?, version: String) -> GameBuildID? {
         guard let code else { return nil }
-        if isHomebrew { return file.rawValue.split(separator: ":").last.map { GameBuildID(String($0.prefix(32))) } }
-        return GameBuildID("\(code)-\((update ?? self).version)")
+        if isHomebrew { return file?.rawValue.split(separator: ":").last.map { GameBuildID(String($0.prefix(32))) } }
+        return GameBuildID("\(code)-\(version)")
     }
 
     package var names: [String: String] {

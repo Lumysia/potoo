@@ -11,17 +11,7 @@ public struct PSPBuilder: EngineBuilder {
     public static let id: EngineID = .ppsspp
     public let packageFormats = Set<PackageFormat>([.pspDisc, .pspPackage, .pspUpdate])
 
-    public let traits = EngineTraits(
-        engine: id,
-        name: "PPSSPP",
-        targets: [
-            EngineTarget(device: .iPhone, minimumOS: OSVersion(26)),
-            EngineTarget(device: .iPad, minimumOS: OSVersion(26)),
-            EngineTarget(device: .mac, minimumOS: OSVersion(26)),
-        ],
-        delivery: .sharedApp,
-        buildsOn: [.macOS]
-    )
+    public let traits = EngineTraits.ppsspp
 
     /// Raised when the parts made of the same release and game change, so a finished build isn't
     /// handed out in the old form.
@@ -81,17 +71,18 @@ public struct PSPBuilder: EngineBuilder {
         let release = try await release(manifest.engineCommit)
         try FileManager.default.createDirectory(at: job.outputFolder, withIntermediateDirectories: true, reason: "output")
         let packages = try await release.reader.packages(of: job)
-        guard let build = packages.game.gameBuild(of: manifest.base, updatedBy: packages.update?.about) else { throw Reason.malformed.with(["source": manifest.base.rawValue]) }
+        guard let game = packages.game, let build = game.about.gameBuild(of: manifest.base, version: (packages.update ?? game).about.version) else { throw Reason.malformed.with(["source": manifest.base.rawValue]) }
         let (engine, place) = manifest.target.platform == .macOS ? (release.app, PSPGame.app) : (release.framework, PSPGame.framework)
         var parts = [
             try archive(engine, as: place, .code, in: job.outputFolder.appending(path: "engine.tar")),
             try archive(release.assets, as: PSPGame.assets, .code, in: job.outputFolder.appending(path: "assets.tar")),
-            EnginePart(role: .gameData, file: packages.file, path: PSPGame.file(ending: packages.file.pathExtension.lowercased())),
+            EnginePart(role: .gameData, file: game.file, path: PSPGame.file(ending: game.file.pathExtension.lowercased())),
         ]
-        for (index, extra) in packages.extras.enumerated() {
+        let extras = [packages.update].compactMap { $0.map { ($0, PSPGame.update) } } + packages.addons.enumerated().map { ($1, "\(PSPGame.addons)/\($0)") }
+        for (index, (extra, place)) in extras.enumerated() {
             let folder = job.workFolder.appending(path: "extra-\(index)", directoryHint: .isDirectory)
             try await release.reader.unpack(extra.file, to: folder)
-            parts.append(try archive(folder, as: extra.place, .gameData, in: job.outputFolder.appending(path: "extra-\(index).tar")))
+            parts.append(try archive(folder, as: place, .gameData, in: job.outputFolder.appending(path: "extra-\(index).tar")))
             try? FileManager.default.removeItem(at: folder)
         }
         return EngineOutput(gameBuild: build, parts: parts)
