@@ -68,6 +68,10 @@ package protocol GameAppHome: Sendable {
     func lay(mods folders: [URL]) throws(Reason)
     func lay(cheats folder: URL?, of build: GameBuildID) throws(Reason)
     func lay(settings: [SettingID: SettingValue]) throws(Reason)
+    /// Whether this game may look for the player's saves of that one.
+    func looks(for title: TitleID) -> Bool
+    /// Copies of the saves of games it looks for. What the game does to them is not kept.
+    func lay(others: [TitleID: URL]) throws(Reason)
     /// Changes one of the engine's live settings for the running game.
     func change(_ setting: SettingID, to value: SettingValue) throws(Reason)
 }
@@ -88,6 +92,8 @@ extension GameAppHome {
     package func lay(mods folders: [URL]) throws(Reason) {}
     package func lay(cheats folder: URL?, of build: GameBuildID) throws(Reason) {}
     package func lay(settings: [SettingID: SettingValue]) throws(Reason) {}
+    package func looks(for title: TitleID) -> Bool { false }
+    package func lay(others: [TitleID: URL]) throws(Reason) {}
     package func change(_ setting: SettingID, to value: SettingValue) throws(Reason) {
         throw Reason.unsupported.with(["setting": setting.rawValue])
     }

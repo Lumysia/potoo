@@ -106,6 +106,7 @@ public actor GameAppRuntime: EngineRuntime {
             guard let playing = users[plan.userSlot] else { throw Reason.unexpected.with(["missing": "user"]) }
             let sends = try await SaveAgreement(plan, kinds: kinds, folder: folder, saves: saves).reach()
             let played = try await SavePlacing(plan: plan, kinds: kinds, game: game, folder: folder, saves: saves).place(users)
+            try await OtherSaves(plan: plan, home: home, folder: folder, saves: saves).lay()
             let taken = plan.overlays.filter { $0.role.capability.map(games.capabilities.contains) ?? false }
             let mods = taken.filter { $0.role == .gameFiles }.map(\.location), cheats = taken.last { $0.role == .cheats }?.location
             try await offThePool { () throws(Reason) in

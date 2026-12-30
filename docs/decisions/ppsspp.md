@@ -22,6 +22,7 @@ On a Mac (`PotooPPSSPP`):
 - Every player has a memory stick of their own in the game's folder, and only its `PSP/SAVEDATA` is the save. PPSSPP keeps its shader cache on the stick too, so clearing the cache has to look there.
 - The files of an update and of add-ons are shown on every player's stick as links in `PSP/GAME/<disc id>`, one for each file. PPSSPP finds them there and starts the newer executable by itself. The folder can't be one link, since games install data of their own in it.
 - Saves from elsewhere are the folders with a `PARAM.SFO` on a memory stick, and the disc id their names start with says the game. What a player takes away is a whole stick under the game's id and the player's name, because some games save under another game's id. An engine says how its saves lie outside with `OutsideSaves`.
+- Some games read the save of another, such as an earlier part's. On a PSP all saves share one stick; here each game has its own, so a start copies the player's saves of their other PSP games to a second stick (`others`), and the engine shows them beside the game's own. They aren't put among the game's saves, because everything there is kept and synced as that game's. The engine only reads the second stick: a save the game changes becomes a copy among its own, and the other game's save stays as it was.
 - The app says on its output when it shows the first picture and when everything is saved and stopped. A keeper that lost the game reads the end from there.
 
 In a room:

@@ -28,6 +28,8 @@ package protocol SharedSaves: PlacedSaves {
     func adoptDeviceIdentity(_ identity: String) async throws(Reason)
     func digest(ofSave folder: URL) async throws(Reason) -> Digest?
     func consoleUsers(of plan: SessionPlan) async -> [UserSlot: String]
+    /// The games that have or had a save here, whichever engine plays them.
+    func keptTitles() async -> [TitleID]
     func lastCommit(of title: TitleID) async throws(Reason) -> Int
     func recordCommit(_ number: Int, of title: TitleID) async throws(Reason)
 }

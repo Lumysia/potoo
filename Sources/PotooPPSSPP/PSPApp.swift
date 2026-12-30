@@ -11,6 +11,8 @@ struct PSPApp: GameApp {
         var game: String
         var assets: String
         var memory: String
+        /// Where the player's saves of other games lie.
+        var others: String?
         var data: String
         var settings: String
         var name: String
@@ -63,6 +65,7 @@ struct PSPApp: GameApp {
             game: install.appendingPathComponent(file).path,
             assets: assets.path,
             memory: memory.path,
+            others: FileManager.default.fileExists(atPath: place.others.path) ? place.others.path : nil,
             data: place.data.path,
             settings: place.settings.path,
             name: player.name,
