@@ -29,7 +29,10 @@ struct DeviceParts: Sendable {
     let device: DeviceInfo
     let storage: LiveStorage
     let system: SystemServices
-    let folders: FolderBuildClient
+    /// Nil in a copy whose engines take nothing from build hosts.
+    let folders: FolderBuildClient?
+    /// Nil in a copy whose engines take no picked files.
+    let picked: PickedGames?
     let library: DatabaseQueue
     let installs: DatabaseQueue
     let saves: DatabaseQueue
@@ -40,6 +43,11 @@ struct DeviceParts: Sendable {
 
     var overlays: [any LaunchOverlays] {
         let all: [(any LaunchOverlays)?] = [workshop, linked.cheats, linked.amiibo]
+        return all.compactMap { $0 }
+    }
+
+    var onDevice: [any DeviceHost] {
+        let all: [(any DeviceHost)?] = [folders, picked]
         return all.compactMap { $0 }
     }
 
@@ -88,6 +96,8 @@ public enum Assembly {
         let databases = root.appendingPathComponent("Databases", isDirectory: true)
         try LibraryMerge.run(device: databases.appendingPathComponent("library.sqlite"), players: PlayerPlace.libraries(in: root))
         let workshopKinds = try Registry(WorkshopKind.standard)
+        let installs = try database("install", in: databases)
+        let installed = InstalledBuilds(database: installs, storage: storage, device: device)
         return DeviceParts(
             root: root,
             deviceClass: deviceClass,
@@ -99,9 +109,10 @@ public enum Assembly {
             device: device,
             storage: storage,
             system: system,
-            folders: try FolderBuildClient(folder: buildFolders(root: root), state: root.appendingPathComponent("build-folder-requests.json")),
+            folders: linked.usesBuildHosts ? try FolderBuildClient(folder: buildFolders(root: root), state: root.appendingPathComponent("build-folder-requests.json")) : nil,
+            picked: linked.preparers.isEmpty ? nil : PickedGames(folder: root.appendingPathComponent("Picked", isDirectory: true), preparers: linked.preparers, device: device) { title async throws(Reason) in try await installed.current(of: title) },
             library: try database("library", in: databases),
-            installs: try database("install", in: databases),
+            installs: installs,
             saves: try database("saves", in: databases),
             workshop: WorkshopModule(folder: mods(root: root), scratch: caches(root: root).appendingPathComponent("mods", isDirectory: true), layouts: linked.mods, kinds: workshopKinds, platform: deviceClass.platform),
             workshopKinds: workshopKinds,

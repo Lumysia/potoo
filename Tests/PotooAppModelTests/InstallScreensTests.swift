@@ -94,6 +94,26 @@ struct InstallScreensTests {
         try await eventually { await installer.state(of: lantern.title).current != nil }
     }
 
+    @Test func aPickedFileInstallsWithoutAnyBuildHost() async throws {
+        let world = FakeWorld()
+        let device = try await FakeDevice.make(world: world, person: FakeScenario.player, deviceClass: .iPhone, cloud: FakeSaveCloud(), hosts: [])
+        var services = TestWorld.services(on: device)
+        services.usesBuildHosts = false
+        #expect(AddGameModel(services: services).fileEndings.isEmpty)
+        services.gameFiles = FakeGameFiles(["lantern.game": lantern], in: world, client: device.client)
+        let model = AddGameModel(services: services)
+        #expect(model.fileEndings == ["game"])
+
+        #expect(await !model.add([URL(filePath: "/notes.game")]))
+        #expect(model.failure == Reason.gameFileUnknown.with(["file": "notes.game"]))
+        #expect(await model.add([URL(filePath: "/lantern.game")]))
+        #expect(model.failure == nil)
+        try await eventually { await services.installer.state(of: lantern.title).current != nil }
+        #expect(await services.library.item(lantern.title)?.choice?.host.isPickedFiles == true)
+        await model.reload()
+        #expect(model.shelves.isEmpty)
+    }
+
     @Test func theDetailNamesTheVersionTheGameComesFrom() async throws {
         let model = GameDetailModel(title: lantern.title, services: try await TestWorld.services(.standard, deviceClass: .iPhone))
         await model.reload()

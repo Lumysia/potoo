@@ -27,7 +27,7 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 | `Sources/PotooSaveSync` | How saves reach a person's other devices, the same for every channel: where each save is, whose it is, and its history |
 | `Sources/PotooBurrow`, `PotooICloud`, `PotooSystem` | What modules share to use Burrow, iCloud (the channel of `PotooSaveSync` and the shared files), and the system (storage, folders the player picked, notifications, controllers, logs) |
 | `Sources/PotooBell` | What the app and its notification extension share: the folder with names and pictures, the keys that open a bell, and what a bell says |
-| `Sources/PotooBuildClient`, `PotooBuildFolder` | A device's side of building: over Burrow, and from a plain folder |
+| `Sources/PotooBuildClient`, `PotooBuildFolder` | A device's side of building: over Burrow, from a plain folder, and from game files the player picked |
 | `Sources/PotooBuildHost`, `PotooHostBurrow`, `PotooCable`, `EngineTools`, `NXNativeBuild`, `MacNativeBuild`, `S2ArmBuild`, `PSPBuild`, `NX2PotooCommands`, `nx2potoo` | The build host: its queue and store, its side of Burrow, the cable to a device, each engine's builder and what they share, and the command line tool the Mac app carries |
 | `Sources/PotooMacHost` | A Mac app's side of the build host that runs beside it: starting, following and removing it, for Potoo and for the app that is only a build host |
 | `Sources/PotooConvert`, `potoo-convert` | A one-time tool that turns earlier installs into Potoo's |

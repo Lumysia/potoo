@@ -27,6 +27,8 @@ public struct AppServices: Sendable {
     public var players: any Players
     /// Whether an engine here gets its games from a build host.
     public var usesBuildHosts: Bool
+    /// Nil where no engine takes games from files on this device.
+    public var gameFiles: (any GameFiles)?
     /// What this copy shares with its notification extension, nil where it has none.
     public var bell: BellPlace?
     public var bellRelay: BellRelay?
@@ -59,6 +61,7 @@ public struct AppServices: Sendable {
         slot: UserSlot,
         players: any Players,
         usesBuildHosts: Bool,
+        gameFiles: (any GameFiles)? = nil,
         bell: BellPlace? = nil,
         bellRelay: BellRelay? = nil,
         voice: (any Voice)? = nil,
@@ -91,6 +94,7 @@ public struct AppServices: Sendable {
         self.slot = slot
         self.players = players
         self.usesBuildHosts = usesBuildHosts
+        self.gameFiles = gameFiles
         self.bell = bell
         self.bellRelay = bellRelay
         self.voice = voice
@@ -136,6 +140,18 @@ extension AppServices {
         try await library.add(plan.game, from: plan.host)
         try await library.choose(plan.choice())
         try await installer.prepare(plan.game.title, on: nil)
+    }
+
+    func add(_ files: [URL], through gameFiles: any GameFiles) async throws(Reason) {
+        let host = try await gameFiles.add(files)
+        guard let catalog = await buildClient.catalog(of: host), let game = catalog.games.first else { throw .gameFileNeeded }
+        let engines = engineChoices(in: catalog)
+        var plan = InstallPlan(game: game, host: host, engines: engines)
+        if let choice = await library.item(game.title)?.choice, let current = InstallPlan(game: game, current: choice, on: host, engines: engines) {
+            plan = current
+            plan.addOns = Set(game.dlc.map(\.digest))
+        }
+        try await get(plan)
     }
 
     func friendRoomEntries(for title: TitleID) async -> [FriendRoomEntry] {

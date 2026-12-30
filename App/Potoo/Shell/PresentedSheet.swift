@@ -57,9 +57,15 @@ private struct PresentedSheet: View {
             DownloadsView(app: app, showsDone: true)
                 .sheetSize()
         case .addGame:
-            FeaturePage.addGame(app.addGame(), app.identity.burrow.flatMap(app.buildHosts))
-                .sheetSize()
-                .growsFrom(app.library.isEmpty ? nil : .addGame, in: origins)
+            Group {
+                if app.usesBuildHosts {
+                    FeaturePage.addGame(app.addGame(), app.identity.burrow.flatMap(app.buildHosts))
+                } else {
+                    AddGameFilesView(model: app.addGame())
+                }
+            }
+            .sheetSize()
+            .growsFrom(app.library.isEmpty ? nil : .addGame, in: origins)
         case .addFriend(let code):
             if let burrow = app.identity.burrow {
                 AddFriendView(model: app.friends(on: burrow), code: code)

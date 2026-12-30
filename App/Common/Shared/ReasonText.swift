@@ -23,6 +23,10 @@ extension Reason {
                 "Potoo can’t read something it saved earlier. It was left as it is, and nothing was changed."
             }
         case Reason.unknownHost.code: "This build host isn’t available to you anymore."
+        case Reason.gameFileNeeded.code: "This game was added from files. Add them again on this device to install it."
+        case Reason.gameFileUnknown.code: "“\(details["file"] ?? "")” isn’t a game that Potoo can play on this device."
+        case Reason.gameFilesApart.code: "“\(details["file"] ?? "")” belongs to another game. Add one game at a time."
+        case Reason.gameFileNeedsGame.code: "“\(details["file"] ?? "")” is an update or an add-on. Add the game first, or choose both together."
         case Reason.noPlayChoice.code: "Choose a version of this game first."
         case Reason.notInstalled.code: "This game isn’t on this device."
         case Reason.noFallback.code: "There’s no earlier version to go back to."

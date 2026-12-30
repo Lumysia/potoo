@@ -15,7 +15,7 @@ struct BuildClientsTests {
     private let device = DeviceInfo(id: "phone", deviceClass: .iPhone, os: OSVersion(26), gpuArchitecture: "applegpu_g17p")
 
     private func clients() throws -> BuildClients {
-        BuildClients(folders: try FolderBuildClient(folder: root.appending(path: "Builds"), state: root.appending(path: "requests.json")), asksFriends: true) {
+        BuildClients(onDevice: [try FolderBuildClient(folder: root.appending(path: "Builds"), state: root.appending(path: "requests.json"))], asksFriends: true) {
             BurrowBuildClient(roots: [:]) { _ in AsyncStream { $0.finish() } }
         }
     }
@@ -29,7 +29,7 @@ struct BuildClientsTests {
         let catalog = HostCatalog(games: [], engines: [], published: Date(timeIntervalSince1970: 1000))
         fake.receive(.app(AppPayload(kind: KindName(HostCatalog.descriptor.name), version: HostCatalog.descriptor.version, bytes: try catalog.encoded())), from: host)
         let made = Mutex<[BurrowBuildClient]>([])
-        let clients = BuildClients(folders: try FolderBuildClient(folder: root.appending(path: "Builds"), state: root.appending(path: "requests.json")), asksFriends: asksFriends) {
+        let clients = BuildClients(onDevice: [try FolderBuildClient(folder: root.appending(path: "Builds"), state: root.appending(path: "requests.json"))], asksFriends: asksFriends) {
             let client = BurrowBuildClient(roots: [:]) { _ in AsyncStream { $0.finish() } }
             made.withLock { $0.append(client) }
             return client
@@ -79,7 +79,7 @@ struct BuildClientsTests {
     @Test @MainActor func aCatalogHeardWhileAnotherPlayerWasOnHoldsUntilANewerOfferArrives() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let made = Mutex<[BurrowBuildClient]>([])
-        let clients = BuildClients(folders: try FolderBuildClient(folder: root.appending(path: "Builds"), state: root.appending(path: "requests.json")), asksFriends: true) {
+        let clients = BuildClients(onDevice: [try FolderBuildClient(folder: root.appending(path: "Builds"), state: root.appending(path: "requests.json"))], asksFriends: true) {
             let client = BurrowBuildClient(roots: [:]) { _ in AsyncStream { $0.finish() } }
             made.withLock { $0.append(client) }
             return client

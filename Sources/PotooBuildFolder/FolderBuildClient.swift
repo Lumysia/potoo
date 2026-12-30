@@ -1,7 +1,7 @@
 import Foundation
 import PotooInterface
 
-public actor FolderBuildClient: BuildServiceClient {
+public actor FolderBuildClient: DeviceHost {
     struct Asked: Codable, Sendable {
         var host: PersonRef
         var request: BuildRequest
@@ -77,7 +77,9 @@ public actor FolderBuildClient: BuildServiceClient {
         try save()
     }
 
-    public static func isFolder(_ host: PersonRef) -> Bool {
+    public nonisolated func serves(_ host: PersonRef) -> Bool { Self.isFolder(host) }
+
+    private static func isFolder(_ host: PersonRef) -> Bool {
         host.rawValue.hasPrefix(hostPrefix)
     }
 

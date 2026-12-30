@@ -87,6 +87,14 @@ extension Reason {
 
     public static let unknownEngine = declare("unknown-engine")
     public static let unknownHost = declare("unknown-host")
+    /// A game made of picked files can only be prepared again from them.
+    public static let gameFileNeeded = declare("game-file-needed")
+    /// No engine here plays the picked file.
+    public static let gameFileUnknown = declare("game-file-unknown")
+    /// The files picked together belong to more than one game.
+    public static let gameFilesApart = declare("game-files-apart")
+    /// An update or add-on was picked without its game.
+    public static let gameFileNeedsGame = declare("game-file-needs-game")
     public static let noPlayChoice = declare("no-play-choice")
     public static let notInstalled = declare("not-installed")
     public static let noFallback = declare("no-fallback")

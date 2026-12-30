@@ -31,9 +31,21 @@ struct AddGameView: View {
                             PageLink("Add Build Host") { AddBuildHostView(model: hosts) }
                                 .buttonStyle(.borderedProminent)
                         }
+                        if !model.fileEndings.isEmpty {
+                            AddGameFilesButton(model: model) { dismiss() }
+                        }
                     }
                 } else {
                     SettingsForm {
+                        if !model.fileEndings.isEmpty {
+                            Section {
+                                AddGameFilesButton(model: model) { dismiss() }
+                            } header: {
+                                Text("From a File")
+                            } footer: {
+                                AddGameFilesText()
+                            }
+                        }
                         GameShelves(model: model) { dismiss() }
                     }
                 }

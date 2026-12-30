@@ -4,7 +4,7 @@ import PotooInterface
 
 extension GameInstaller {
     func makePreparation(_ title: TitleID, _ choice: PlayChoice) async throws(Reason) -> PreparationRecord {
-        guard let catalog = await client.catalog(of: choice.host) else { throw .unknownHost }
+        guard let catalog = await client.catalog(of: choice.host) else { throw choice.host.isPickedFiles ? .gameFileNeeded : .unknownHost }
         let build = try catalog.engine(for: choice, on: device, with: engines)
         guard let target = try catalog.engines.first(where: { $0.id == build.engine })?.traits.target(for: device) else { throw .noEngineForDevice }
         let manifest = BuildManifest(

@@ -241,7 +241,11 @@ struct NoGamesYet: View {
         ContentUnavailableView {
             Label("No Games Yet", systemImage: "gamecontroller")
         } description: {
-            if app.canAddGames { Text("Games you add from a build host appear here.") }
+            if app.usesBuildHosts {
+                Text("Games you add from a build host appear here.")
+            } else if app.canAddGames {
+                Text("Games you add from a file appear here.")
+            }
         } actions: {
             if app.canAddGames {
                 Button("Add Game", action: add)
