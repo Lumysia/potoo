@@ -380,6 +380,17 @@ public actor RoomsModule: Rooms {
         await showRoom()
     }
 
+    /// The voice of a room this device sits in. It ends with the seat.
+    public func voiceLine(in id: RoomRef) async throws(Reason) -> any VoiceLine {
+        let room: (any BurrowCore.Room)? = switch rooms[id]?.role {
+        case .host(let host): host.room
+        case .guest(let guest): guest.room
+        case nil: nil
+        }
+        guard let room else { throw .roomClosed }
+        do { return try await room.joinVoice() } catch { throw Reason(error) }
+    }
+
     public func leave(_ id: RoomRef) async {
         switch rooms[id]?.role {
         case .host:

@@ -166,7 +166,7 @@ private final class World {
         friend = try #require(fake.burrow.friends.directory.friends.first).id
         device = try await FakeScenario.standard().device
         sharing = LiveSharing(voice: voice, sessions: device.sessions, name: { _ in "Lantern Valley" }) { [encoder] in encoder }
-        await voice.connect(fake.burrow.calls, as: fake.me)
+        await voice.connect(fake.burrow.calls, rooms: { _ throws(Reason) in throw .roomClosed }, as: fake.me)
         try await play()
         let sharing = sharing
         following = [

@@ -31,7 +31,7 @@ public final class FakeVoice: Voice {
         }
     }
 
-    public func join(_ scope: Scope, isMuted: Bool) async { show(RunningCall(scope: scope, phase: .connecting, isMuted: isMuted)) }
+    public func join(_ place: CallPlace, isMuted: Bool) async { show(RunningCall(place: place, phase: .connecting, isMuted: isMuted)) }
 
     public func leave() async { end(nil) }
 

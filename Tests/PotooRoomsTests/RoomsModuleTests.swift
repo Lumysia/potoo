@@ -90,6 +90,19 @@ import Testing
         #expect(await !host.server.isRunning())
     }
 
+    @Test func onlySeatedDevicesAskForTheRoomsVoice() async throws {
+        let board = Switchboard()
+        let host = await Device(board, name: "Mira")
+        let guest = await Device(board, name: "Ines")
+        let room = try await host.rooms.open(Self.spec, as: Self.mira)
+        await #expect(throws: Reason.roomClosed) { try await guest.rooms.voiceLine(in: room.id) }
+        let pass = try #require(room.hosting?.pass)
+        _ = try await guest.rooms.sit(.pass(pass), as: SeatRequest(title: "0100000000010000", userSlot: .primary, account: "00000000000000b2", name: "Ines", compatibility: Self.build))
+        for seated in [host, guest] {
+            await #expect(throws: Reason.roomNotAllowed) { try await seated.rooms.voiceLine(in: room.id) }
+        }
+    }
+
     @Test func anInvitationToAGroupIsOneMessageInItsChat() async throws {
         let board = Switchboard()
         let host = await Device(board, name: "Mira", scenario: .sample)
