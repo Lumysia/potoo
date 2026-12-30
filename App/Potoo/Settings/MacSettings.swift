@@ -39,6 +39,15 @@ struct MacSettings: View {
                     }
                 }
             }
+            Tab("Permissions", systemImage: "hand.raised", value: Pane.permissions) {
+                pane {
+                    if let app = players.app {
+                        PermissionsView(model: app.permissions)
+                    } else {
+                        PlayerSettingsUnavailable(phase: players.phase)
+                    }
+                }
+            }
             if let app = players.app, app.callTests.isOffered || app.identity.burrow != nil {
                 Tab("Calls", systemImage: "phone", value: Pane.calls) {
                     pane { CallTestsView(tests: app.callTests, burrow: app.identity.burrow).environment(app) }
@@ -82,9 +91,9 @@ struct MacSettings: View {
     }
 
     private var panes: [Pane] {
-        var panes: [Pane] = [.games, .appearance, .notifications, .storage]
+        var panes: [Pane] = [.games, .appearance, .notifications, .permissions, .storage]
         if let app = players.app {
-            if app.callTests.isOffered || app.identity.burrow != nil { panes.insert(.calls, at: 3) }
+            if app.callTests.isOffered || app.identity.burrow != nil { panes.insert(.calls, at: 4) }
             if app.systemFiles() != nil { panes.append(.console) }
             if app.gameSigning != nil { panes.append(.signing) }
             if app.amiibo() != nil { panes.append(.amiibo) }
@@ -102,7 +111,7 @@ struct MacSettings: View {
     }
 
     private enum Pane: Hashable {
-        case games, appearance, notifications, calls, storage, console, signing, amiibo, network, updates
+        case games, appearance, notifications, permissions, calls, storage, console, signing, amiibo, network, updates
     }
 }
 

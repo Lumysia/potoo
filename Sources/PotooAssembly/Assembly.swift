@@ -16,6 +16,7 @@ import PotooMacHost
 import PotooPlayers
 import PotooSaveSync
 import PotooSystem
+import PotooVoice
 import PotooWorkshop
 
 struct DeviceParts: Sendable {
@@ -99,7 +100,8 @@ public enum Assembly {
         #else
         let standby: (any Standby)? = nil
         #endif
-        let system = SystemServices(storage: storage, notifier: LiveNotifier(), device: LiveDeviceStatus(device: device), controllers: LiveControllers(), pictures: pictures, photos: LivePlayerPhotos(storage: storage), owner: LiveOwnerCheck(), calls: calls, standby: standby)
+        let notifier = LiveNotifier()
+        let system = SystemServices(storage: storage, notifier: notifier, device: LiveDeviceStatus(device: device), controllers: LiveControllers(), pictures: pictures, photos: LivePlayerPhotos(storage: storage), owner: LiveOwnerCheck(), calls: calls, standby: standby, permissions: permissions(notifier) + linked.permissions)
         let databases = root.appendingPathComponent("Databases", isDirectory: true)
         try LibraryMerge.run(device: databases.appendingPathComponent("library.sqlite"), players: PlayerPlace.libraries(in: root))
         let workshopKinds = try Registry(WorkshopKind.standard)
@@ -126,6 +128,14 @@ public enum Assembly {
             players: try PlayersModule(database: try database("players", in: databases), firstName: firstPlayerName),
             bell: BellPlace.ofThisCopy
         )
+    }
+
+    private static func permissions(_ notifier: any Notifier) -> [Permission] {
+        #if os(iOS)
+        [.notifications(of: notifier), .localNetwork, .microphone, .camera, .faceID]
+        #else
+        [.notifications(of: notifier), .localNetwork, .microphone, .screenRecording, .openAtLogin]
+        #endif
     }
 
     public static func buildFolders(root: URL) -> URL {

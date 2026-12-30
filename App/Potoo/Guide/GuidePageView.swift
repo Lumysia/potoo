@@ -56,8 +56,8 @@ struct GuidePageView: View {
             }
         case .sharing:
             GuideSharing(model: app.settings(for: nil)).guideContinues(guide)
-        case .notifications:
-            NotificationsView(model: guide.parts.notifications).guideContinues(guide)
+        case .permissions:
+            PermissionsView(model: app.permissions).guideContinues(guide)
         case .accent:
             AppearanceView(model: app.appearance).guideContinues(guide)
         case .controller:

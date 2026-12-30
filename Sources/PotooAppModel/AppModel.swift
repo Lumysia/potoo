@@ -36,6 +36,7 @@ public final class AppModel {
     /// Nil for a player without an online identity, whose saves stay on this device.
     public let saveSync: SaveSyncModel?
     public let appearance: AppearanceModel
+    public let permissions: PermissionsModel
     public let gameSigning: GameSigningModel?
     public let notices: Notices
     /// Nil where this copy can't take part in calls.
@@ -67,6 +68,7 @@ public final class AppModel {
         saveImport = SaveImportModel(services: services)
         saveSync = services.saveSync.map { SaveSyncModel(sync: $0) }
         appearance = AppearanceModel(settings: services.settings)
+        permissions = PermissionsModel(services.system.permissions)
         identity = IdentityModel(opened: services.burrow, players: services.players, player: services.player)
         recoveryPhrase = RecoveryPhraseModel(identity: identity, owner: services.system.owner)
         bells = BellWays(identity: identity, services: services, options: networkOptions)

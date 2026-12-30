@@ -202,8 +202,10 @@ public struct SystemServices: Sendable {
     public var calls: (any SystemCalls)?
     /// Nil but on a Mac.
     public var standby: (any Standby)?
+    /// All this copy asks the system for, in the order they are shown.
+    public var permissions: [Permission]
 
-    public init(storage: any AppStorage, notifier: any Notifier, device: any DeviceStatus, controllers: any GameControllers, pictures: any PlayerPictures, photos: any PlayerPhotos, owner: any OwnerCheck, calls: (any SystemCalls)? = nil, standby: (any Standby)? = nil) {
+    public init(storage: any AppStorage, notifier: any Notifier, device: any DeviceStatus, controllers: any GameControllers, pictures: any PlayerPictures, photos: any PlayerPhotos, owner: any OwnerCheck, calls: (any SystemCalls)? = nil, standby: (any Standby)? = nil, permissions: [Permission] = []) {
         self.storage = storage
         self.notifier = notifier
         self.device = device
@@ -213,5 +215,6 @@ public struct SystemServices: Sendable {
         self.owner = owner
         self.calls = calls
         self.standby = standby
+        self.permissions = permissions
     }
 }

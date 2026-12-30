@@ -110,6 +110,7 @@ public struct OpenedApp: Sendable {
     }
 
     func connect(_ burrow: Burrow) async throws(BurrowError) {
+        LocalNetwork.noteUse()
         let data = burrow.data
         try await data.register(DataKinds.all)
         await running.downloads.connect(burrow, of: player.id)

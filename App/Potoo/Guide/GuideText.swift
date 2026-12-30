@@ -19,7 +19,7 @@ extension GuidePage {
         case .saves: FormIntro(symbol: "arrow.triangle.2.circlepath", title: "Your Saves", text: "Choose how they get to your other devices.")
         case .firstGame: FormIntro(symbol: "square.and.arrow.down", title: "Your First Game", text: "Choose one. The build host builds it, then it downloads here by itself.")
         case .sharing: FormIntro(symbol: "trophy", title: "Scores", text: "Choose what friends see.")
-        case .notifications: FormIntro(symbol: "bell.badge", title: "Notifications", text: nil)
+        case .permissions: FormIntro(symbol: "hand.raised", title: "Permissions", text: "Choose what Potoo may use. You can change it at any time.")
         case .accent: FormIntro(symbol: "paintpalette", title: "Pick a Color", text: "Buttons and selections use it.")
         case .controller: FormIntro(symbol: "gamecontroller", title: "Controller", text: "Potoo and its games also work with a controller.")
         case .ready: FormIntro(symbol: "checkmark.circle", title: "Potoo Is Ready", text: "You can change all of this later in Settings and Me.")

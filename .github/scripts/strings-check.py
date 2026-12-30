@@ -2,7 +2,8 @@
 """Checks the app's String Catalogs.
 
 Without arguments: every row has every language, with the placeholders of its source text and the
-plural forms its language needs, and every text the packages register has a row.
+plural forms its language needs, every text the packages register has a row, and every reason the
+app gives the system for a permission belongs to one it shows, and every permission is handed over.
 With folders holding a finished build (`strings-check.py <derived data>...`): also that the
 catalog has exactly the strings the compiler found in the app's code. A row the compiler didn't
 report still counts as used when its text stands in the source, since Xcode 26 misses some.
@@ -20,7 +21,7 @@ PLURAL_FORMS = {
     "ja": {"other"}, "ko": {"other"}, "zh-Hans": {"other"}, "zh-Hant": {"other"},
 }
 PLACEHOLDER = re.compile(r"%(?:(\d+)\$)?(?:#@(\w+)@|(arg|lld|llu|lf|d|@)|%)")
-REGISTRATIONS = {"SettingDefinition": ("title", "summary", "group"), "SettingOption": ("title",), "WorkshopKind": ("name",)}
+REGISTRATIONS = {"SettingDefinition": ("title", "summary", "group"), "SettingOption": ("title",), "Permission": ("title", "purpose"), "WorkshopKind": ("name",)}
 
 
 def placeholders(text, substitutions):
@@ -97,11 +98,14 @@ def call_arguments(source, start):
     return ""
 
 
-def registered_texts():
+def package_sources():
     for path in sorted((ROOT / "Sources").rglob("*.swift")):
-        if path.relative_to(ROOT / "Sources").parts[0] in ("PotooFakes", "PotooTestWorld"):
-            continue
-        source = path.read_text(encoding="utf-8")
+        if path.relative_to(ROOT / "Sources").parts[0] not in ("PotooFakes", "PotooTestWorld"):
+            yield path, path.read_text(encoding="utf-8")
+
+
+def registered_texts():
+    for path, source in package_sources():
         for name, labels in REGISTRATIONS.items():
             for call in re.finditer(rf"\b{name}\(", source):
                 arguments = call_arguments(source, call.end() - 1)
@@ -113,6 +117,22 @@ def reasons_without_text():
     declared = (ROOT / "Sources/PotooInterface/Foundation/Reason.swift").read_text(encoding="utf-8")
     texts = (ROOT / "App/Common/Shared/ReasonText.swift").read_text(encoding="utf-8")
     return [name for name in re.findall(r"static let (\w+) = declare\(", declared) if f"Reason.{name}.code" not in texts]
+
+
+def permission_problems():
+    """Every reason the app gives the system stands for a Permission, and every Permission is handed over."""
+    plists = [ROOT / "App/project.yml", *(ROOT / "App/Config").glob("*.plist")]
+    asked = {name for path in plists for name in re.findall(r"NS(\w+)UsageDescription", path.read_text(encoding="utf-8"))}
+    sources = "\n".join(source for _, source in package_sources())
+    named = dict(re.findall(r'static let (\w+): Self = "(\w+)"', sources))
+    declared = {literal or named.get(name) for name, literal in re.findall(r'\bPermission\(\s*(?:\.(\w+)|"(\w+)")', sources)}
+    for name in sorted(asked - declared):
+        yield f"NS{name}UsageDescription belongs to no Permission, so the page of permissions doesn't show it"
+    assembly = (ROOT / "Sources/PotooAssembly/Assembly.swift").read_text(encoding="utf-8")
+    lists = "\n".join(re.findall(r"func permissions\(.*?\n    }", assembly, re.DOTALL) + re.findall(r"\.permissions\.append\(.*?\)", sources))
+    for name in re.findall(r"static (?:let|func) (\w+)(?: = Permission\(|\(.*\) -> Permission \{)", sources):
+        if not re.search(rf"\.{name}\b", lists):
+            yield f"Permission.{name} is handed over neither in Assembly.permissions nor by an engine"
 
 
 def extracted_keys(folders):
@@ -144,6 +164,7 @@ def main():
         if text not in CATALOGS["RegisteredText"]["strings"]:
             problems.append(f"RegisteredText: {text!r} has no row ({path})")
     problems += [f"ReasonText.swift: Reason.{name} has no text" for name in reasons_without_text()]
+    problems += permission_problems()
     if folders := sys.argv[1:]:
         extracted = extracted_keys(folders)
         for (table, key), place in sorted(extracted.items()):

@@ -118,7 +118,7 @@ let package = Package(
         .target(name: "PotooInProcess", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .testTarget(name: "PotooInProcessTests", dependencies: ["PotooInProcess", "PotooInterface"], swiftSettings: concurrency),
         .target(name: "PotooParts", dependencies: ["PotooInterface"], swiftSettings: concurrency),
-        .target(name: "PotooKeeping", dependencies: ["PotooInProcess", "PotooInterface", "NxnativeSaveSync", .product(name: "Crypto", package: "swift-crypto")], swiftSettings: concurrency),
+        .target(name: "PotooKeeping", dependencies: ["PotooInProcess", "PotooInterface", "PotooSystem", "NxnativeSaveSync", .product(name: "Crypto", package: "swift-crypto")], swiftSettings: concurrency),
         .target(name: "PotooNxnative", dependencies: ["PotooInProcess", "PotooInterface", "PotooKeeping", "PotooLoopback", "PotooParts", "PotooSigning", .product(name: "Crypto", package: "swift-crypto"), .product(name: "ZIPFoundation", package: "ZIPFoundation")], swiftSettings: concurrency),
         .target(name: "PotooGameApps", dependencies: ["PotooInterface", "PotooKeeping", "PotooParts"], swiftSettings: concurrency),
         .target(name: "PotooSessionProgram", dependencies: ["PotooGameApps", "PotooICloud", "PotooInterface", "PotooKeeping", "PotooMacNative", "PotooNxnative", "PotooPPSSPP", "PotooS2Arm", "PotooSaveSync", "PotooSystem"], swiftSettings: concurrency),

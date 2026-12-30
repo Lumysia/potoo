@@ -25,7 +25,7 @@ public struct FakeDevice: Sendable {
     public let sessions: FakePlaySessions
 
     public var system: SystemServices {
-        SystemServices(storage: storage, notifier: notifier, device: deviceStatus, controllers: controllers, pictures: FakePlayerPictures(), photos: FakePlayerPhotos(), owner: owner, calls: calls, standby: info.deviceClass == .mac ? standby : nil)
+        SystemServices(storage: storage, notifier: notifier, device: deviceStatus, controllers: controllers, pictures: FakePlayerPictures(), photos: FakePlayerPhotos(), owner: owner, calls: calls, standby: info.deviceClass == .mac ? standby : nil, permissions: [.notifications(of: notifier)])
     }
 
     public func sessions(as slot: UserSlot, world: FakeWorld) -> FakePlaySessions {

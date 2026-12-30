@@ -82,8 +82,8 @@ struct GuideModelTests {
         try await device.proceed(to: .saves)
         try await device.proceed(to: .firstGame)
         try await device.proceed(to: .sharing)
-        try await device.proceed(to: .notifications)
-        await guide.parts.notifications.askPermission()
+        try await device.proceed(to: .permissions)
+        await guide.parts.app.permissions.ask(for: .notifications)
         try await device.proceed(to: .ready)
         #expect(guide.fraction == 1)
         #expect(guide.undone == [.macNeeds, .firstGame])
@@ -119,10 +119,10 @@ struct GuideModelTests {
 
     @Test func somebodyWhoStaysOfflineIsOnlyAskedWhatWorksOffline() async throws {
         let device = await Device(on: .iPhone)
-        for page in [GuidePage.start, .you, .identity, .notifications, .accent, .controller, .ready] {
+        for page in [GuidePage.start, .you, .identity, .permissions, .accent, .controller, .ready] {
             try await device.proceed(to: page)
         }
-        #expect(try device.guide().undone == [.identity, .notifications])
+        #expect(try device.guide().undone == [.identity, .permissions])
         await (try device.guide()).proceed()
         #expect(await device.stored() == GuideProgress(standing: .finished, asksForNotices: false))
     }
@@ -158,7 +158,7 @@ struct GuideModelTests {
     @Test func whatIsSettledIsPassedOnAFirstRunAndShownWhenAskedFor() async throws {
         let signed = GameSigningState(isRequired: true, certificate: FakeGameSigning.sample)
         let device = await Device(Self.online, on: .iPhone, signing: signed)
-        for page in [GuidePage.saves, .sharing, .notifications, .accent, .controller, .ready] {
+        for page in [GuidePage.saves, .sharing, .permissions, .accent, .controller, .ready] {
             try await device.proceed(to: page)
         }
         await (try device.guide()).proceed()
@@ -167,7 +167,7 @@ struct GuideModelTests {
         await device.players.showGuide()
         let replay = try device.guide()
         #expect(replay.isReplay)
-        for page in [GuidePage.you, .buildHost, .gameSigning, .saves, .firstGame, .sharing, .notifications, .accent, .controller, .ready] {
+        for page in [GuidePage.you, .buildHost, .gameSigning, .saves, .firstGame, .sharing, .permissions, .accent, .controller, .ready] {
             try await device.proceed(to: page)
         }
         await replay.proceed()
@@ -244,7 +244,7 @@ struct GuideModelTests {
         let running = Task { await app.run() }
         defer { running.cancel() }
         let notifier = app.services.system.notifier
-        for page in [GuidePage.saves, .sharing, .notifications] { try await device.proceed(to: page) }
+        for page in [GuidePage.saves, .sharing, .permissions] { try await device.proceed(to: page) }
         #expect(await notifier.permission() == .undecided)
         try await device.proceed(to: .accent)
         try device.guide().finish()
