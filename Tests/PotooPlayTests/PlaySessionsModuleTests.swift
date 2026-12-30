@@ -413,6 +413,25 @@ private func record(_ session: String, on device: DeviceRef, from start: Date, m
         await sessions.waitUntilSettled(id)
     }
 
+    @Test func aGameFoundAfterARestartIsSentNoFriendsSinceItsRoomIsUnknown() async throws {
+        let device = try await FakeScenario.standard().device
+        let id = try await module(on: device, database: try DatabaseQueue()).start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        let engine = try #require(await device.engine.session(id))
+        let restarted = try module(on: device, database: try DatabaseQueue())
+        await restarted.settleUnfinished()
+        #expect(await restarted.current()?.id == id)
+        let burrow = FakeBurrow(.fresh("Mira"))
+        try await burrow.burrow.data.register(DataKinds.all)
+        let ines = burrow.requestFriendship(from: Profile(name: "Ines"))
+        try await burrow.burrow.friends.accept(ines)
+        await restarted.connect(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
+        try burrow.setPresence(.online(nil), of: ines)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(await engine.received.isEmpty)
+        await engine.end(.exited)
+        await restarted.waitUntilSettled(id)
+    }
+
     @Test(arguments: [RoomState.Kind.friends, .public]) func onlyAFriendRoomsGameListsFriends(kind: RoomState.Kind) async throws {
         let device = try await FakeScenario.standard().device
         let sessions = try module(on: device, database: try DatabaseQueue())
