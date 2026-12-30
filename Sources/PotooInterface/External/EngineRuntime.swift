@@ -210,12 +210,15 @@ public struct EngineDescriptor: Registrable {
     public var runtime: any EngineRuntime
     /// The kinds of mods the engine can use, known before a game is built with it.
     public var mods: Set<Capability>
+    /// The platforms whose games' saves it looks after while a game has no build on this device.
+    public var savesOf: Set<GamePlatformID>
 
-    public init(id: EngineID, name: String, runtime: any EngineRuntime, mods: Set<Capability> = [.resourceMods, .codeMods, .codePlugins]) {
+    public init(id: EngineID, name: String, runtime: any EngineRuntime, mods: Set<Capability> = [.resourceMods, .codeMods, .codePlugins], savesOf: Set<GamePlatformID> = []) {
         self.id = id
         self.name = name
         self.runtime = runtime
         self.mods = mods
+        self.savesOf = savesOf
     }
 
     public func uses(_ kind: WorkshopKind) -> Bool { kind.needs.isSubset(of: mods) }
@@ -231,6 +234,22 @@ extension Registry where Entry == EngineDescriptor {
     public func runtime(for build: InstalledBuild) throws(Reason) -> any EngineRuntime {
         guard let descriptor = self[build.engine] else { throw Reason.unknownEngine.with(["engine": build.engine.rawValue]) }
         return descriptor.runtime
+    }
+
+    /// The runtime that looks after the saves of a game with no build on this device. A platform
+    /// this version doesn't know has none: its saves are never handed to another platform's engine.
+    public func runtime(forSavesOf title: TitleID, among platforms: GamePlatforms) throws(Reason) -> any EngineRuntime {
+        guard let platform = platforms.platform(of: title), let descriptor = all.first(where: { $0.savesOf.contains(platform.id) }) else {
+            throw Reason.unknownEngine.with(["title": title.rawValue])
+        }
+        return descriptor.runtime
+    }
+}
+
+extension Registry where Entry == EngineDescriptor {
+    /// The runtimes that look after some platform's saves, to look for saves whose game nobody named.
+    public func saveKeepers(among platforms: GamePlatforms) -> [any EngineRuntime] {
+        all.filter { engine in platforms.all.contains { engine.savesOf.contains($0.id) } }.map(\.runtime)
     }
 }
 

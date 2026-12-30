@@ -168,17 +168,19 @@ struct SaveFinder {
         return found
     }
 
+    /// Digits after a prefix in capitals (`KITE-0100…`) are the title of another platform's game.
     private static func titleNamed(by folder: URL) -> TitleID? {
         var current = folder
         for _ in 0..<4 {
             let name = current.lastPathComponent
-            var digits = ""
+            var digits = "", passed = ""
             for character in name + " " {
                 if character.isHexDigit {
                     digits.append(character)
                     continue
                 }
-                if digits.count == 16, isTitleID(digits) { return TitleID(digits) }
+                if digits.count == 16, isTitleID(digits) { return endsInPrefix(passed) ? nil : TitleID(digits) }
+                passed += digits + String(character)
                 digits = ""
             }
             let parent = current.deletingLastPathComponent()
@@ -186,6 +188,11 @@ struct SaveFinder {
             current = parent
         }
         return nil
+    }
+
+    private static func endsInPrefix(_ name: String) -> Bool {
+        guard name.last == "-" else { return false }
+        return name.dropLast().reversed().prefix { $0.isASCII && ($0.isUppercase || $0.isNumber) }.contains(where: \.isLetter)
     }
 
     private static func isHexID(_ name: String) -> Bool {

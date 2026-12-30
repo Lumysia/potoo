@@ -43,6 +43,8 @@ public actor SavesModule: Saves {
     let current: CurrentPlace
     let people: @Sendable () async throws(Reason) -> [UserSlot: PersonRef]
     let engine: EngineLookup
+    let platforms: GamePlatforms
+    let keepers: [any EngineRuntime]
     let storage: any AppStorage
     let settings: (any SettingsStore)?
     let hub: EventHub<SaveChange>
@@ -59,7 +61,8 @@ public actor SavesModule: Saves {
     }
 
     /// `places` is nil for a player without an online identity, whose saves stay on this device.
-    public init(database: any DatabaseWriter, store: any DatabaseWriter, player: Player, device: DeviceRef, places: SavePlaces?, people: @escaping @Sendable () async throws(Reason) -> [UserSlot: PersonRef], engine: @escaping EngineLookup, storage: any AppStorage, settings: (any SettingsStore)?) throws(Reason) {
+    /// `keepers` are the engines that look for saves whose game nobody named.
+    public init(database: any DatabaseWriter, store: any DatabaseWriter, player: Player, device: DeviceRef, places: SavePlaces?, people: @escaping @Sendable () async throws(Reason) -> [UserSlot: PersonRef], engine: @escaping EngineLookup, platforms: GamePlatforms, keepers: [any EngineRuntime], storage: any AppStorage, settings: (any SettingsStore)?) throws(Reason) {
         self.database = database
         self.store = store
         self.player = player.id
@@ -70,6 +73,8 @@ public actor SavesModule: Saves {
         self.places = places
         self.people = people
         self.engine = engine
+        self.platforms = platforms
+        self.keepers = keepers
         self.storage = storage
         self.settings = settings
         records = RecordSync(SavesTables.outbox, in: database)

@@ -113,6 +113,15 @@ struct SaveFinderTests {
         #expect(try find("Lantern Road backup", of: "0100AAAA0000F000").map(\.title) == ["0100AAAA0000F000"])
     }
 
+    @Test func anotherPlatformsTitleIsNotReadAsASwitchGames() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        for name in ["KITE-0100AAAA0000F000", "Old [K1-0100AAAA0000F000]", "backup-0100AAAA0000F000"] { try write("chapter 2", "\(name)/main") }
+
+        #expect(try find("KITE-0100AAAA0000F000").map(\.title) == [nil])
+        #expect(try find("Old [K1-0100AAAA0000F000]").map(\.title) == [nil])
+        #expect(try find("backup-0100AAAA0000F000").map(\.title) == ["0100AAAA0000F000"])
+    }
+
     @Test(arguments: [[SaveKind.player], [.device], [.player, .device]])
     func exportedSavesComeBackAsTheyWere(_ kinds: [SaveKind]) throws {
         var folders: [SaveKind: URL] = [:]

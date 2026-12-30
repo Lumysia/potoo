@@ -126,7 +126,7 @@ public enum Assembly {
 
     /// It comes first, as the one a game with no build yet is asked about.
     private static func nxnative(_ runtime: NxnativeRuntime) -> EngineDescriptor {
-        EngineDescriptor(id: runtime.engine, name: "nxnative", runtime: runtime)
+        EngineDescriptor(id: runtime.engine, name: "nxnative", runtime: runtime, savesOf: [GamePlatform.nintendoSwitch.id])
     }
 
     #if os(macOS)

@@ -80,4 +80,12 @@ extension Registry where Entry == GamePlatform {
         let claiming = all.filter { $0.has(title) }
         return claiming.count == 1 ? claiming[0] : nil
     }
+
+    /// The title that carries its platform in the name of a file or folder. Bare codes are left to
+    /// their engine, which knows the names its own files get.
+    public func title(namedBy name: String) -> TitleID? {
+        name.split { !($0 == "-" || $0.isASCII && ($0.isLetter || $0.isNumber)) }.lazy.map { TitleID(String($0)) }.first { title in
+            title.rawValue.contains("-") && platform(of: title) != nil
+        }
+    }
 }

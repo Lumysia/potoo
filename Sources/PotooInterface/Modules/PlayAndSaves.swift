@@ -278,8 +278,10 @@ public protocol Saves: Sendable {
     /// The same for one kept copy.
     func export(_ snapshot: SaveSnapshot, playedBy name: String, to folder: URL) async throws(Reason)
     /// The game saves in `source`, a folder of files brought from elsewhere, as the engine of
-    /// `title` (or this device's engine) finds them; `title` is the game when the files don't
-    /// name it. Each is staged in a folder of its own that `importSave` takes, until the next
+    /// `title` finds them; `title` is the game when the files don't name it. Without one, and with
+    /// no title in the folder's name, every platform's engine looks. Bare files no engine can place
+    /// come back as one save without a title: once the player names the game, look again with it, for
+    /// that game's engine to read them. Each is staged in a folder of its own that `importSave` takes, until the next
     /// `findSaves` clears them.
     func findSaves(in source: URL, of title: TitleID?) async throws(Reason) -> [FoundSave]
     /// Makes a save from outside this app's history the save of the player in `slot`, or the

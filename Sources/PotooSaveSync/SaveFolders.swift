@@ -31,6 +31,6 @@ struct SaveFolders {
             let parts = file.standardizedFileURL.pathComponents
             return parts.count > root.count && parts.starts(with: root) ? parts[root.count] : nil
         }
-        return Set(folders.filter { $0.count == 16 && $0.allSatisfy(\.isHexDigit) }.map { TitleID($0) })
+        return Set(folders.filter { $0.utf8.count <= GamePlatform.longestTitle && TitleTag.accepts($0) }.map { TitleID($0) })
     }
 }
