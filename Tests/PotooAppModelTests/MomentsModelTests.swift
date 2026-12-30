@@ -44,7 +44,7 @@ struct MomentsModelTests {
         #expect(model.moments.filter { model.game(of: $0) == nil }.allSatisfy { $0.payload == nil })
     }
 
-    @Test func recentGamesAreTheNewestPlayedSessionPerGame() async throws {
+    @Test func playedGamesAreTheNewestPlayedSessionPerGame() async throws {
         let services = try await TestWorld.services(.preview, deviceClass: .iPhone)
         let app = AppModel(services: services)
         let model = app.moments(on: try #require(app.identity.burrow))
@@ -61,7 +61,7 @@ struct MomentsModelTests {
             record("other", items[1].title, hoursAgo: 5, minutes: 10),
             record("failed", items[1].title, hoursAgo: 1, minutes: 0),
         ])
-        let games = await model.recentGames()
+        let games = await model.playedGames()
         let mine = games.filter { [items[0].title, items[1].title].contains($0.title) }
         #expect(mine.map(\.title) == [items[0].title, items[1].title])
         #expect(mine.first?.players == ["juno"])

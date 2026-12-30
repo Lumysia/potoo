@@ -52,22 +52,6 @@ struct ProfileAction: View {
     }
 }
 
-struct ProfileMenu: View {
-    let title: LocalizedStringKey
-    let systemImage: String
-    let list: ChoiceList
-
-    var body: some View {
-        ProfileActionName(title: title) {
-            Menu { ChoiceMenu(sections: list.sections) } label: {
-                Label(title, systemImage: systemImage)
-            }
-            .glassCircle(side: ProfileAction.side, look: .bar)
-            .controllerOpens(list, shape: .circle)
-        }
-    }
-}
-
 struct ProfileToggle: View {
     let title: LocalizedStringKey
     let systemImage: String

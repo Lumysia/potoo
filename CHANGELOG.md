@@ -16,6 +16,7 @@ Potoo is young. Not every game runs, and some run with faults.
 
 ### All changes
 
+- New Post can add any game you have played, not just the last six, and Play Together, Invite to Play and Create Room choose the game from a list you can search, with the games you played last on top.
 - Invite Friends in a room, and the friends in the in-game menu on iPhone and iPad, can invite a whole group at once. The invitation goes into the group's chat.
 - New Post asks who can see it: all friends, all except some, only the friends you choose, or one group. Friends you left out don't get the post, nor its likes and comments, and friends you add later get only the posts for all friends. Tap the audience under your name on your own post to see who it reaches. You can also post before you have any friends.
 - Cheats, Add Game and the friends in the in-game menu have a search field. Cheats are found by name or section. The amiibo page chooses a game on a page of its own that can be searched, and searching Activity also finds posts by their game.

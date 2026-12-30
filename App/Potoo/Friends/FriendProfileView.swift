@@ -183,7 +183,6 @@ private struct Actions: View {
     let person: Person
     let model: FriendProfileModel
     @Environment(AppModel.self) private var app
-    @State private var games: [Game] = []
 
     var body: some View {
         ProfileAction(title: "Message", systemImage: "message.fill") {
@@ -200,8 +199,9 @@ private struct Actions: View {
             }
             .disabled(model.isInvited)
         } else if !model.canJoin {
-            ProfileMenu(title: "Play Together", systemImage: "gamecontroller.fill", list: PlayTogetherGames.choices(games, inviting: .person(model.id), app: app))
-            .findsGamesToPlayTogether($games)
+            ProfileAction(title: "Play Together", systemImage: "gamecontroller.fill") {
+                app.present(.playTogether(.person(model.id)))
+            }
         }
         MuteAction(isMuted: person.isMuted) { await model.setMuted($0) }
     }

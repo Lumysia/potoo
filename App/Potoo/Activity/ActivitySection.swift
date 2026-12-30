@@ -45,7 +45,6 @@ private struct ActivityFeed: View {
     @State private var deleting: Moment?
     @State private var opened: Moment.ID?
     @State private var focus: FeedItem?
-    @State private var roomGames: [Game] = []
     @Environment(\.showChoices) private var showChoices
     @Environment(\.report) private var report
     @Environment(AppModel.self) private var app
@@ -68,7 +67,7 @@ private struct ActivityFeed: View {
                 List {
                     #if os(macOS)
                     if !hasSidebar, showsPlayingNow {
-                        PlayingNowStrip(activity: activity, model: model, roomGames: roomGames) { isShowingPlayingNow = true }
+                        PlayingNowStrip(activity: activity, model: model) { isShowingPlayingNow = true }
                             .inputFocus(focus == .playingNow, .lift)
                             .id(FeedItem.playingNow)
                             .listRowInsets(EdgeInsets())
@@ -97,7 +96,6 @@ private struct ActivityFeed: View {
         }
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
         .task { await activity.follow() }
-        .findsGamesToPlayTogether($roomGames)
         #if os(iOS)
         .toolbar(opened == nil && !isShowingPlayingNow ? .visible : .hidden, for: .tabBar)
         #endif
@@ -114,9 +112,7 @@ private struct ActivityFeed: View {
                 Menu {
                     Button("Photo", systemImage: "photo.fill") { composing = .post(.photo) }
                     Button("Game", systemImage: "gamecontroller.fill") { composing = .post(.game) }
-                    Menu("Create Room", systemImage: "person.2.fill") {
-                        ChoiceMenu(sections: PlayTogetherGames.choices(roomGames, inviting: nil, app: app).sections)
-                    }
+                    Button("Create Room", systemImage: "person.2.fill") { app.present(.playTogether(nil)) }
                 } label: {
                     Label("New Post", systemImage: BarItem.newPost.symbol)
                 } primaryAction: {
@@ -155,7 +151,7 @@ private struct ActivityFeed: View {
             Choice(id: "photo", title: Text("Photo"), systemImage: "photo.fill") { composing = .post(.photo) },
             Choice(id: "game", title: Text("Game"), systemImage: "gamecontroller.fill") { composing = .post(.game) },
             Choice(id: "room", title: Text("Create Room"), systemImage: "person.2.fill") {
-                showChoices(PlayTogetherGames.choices(roomGames, inviting: nil, app: app))
+                app.present(.playTogether(nil))
             },
         ])
     }

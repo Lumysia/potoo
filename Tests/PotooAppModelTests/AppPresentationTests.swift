@@ -44,6 +44,22 @@ struct AppPresentationTests {
         #expect(app.presented == nil)
     }
 
+    @Test func aGameToPlayTogetherIsChosenOnAPageThatMakesWayForThePlayPanel() async throws {
+        let scenario = try await FakeScenario.standard()
+        let app = AppModel(services: TestWorld.services(on: scenario.device))
+        await app.library.reload()
+        let games = await app.gamesToPlayTogether()
+        let listed = games.recent + games.others
+        #expect(Set(listed.map(\.id)) == Set(await app.play.playableTogether(app.library.games).map(\.id)))
+        #expect(listed.contains { $0.id == lantern.title } && Set(listed.map(\.id)).count == listed.count)
+        #expect(games.recent.allSatisfy { $0.lastPlayed != nil })
+        app.present(.playTogether(.person(FakeScenario.friend)))
+        await app.playTogether(lantern.title, inviting: .person(FakeScenario.friend))
+        #expect(app.presented == app.play.panel.map(AppPresentation.play))
+        app.play.closePanel()
+        #expect(app.presented == nil)
+    }
+
     @Test func meShowsAnIdentitysSetupItselfAndEveryOtherPageGivesWay() async throws {
         let app = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
         try #require(!app.identity.isOnline)

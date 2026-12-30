@@ -25,7 +25,6 @@ private struct RoomAccessoryHost: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(\.sheetOrigins) private var origins
     @State private var friends: FriendsNow?
-    @State private var roomGames: [Game] = []
     @State private var isShowingPlayingNow = false
     @State private var width: CGFloat = 0
     @Environment(\.verticalSizeClass) private var height
@@ -35,7 +34,7 @@ private struct RoomAccessoryHost: ViewModifier {
         content
             .tabViewBottomAccessory(isEnabled: shown != nil) {
                 if let shown {
-                    RoomAccessory(shown: shown, roomGames: roomGames) { isShowingPlayingNow = true }
+                    RoomAccessory(shown: shown) { isShowingPlayingNow = true }
                 }
             }
             .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
@@ -48,10 +47,9 @@ private struct RoomAccessoryHost: ViewModifier {
                 friends = FriendsNow(activity: activity, moments: app.moments(on: burrow))
                 await activity.follow()
             }
-            .findsGamesToPlayTogether($roomGames)
             .presentsSheet(isPresented: $isShowingPlayingNow) {
                 if let friends {
-                    PlayingNowSheet(activity: friends.activity, model: friends.moments, roomGames: roomGames)
+                    PlayingNowSheet(activity: friends.activity, model: friends.moments)
                         .sheetSize()
                         .growsFrom(.playingNow, in: origins)
                 }
@@ -67,7 +65,6 @@ private struct RoomAccessoryHost: ViewModifier {
 
 private struct RoomAccessory: View {
     let shown: Shown
-    let roomGames: [Game]
     let showAll: () -> Void
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
 
@@ -78,7 +75,7 @@ private struct RoomAccessory: View {
             case .now(let now):
                 NowBar(now: now, badge: isInline ? 28 : 36, showsDetail: !isInline)
             case .friends(let playing):
-                FriendsBar(playing: playing, roomGames: roomGames, isInline: isInline, showAll: showAll)
+                FriendsBar(playing: playing, isInline: isInline, showAll: showAll)
             }
         }
         .padding(.horizontal, isInline ? 8 : 10)
@@ -88,7 +85,6 @@ private struct RoomAccessory: View {
 
 private struct FriendsBar: View {
     let playing: [FriendsActivity.Now]
-    let roomGames: [Game]
     let isInline: Bool
     let showAll: () -> Void
     @Environment(AppModel.self) private var app
@@ -188,10 +184,9 @@ private struct FriendsBar: View {
                 .fontWeight(.semibold)
                 .accessibilityLabel(Text("Join \(only.person.displayName)"))
         } else if rooms.isEmpty {
-            HostRoomMenu(games: roomGames) {
+            HostRoomButton {
                 Label("Host Room Short", systemImage: "plus")
             }
-            .menuStyle(.button)
             .buttonStyle(.glass)
         }
     }
@@ -200,9 +195,13 @@ private struct FriendsBar: View {
 private struct PlayingNowSheet: View {
     let activity: FriendsActivity
     let model: MomentsModel
-    let roomGames: [Game]
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+
+    private var isLeaving: Bool {
+        if case .playTogether = app.presented { return true }
+        return app.play.panel != nil || app.play.launching != nil
+    }
 
     var body: some View {
         NavigationStack {
@@ -212,14 +211,14 @@ private struct PlayingNowSheet: View {
                         Button(role: .close) { dismiss() }
                     }
                     ToolbarItem(placement: .primaryAction) {
-                        HostRoomMenu(games: roomGames) {
+                        HostRoomButton {
                             Label("Host Room Short", systemImage: "plus")
                         }
                     }
                 }
                 .controllerBack()
         }
-        .onChange(of: app.play.panel != nil || app.play.launching != nil) { _, leaving in
+        .onChange(of: isLeaving) { _, leaving in
             if leaving { dismiss() }
         }
     }

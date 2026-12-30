@@ -62,7 +62,6 @@ private struct AttachMenu: View {
     @Environment(\.isOnGlass) private var isInGameMenu
     @State private var isPickingMedia = false
     @State private var isPickingFiles = false
-    @State private var games: [Game] = []
 
     var body: some View {
         if let invitations {
@@ -83,9 +82,7 @@ private struct AttachMenu: View {
                 if let room = app.play.hostedFriendRoom {
                     ChoiceButton(choice: hostedInvite(room, chat))
                 } else if !isInGameMenu {
-                    Menu("Invite to Play", systemImage: "gamecontroller") {
-                        PlayTogetherGames(games: games, chat: chat)
-                    }
+                    ChoiceButton(choice: invite(chat))
                 }
             }
         } label: {
@@ -93,7 +90,6 @@ private struct AttachMenu: View {
         }
         .picksMedia(into: picker, isPresented: $isPickingMedia)
         .picksFiles(into: picker, isPresented: $isPickingFiles)
-        .findsGamesToPlayTogether($games)
         .task { await app.play.refreshHostedRoom() }
     }
 
@@ -102,7 +98,11 @@ private struct AttachMenu: View {
         if let room = app.play.hostedFriendRoom {
             return ChoiceList(id: "invite-hosted", title: Text("Invite to Play"), choices: [hostedInvite(room, chat)])
         }
-        return isInGameMenu ? nil : PlayTogetherGames.choices(games, inviting: chat, app: app)
+        return isInGameMenu ? nil : ChoiceList(id: "invite", title: Text("Invite to Play"), choices: [invite(chat)])
+    }
+
+    private func invite(_ chat: InviteChat) -> Choice {
+        Choice(id: "invite", title: Text("Invite to Play"), systemImage: "gamecontroller") { app.present(.playTogether(chat)) }
     }
 
     private func hostedInvite(_ room: RoomState, _ chat: InviteChat) -> Choice {
