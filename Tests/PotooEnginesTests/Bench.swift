@@ -10,11 +10,12 @@ enum Engine: String, CaseIterable, CustomTestStringConvertible {
     case macNative
     case s2arm
     case ppsspp
+    case tribespad
 
     /// Those whose games may keep a save that belongs to the device.
-    static let withDeviceSaves = allCases.filter { $0 != .ppsspp }
+    static let withDeviceSaves = forSwitch
     /// Those whose mods and cheats are a Switch game's.
-    static let forSwitch = allCases.filter { $0 != .ppsspp }
+    static let forSwitch: [Engine] = [.nxnative, .macNative, .s2arm]
 
     var testDescription: String { rawValue }
 
@@ -24,6 +25,7 @@ enum Engine: String, CaseIterable, CustomTestStringConvertible {
         case .macNative: MacNativeStandIn.self
         case .s2arm: S2ArmStandIn.self
         case .ppsspp: PSPStandIn.self
+        case .tribespad: TribesPadStandIn.self
         }
     }
 }

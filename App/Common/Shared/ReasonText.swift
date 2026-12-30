@@ -50,6 +50,7 @@ extension Reason {
             } else {
                 "The build host’s Mac needs Xcode with its Metal Toolchain, in its Applications folder."
             }
+        case Reason.hostToolsNeeded.code: "The build host’s Mac needs tools from Homebrew. Run this in Terminal: brew install \(details["tools"] ?? "")"
         case Reason.engineNotForHost.code: "This engine doesn’t build games on this kind of computer."
         case Reason.launchFailed.code: "The game couldn’t start."
         case Reason.engineTooOld.code: "This copy of the game is too old to keep each player’s save apart. Update the game, then play."

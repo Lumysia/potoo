@@ -17,10 +17,10 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 | `Sources/PotooConsole` | The files the console's games bring: system data, cheats, amiibo, mods and save folders |
 | `Sources/PotooKeeping`, `NxnativeSaveSync` | Keeping the saves and sessions of every engine's games, on nxnative's own save sync in C (`vendor` stays as the engine has it; `.github/scripts/vendored-check.py --update` takes it again) |
 | `Sources/PotooNxnative`, `PotooLoopback` | nxnative's runtime and its local sockets |
-| `Sources/PotooPSP` | What a PSP game is: its ids, its file formats and where its parts go |
+| `Sources/PotooPSP`, `PotooPC` | What a PSP game is (its ids, its file formats and where its parts go), and what a PC game is |
 | `Sources/PotooParts` | The parts a build is made of and how a device lays them in the game's folder |
 | `Sources/PotooInProcess` | Runs an engine's game inside the app on iPhone and iPad: a fresh copy of its framework for each start, its window, and the end that lets the next game start |
-| `Sources/PotooGameApps`, `PotooMacNative`, `PotooS2Arm`, `PotooPPSSPP` | Engines whose games are apps of their own on a Mac: one runtime that starts them and plays the saves `PotooKeeping` keeps, and what each of MacNativeGames, S2Arm and PPSSPP needs of it. PPSSPP also runs inside Potoo on iPhone and iPad through the same runtime |
+| `Sources/PotooGameApps`, `PotooMacNative`, `PotooS2Arm`, `PotooPPSSPP`, `PotooTribesPad` | Engines whose games are apps of their own on a Mac: one runtime that starts them and plays the saves `PotooKeeping` keeps, and what each of MacNativeGames, S2Arm, PPSSPP and TribesPad needs of it. PPSSPP also runs inside Potoo on iPhone and iPad through the same runtime |
 | `Sources/PotooSessionProgram`, `App/SessionTool` | The program Potoo starts with each of those games, which keeps and sends its saves while Potoo is closed |
 | `Sources/PotooVoice` | Voice and shared games in calls: Burrow's call lines, the microphone and speaker, the audio session beside a running game, and a game's picture and sound on their way to the others |
 | `Sources/PotooRoomServer` | The online server a room's host runs inside the app |
@@ -29,7 +29,7 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 | `Sources/PotooBurrow`, `PotooICloud`, `PotooSystem` | What modules share to use Burrow, iCloud (the channel of `PotooSaveSync` and the shared files), and the system (storage, folders the player picked, notifications, controllers, logs) |
 | `Sources/PotooBell` | What the app and its notification extension share: the folder with names and pictures, the keys that open a bell, and what a bell says |
 | `Sources/PotooBuildClient`, `PotooBuildFolder` | A device's side of building: over Burrow, from a plain folder, and from game files the player picked |
-| `Sources/PotooBuildHost`, `PotooHostBurrow`, `PotooCable`, `EngineTools`, `NXNativeBuild`, `MacNativeBuild`, `S2ArmBuild`, `PSPBuild`, `NX2PotooCommands`, `nx2potoo` | The build host: its queue and store, its side of Burrow, the cable to a device, each engine's builder and what they share, and the command line tool the Mac app carries |
+| `Sources/PotooBuildHost`, `PotooHostBurrow`, `PotooCable`, `EngineTools`, `NXNativeBuild`, `MacNativeBuild`, `S2ArmBuild`, `PSPBuild`, `TribesPadBuild`, `NX2PotooCommands`, `nx2potoo` | The build host: its queue and store, its side of Burrow, the cable to a device, each engine's builder and what they share, and the command line tool the Mac app carries |
 | `Sources/PotooMacHost` | A Mac app's side of the build host that runs beside it: starting, following and removing it, for Potoo and for the app that is only a build host |
 | `Sources/PotooConvert`, `potoo-convert` | A one-time tool that turns earlier installs into Potoo's |
 | `Tests/` | One test target per module; `PotooEnginesTests` holds what every engine has to do, run on each through its stand-in in `EngineStandIns`; `PotooFakesTests` runs the main flows end to end on fakes; `PotooTestSupport` is the one way to wait for a condition and to get a temporary folder |

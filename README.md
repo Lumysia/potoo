@@ -22,7 +22,7 @@
   </picture>
 </p>
 
-Potoo plays Switch, Switch 2 and PSP games you dumped from your own console. Switch games become native apps: a Mac you own does the slow part once for each game, and your devices download the result. PSP games need no such work, so the Mac only passes them on. The launcher, saves, friends and rooms are in the same app on all three.
+Potoo plays Switch, Switch 2 and PSP games you dumped from your own console. Switch games become native apps: a Mac you own does the slow part once for each game, and your devices download the result. PSP games need no such work, so the Mac only passes them on. On a Mac it also plays Tribes 2, from its publisher's free installer. The launcher, saves, friends and rooms are in the same app on all three.
 
 - **Library.** Games, updates and add-on content in one place, with play time, mods, cheats and amiibo.
 - **Rooms.** Friends join your room and play a Switch game's local wireless or online modes, or a PSP game's ad hoc mode, together from wherever they are.
@@ -102,7 +102,7 @@ A setup guide opens the first time you start Potoo and takes you through this st
 2. Start the build host. Potoo downloads the newest engine and its tools, so this needs the internet the first time.
 3. For Switch games, install Xcode if the guide asks for it, open it once, and add its Metal Toolchain in Xcode › Settings › Components.
 4. Also for Switch games, import `prod.keys` from your own console and choose the folder with its system software. PSP games need neither.
-5. Add the folder with your dumps: NSP, XCI or NUP for Switch, and ISO, CSO, CHD or PBP for PSP, with PKG for its updates and add-ons. Potoo only reads them.
+5. Add the folder with your dumps: NSP, XCI or NUP for Switch, and ISO, CSO, CHD or PBP for PSP, with PKG for its updates and add-ons. For Tribes 2, add its installer, `tribes2gsi.exe`; the Mac needs a few tools from Homebrew for it and tells you which. Potoo only reads them.
 
 **On the device you want to play on**
 
@@ -197,6 +197,6 @@ To build Potoo itself you need [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 
 ## Credits and license
 
-Switch games run on [our fork](https://github.com/potoo-app/nxnative) of [nxnative](https://github.com/seedds/nxnative), and on a Mac also on [MacNativeGames](https://github.com/ly05010419/MacNativeGames) and [S2Arm](https://github.com/jhaizhou-ops/S2Arm). PSP games run on [PPSSPP](https://github.com/hrydgard/ppsspp), with [our changes](https://github.com/potoo-app/ppsspp) to play inside Potoo. Friends, chat and rooms run on [Burrow](https://github.com/potoo-app/burrow). The app's Licenses page lists every open source project inside.
+Switch games run on [our fork](https://github.com/potoo-app/nxnative) of [nxnative](https://github.com/seedds/nxnative), and on a Mac also on [MacNativeGames](https://github.com/ly05010419/MacNativeGames) and [S2Arm](https://github.com/jhaizhou-ops/S2Arm). PSP games run on [PPSSPP](https://github.com/hrydgard/ppsspp), with [our changes](https://github.com/potoo-app/ppsspp) to play inside Potoo. Tribes 2 runs on [TribesPad](https://github.com/chrissotraidis/tribespad), also with [our changes](https://github.com/potoo-app/tribespad). Friends, chat and rooms run on [Burrow](https://github.com/potoo-app/burrow). The app's Licenses page lists every open source project inside.
 
 Potoo is licensed under [AGPL-3.0-or-later](LICENSE). It isn't affiliated with Nintendo or Sony. The games in the screenshots are made up.

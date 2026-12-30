@@ -8,6 +8,7 @@ import PotooInterface
 import PSPBuild
 import S2ArmBuild
 import Synchronization
+import TribesPadBuild
 
 struct EngineAdapter: Sendable {
     let engine: EngineID
@@ -36,6 +37,11 @@ struct EngineAdapter: Sendable {
         } setUp: { setup, output throws(Reason) in
             PSPBuilder(config: try .read(setup), root: output)
         } released: { releases, _, output, _ in PSPBuilder(config: .released(releases), root: output) },
+        EngineAdapter(engine: TribesPadBuilder.id) { () throws(Reason) in
+            try await TribesPadConfig.newest(of: TribesPadConfig.releases)
+        } setUp: { setup, _ throws(Reason) in
+            TribesPadBuilder(config: try .read(setup))
+        } released: { releases, _, _, tools in TribesPadBuilder(config: .released(releases), tools: tools) },
     ]
 }
 

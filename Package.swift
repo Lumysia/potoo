@@ -32,6 +32,7 @@ let engines = [
     Engine(flag: "ENGINE_MACNATIVE", modules: ["PotooGameApps", "PotooKeeping", "PotooMacNative", "PotooNxnative"], platforms: [.macOS], code: [.downloaded], writesCode: .never, prepared: [.onABuildHost]),
     Engine(flag: "ENGINE_S2ARM", modules: ["PotooGameApps", "PotooKeeping", "PotooNxnative", "PotooS2Arm"], platforms: [.macOS], code: [.downloaded], writesCode: .never, prepared: [.onABuildHost]),
     Engine(flag: "ENGINE_PPSSPP", modules: ["NxnativeSaveSync", "PotooGameApps", "PotooInProcess", "PotooKeeping", "PotooLoopback", "PotooPPSSPP", "PotooPSP", "PotooParts"], platforms: [.iOS, .macOS], code: [.inTheApp, .downloaded], writesCode: .canDoWithout, prepared: [.onTheDevice, .onABuildHost], framework: "PPSSPP"),
+    Engine(flag: "ENGINE_TRIBESPAD", modules: ["PotooGameApps", "PotooKeeping", "PotooPC", "PotooTribesPad"], platforms: [.macOS], code: [.downloaded], writesCode: .never, prepared: [.onABuildHost]),
 ]
 
 func linkedEngines(_ name: String, code: Set<Engine.Code>, prepared ways: Set<Engine.Preparing>, where fits: (Engine) -> Bool = { _ in true }) -> Target {
@@ -121,7 +122,7 @@ let package = Package(
         .target(name: "PotooKeeping", dependencies: ["PotooInProcess", "PotooInterface", "PotooSystem", "NxnativeSaveSync", .product(name: "Crypto", package: "swift-crypto")], swiftSettings: concurrency),
         .target(name: "PotooNxnative", dependencies: ["PotooInProcess", "PotooInterface", "PotooKeeping", "PotooLoopback", "PotooParts", "PotooSigning", .product(name: "Crypto", package: "swift-crypto"), .product(name: "ZIPFoundation", package: "ZIPFoundation")], swiftSettings: concurrency),
         .target(name: "PotooGameApps", dependencies: ["PotooInterface", "PotooKeeping", "PotooParts"], swiftSettings: concurrency),
-        .target(name: "PotooSessionProgram", dependencies: ["PotooGameApps", "PotooICloud", "PotooInterface", "PotooKeeping", "PotooMacNative", "PotooNxnative", "PotooPPSSPP", "PotooS2Arm", "PotooSaveSync", "PotooSystem"], swiftSettings: concurrency),
+        .target(name: "PotooSessionProgram", dependencies: ["PotooGameApps", "PotooICloud", "PotooInterface", "PotooKeeping", "PotooMacNative", "PotooNxnative", "PotooPPSSPP", "PotooS2Arm", "PotooSaveSync", "PotooSystem", "PotooTribesPad"], swiftSettings: concurrency),
         .target(name: "PotooMacNative", dependencies: ["PotooGameApps", "PotooInterface", "PotooKeeping", "PotooNxnative"], swiftSettings: concurrency),
         .target(name: "PotooS2Arm", dependencies: ["PotooConsole", "PotooGameApps", "PotooInterface", "PotooKeeping", "PotooNxnative"], swiftSettings: concurrency),
         .target(
@@ -143,6 +144,11 @@ let package = Package(
         .testTarget(name: "PotooPSPTests", dependencies: ["PotooFakes", "PotooInterface", "PotooPSP"], swiftSettings: concurrency),
         .target(name: "PSPBuild", dependencies: ["EngineTools", "PotooBuildHost", "PotooInterface", "PotooParts", "PotooPSP"], swiftSettings: concurrency),
         .testTarget(name: "PSPBuildTests", dependencies: ["EngineTools", "PSPBuild", "PotooBuildHost", "PotooInterface", "PotooParts", "PotooPSP"], swiftSettings: concurrency),
+        .target(name: "PotooPC", dependencies: ["PotooInterface"], swiftSettings: concurrency),
+        .target(name: "PotooTribesPad", dependencies: ["PotooGameApps", "PotooInterface", "PotooKeeping"], swiftSettings: concurrency),
+        .testTarget(name: "PotooTribesPadTests", dependencies: ["EngineStandIns", "PotooGameApps", "PotooInterface", "PotooKeeping", "PotooPC", "PotooTestSupport", "PotooTribesPad"], swiftSettings: concurrency),
+        .target(name: "TribesPadBuild", dependencies: ["EngineTools", "PotooBuildHost", "PotooInterface", "PotooPC", "PotooParts", "PotooTribesPad"], swiftSettings: concurrency),
+        .testTarget(name: "TribesPadBuildTests", dependencies: ["EngineTools", "PotooBuildHost", "PotooInterface", "PotooPC", "PotooParts", "PotooTribesPad", "TribesPadBuild"], swiftSettings: concurrency),
         .target(
             name: "PotooBuildClient",
             dependencies: ["PotooInterface", "PotooBurrow", .product(name: "BurrowCore", package: "burrow")],
@@ -155,7 +161,7 @@ let package = Package(
         ),
         .target(
             name: "NX2PotooCommands",
-            dependencies: ["EngineTools", "MacNativeBuild", "NXNativeBuild", "PSPBuild", "S2ArmBuild", "PotooBuildHost", "PotooCable", "PotooHostBurrow", "PotooBuildFolder", "PotooBurrow", "PotooInterface", "PotooSystem", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowAssembly", package: "burrow"), .product(name: "ArgumentParser", package: "swift-argument-parser")],
+            dependencies: ["EngineTools", "MacNativeBuild", "NXNativeBuild", "PSPBuild", "S2ArmBuild", "TribesPadBuild", "PotooBuildHost", "PotooCable", "PotooHostBurrow", "PotooBuildFolder", "PotooBurrow", "PotooInterface", "PotooSystem", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowAssembly", package: "burrow"), .product(name: "ArgumentParser", package: "swift-argument-parser")],
             swiftSettings: concurrency
         ),
         .executableTarget(name: "nx2potoo", dependencies: ["NX2PotooCommands"], swiftSettings: concurrency),
@@ -234,7 +240,7 @@ let package = Package(
         .testTarget(name: "PotooSettingsTests", dependencies: ["PotooBurrow", "PotooTestSupport", "PotooSettings", "PotooFakes", .product(name: "BurrowFake", package: "burrow"), .product(name: "BurrowCore", package: "burrow")], swiftSettings: concurrency),
         .target(name: "NxnativeVlanEngine", path: "Tests/NxnativeVlanEngine", exclude: ["vendor"]),
         .testTarget(name: "PotooNxnativeTests", dependencies: ["EngineStandIns", "PotooTestSupport", "PotooICloud", "PotooSaveSync", "PotooKeeping", "PotooNxnative", "PotooParts", "PotooLoopback", "NxnativeVlanEngine", .product(name: "ZIPFoundation", package: "ZIPFoundation")], swiftSettings: concurrency),
-        .target(name: "EngineStandIns", dependencies: ["PotooBuildHost", "PotooGameApps", "PotooICloud", "PotooInterface", "PotooMacNative", "PotooKeeping", "PotooNxnative", "PotooParts", "PotooPSP", "PotooPPSSPP", "PotooS2Arm", "PotooSaveSync"], path: "Tests/EngineStandIns", swiftSettings: concurrency),
+        .target(name: "EngineStandIns", dependencies: ["PotooBuildHost", "PotooGameApps", "PotooICloud", "PotooInterface", "PotooMacNative", "PotooKeeping", "PotooNxnative", "PotooParts", "PotooPSP", "PotooPPSSPP", "PotooS2Arm", "PotooSaveSync", "PotooTribesPad"], path: "Tests/EngineStandIns", swiftSettings: concurrency),
         .executableTarget(name: "session-stand-in", dependencies: ["EngineStandIns", "PotooSessionProgram"], path: "Tests/SessionStandIn", swiftSettings: concurrency),
         .testTarget(name: "PotooEnginesTests", dependencies: ["EngineStandIns", "session-stand-in", "PotooFakes", "PotooICloud", "PotooSaveSync", "PotooInterface", "PotooKeeping", "PotooNxnative", "PotooSaves", "PotooTestSupport", .product(name: "GRDB", package: "GRDB.swift")], swiftSettings: concurrency),
         .testTarget(name: "PotooMacNativeTests", dependencies: ["EngineStandIns", "PotooTestSupport", "PotooBuildHost", "PotooGameApps", "PotooMacNative", "PotooKeeping", "PotooNxnative"], swiftSettings: concurrency),

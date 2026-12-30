@@ -1,4 +1,4 @@
-#if os(macOS) && (ENGINE_MACNATIVE || ENGINE_S2ARM || ENGINE_PPSSPP)
+#if os(macOS) && (ENGINE_MACNATIVE || ENGINE_S2ARM || ENGINE_PPSSPP || ENGINE_TRIBESPAD)
 import PotooGameApps
 import PotooInterface
 import PotooKeeping

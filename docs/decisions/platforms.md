@@ -1,6 +1,6 @@
 # Platforms and engines
 
-Potoo is a launcher for games of any console, and of PCs. Switch is its first platform and PSP is planned as the second; the code still ties some things to Switch, and moves off them step by step.
+Potoo is a launcher for games of any console, and of PCs. Switch was its first platform, PSP came second, and PC games third.
 
 - A **platform** says what a game is: its ids, files, art, players, buttons, save format, and the kinds of mods and cheats it has. An **engine** says how a game runs: how it is prepared, started and stopped, its settings, and what it can do on this device. They are apart because one platform can have several engines (Switch has three) and one engine can play several platforms.
 - Shared code asks the platform or the engine, never which console it is. Only a platform's own module and `PotooAssembly` name a console. Imports hold this: a shared module can't import a platform's module.

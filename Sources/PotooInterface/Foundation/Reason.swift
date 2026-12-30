@@ -149,6 +149,8 @@ extension Reason {
     public static let engineNotForHost = declare("engine-not-for-host")
     /// No Xcode on the build host's Mac fits the engine, which needs `version` or later.
     public static let noCompiler = declare("no-compiler")
+    /// The build host's Mac lacks programs the engine builds with; `tools` are the Homebrew packages they come from.
+    public static let hostToolsNeeded = declare("host-tools-needed")
     /// Someone plays a game on the build host's machine; its work goes on when they stop.
     public static let hostPlaying = declare("host-playing")
 

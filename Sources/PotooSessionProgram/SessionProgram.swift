@@ -10,6 +10,7 @@ import PotooPPSSPP
 import PotooS2Arm
 import PotooSaveSync
 import PotooSystem
+import PotooTribesPad
 
 /// What Potoo starts on a Mac with each game: it starts the game, keeps and sends its saves, and ends after the last one, whether Potoo itself is open or not.
 public enum SessionProgram {
@@ -43,7 +44,7 @@ public enum SessionProgram {
 
     private static func games(of engine: EngineID, places: EngineFolders, saves: any SharedSaves) -> (any FollowedGames)? {
         if engine == .nxnative { return NxnativeGames() }
-        let engines: [any GameAppEngine] = [MacNativeEngine(screenshots: nil), PSPEngine(), S2ArmEngine()]
+        let engines: [any GameAppEngine] = [MacNativeEngine(screenshots: nil), PSPEngine(), S2ArmEngine(), TribesPadEngine()]
         return engines.first { $0.id == engine }.map { GameKeeper($0, places: places, saves: saves) }
     }
 

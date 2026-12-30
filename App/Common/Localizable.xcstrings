@@ -7192,6 +7192,46 @@
         }
       }
     },
+    "The build host’s Mac needs tools from Homebrew. Run this in Terminal: brew install %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Mac des Build-Hosts braucht Werkzeuge von Homebrew. Führe das im Terminal aus: brew install %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Mac del host de compilación necesita herramientas de Homebrew. Ejecuta esto en Terminal: brew install %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Mac de l’hôte de compilation nécessite des outils de Homebrew. Exécutez ceci dans Terminal : brew install %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルドホストのMacにHomebrewのツールが必要です。ターミナルで次を実行してください：brew install %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机这台 Mac 需要 Homebrew 里的工具。请在“终端”里运行：brew install %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建置主機這部 Mac 需要 Homebrew 裡的工具。請在「終端機」中執行：brew install %@"
+          }
+        }
+      }
+    },
     "The build host’s Mac needs Xcode with its Metal Toolchain, in its Applications folder.": {
       "localizations": {
         "de": {
