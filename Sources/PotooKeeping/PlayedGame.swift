@@ -40,6 +40,8 @@ package struct PlayedGame: RunningGame {
 
     package func bringForward() async -> Bool { await GameProcess.bringForward(pid) }
 
+    package func checkSharing() async throws(Reason) { try await capture.check(pid) }
+
     package func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) { try await capture.share(pid, with: tap, at: size) }
 
     package func overlayRequests() -> AsyncStream<Void> { AsyncStream { $0.finish() } }

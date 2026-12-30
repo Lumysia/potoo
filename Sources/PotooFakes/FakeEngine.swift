@@ -287,6 +287,8 @@ public actor FakeEngineSession: EngineSession {
     public private(set) var received: [EngineCommand] = []
     public private(set) var tap: (any GameTap)?
     public private(set) var pictureSize: GamePictureSize?
+    /// How often a tap was handed over.
+    public private(set) var timesShared = 0
     public nonisolated let port: FakeLANPort?
 
     init(plan: SessionPlan, runtime: FakeEngineRuntime, networked: Bool) {
@@ -336,10 +338,15 @@ public actor FakeEngineSession: EngineSession {
         }
     }
 
-    public func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) {
+    public func checkSharing() async throws(Reason) {
         guard running else { throw .sessionEnded }
         guard await runtime.capabilitySet.contains(.sharing) else { throw .engineTooOldToShare }
+    }
+
+    public func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason) {
+        if tap != nil { try await checkSharing() }
         self.tap = tap
+        if tap != nil { timesShared += 1 }
         pictureSize = tap == nil ? nil : size
     }
 

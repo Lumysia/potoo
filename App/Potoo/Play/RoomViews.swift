@@ -124,8 +124,12 @@ struct RoomView: View {
         }
         .navigationDestination(isPresented: $isTalking) {
             if let calls = app.calls, let burrow = app.identity.burrow {
-                CallView(calls: calls, friends: app.friends(on: burrow))
-                    .controllerBack()
+                let page = CallView(calls: calls, friends: app.friends(on: burrow))
+                #if os(iOS)
+                if inGame { page.onGlassPage().controllerBack() } else { page.controllerBack() }
+                #else
+                page.controllerBack()
+                #endif
             }
         }
     }

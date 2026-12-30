@@ -18,9 +18,9 @@ struct CallModelTests {
         defer { following.cancel() }
         await calls.join(.chat(.pair(FakeBurrow().me)))
         try await eventually { calls.call?.phase == .connecting }
-        #expect(await calls.canShare() == false)
+        #expect(!calls.canShare)
         _ = try await scenario.device.sessions.start(LaunchRequest(title: FakeSamples.lanternValley.title), decisions: FakeLaunchDecisions())
-        #expect(await calls.canShare())
+        try await eventually { calls.canShare && calls.canBePlayedAlong }
 
         games.refuse(.engineTooOldToShare)
         await calls.share()
@@ -29,6 +29,9 @@ struct CallModelTests {
         await calls.share()
         #expect(calls.failure == nil)
         try await eventually { calls.sharing.own != nil }
+
+        await scenario.device.sessions.stop()
+        try await eventually { !calls.canShare && !calls.canBePlayedAlong }
 
         voice.end(.callDropped)
         try await eventually { calls.call == nil && calls.failure == .callDropped }

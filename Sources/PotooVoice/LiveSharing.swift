@@ -23,6 +23,9 @@ public actor LiveSharing: GameSharing {
         let number: Int
         /// Whether Burrow has shown the viewer with a controller, so that one without has lost it.
         var isSeen = false
+        /// What the game has not been told yet. Only the newest counts.
+        var next: PadState?
+        var isTelling = false
     }
 
     private struct Watched {
@@ -132,7 +135,13 @@ public actor LiveSharing: GameSharing {
         guard let session = await sessions.current() else { throw .sessionEnded }
         guard session.capabilities.contains(.sharing) else { throw Reason.unsupported.with(["command": "share"]) }
         let details = ShareDetails(title: session.title.rawValue, name: await name(session.title))
+        do throws(Reason) { try await sessions.checkSharing() } catch {
+            Self.log.problem("phase=start reason=\(error.code)")
+            throw error
+        }
         await turn?.value
+        guard self.call == call else { throw .callDropped }
+        guard await sessions.current()?.id == session.id else { throw .sessionEnded }
         guard self.call == call else { throw .callDropped }
         let share: any ShareLine
         do throws(BurrowError) { share = try line.share(details.bytes) } catch { throw Reason(burrow: error) }
@@ -140,17 +149,6 @@ public actor LiveSharing: GameSharing {
         let number = number
         let feed = ShareFeed(share, encoder: makeEncoder(), whenEnded: { [weak self] in Task { await self?.stop(number) } })
         own = Own(number: number, line: share, feed: feed, pace: PicturePace(bitrate: Self.start))
-        do throws(Reason) {
-            try await sessions.share(with: feed, at: PicturePace(bitrate: Self.start).size)
-        } catch {
-            Self.log.problem("phase=start reason=\(error.code)")
-            await stop()
-            throw error
-        }
-        guard own?.number == number else {
-            await settle()
-            throw self.call == call ? .sessionEnded : .callDropped
-        }
         show { $0.own = OwnShare(title: session.title) }
         own?.following = [
             Task {
@@ -158,9 +156,8 @@ public actor LiveSharing: GameSharing {
                 await self.stop(number)
             },
             Task { for await wish in share.wishes { await self.take(wish, number) } },
-            Task { for await input in share.inputs { await self.take(input, number) } },
+            Task { for await input in share.inputs { self.take(input, number) } },
         ]
-        await settle()
     }
 
     public func stop() async {
@@ -195,6 +192,7 @@ public actor LiveSharing: GameSharing {
         guard own?.number == number, viewers.isEmpty == (share.sending != nil) else { return }
         share.sending?.cancel()
         own?.sending = viewers.isEmpty ? nil : Task(priority: .high) { await share.feed.sendSound() }
+        own?.feed.encoder.setWorking(!viewers.isEmpty)
         await settle()
     }
 
@@ -235,9 +233,20 @@ public actor LiveSharing: GameSharing {
         try? await tell(guest.number, nil)
     }
 
-    private func take(_ input: PadInput, _ number: Int) async {
+    func take(_ input: PadInput, _ number: Int) {
         guard own?.number == number, let guest = own?.guests[input.from] else { return }
-        try? await tell(guest.number, input.state.flatMap(PadBytes.unpack) ?? PadState())
+        own?.guests[input.from]?.next = input.state.flatMap(PadBytes.unpack) ?? PadState()
+        guard !guest.isTelling else { return }
+        own?.guests[input.from]?.isTelling = true
+        Task { await tellNewest(from: input.from, guest.number, number) }
+    }
+
+    private func tellNewest(from viewer: PeerDevice, _ guest: Int, _ number: Int) async {
+        while own?.number == number, own?.guests[viewer]?.number == guest, let pad = own?.guests[viewer]?.next {
+            own?.guests[viewer]?.next = nil
+            try? await tell(guest, pad)
+        }
+        if own?.number == number, own?.guests[viewer]?.number == guest { own?.guests[viewer]?.isTelling = false }
     }
 
     /// One after the other, so what a guest let go stays let go.

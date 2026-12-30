@@ -157,6 +157,8 @@ public protocol PlaySessions: Sendable {
     /// Has the running game leave the audio session to a call's microphone, or take it back.
     /// Whether it does; true as well when nothing runs. A game started later is told too.
     func leaveSound(toCall: Bool) async -> Bool
+    /// `EngineSession.checkSharing` for the running game. `sessionEnded` when nothing runs.
+    func checkSharing() async throws(Reason)
     /// Hands the running game's picture and sound to `tap` (`EngineSession.share`). `sessionEnded` when nothing runs.
     func share(with tap: (any GameTap)?, at size: GamePictureSize) async throws(Reason)
     /// `EngineCommand.guest` for the running game. `sessionEnded` when nothing runs.

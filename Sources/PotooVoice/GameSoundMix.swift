@@ -15,18 +15,25 @@ final class GameSoundMix: Sendable {
     private let lines = (0..<outputs).map { _ in SoundLine() }
     private let position = Mutex<Int?>(nil)
     private let lag = Atomic<Int>(leastLag)
+    /// The most that was needed since the lag was last looked at, so that one late moment isn't
+    /// paid for until the end.
+    private let needed = Atomic<Int>(leastLag)
+    private let looked = Mutex<Int?>(nil)
+    private static let memory = SoundLine.rate * 10
 
     func write(_ piece: GameSoundPiece, at now: UInt64) {
         guard piece.rate > 0 else { return }
         let heard = SoundLine.frame(at: piece.time) + piece.frames * SoundLine.rate / piece.rate
-        let needed = min(Self.mostLag, SoundLine.frame(at: now) - heard + Self.leastLag)
-        if needed > lag.load(ordering: .relaxed) { lag.store(needed, ordering: .relaxed) }
+        let wanted = min(Self.mostLag, SoundLine.frame(at: now) - heard + Self.leastLag)
+        needed.max(wanted, ordering: .relaxed)
+        lag.max(wanted, ordering: .relaxed)
         lines.first { $0.belongs(to: piece.output) }?.write(piece)
     }
 
     /// What was heard since the last time, and the time of its first sample.
     func read(at now: UInt64, _ take: (UnsafeBufferPointer<Float>, UInt64) -> Void) {
-        let end = SoundLine.frame(at: now) - lag.load(ordering: .relaxed)
+        shorten(at: SoundLine.frame(at: now))
+        let end = max(0, SoundLine.frame(at: now) - lag.load(ordering: .relaxed))
         let start = position.withLock { position in
             defer { position = max(end, position ?? end) }
             return max(position ?? end, end - SoundLine.capacity / 2)
@@ -38,6 +45,17 @@ final class GameSoundMix: Sendable {
             for index in mixed.indices { mixed[index] = min(1, max(-1, mixed[index])) }
             take(UnsafeBufferPointer(mixed), SoundLine.time(of: start))
         }
+    }
+
+    private func shorten(at frame: Int) {
+        let isDue = looked.withLock { looked in
+            guard let last = looked, frame - last < Self.memory else {
+                defer { looked = frame }
+                return looked != nil
+            }
+            return false
+        }
+        if isDue { lag.store(needed.exchange(Self.leastLag, ordering: .relaxed), ordering: .relaxed) }
     }
 }
 
@@ -97,18 +115,18 @@ private final class SoundLine: @unchecked Sendable {
 
     func mix(into output: UnsafeMutableBufferPointer<Float>, from start: Int) {
         let end = written.load(ordering: .acquiring)
-        let first = max(start, end - Self.capacity / 2 - output.count)
+        let first = max(start, end - Self.capacity / 2 - output.count / Self.channels)
         let last = min(end, start + output.count / Self.channels)
         guard first < last else { return }
         for frame in first..<last {
-            let from = (frame % Self.capacity) * Self.channels, to = (frame - start) * Self.channels
+            let from = (frame & (Self.capacity - 1)) * Self.channels, to = (frame - start) * Self.channels
             output[to] += samples[from]
             output[to + 1] += samples[from + 1]
         }
     }
 
     private func put(_ left: Float, _ right: Float, at frame: Int) {
-        let index = (frame % Self.capacity) * Self.channels
+        let index = (frame & (Self.capacity - 1)) * Self.channels
         samples[index] = left
         samples[index + 1] = right
     }

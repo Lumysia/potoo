@@ -74,6 +74,29 @@ struct ShareFeedTests {
         #expect(heard[first...].allSatisfy { abs($0 - 0.25) < 0.01 })
     }
 
+    @Test func oneLateMomentIsNotPaidForUntilTheEnd() {
+        let mix = GameSoundMix()
+        let start: UInt64 = 1_000_000_000
+        write(mix, output: 0, level: 8_192, frames: 480, at: start, arriving: start + 150_000_000)
+        var heard: [Float] = []
+        for piece in 16..<2_600 {
+            let time = start + UInt64(piece) * 10_000_000
+            write(mix, output: 0, level: 8_192, frames: 480, at: time)
+            heard = read(mix, at: time + 10_000_000)
+        }
+        write(mix, output: 0, level: 16_384, frames: 480, at: start + 26_000_000_000)
+        heard = read(mix, at: start + 26_030_000_000)
+        #expect(abs(heard[heard.count - 20] - 0.5) < 0.01)
+    }
+
+    @Test func aClockThatJustBeganIsNoTrouble() {
+        let mix = GameSoundMix()
+        write(mix, output: 0, level: 8_192, frames: 480, at: 0)
+        #expect(read(mix, at: 0).isEmpty)
+        #expect(read(mix, at: 10_000_000).isEmpty)
+        #expect(read(mix, at: 30_000_000).prefix(2 * 470).allSatisfy { abs($0 - 0.25) < 0.01 })
+    }
+
     @Test func anotherRateKeepsItsPitchAcrossPieces() {
         let mix = GameSoundMix()
         let start: UInt64 = 1_000_000_000

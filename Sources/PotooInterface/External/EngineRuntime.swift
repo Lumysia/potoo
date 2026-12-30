@@ -199,6 +199,10 @@ public protocol EngineSession: Sendable {
     /// the session. A setting the session can't change live is refused with `unsupported`.
     func send(_ command: EngineCommand) async throws(Reason)
 
+    /// Throws why `share` can't hand anything over, without starting to. It may ask the player
+    /// for a permission.
+    func checkSharing() async throws(Reason)
+
     /// Hands the game's picture and sound to `tap` from now on, instead of to the one before; nil
     /// ends it. Once this returns, the tap before is never called again. `unsupported` where the
     /// engine can't, `engineTooOldToShare` where a newer build of the game can.
