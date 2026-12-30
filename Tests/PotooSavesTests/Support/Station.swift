@@ -76,7 +76,7 @@ struct Station {
 
     static let mira = Player(id: "mira", name: "Mira", avatar: PlayerAvatar(animal: "cat", color: "blue"), person: FakeScenario.player)
 
-    init(_ fake: FakeDevice, cloud: FakeSaveCloud, overlays: (any LaunchOverlays)? = nil, player: Player = Station.mira, others: [Player] = [], places: SavePlaces? = nil, deviceDatabase: DatabaseQueue? = nil, saveDatabase: DatabaseQueue? = nil, playDatabase: DatabaseQueue? = nil) throws {
+    init(_ fake: FakeDevice, cloud: FakeSaveCloud, overlays: (any LaunchOverlays)? = nil, player: Player = Station.mira, others: [Player] = [], places: SavePlaces? = nil, deviceDatabase: DatabaseQueue? = nil, saveDatabase: DatabaseQueue? = nil, playDatabase: DatabaseQueue? = nil, platforms: GamePlatforms = GamePlatforms(), keepers: [any EngineRuntime]? = nil) throws {
         self.fake = fake
         self.cloud = cloud
         self.player = player
@@ -92,8 +92,9 @@ struct Station {
             database: self.saveDatabase, store: self.deviceDatabase, player: player, device: fake.info.id, places: self.places, people: { people },
             engine: { title throws(Reason) in
                 guard title != Self.newer else { throw .unknownEngine }
+                if let keepers, let platform = platforms.platform(of: title), let keeper = keepers.first(where: { $0.engine.rawValue == platform.id.rawValue }) { return SavesModule.GameEngine(runtime: keeper, build: nil) }
                 return SavesModule.GameEngine(runtime: engine, build: await installer.state(of: title).current)
-            }, storage: fake.storage, settings: fake.settings
+            }, platforms: platforms, keepers: keepers ?? [engine], storage: fake.storage, settings: fake.settings
         )
         sessions = try PlaySessionsModule(database: self.playDatabase, device: fake.info, parts: PlaySessionsModule.Parts(
             library: fake.library, installer: fake.installer, saves: saves, settings: fake.settings,

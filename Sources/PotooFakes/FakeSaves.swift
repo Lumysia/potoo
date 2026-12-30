@@ -182,8 +182,12 @@ public actor FakeSaves: Saves {
         try await engine.layOutSaves(SaveCopies(title: snapshot.title, folders: [snapshot.part.kind: snapshot.location], player: name), in: folder)
     }
 
+    /// The games saves were looked for with, nil when none was named.
+    public private(set) var searches: [TitleID?] = []
+
     public func findSaves(in source: URL, of title: TitleID?) async throws(Reason) -> [FoundSave] {
-        try await engine.findSaves(in: source, of: title, staging: storage.folder(.temporary).appendingPathComponent("found-saves", isDirectory: true))
+        searches.append(title)
+        return try await engine.findSaves(in: source, of: title, staging: storage.folder(.temporary).appendingPathComponent("found-saves", isDirectory: true))
     }
 
     public func importSave(_ save: FoundSave, of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveVersion? {

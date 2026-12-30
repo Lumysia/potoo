@@ -31,6 +31,9 @@ public struct FoundSave: Hashable, Sendable {
     public var bytes: Int64
     public var folder: URL
 
+    /// Bare files of a game nobody named: which engine reads them isn't known either.
+    public var isUnplaced: Bool { title == nil && source == .files }
+
     public init(title: TitleID?, source: Source, player: String?, kind: SaveKind = .player, consoleUser: String? = nil, digest: Digest, saved: Date, bytes: Int64, folder: URL) {
         self.title = title
         self.source = source

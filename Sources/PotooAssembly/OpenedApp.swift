@@ -40,9 +40,10 @@ public struct OpenedApp: Sendable {
         let saves = try self.saves(of: player, on: parts, settings: settings)
         let server = EmbeddedRoomServer()
         let installed = parts.installed
-        let records = RecordsModule(server: server, settings: settings, accounts: { [engine = parts.engine] title, person in
+        let records = RecordsModule(server: server, settings: settings, accounts: { [platforms = parts.platforms] title, person in
             let build = try? await installed.current(of: title)
-            return await (build.flatMap { try? engines.runtime(for: $0) } ?? engine).onlineAccount(for: person)
+            let runtime = build.flatMap { try? engines.runtime(for: $0) } ?? (try? engines.runtime(forSavesOf: title, among: platforms))
+            return await runtime?.onlineAccount(for: person)
         })
         let rooms = RoomsModule(server: server, records: records, sentInvites: place.folder.appendingPathComponent("sent-invites.json"))
         let sessions = try PlaySessionsModule(
@@ -67,10 +68,14 @@ public struct OpenedApp: Sendable {
                 let online = try await players.all().compactMap { player in player.person.map { (player.slot, $0) } }
                 return Dictionary(online) { first, _ in first }
             },
-            engine: { [engine = parts.engine, engines = parts.engines, installed = parts.installed] title throws(Reason) in
-                guard let build = try await installed.current(of: title) else { return SavesModule.GameEngine(runtime: engine, build: nil) }
+            engine: { [platforms = parts.platforms, engines = parts.engines, installed = parts.installed] title throws(Reason) in
+                guard let build = try await installed.current(of: title) else {
+                    return SavesModule.GameEngine(runtime: try engines.runtime(forSavesOf: title, among: platforms), build: nil)
+                }
                 return SavesModule.GameEngine(runtime: try engines.runtime(for: build), build: build)
             },
+            platforms: parts.platforms,
+            keepers: parts.engines.saveKeepers(among: parts.platforms),
             storage: parts.storage,
             settings: settings
         )

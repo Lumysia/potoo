@@ -60,6 +60,20 @@ struct SaveImportTests {
         #expect(model.outcomes == [.alreadyIn(game: lantern.name.resolved(), player: ren.name)])
     }
 
+    @Test func bareFilesAreReadAgainByTheEngineOfTheGameThePlayerNames() async throws {
+        let world = try await FakeScenario.standard()
+        let model = SaveImportModel(services: TestWorld.services(on: world.device))
+        try drop("an evening in the valley", as: "backup", in: model)
+
+        let picking = Task { await model.pickUp() }
+        _ = try await waitForQuestion(model)
+        model.answer(SaveImportModel.Answer(title: lantern.title))
+        await picking.value
+
+        #expect(await world.device.saves.searches == [nil, lantern.title])
+        #expect(model.outcomes == [.imported(game: lantern.name.resolved(), player: TestWorld.player.name)])
+    }
+
     @Test func aFolderWithNoSaveIsSetAside() async throws {
         let world = try await FakeScenario.standard()
         let model = SaveImportModel(services: TestWorld.services(on: world.device))

@@ -5,7 +5,6 @@ import PotooInterface
 extension SavesModule {
     static let keptCommits = 30
     static let keptOthers = 10
-    private static let anyGame = TitleID("0000000000000000")
 
     static func backupFolder(of title: TitleID, part: SavePart, kind: String) -> String {
         "\(title.rawValue)/\(part.rawValue)/\(kind)-\(UUID().uuidString)"
@@ -43,7 +42,17 @@ extension SavesModule {
     public func findSaves(in source: URL, of title: TitleID?) async throws(Reason) -> [FoundSave] {
         let staging = storage.folder(.temporary).appendingPathComponent("found-saves", isDirectory: true)
         try? FileManager.default.removeItem(at: staging)
-        return try await engine(title ?? Self.anyGame).runtime.findSaves(in: source, of: title, staging: staging)
+        if let title = title ?? platforms.title(namedBy: source.lastPathComponent) {
+            return try await engine(title).runtime.findSaves(in: source, of: title, staging: staging)
+        }
+        guard !keepers.isEmpty else { throw Reason.unknownEngine }
+        var found: [FoundSave] = []
+        for keeper in keepers {
+            found += try await keeper.findSaves(in: source, of: nil, staging: staging.appendingPathComponent(keeper.engine.rawValue, isDirectory: true))
+        }
+        guard keepers.count > 1 else { return found }
+        let recognised = found.filter { !$0.isUnplaced }
+        return recognised.isEmpty ? Array(found.prefix(1)) : recognised
     }
 
     public func importSave(_ save: FoundSave, of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveVersion? {

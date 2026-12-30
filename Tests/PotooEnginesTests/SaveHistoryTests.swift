@@ -51,7 +51,7 @@ private struct Memory {
     func saves(_ engine: Engine, of bench: Bench, in app: Bench.App, to cloud: Cloud) throws -> SavesModule {
         let game = SavesModule.GameEngine(runtime: app[engine], build: bench[engine].build)
         let ana = Player(id: "ana", name: "Ana", avatar: PlayerAvatar(animal: "cat", color: "blue"), person: "ana")
-        return try SavesModule(database: own, store: shared, player: ana, device: device, places: SavePlaces(iCloud: FolderCloud(cloud: cloud)), people: { [.primary: "ana"] }, engine: { _ in game }, storage: storage, settings: nil)
+        return try SavesModule(database: own, store: shared, player: ana, device: device, places: SavePlaces(iCloud: FolderCloud(cloud: cloud)), people: { [.primary: "ana"] }, engine: { _ in game }, platforms: GamePlatforms(), keepers: [game.runtime], storage: storage, settings: nil)
     }
 }
 

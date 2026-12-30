@@ -119,31 +119,33 @@ public final class SaveImportModel {
         }
         var waits = false
         var skipped = false
+        var isAside = false
         for save in found {
-            switch await put(save, from: name) {
-            case .waitsForGame(let game)?:
-                waits = true
-                outcomes.append(.waitsForGame(game: game))
-            case .skipped?:
-                skipped = true
-            case let outcome?:
-                outcomes.append(outcome)
-            case nil:
-                break
+            for outcome in await put(save, in: unpacked ?? item, from: name) {
+                switch outcome {
+                case .waitsForGame:
+                    waits = true
+                    outcomes.append(outcome)
+                case .skipped:
+                    skipped = true
+                default:
+                    if outcome == .noSave(item: name) { isAside = true }
+                    outcomes.append(outcome)
+                }
             }
         }
         if skipped { outcomes.append(.skipped(item: name)) }
         guard !waits else { return }
         hints[name] = nil
-        file(item, into: skipped ? Self.notImportedFolder : Self.doneFolder)
+        file(item, into: skipped || isAside ? Self.notImportedFolder : Self.doneFolder)
     }
 
-    private func put(_ save: FoundSave, from item: String) async -> Outcome? {
+    private func put(_ save: FoundSave, in source: URL, from item: String) async -> [Outcome] {
         let read: ([LibraryItem], [Player])
         do throws(Reason) {
             read = (try await services.library.items(), try await services.players.all())
         } catch {
-            return failed(item, error)
+            return [failed(item, error)]
         }
         let (items, players) = read
         let entries = items.map(\.entry).sorted { $0.name.resolved().localizedStandardCompare($1.name.resolved()) == .orderedAscending }
@@ -151,12 +153,27 @@ public final class SaveImportModel {
         let named = save.player.flatMap { named in players.first { $0.name.localizedCaseInsensitiveCompare(named) == .orderedSame } }
         var player = named ?? (players.count == 1 || save.kind == .device ? players.first : nil)
         if title == nil || player == nil {
-            guard let answer = await ask(Question(item: item, save: save, games: title == nil ? entries : [], players: player == nil ? players : [])) else { return .skipped(item: item) }
+            guard let answer = await ask(Question(item: item, save: save, games: title == nil ? entries : [], players: player == nil ? players : [])) else { return [.skipped(item: item)] }
             title = title ?? answer.title
             player = player ?? answer.player
         }
-        guard let title, let player else { return .skipped(item: item) }
+        guard let title, let player else { return [.skipped(item: item)] }
         let game = entries.first { $0.title == title }?.name.resolved() ?? title.rawValue
+        var saves = [save]
+        if save.isUnplaced {
+            do throws(Reason) {
+                saves = try await services.saves.findSaves(in: source, of: title)
+            } catch {
+                return [failed(item, error)]
+            }
+            guard !saves.isEmpty else { return [.noSave(item: item)] }
+        }
+        var outcomes: [Outcome] = []
+        for save in saves { outcomes.append(await take(save, from: item, for: player, of: title, called: game)) }
+        return outcomes
+    }
+
+    private func take(_ save: FoundSave, from item: String, for player: Player, of title: TitleID, called game: String) async -> Outcome {
         do throws(Reason) {
             guard try await services.saves.importSave(save, of: title, slot: player.slot) != nil else { return .alreadyIn(game: game, player: player.name) }
             return .imported(game: game, player: player.name)
