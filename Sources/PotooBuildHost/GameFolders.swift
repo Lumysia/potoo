@@ -20,7 +20,7 @@ public enum GameFolders {
                 if excluded.contains(GameFolderList.normalized(url.path)) { walk.skipDescendants() }
                 continue
             }
-            guard values.isRegularFile == true, let format = PackageFormat(fileName: url.lastPathComponent), formats.contains(format),
+            guard values.isRegularFile == true, formats.format(of: url.lastPathComponent) != nil,
                   let size = values.fileSize, let modified = values.contentModificationDate else { continue }
             found.append(PackageFile(url: url, size: Int64(size), modified: modified.timeIntervalSince1970))
         }

@@ -6,14 +6,16 @@ extension BuildService {
     public func describeControl() async throws(Reason) {
         let readable = try readableSources()
         for engine in engines where engine.reading != nil {
-            let waiting = try database.reading { db in
+            let rows = try database.reading { db in
                 try SourceRow.fetchAll(db, sql: """
                     SELECT source.* FROM source LEFT JOIN sourceEngine ON source = digest AND engine = ?
                     WHERE reads IS NULL OR (reads AND digest NOT IN (SELECT source FROM control))
                     """, arguments: [engine.id.rawValue])
-            }.compactMap { readable.contains($0.digest) ? $0.package : nil }.filter { engine.setup.builder.packageFormats.contains($0.format) }
+            }
+            let waiting = rows.compactMap { row in readable.contains(row.digest) ? engine.setup.builder.format(of: row).map { (digest: Digest(row.digest), format: $0) } : nil }
             guard !waiting.isEmpty else { continue }
-            let found = try await describe(waiting, with: engine)
+            let known = Dictionary(uniqueKeysWithValues: rows.compactMap { row in row.title.map { (row.digest, TitleID($0)) } })
+            let found = try await describe(waiting, with: engine, ofGames: known)
             try database.writing { db in
                 for (source, description) in zip(waiting, found) {
                     guard let description else { continue }
@@ -78,34 +80,42 @@ extension BuildService {
     }
 
     func describe(_ source: Digest, named name: String) async throws(Reason) -> SourceDescription? {
-        guard let format = PackageFormat(fileName: name) else { return nil }
         var description: SourceDescription?
         var failure: Reason? = .engineNotSetUp
-        var isRead = false
-        for engine in engines where engine.reading != nil && engine.setup.builder.packageFormats.contains(format) {
+        var isRead = false, isTaken = false
+        for engine in engines {
+            guard let format = engine.setup.builder.packageFormats.format(of: name) else { continue }
+            isTaken = true
+            guard engine.reading != nil else { continue }
             do throws(Reason) {
-                let found = try await describe([(source, format)], with: engine).first ?? nil
+                let found = try await describe([(source, format)], with: engine, ofGames: description.map { [source.rawValue: $0.title] } ?? [:]).first ?? nil
                 description = description ?? found
                 isRead = true
             } catch {
                 failure = error
             }
         }
-        if let failure, !isRead { throw failure }
+        if let failure, isTaken, !isRead { throw failure }
         return description
     }
 
-    private func describe(_ sources: [(digest: Digest, format: PackageFormat)], with engine: HostedEngine) async throws(Reason) -> [SourceDescription?] {
+    /// An engine that finds another game in a file than was read before would build that one, so for it the file is unread. Which of one game's packages it names first, and their versions, are its own way of reading.
+    private func describe(_ sources: [(digest: Digest, format: PackageFormat)], with engine: HostedEngine, ofGames known: [String: TitleID]) async throws(Reason) -> [SourceDescription?] {
         guard let commit = engine.reading else { return [] }
         let control = layout.staged.appending(path: "control-\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: control) }
-        let found = try await engine.setup.builder.describe(try sources.map { source throws(Reason) in PackageSource(url: try location(of: source.digest), format: source.format) }, at: commit, control: control)
-        let known = try database.reading { db in
+        let read = try await engine.setup.builder.describe(try sources.map { source throws(Reason) in PackageSource(url: try location(of: source.digest), format: source.format) }, at: commit, control: control)
+        let found = zip(sources, read).map { source, description -> SourceDescription? in
+            guard let description, let title = known[source.digest.rawValue], title != description.title else { return description }
+            log.problem("describe engine=\(engine.id.rawValue) reads=\(description.title.rawValue) known=\(title.rawValue)")
+            return nil
+        }
+        let shown = try database.reading { db in
             try Set(ControlRow.fetchAll(db).map(\.source))
         }
         for (source, description) in zip(sources.map(\.digest), found) {
             try database.writing { db in try SourceEngineRow(source: source.rawValue, engine: engine.id.rawValue, reads: description != nil).save(db) }
-            guard !known.contains(source.rawValue), let images = description?.covers else { continue }
+            guard !shown.contains(source.rawValue), let images = description?.covers else { continue }
             var covers: [String: CoverImage] = [:]
             for (tag, file) in images {
                 let stored = try layout.chunks.adopt(file)

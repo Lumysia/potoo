@@ -21,7 +21,9 @@ extension BuildService {
 }
 
 extension EngineBuilder {
+    func format(of package: SourceRow) -> PackageFormat? { packageFormats.format(of: package.name) }
+
     func combines(_ packages: [SourceRow], at commit: String) -> Bool {
-        combines(packages.compactMap(\.package?.format), layered: packages.contains(where: \.isLayered), at: commit)
+        combines(packages.compactMap(format), layered: packages.contains(where: \.isLayered), at: commit)
     }
 }

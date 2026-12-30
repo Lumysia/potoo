@@ -29,8 +29,6 @@ struct SourceRow: Codable, FetchableRecord, PersistableRecord {
     var kind: SourceDescription.Kind?
     var version: Int64?
     var isLayered: Bool
-
-    var package: (digest: Digest, format: PackageFormat)? { PackageFormat(fileName: name).map { (Digest(digest), $0) } }
 }
 
 extension SourceRow {

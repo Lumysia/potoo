@@ -1,5 +1,6 @@
 import Foundation
 import PotooBuildHost
+import PotooConsole
 import PotooInterface
 import Testing
 
@@ -9,13 +10,14 @@ struct PackageFormatTests {
 
     @Test func aFormatIsReadFromTheFileName() {
         let names = ["a.nsp", "a.NSZ", "a.xci", "a.xcz", "a.b.nup", "a.zip", "nup"]
-        #expect(names.map(PackageFormat.init(fileName:)) == [.nsp, .nsp, .xci, .xci, .nup, nil, nil])
+        let formats: [PackageFormat] = [.nsp, .xci, .nup]
+        #expect(names.map { formats.format(of: $0) } == [.nsp, .nsp, .xci, .xci, .nup, nil, nil])
     }
 
     @Test func anEngineIsOnlyAskedAboutFormatsItTakes() async throws {
         let root = FileManager.default.temporaryDirectory.appending(path: "formats-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
-        let old = TestEngine("old-engine", packageFormats: PackageFormat.nintendoSwitch), new = TestEngine("new-engine")
+        let old = TestEngine("old-engine", packageFormats: [.nsp, .xci]), new = TestEngine("new-engine")
         let host = try BuildService(layout: HostLayout(root: root.appending(path: "host")), engines: [old, new].map(HostFixture.setup), transport: RecordingTransport())
         let games = root.appending(path: "games")
         try FileManager.default.createDirectory(at: games, withIntermediateDirectories: true)
@@ -28,6 +30,41 @@ struct PackageFormatTests {
         let found = try await host.catalog().games
         #expect(found.map(\.title.rawValue) == ["0100000000010000", lantern])
         #expect(found[1].versions.map { $0.engines.keys.map(\.rawValue) } == [["new-engine"]])
+    }
+
+    @Test func twoPlatformsMayShareAnEnding() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "formats-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let kite = TestEngine("kite-engine", packageFormats: [PackageFormat("kite-disc", endings: ["disc", "box"])]), gull = TestEngine("gull-engine", packageFormats: [PackageFormat("gull-disc", endings: ["disc"])])
+        let host = try BuildService(layout: HostLayout(root: root.appending(path: "host")), engines: [kite, gull].map(HostFixture.setup), transport: RecordingTransport())
+        let games = root.appending(path: "games")
+        try FileManager.default.createDirectory(at: games, withIntermediateDirectories: true)
+        try Data("KITE-LANTERN01 base 0".utf8).write(to: games.appending(path: "Lantern.disc"))
+        try Data("KITE-PUZZLE01 base 0".utf8).write(to: games.appending(path: "Puzzle.box"))
+        try Data("0100000000010000 base 0".utf8).write(to: games.appending(path: "Other.nsp"))
+        try await host.scan([games])
+        #expect(kite.described == ["Lantern.disc", "Puzzle.box"])
+        #expect(gull.described == ["Lantern.disc"])
+        #expect(try await host.catalog().games.map(\.title) == ["KITE-LANTERN01", "KITE-PUZZLE01"])
+    }
+
+    @Test(arguments: [("KITE-PUZZLE01 base 0", ["first-engine", "agreeing-engine"]), ("KITE-LANTERN01 update 5", ["first-engine", "second-engine", "late-engine", "agreeing-engine"]), ("KITE-LANTERN01 base 5", ["first-engine", "second-engine", "late-engine", "agreeing-engine"])] as [(String, Set<EngineID>)])
+    func onlyAnEngineThatFindsAnotherGameInAFileIsNotOfferedForIt(other: String, offered: Set<EngineID>) async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "formats-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let first = TestEngine("first-engine"), second = TestEngine("second-engine"), late = TestEngine("late-engine"), agreeing = TestEngine("agreeing-engine")
+        for engine in [second, late] { engine.read("KITE-LANTERN01 base 0", as: other) }
+        let host = try BuildService(layout: HostLayout(root: root.appending(path: "host")), engines: [first, second].map(HostFixture.setup), transport: RecordingTransport())
+        let games = root.appending(path: "games")
+        try FileManager.default.createDirectory(at: games, withIntermediateDirectories: true)
+        try Data("KITE-LANTERN01 base 0".utf8).write(to: games.appending(path: "Lantern.nsp"))
+        try await host.scan([games])
+        await host.use([first, second, late, agreeing].map(HostFixture.setup))
+        try await host.describeControl()
+        #expect(late.described == ["Lantern.nsp"])
+        let found = try await host.catalog().games
+        #expect(found.map(\.title) == ["KITE-LANTERN01"])
+        #expect(found.first.map { Set($0.versions.flatMap(\.engines.keys)) } == offered)
     }
 
     @Test func anUpdateWaitsForAnEngineThatPutsItOverItsBase() async throws {

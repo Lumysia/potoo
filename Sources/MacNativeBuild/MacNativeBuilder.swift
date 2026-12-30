@@ -1,6 +1,7 @@
 import EngineTools
 import Foundation
 import PotooBuildHost
+import PotooConsole
 import PotooInterface
 import PotooMacNative
 import PotooNxnative
@@ -8,7 +9,7 @@ import Synchronization
 
 public struct MacNativeBuilder: EngineBuilder {
     public static let id: EngineID = .macNative
-    public let packageFormats = PackageFormat.nintendoSwitch
+    public let packageFormats = Set<PackageFormat>([.nsp, .xci])
     public let isUnmodified = true
 
     public let traits = EngineTraits(

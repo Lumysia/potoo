@@ -1,12 +1,13 @@
 import EngineTools
 import Foundation
 import PotooBuildHost
+import PotooConsole
 import PotooInterface
 import PotooNxnative
 
 public struct NXNativeBuilder: EngineBuilder {
     public static let id: EngineID = "nxnative"
-    public let packageFormats = Set(PackageFormat.allCases)
+    public let packageFormats = Set<PackageFormat>([.nsp, .xci, .nup])
 
     public let traits = EngineTraits(
         engine: id,

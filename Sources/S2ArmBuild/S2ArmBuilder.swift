@@ -1,6 +1,7 @@
 import EngineTools
 import Foundation
 import PotooBuildHost
+import PotooConsole
 import PotooInterface
 import PotooS2Arm
 import PotooNxnative
@@ -9,7 +10,7 @@ import Synchronization
 public struct S2ArmBuilder: EngineBuilder {
     public static let id: EngineID = .s2arm
     public let isUnmodified = true
-    public let packageFormats = PackageFormat.nintendoSwitch
+    public let packageFormats = Set<PackageFormat>([.nsp, .xci])
 
     public let traits = EngineTraits(
         engine: id,
