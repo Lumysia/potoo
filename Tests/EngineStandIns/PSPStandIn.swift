@@ -62,7 +62,14 @@ package struct PSPStandIn: StandIn {
         runtime(saves: saves, keeper: KeptHere(GameKeeper(PSPEngine(), root: places, saves: saves), saves: saves), pace: Self.pace)
     }
 
+    /// Runs the stand-in where a device without child apps runs the engine's framework.
+    package func runtimeInApp(_ launcher: any GameLauncher) throws -> GameAppRuntime {
+        try Self.install(Data(), at: build.folder.appendingPathComponent(PSPGame.framework).appendingPathComponent("PPSSPP"))
+        let engine = PSPEngine(.framework), keeper = KeptHere(GameKeeper(engine, root: places, saves: saves), saves: saves, launcher: launcher)
+        return GameAppRuntime(engine, root: places, saves: saves, keeper: keeper, launcher: launcher, pace: Self.pace)
+    }
+
     private func runtime(saves: any SharedSaves, keeper: any SessionKeeper, pace: SessionPace) -> GameAppRuntime {
-        GameAppRuntime(PSPEngine(), root: places, saves: saves, keeper: keeper, pace: pace)
+        GameAppRuntime(PSPEngine(), root: places, saves: saves, keeper: keeper, launcher: ChildGames(), pace: pace)
     }
 }

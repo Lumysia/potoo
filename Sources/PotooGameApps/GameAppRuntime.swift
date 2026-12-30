@@ -1,8 +1,8 @@
-#if os(macOS) || os(Linux)
 import Foundation
 import PotooInterface
 import PotooNxnative
 import PotooParts
+import PotooSigning
 
 public actor GameAppRuntime: EngineRuntime {
     public nonisolated let engine: EngineID
@@ -10,22 +10,26 @@ public actor GameAppRuntime: EngineRuntime {
     private let root: URL
     let saves: any SharedSaves
     private let keeper: any SessionKeeper
+    private let launcher: any GameLauncher
+    private let signer: DeviceSigner
     private let settler: GameKeeper
     private let pace: SessionPace
     private var running: [SessionID: GameAppSession] = [:]
     private var starting: TitleID?
     private let settling = Turns<SessionID>()
 
-    package init(_ games: any GameAppEngine, places: NxnativePlaces, saves: NxnativeRuntime, keeper: any SessionKeeper) {
-        self.init(games, root: places.folder(of: games.id), saves: saves, keeper: keeper, pace: SessionPace())
+    package init(_ games: any GameAppEngine, places: NxnativePlaces, saves: NxnativeRuntime, keeper: any SessionKeeper, launcher: any GameLauncher, signer: DeviceSigner = .none) {
+        self.init(games, root: places.folder(of: games.id), saves: saves, keeper: keeper, launcher: launcher, signer: signer, pace: SessionPace())
     }
 
-    package init(_ games: any GameAppEngine, root: URL, saves: any SharedSaves, keeper: any SessionKeeper, pace: SessionPace) {
+    package init(_ games: any GameAppEngine, root: URL, saves: any SharedSaves, keeper: any SessionKeeper, launcher: any GameLauncher, signer: DeviceSigner = .none, pace: SessionPace) {
         engine = games.id
         self.games = games
         self.root = root
         self.saves = saves
         self.keeper = keeper
+        self.launcher = launcher
+        self.signer = signer
         settler = GameKeeper(games, root: root, saves: saves)
         self.pace = pace
     }
@@ -33,9 +37,10 @@ public actor GameAppRuntime: EngineRuntime {
     public func place(_ build: InstalledBuild) async throws(Reason) {
         let parts = try PartList(engineData: build.artifact.engineData)
         let games = games, title = title(build.title)
-        try await offThePool { () throws(Reason) in
+        try await offThePool { [signer] () throws(Reason) in
             try parts.lay(build, in: build.folder.standardizedFileURL)
             _ = try games.game(in: build.folder, title: title)
+            if let code = games.codeInApp(of: build.folder) { try signer.prepare(GameBundle(code)) }
         }
     }
 
@@ -45,9 +50,10 @@ public actor GameAppRuntime: EngineRuntime {
     }
 
     public func launchBlocker(of build: InstalledBuild, on device: DeviceInfo) async -> Reason? {
-        guard device.deviceClass == .mac, device.os >= games.minimumOS else { return Reason.unsupported.with(["os": device.os.description]) }
+        guard games.runs(on: device.deviceClass), device.os >= games.minimumOS else { return Reason.unsupported.with(["os": device.os.description]) }
         do {
-            return try games.game(in: build.folder, title: title(build.title)).canKeep(await saveKinds(of: build)) ? nil : Reason.unsupported.with(["save": "device"])
+            guard try games.game(in: build.folder, title: title(build.title)).canKeep(await saveKinds(of: build)) else { return Reason.unsupported.with(["save": "device"]) }
+            return games.codeInApp(of: build.folder).flatMap { signer.blocker(of: GameBundle($0)) }
         } catch {
             return error
         }
@@ -83,6 +89,9 @@ public actor GameAppRuntime: EngineRuntime {
         }
         let game = try games.game(in: plan.build.folder, title: self.title(title)), home = game.home, kinds = await saveKinds(of: plan.build)
         guard game.canKeep(kinds) else { throw Reason.unsupported.with(["save": "device"]) }
+        try await offThePool { [games, signer] () throws(Reason) in
+            if let code = games.codeInApp(of: plan.build.folder) { try signer.prepare(GameBundle(code)) }
+        }
         try home.prepare()
         let facts = SessionFacts(session: plan.id, title: title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, commitBase: try await saves.lastCommit(of: title), created: Date())
         let folder = try SessionFolder.create(facts, in: sessions)
@@ -103,7 +112,8 @@ public actor GameAppRuntime: EngineRuntime {
             let players = named.compactMap { slot in users[slot].map { GamePlayer(id: $0, name: plan.users[slot]?.name ?? "", isPlaying: $0 == playing) } }
             let launch = try game.launch(players, inheriting: ProcessInfo.processInfo.environment)
             let pid = try await keeper.start(SessionJob(launch: launch, sends: sends, pace: pace), in: folder, of: engine)
-            return follow(GameAppSession(facts, folder: folder, pid: pid, quitsWhenAsked: home.quitsWhenAsked, modsLeftOut: modsLeftOut(of: plan.overlays)))
+            guard let played = launcher.running(pid, alive: AliveLock(file: folder.alive)) else { throw Reason.launchFailed.with(["phase": "keeper"]) }
+            return follow(GameAppSession(facts, folder: folder, game: played, quitsWhenAsked: home.quitsWhenAsked, modsLeftOut: modsLeftOut(of: plan.overlays)))
         } catch {
             try? FileManager.default.removeItem(at: folder.url)
             throw error
@@ -142,8 +152,8 @@ public actor GameAppRuntime: EngineRuntime {
     }
 
     private func adopt(_ folder: SessionFolder, _ facts: SessionFacts) -> GameAppSession? {
-        guard starting != facts.title, folder.isAlive, let pid = folder.readProcessID(), let record = folder.readPlayed() else { return nil }
-        return follow(GameAppSession(facts, folder: folder, pid: pid, quitsWhenAsked: settler.home(record, of: facts.title).quitsWhenAsked))
+        guard starting != facts.title, folder.isAlive, let pid = folder.readProcessID(), let record = folder.readPlayed(), let game = launcher.running(pid, alive: AliveLock(file: folder.alive)) else { return nil }
+        return follow(GameAppSession(facts, folder: folder, game: game, quitsWhenAsked: settler.home(record, of: facts.title).quitsWhenAsked))
     }
 
     public func unsettledSessions() async -> [SessionEvidence] {
@@ -218,4 +228,3 @@ public actor GameAppRuntime: EngineRuntime {
         return names.filter { !$0.hasPrefix(".") }.sorted().map { SessionFolder(url: sessions.appendingPathComponent($0, isDirectory: true)) }
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if os(macOS) || os(Linux)
 import Foundation
 import PotooInterface
 import PotooNxnative
@@ -41,4 +40,3 @@ extension NxnativePlaces {
         root.appendingPathComponent(engine.rawValue, isDirectory: true)
     }
 }
-#endif

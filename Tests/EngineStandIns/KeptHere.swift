@@ -4,21 +4,9 @@ import PotooInterface
 import PotooNxnative
 import PotooSaveSync
 
-/// Looks after a game in the test's own process, over saves only that process has.
-package struct KeptHere: SessionKeeper {
-    private let keeping: SessionKeeping
-
-    package init(_ games: any FollowedGames, saves: any SharedSaves) {
-        keeping = SessionKeeping(games, saves: saves, history: HistoryWriter(ICloudFiles()))
-    }
-
-    package func start(_ folder: SessionFolder, of engine: EngineID, held: FileHandle) async throws(Reason) {
-        let mine = FileHandle(fileDescriptor: dup(held.fileDescriptor), closeOnDealloc: true)
-        let last = try await keeping.start(folder)
-        Task {
-            await last.value
-            AliveLock.letGo(mine)
-        }
+extension KeptHere {
+    package init(_ games: any FollowedGames, saves: any SharedSaves, launcher: any GameLauncher = ChildGames()) {
+        self.init(SessionKeeping(games, saves: saves, history: HistoryWriter(ICloudFiles()), launcher: launcher))
     }
 }
 

@@ -77,6 +77,6 @@ package struct S2ArmStandIn: StandIn {
     }
 
     private func runtime(saves: any SharedSaves, keeper: any SessionKeeper, pace: SessionPace = pace) -> GameAppRuntime {
-        GameAppRuntime(S2ArmEngine(), root: places, saves: saves, keeper: keeper, pace: pace)
+        GameAppRuntime(S2ArmEngine(), root: places, saves: saves, keeper: keeper, launcher: ChildGames(), pace: pace)
     }
 }

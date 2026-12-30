@@ -27,7 +27,7 @@ public enum SessionProgram {
         Log.send(to: LiveLog(folder: logs, subsystem: Bundle.main.bundleIdentifier ?? "potoo-session"))
         let log = Log("session-program")
         do throws(Reason) {
-            let last = try await SessionKeeping(games, saves: saves, history: HistoryWriter(ICloudFiles())).start(arguments.folder)
+            let last = try await SessionKeeping(games, saves: saves, history: HistoryWriter(ICloudFiles()), launcher: ChildGames()).start(arguments.folder)
             log.note("session=\(arguments.folder.url.lastPathComponent) game=\(arguments.folder.readProcessID().map(String.init) ?? "-")")
             answer(nil)
             await last.value

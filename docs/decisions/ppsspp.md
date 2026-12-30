@@ -18,3 +18,11 @@ On a Mac (`PotooPPSSPP`):
 - A game runs in PPSSPP's own process, as every engine's games do there, because only an app that is signed for it may generate code, and a crash then leaves Potoo running. The branch brings that app: a window, sound and controls around the same library.
 - Every player has a memory stick of their own in the game's folder, and only its `PSP/SAVEDATA` is the save. PPSSPP keeps its shader cache on the stick too, so clearing the cache has to look there.
 - The app says on its output when it shows the first picture and when everything is saved and stopped. A keeper that lost the game reads the end from there.
+
+On iPhone and iPad (the same module, `InApp`):
+
+- The game runs in Potoo, and everything around the engine is the runtime the Mac's game apps use (`PotooGameApps`). A `GameLauncher` says how a device runs such games: as programs of their own (`ChildGames`) or inside the app (`PSPGames`). So saves, their history and what is sent have one implementation.
+- Leaving the app pauses the game, and iOS may suspend Potoo soon after, so what was saved is kept and sent before it says it is ready for that.
+- One loaded copy of the framework plays one game after another, because ending a game frees everything. It needs no fresh copy for each start, as nxnative's does.
+- PPSSPP may not generate code there, so it interprets the game's.
+- The buttons on the screen are the system's `TouchController`, which looks and feels like other games' and reaches the game as one more controller. They go away while a real controller is connected.

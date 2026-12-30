@@ -65,6 +65,6 @@ package struct MacNativeStandIn: StandIn {
     private var engine: MacNativeEngine { MacNativeEngine(screenshots: root.appendingPathComponent("Pictures/Potoo", isDirectory: true)) }
 
     private func runtime(saves: any SharedSaves, keeper: any SessionKeeper, pace: SessionPace) -> GameAppRuntime {
-        GameAppRuntime(engine, root: places, saves: saves, keeper: keeper, pace: pace)
+        GameAppRuntime(engine, root: places, saves: saves, keeper: keeper, launcher: ChildGames(), pace: pace)
     }
 }

@@ -3,15 +3,39 @@ import PotooGameApps
 import PotooInterface
 import PotooPSP
 
+/// What the engine is on this device: an app of its own, which may generate code, or a framework in Potoo, which may not.
+package enum PSPForm: Sendable {
+    case app
+    case framework
+
+    package static var here: PSPForm {
+        #if os(iOS)
+        .framework
+        #else
+        .app
+        #endif
+    }
+}
+
 package struct PSPEngine: GameAppEngine {
     package let id: EngineID = .ppsspp
     package let minimumOS = OSVersion(26)
-    package let capabilities: Set<Capability> = []
+    private let form: PSPForm
 
-    package init() {}
+    package init(_ form: PSPForm = .here) {
+        self.form = form
+    }
+
+    package var capabilities: Set<Capability> { form == .framework ? [.inGameOverlay] : [] }
+
+    package func runs(on device: DeviceClass) -> Bool { (device == .mac) == (form == .app) }
+
+    package func codeInApp(of install: URL) -> URL? {
+        form == .framework ? install.appendingPathComponent(PSPGame.framework, isDirectory: true) : nil
+    }
 
     package func game(in install: URL, title: URL) throws(Reason) -> any GameApp {
-        try PSPApp(in: install, title: title)
+        try PSPApp(in: install, title: title, form: form)
     }
 
     package func home(_ name: String, title: URL) -> any GameAppHome {

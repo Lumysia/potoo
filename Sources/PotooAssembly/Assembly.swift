@@ -132,7 +132,7 @@ public enum Assembly {
     #if os(macOS)
     private static func apps(beside nxnative: NxnativeRuntime, places: NxnativePlaces, keeper: KeeperProgram) -> [EngineDescriptor] {
         let apps: [(engine: any GameAppEngine, name: String)] = [(MacNativeEngine(screenshots: places.screenshots), "MacNativeGames"), (S2ArmEngine(), "S2Arm")]
-        return apps.map { EngineDescriptor(id: $0.engine.id, name: $0.name, runtime: GameAppRuntime($0.engine, places: places, saves: nxnative, keeper: keeper), mods: $0.engine.capabilities) }
+        return apps.map { EngineDescriptor(id: $0.engine.id, name: $0.name, runtime: GameAppRuntime($0.engine, places: places, saves: nxnative, keeper: keeper, launcher: ChildGames()), mods: $0.engine.capabilities) }
     }
     #endif
 

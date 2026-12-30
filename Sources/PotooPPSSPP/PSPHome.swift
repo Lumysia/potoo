@@ -3,13 +3,13 @@ import PotooGameApps
 import PotooInterface
 import PotooNxnative
 
-/// What a PSP game leaves on this Mac. Every player has a memory stick of their own.
+/// What a PSP game leaves on this device. Every player has a memory stick of their own.
 struct PSPHome: GameAppHome {
-    private static let ended = "ended", failed = "failed: "
+    static let shown = "first frame", ended = "ended", failed = "failed: "
 
     let title: URL
     let name = ""
-    let firstFrame = "first frame"
+    let firstFrame = Self.shown
     let quitsWhenAsked = true
     let keepsSavesWhole = false
 

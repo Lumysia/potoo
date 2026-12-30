@@ -3,11 +3,6 @@ import Darwin
 import PotooInterface
 import UIKit
 
-@MainActor package protocol InProcessGame: EndableGame, Sendable {
-    func focus(_ event: GameFocus.Event)
-    func holdInput(_ hold: Bool)
-}
-
 /// A game running in this process, in front of the app or behind it.
 @MainActor package final class FrameworkFocus: Sendable {
     private let game: any InProcessGame

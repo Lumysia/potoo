@@ -1,4 +1,3 @@
-#if os(macOS) || os(Linux)
 import Foundation
 import PotooInterface
 import PotooNxnative
@@ -15,19 +14,18 @@ final class GameAppSession: EngineSession {
     let title: TitleID
     let folder: SessionFolder
     private let facts: SessionFacts
-    private let game: PlayedGame
+    private let game: any RunningGame
     private let quitsWhenAsked: Bool
     private let modsLeftOut: [WorkshopEntryID]
     private let told = ReplayLog<EngineEvent>()
     private let state: Mutex<State>
 
-    init(_ facts: SessionFacts, folder: SessionFolder, pid: Int32, quitsWhenAsked: Bool, modsLeftOut: [WorkshopEntryID] = []) {
+    init(_ facts: SessionFacts, folder: SessionFolder, game: any RunningGame, quitsWhenAsked: Bool, modsLeftOut: [WorkshopEntryID] = []) {
         id = facts.session
         title = facts.title
         self.facts = facts
         self.folder = folder
-        let alive = AliveLock(file: folder.alive)
-        game = PlayedGame(pid: pid) { alive.isHeld }
+        self.game = game
         self.quitsWhenAsked = quitsWhenAsked
         self.modsLeftOut = modsLeftOut
         state = Mutex(State(history: SessionHistory(base: facts.commitBase)))
@@ -60,7 +58,7 @@ final class GameAppSession: EngineSession {
 
     func events() -> AsyncStream<EngineEvent> { told.stream() }
 
-    func overlayRequests() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
+    func overlayRequests() -> AsyncStream<Void> { game.overlayRequests() }
 
     func lan() async -> (any LANPort)? { nil }
 
@@ -76,13 +74,12 @@ final class GameAppSession: EngineSession {
         case .stop:
             folder.markStopping()
             await game.stop(asking: quitsWhenAsked)
-        case .overlay:
-            break
+        case .overlay(let state):
+            await game.overlay(state)
         case .bringForward:
-            guard await GameProcess.bringForward(game.pid) else { throw Reason.unsupported.with(["command": "bring-forward"]) }
+            guard await game.bringForward() else { throw Reason.unsupported.with(["command": "bring-forward"]) }
         default:
             throw Reason.unsupported.with(["command": "engine"])
         }
     }
 }
-#endif

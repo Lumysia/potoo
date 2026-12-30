@@ -14,7 +14,9 @@ package struct NxnativeGames: FollowedGames {
         let folder: SessionFolder
         let control: ControlSocket?
 
-        func play(_ game: PlayedGame) {}
+        func play(_ game: any RunningGame) {}
+
+        func settle() {}
 
         func finish(_ exit: ExitRecord?, seen: Date?) {
             control?.remove()
