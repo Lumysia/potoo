@@ -1,0 +1,34 @@
+import Foundation
+import PotooInterface
+
+extension GamePlatform {
+    public static let psp = GamePlatform(id: "psp", name: "PSP") { PSPCode.isDisc($0) || PSPCode.isHomebrew($0) }
+}
+
+extension PackageFormat {
+    public static let pspDisc = PackageFormat("psp-disc", endings: ["iso", "cso", "chd"])
+    public static let pspPackage = PackageFormat("psp-package", endings: ["pbp"])
+}
+
+/// What a PSP game is called after `PSP-`: its disc id, or for homebrew a digest of its title.
+///
+/// Homebrew carries whatever disc id its tools put in, the same one for most of it, so its own says
+/// nothing. Its title stays the same from one version to the next.
+public enum PSPCode {
+    private static let homebrew = "HB", digits = 12
+
+    public static func isDisc(_ code: String) -> Bool {
+        code.count == 9 && code.prefix(4).allSatisfy { $0.isASCII && $0.isLetter } && code.dropFirst(4).allSatisfy { $0.isASCII && $0.isNumber }
+    }
+
+    public static func isHomebrew(_ code: String) -> Bool {
+        code.count == homebrew.count + digits && code.hasPrefix(homebrew) && code.dropFirst(homebrew.count).allSatisfy(\.isHexDigit)
+    }
+
+    /// Nil for a title without any letter in it.
+    public static func homebrew(titled title: String) -> String? {
+        let words = title.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard !words.isEmpty, let hex = Digest.sha256(of: Data(words.utf8)).rawValue.split(separator: ":").last else { return nil }
+        return homebrew + hex.prefix(digits).uppercased()
+    }
+}

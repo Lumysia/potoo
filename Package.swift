@@ -95,6 +95,10 @@ let package = Package(
         .target(name: "NXNativeBuild", dependencies: ["EngineTools", "PotooBuildHost", "PotooConsole", "PotooInterface", "PotooNxnative", "PotooParts"], swiftSettings: concurrency),
         .target(name: "MacNativeBuild", dependencies: ["EngineTools", "PotooBuildHost", "PotooConsole", "PotooInterface", "PotooMacNative", "PotooNxnative", "PotooParts"], swiftSettings: concurrency),
         .target(name: "S2ArmBuild", dependencies: ["EngineTools", "PotooBuildHost", "PotooConsole", "PotooInterface", "PotooNxnative", "PotooParts", "PotooS2Arm"], swiftSettings: concurrency),
+        .target(name: "PotooPSP", dependencies: ["PotooInterface"], swiftSettings: concurrency),
+        .testTarget(name: "PotooPSPTests", dependencies: ["PotooInterface", "PotooPSP"], swiftSettings: concurrency),
+        .target(name: "PSPBuild", dependencies: ["EngineTools", "PotooBuildHost", "PotooInterface", "PotooParts", "PotooPSP"], swiftSettings: concurrency),
+        .testTarget(name: "PSPBuildTests", dependencies: ["EngineTools", "PSPBuild", "PotooBuildHost", "PotooInterface", "PotooParts", "PotooPSP"], swiftSettings: concurrency),
         .target(
             name: "PotooBuildClient",
             dependencies: ["PotooInterface", "PotooBurrow", .product(name: "BurrowCore", package: "burrow")],
