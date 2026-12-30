@@ -15,8 +15,10 @@ package struct EngineFolders: Sendable {
 
     package var sessions: URL { root.appendingPathComponent("sessions", isDirectory: true) }
 
+    package var titles: URL { root.appendingPathComponent("titles", isDirectory: true) }
+
     package func title(_ title: TitleID) -> URL {
-        root.appendingPathComponent("titles", isDirectory: true).appendingPathComponent(title.rawValue, isDirectory: true)
+        titles.appendingPathComponent(title.rawValue, isDirectory: true)
     }
 
     package func cache(of title: TitleID) -> URL {

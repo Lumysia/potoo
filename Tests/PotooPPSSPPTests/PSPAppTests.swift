@@ -57,6 +57,28 @@ import Testing
         #expect(FileManager.default.fileExists(atPath: cheats.appendingPathComponent("ULUS10041.ini").path))
     }
 
+    @Test func aGameFindsTheSavesOfOtherPSPGames() async throws {
+        let game = try PSPStandIn()
+        defer { game.remove() }
+        game.saves.shelf.withLock { shelf in
+            shelf.others = [
+                "PSP-ULUS10001": ["ULUS10001END": "first", "ULUS10002END": "changed by another"],
+                "PSP-ULUS10002": ["ULUS10002END": "second"],
+                "0100000000001000": ["ULUS10003END": "not a PSP game's"],
+            ]
+        }
+        let runtime = game.runtime()
+        _ = try await game.play(game.plan("frame save:mine exit:0"), on: runtime)
+        let config = try Wire.decode(PSPApp.Config.self, from: Data(#require(game.read("config")).utf8))
+        let stick = URL(fileURLWithPath: try #require(config.others)).appendingPathComponent(PSPSaves.stick)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: stick.path).sorted() == ["ULUS10001END", "ULUS10002END"])
+        #expect(ShelfOfSaves.text(in: stick.appendingPathComponent("ULUS10002END")) == "second")
+        #expect(game.saves.here == [mine: "mine"])
+        game.saves.shelf.withLock { $0.others = [:] }
+        _ = try await game.play(game.plan("frame exit:0"), on: runtime)
+        #expect(try Wire.decode(PSPApp.Config.self, from: Data(#require(game.read("config")).utf8)).others == nil)
+    }
+
     @Test func theMemoryStickShowsTheUpdateAndAddOnsBesideTheGamesOwnFiles() throws {
         let game = try PSPStandIn()
         defer { game.remove() }

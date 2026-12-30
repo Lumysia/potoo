@@ -9,6 +9,8 @@ package final class ShelfOfSaves: SharedSaves {
         package var here: [SavePart: String] = [:]
         package var cloud: [SavePart: String] = [:]
         package var allowed: [SavePart: String?] = [:]
+        /// What other games keep: the folders of their saves, each with a text.
+        package var others: [TitleID: [String: String]] = [:]
         package var commit = 0
         package var holder: PersonRef?
         package var parked: [[SavePart: String]] = []
@@ -43,7 +45,7 @@ package final class ShelfOfSaves: SharedSaves {
     }
 
     package func saveReport(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) async throws(Reason) -> SaveReport {
-        shelf.withLock { SaveReport(local: Self.version($0.here[part]), cloud: cloud == nil ? nil : Self.version($0.cloud[part]), agreed: ($0.allowed[part] ?? nil).map { Digest($0) }) }
+        shelf.withLock { SaveReport(local: Self.version($0.others[title]?.values.joined() ?? $0.here[part]), cloud: cloud == nil ? nil : Self.version($0.cloud[part]), agreed: ($0.allowed[part] ?? nil).map { Digest($0) }) }
     }
 
     package func exportCloudSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to folder: URL) async throws(Reason) {
@@ -52,6 +54,18 @@ package final class ShelfOfSaves: SharedSaves {
     }
 
     package func exportLocalSave(of title: TitleID, part: SavePart, to folder: URL) async throws(Reason) {
+        if let kept = shelf.withLock({ $0.others[title] }) {
+            for (name, text) in kept {
+                let save = SaveCopy.save(in: folder).appendingPathComponent(name, isDirectory: true)
+                do {
+                    try FileManager.default.createDirectory(at: save, withIntermediateDirectories: true)
+                    for file in ["PARAM.SFO", Self.file] { try Data(text.utf8).write(to: save.appendingPathComponent(file)) }
+                } catch {
+                    throw Reason(error)
+                }
+            }
+            return
+        }
         guard let text = here[part] else { throw Reason.notFound }
         try Self.write(text, to: folder)
     }
@@ -85,6 +99,7 @@ package final class ShelfOfSaves: SharedSaves {
 
     package func digest(ofSave folder: URL) async throws(Reason) -> Digest? { Self.text(in: folder).map { Digest($0) } }
     package func consoleUsers(of plan: SessionPlan) async -> [UserSlot: String] { Self.users }
+    package func keptTitles() async -> [TitleID] { shelf.withLock { Array($0.others.keys) } }
     package func lastCommit(of title: TitleID) async throws(Reason) -> Int { shelf.withLock { $0.commit } }
     package func recordCommit(_ number: Int, of title: TitleID) async throws(Reason) { shelf.withLock { $0.commit = max($0.commit, number) } }
     package func eraseSave(of title: TitleID, part: SavePart) async throws(Reason) { shelf.withLock { $0.here[part] = nil } }

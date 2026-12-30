@@ -6,7 +6,8 @@ import PotooPSP
 /// Saves as a memory stick holds them: a folder for each in `PSP/SAVEDATA`, its name starting with
 /// the disc id of its game.
 struct PSPSaves: OutsideSaves {
-    private static let stick = "PSP/SAVEDATA", header = "PARAM.SFO", installed = "GAME", depth = 7
+    static let stick = "PSP/SAVEDATA"
+    private static let header = "PARAM.SFO", installed = "GAME", depth = 7
 
     func path(of copies: SaveCopies, _ kind: SaveKind) -> String {
         "\(copies.title.rawValue)/\(Self.folderName(copies.player))/\(Self.stick)"
@@ -32,6 +33,8 @@ struct PSPSaves: OutsideSaves {
         let pieces = children(of: folder)
         return pieces.isEmpty ? nil : OutsideSave(title: title, player: player.lastPathComponent, pieces: pieces)
     }
+
+    static func kept(in stick: URL) -> [URL] { children(of: stick).filter(isSave) }
 
     /// Data a game installed has the same header, in `PSP/GAME`.
     private static func isSave(_ folder: URL) -> Bool {

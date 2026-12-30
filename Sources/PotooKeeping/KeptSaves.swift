@@ -126,6 +126,10 @@ package final class KeptSaves: SharedSaves {
         DeviceUID.all(of: plan, device: DeviceUID.device(places))
     }
 
+    package func keptTitles() -> [TitleID] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: places.titles.path)) ?? []).filter { !$0.hasPrefix(".") }.sorted().map { TitleID($0) }
+    }
+
     package func lastCommit(of title: TitleID) throws(Reason) -> Int {
         let kept = SessionFolder.all(in: places.sessions).compactMap { folder -> Int? in
             guard let facts = folder.readFacts(), facts.title == title else { return nil }

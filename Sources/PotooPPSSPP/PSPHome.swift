@@ -19,6 +19,8 @@ struct PSPHome: GameAppHome {
     var data: URL { title.appendingPathComponent("data", isDirectory: true) }
     var config: URL { title.appendingPathComponent("game.json") }
     var settings: URL { title.appendingPathComponent("settings.json") }
+    /// A second memory stick, with copies of the player's saves of other games.
+    var others: URL { title.appendingPathComponent("others", isDirectory: true) }
     private var cheats: URL { title.appendingPathComponent("cheats", isDirectory: true) }
     private var textures: URL { title.appendingPathComponent("textures", isDirectory: true) }
     var log: URL { title.appendingPathComponent("game.log") }
@@ -48,6 +50,33 @@ struct PSPHome: GameAppHome {
     func lay(settings: [SettingID: SettingValue]) throws(Reason) { try PSPSettings.write(settings, to: self.settings) }
 
     func change(_ setting: SettingID, to value: SettingValue) throws(Reason) { try PSPSettings.change(setting, to: value, in: settings) }
+
+    func looks(for title: TitleID) -> Bool { GamePlatform.psp.has(title) }
+
+    /// A game can keep a changed copy of another's save, so each save comes from its own game first.
+    func lay(others saves: [TitleID: URL]) throws(Reason) {
+        let manager = FileManager.default, stick = others.appendingPathComponent(PSPSaves.stick, isDirectory: true)
+        do {
+            if manager.fileExists(atPath: others.path) { try manager.removeItem(at: others) }
+        } catch {
+            throw Reason(error)
+        }
+        do {
+            var found: [(save: URL, isOwn: Bool)] = []
+            for (title, folder) in saves.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+                let disc = PSPCode.disc(of: title)
+                for save in PSPSaves.kept(in: folder) { found.append((save, disc.map(save.lastPathComponent.hasPrefix) ?? false)) }
+            }
+            guard !found.isEmpty else { return }
+            try manager.createDirectory(at: stick, withIntermediateDirectories: true)
+            for (save, _) in found.filter(\.isOwn) + found.filter({ !$0.isOwn }) {
+                let place = stick.appendingPathComponent(save.lastPathComponent, isDirectory: true)
+                if !manager.fileExists(atPath: place.path) { try manager.copyItem(at: save, to: place) }
+            }
+        } catch {
+            try? manager.removeItem(at: others)
+        }
+    }
 
     /// Shows a player's memory stick what is the same for everyone here: the game's cheats and
     /// textures, and the files that belong to it.
