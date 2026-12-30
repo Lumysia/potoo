@@ -3,6 +3,7 @@ import Foundation
 import NxnativeSaveSync
 import PotooInterface
 import Testing
+@testable import PotooKeeping
 @testable import PotooNxnative
 
 struct Shelf {
@@ -14,7 +15,7 @@ struct Shelf {
 
     init() throws {
         root = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-store-\(UUID().uuidString)", isDirectory: true)
-        store = SaveStore(places: NxnativePlaces(root: root.appendingPathComponent("engine"), caches: root.appendingPathComponent("caches")), cloudWait: .seconds(1))
+        store = SaveStore(places: EngineFolders(root: root.appendingPathComponent("engine"), caches: root.appendingPathComponent("caches")), cloudWait: .seconds(1))
         try FileManager.default.createDirectory(at: titleFolder, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: oldCloud, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: store.places.caches, withIntermediateDirectories: true)

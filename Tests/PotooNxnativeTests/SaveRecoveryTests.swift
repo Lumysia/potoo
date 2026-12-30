@@ -2,6 +2,7 @@
 import Foundation
 import PotooInterface
 import Testing
+@testable import PotooKeeping
 @testable import PotooNxnative
 
 struct DataFileHash: StandInSaves {

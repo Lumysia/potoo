@@ -2,6 +2,7 @@
 import Foundation
 import PotooConsole
 import PotooInterface
+import PotooKeeping
 import PotooNxnative
 import PotooRoomServer
 import PotooSigning
@@ -23,17 +24,17 @@ import PotooS2Arm
 extension EngineSet {
     static func nxnative(at place: EnginePlace) -> EngineSet {
         NxnativeRuntime.prepareProcess()
-        let places = NxnativePlaces(root: place.root.appendingPathComponent("Engine", isDirectory: true), caches: place.caches, screenshots: place.screenshots)
-        let signer = signer(root: place.root)
+        let places = EngineFolders(root: place.root.appendingPathComponent("Engine", isDirectory: true), caches: place.caches, screenshots: place.screenshots)
+        let saves = KeptSaves(places: places), signer = signer(root: place.root)
         #if os(macOS)
         let keeper = KeeperProgram(Bundle.main.bundleURL.appending(path: "Contents/MacOS/potoo-session"), places: places)
-        let runtime = NxnativeRuntime(places: places, signer: signer, keeper: keeper)
-        let beside = gameApps(screenshots: place.screenshots).map { EngineDescriptor(id: $0.engine.id, name: $0.name, runtime: GameAppRuntime($0.engine, places: places, saves: runtime, keeper: keeper, launcher: ChildGames()), mods: $0.engine.capabilities, savesOf: $0.savesOf) }
+        let runtime = NxnativeRuntime(saves: saves, signer: signer, keeper: keeper)
+        let beside = gameApps(screenshots: place.screenshots).map { EngineDescriptor(id: $0.engine.id, name: $0.name, runtime: GameAppRuntime($0.engine, places: places, saves: saves, keeper: keeper, launcher: ChildGames()), mods: $0.engine.capabilities, savesOf: $0.savesOf) }
         #else
-        let runtime = NxnativeRuntime(places: places, signer: signer, history: place.history)
+        let runtime = NxnativeRuntime(saves: saves, signer: signer, history: place.history)
         var beside: [EngineDescriptor] = []
         #if ENGINE_PPSSPP
-        beside.append(ppsspp(places: places, saves: runtime, signer: signer, history: place.history))
+        beside.append(ppsspp(places: places, saves: saves, signer: signer, history: place.history))
         #endif
         #endif
         var platforms: [GamePlatform] = [.nintendoSwitch]
@@ -73,7 +74,7 @@ extension EngineSet {
         return apps
     }
     #elseif ENGINE_PPSSPP
-    private static func ppsspp(places: NxnativePlaces, saves: NxnativeRuntime, signer: DeviceSigner, history: any SaveHistoryWriter) -> EngineDescriptor {
+    private static func ppsspp(places: EngineFolders, saves: any SharedSaves, signer: DeviceSigner, history: any SaveHistoryWriter) -> EngineDescriptor {
         let rooms = PSPRooms(), engine = PSPEngine(rooms: rooms), launcher = PSPGames(rooms)
         let keeper = KeptHere(SessionKeeping(GameKeeper(engine, places: places, saves: saves), saves: saves, history: history, launcher: launcher))
         let runtime = GameAppRuntime(engine, places: places, saves: saves, keeper: keeper, launcher: launcher, signer: signer)

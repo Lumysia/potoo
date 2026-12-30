@@ -1,4 +1,3 @@
-import Crypto
 import Foundation
 import PotooInterface
 
@@ -8,7 +7,6 @@ import Darwin
 import Glibc
 #endif
 
-/// Short, since a socket's address holds little more than a hundred bytes.
 package struct ControlSocket: Sendable {
     let path: String
 
@@ -17,12 +15,7 @@ package struct ControlSocket: Sendable {
     }
 
     init(session: SessionID, in folder: URL = FileManager.default.temporaryDirectory) {
-        path = Self.path(of: session, named: "potoo", in: folder)
-    }
-
-    package static func path(of session: SessionID, named kind: String, in folder: URL = FileManager.default.temporaryDirectory) -> String {
-        let name = SHA256.hash(data: Data(session.rawValue.utf8)).prefix(6).map { String(format: "%02x", $0) }.joined()
-        return folder.appendingPathComponent("\(kind)-\(name).sock").path
+        path = session.socketPath(named: "potoo", in: folder)
     }
 
     func ask(_ request: String, patience: Duration = ControlLine.patience) async -> String? {

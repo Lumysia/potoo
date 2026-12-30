@@ -5,7 +5,7 @@ import NxnativeSaveSync
 import PotooInterface
 
 struct SaveStore: Sendable {
-    let places: NxnativePlaces
+    let places: EngineFolders
     var cloudWait: Duration = .seconds(10)
 
     private static let noCloud = "0"

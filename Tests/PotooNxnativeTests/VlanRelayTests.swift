@@ -3,6 +3,7 @@ import NxnativeVlanEngine
 import PotooInterface
 import PotooLoopback
 import Testing
+@testable import PotooKeeping
 @testable import PotooNxnative
 #if canImport(Darwin)
 import Darwin

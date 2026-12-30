@@ -1,10 +1,11 @@
 import Foundation
 import PotooInterface
+@testable import PotooKeeping
 @testable import PotooNxnative
 
 /// The engine's own save sync builds on Apple's systems only. Elsewhere this keeps the same folders by the same rule: only the cloud save last seen is replaced, or the damaged file the player gave up, and a save in the cloud is one file, replaced in one step.
 struct FolderSaves: SaveCalls {
-    let places: NxnativePlaces
+    let places: EngineFolders
 
     private func live(_ title: TitleID, _ part: SavePart) -> URL {
         let suffix = switch part {

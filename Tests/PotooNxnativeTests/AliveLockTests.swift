@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import PotooKeeping
 @testable import PotooNxnative
 
 struct AliveLockTests {

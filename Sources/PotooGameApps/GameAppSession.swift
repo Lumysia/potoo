@@ -1,6 +1,6 @@
 import Foundation
 import PotooInterface
-import PotooNxnative
+import PotooKeeping
 import Synchronization
 
 /// A game app's session as the app sees it: told from the session's folder, which its keeper writes.

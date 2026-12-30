@@ -2,6 +2,7 @@ import Foundation
 import PotooBuildHost
 import PotooGameApps
 import PotooInterface
+import PotooKeeping
 import PotooNxnative
 import PotooParts
 @testable import PotooS2Arm
@@ -70,7 +71,7 @@ package struct S2ArmStandIn: StandIn {
         if kinds == [.device] { mark(.device) }
     }
 
-    package func runtime(beside nxnative: NxnativeRuntime, pace: SessionPace) -> any EngineRuntime { runtime(saves: nxnative, keeper: KeeperProgram.standIn(in: root), pace: pace) }
+    package func runtime(beside nxnative: NxnativeRuntime, pace: SessionPace) -> any EngineRuntime { runtime(saves: nxnative.saves, keeper: KeeperProgram.standIn(in: root), pace: pace) }
 
     package func runtime(saves: any SharedSaves) -> GameAppRuntime {
         runtime(saves: saves, keeper: KeptHere(GameKeeper(S2ArmEngine(), root: places, saves: saves), saves: saves))

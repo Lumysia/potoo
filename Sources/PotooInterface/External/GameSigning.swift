@@ -49,3 +49,10 @@ public protocol GameSigning: Sendable {
     func importCertificate(_ file: Data, password: String) async throws(Reason)
     func removeCertificate() async throws(Reason)
 }
+
+/// Signs code that came to this device, so the system runs it.
+public protocol BundleSigner: Sendable {
+    func prepare(bundle: URL) throws(Reason)
+    /// Why this device can't run the bundle's code, nil when it can.
+    func blocker(ofBundle bundle: URL) -> Reason?
+}

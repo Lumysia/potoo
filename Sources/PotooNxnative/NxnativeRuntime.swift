@@ -1,6 +1,7 @@
 import Foundation
 import PotooInProcess
 import PotooInterface
+import PotooKeeping
 import PotooParts
 import PotooSigning
 
@@ -29,43 +30,49 @@ public actor NxnativeRuntime: EngineRuntime {
     static let keptLogs = 4
 
     public nonisolated let engine: EngineID = .nxnative
-    let places: NxnativePlaces
     let signer: DeviceSigner
     private let starter: any GameStarter
     private let pace: SessionPace
-    let saves: any SaveCalls
+    package nonisolated let saves: KeptSaves
     private let history: (any SaveHistoryWriter)?
-    var running: [SessionID: Running] = [:]
+    var running: [SessionID: Running] = [:] {
+        didSet { sayWhatIsPlayed() }
+    }
     private var ending: Set<SessionID> = []
-    private var starting: TitleID?
-    nonisolated let saveWork = Turns<TitleID>()
+    private var starting: TitleID? {
+        didSet { sayWhatIsPlayed() }
+    }
     private var known: [GameCode: [LaunchEnvironment.Switch: Bool]] = [:]
 
     #if os(iOS)
-    public init(places: NxnativePlaces, signer: DeviceSigner, history: any SaveHistoryWriter) {
-        self.init(places: places, signer: signer, starter: FrameworkStarter(copies: places.caches.appendingPathComponent("frameworks", isDirectory: true)), history: history)
+    package init(saves: KeptSaves, signer: DeviceSigner, history: any SaveHistoryWriter) {
+        self.init(saves: saves, signer: signer, starter: FrameworkStarter(copies: saves.places.caches.appendingPathComponent("frameworks", isDirectory: true)), history: history)
     }
     #else
-    /// Without a keeper it starts no games and only keeps the saves.
-    package init(places: NxnativePlaces, signer: DeviceSigner = .none, keeper: (any SessionKeeper)? = nil) {
-        self.init(places: places, signer: signer, starter: KeptStarter(keeper: keeper))
+    package init(saves: KeptSaves, signer: DeviceSigner = .none, keeper: (any SessionKeeper)? = nil) {
+        self.init(saves: saves, signer: signer, starter: KeptStarter(keeper: keeper))
     }
     #endif
 
-    init(places: NxnativePlaces, signer: DeviceSigner = .none, starter: any GameStarter, pace: SessionPace = SessionPace(), saves: (any SaveCalls)? = nil, history: (any SaveHistoryWriter)? = nil) {
-        self.places = places
+    init(saves: KeptSaves, signer: DeviceSigner = .none, starter: any GameStarter, pace: SessionPace = SessionPace(), history: (any SaveHistoryWriter)? = nil) {
+        self.saves = saves
         self.signer = signer
         self.starter = starter
         self.pace = pace
-        self.saves = saves ?? platformSaveCalls(places)
         self.history = history
+    }
+
+    nonisolated var places: EngineFolders { saves.places }
+
+    private func sayWhatIsPlayed() {
+        saves.play(Set(running.values.map(\.title) + [starting].compactMap(\.self)))
     }
 
     public func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession {
         guard running.isEmpty, starting == nil else { throw Reason.busy }
         starting = plan.build.title
         defer { starting = nil }
-        await saveWork.take(plan.build.title) {}
+        await saves.work.take(plan.build.title) {}
         let layout = GameLayout(folder: plan.build.folder)
         if plan.online != nil {
             guard await knows(.vlanPorts, layout.code) else { throw Reason.engineTooOldForRooms }
@@ -74,7 +81,7 @@ public actor NxnativeRuntime: EngineRuntime {
         if plan.online != nil, let mod = mods.lanMod { throw Reason.modNotInRooms.with(["mod": mod]) }
         let kinds = await saveKinds(of: plan.build)
         try await offThePool { [signer] () throws(Reason) in try layout.prepareCode(with: signer) }
-        let facts = SessionFacts(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, commitBase: try lastCommitNumber(of: plan.build.title), created: Date())
+        let facts = SessionFacts(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, commitBase: try saves.lastCommit(of: plan.build.title), created: Date())
         do {
             try FileManager.default.createDirectory(at: places.sessions, withIntermediateDirectories: true)
         } catch {
@@ -85,7 +92,7 @@ public actor NxnativeRuntime: EngineRuntime {
         var tail: EventsTail?
         var alive: FileHandle?
         do throws(Reason) {
-            let sends = try await SaveAgreement(plan, kinds: kinds, folder: folder, saves: StartingSaves(calls: saves)).reach()
+            let sends = try await SaveAgreement(plan, kinds: kinds, folder: folder, saves: StartingSaves(calls: saves.calls)).reach()
             let settings = try LauncherSettings(contentsOf: layout.launcherList)
             let friends = LaunchEnvironment.hasFriendList(plan) ? try SessionFriends(file: folder.friends, friends: plan.friends, online: plan.online) : nil
             try mods.lay(build: plan.build.folder, in: folder.url)
@@ -111,7 +118,7 @@ public actor NxnativeRuntime: EngineRuntime {
             session.attach(control, settings: settings)
             var here: KeptHere?
             if let alive {
-                let sender = sends.flatMap { sends in history.map { SessionSender(sends, in: folder, facts, saves: self, history: $0, pace: pace) } }
+                let sender = sends.flatMap { sends in history.map { SessionSender(sends, in: folder, facts, saves: saves, history: $0, pace: pace) } }
                 here = KeptHere(alive: alive, heartbeat: folder.beating(every: pace.beat), sender: sender)
                 await sender?.start()
             }
@@ -142,7 +149,7 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     public func unsettledSessions() async -> [SessionEvidence] {
-        sessionFolders().compactMap { folder -> SessionEvidence? in
+        SessionFolder.all(in: places.sessions).compactMap { folder -> SessionEvidence? in
             guard let facts = folder.readFacts(), running[facts.session] == nil, !folder.isAlive else { return nil }
             return settledHistory(of: folder, facts: facts).evidence(facts, heartbeat: folder.readHeartbeat(), exit: folder.readExit())
         }
@@ -153,7 +160,7 @@ public actor NxnativeRuntime: EngineRuntime {
         let folder = SessionFolder(url: places.sessions.appendingPathComponent(session.rawValue, isDirectory: true))
         if let facts = folder.readFacts(), let history = folder.history() {
             do throws(Reason) {
-                try CommitNumbers(places.title(facts.title)).record(history.lastCommitNumber)
+                try saves.recordCommit(history.lastCommitNumber, of: facts.title)
             } catch {
                 return
             }
@@ -209,14 +216,6 @@ public actor NxnativeRuntime: EngineRuntime {
         LaunchEnvironment.networkAccount(of: identity)
     }
 
-    /// The engine's own lock keeps other processes out, not this one from itself.
-    func workingOnSave<T: Sendable>(of title: TitleID, _ work: @escaping @Sendable () throws(Reason) -> T) async throws(Reason) -> T {
-        try await saveWork.take(title) { () async throws(Reason) in
-            guard starting != title, !running.values.contains(where: { $0.title == title }) else { throw Reason.busy }
-            return try await offThePool(work)
-        }
-    }
-
     public func cacheBytes(of title: TitleID) async -> Int64 {
         let folder = places.cache(of: title)
         let paths = (try? FileManager.default.subpathsOfDirectory(atPath: folder.path)) ?? []
@@ -238,23 +237,9 @@ public actor NxnativeRuntime: EngineRuntime {
         }
     }
 
-    public func adoptDeviceIdentity(_ identity: String) async throws(Reason) {
-        guard DeviceUID.valid(identity) else { throw Reason.malformed }
-        guard running.isEmpty else { throw Reason.busy }
-        try DeviceUID.adopt(identity.lowercased(), places: places)
-    }
-
-    func lastCommitNumber(of title: TitleID) throws(Reason) -> Int {
-        let kept = sessionFolders().compactMap { folder -> Int? in
-            guard let facts = folder.readFacts(), facts.title == title else { return nil }
-            return folder.history()?.lastCommitNumber
-        }
-        return max(try CommitNumbers(places.title(title)).last(), kept.max() ?? 0)
-    }
-
     func settledHistory(of folder: SessionFolder, facts: SessionFacts) -> SessionHistory {
         var history = SessionHistory(folder.readLines(), base: facts.commitBase)
-        _ = history.recover(in: folder.snapshots, hash: saveHash)
+        _ = history.recover(in: folder.snapshots, hash: saves.hash)
         return history
     }
 
@@ -273,7 +258,7 @@ public actor NxnativeRuntime: EngineRuntime {
         entry.tail.drain()
         entry.tail.stop()
         let exit = entry.folder.readExit()
-        entry.session.finish(exit: exit, at: exit?.at ?? Date(), recovering: entry.folder.snapshots, hash: saveHash)
+        entry.session.finish(exit: exit, at: exit?.at ?? Date(), recovering: entry.folder.snapshots, hash: saves.hash)
         entry.session.leaveRoom()
         (entry.here?.alive).map(AliveLock.letGo)
     }
@@ -297,10 +282,5 @@ public actor NxnativeRuntime: EngineRuntime {
         for log in logs.sorted(by: { modified($0) > modified($1) }).dropFirst(Self.keptLogs - 1) {
             try? manager.removeItem(at: log)
         }
-    }
-
-    func sessionFolders() -> [SessionFolder] {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: places.sessions.path)) ?? []
-        return names.filter { !$0.hasPrefix(".") }.sorted().map { SessionFolder(url: places.sessions.appendingPathComponent($0, isDirectory: true)) }
     }
 }

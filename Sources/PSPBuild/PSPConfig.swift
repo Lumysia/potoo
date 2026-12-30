@@ -36,7 +36,7 @@ public struct PSPConfig: Codable, Sendable {
 struct PSPRelease {
     let folder: URL
 
-    var reader: URL { folder.appending(path: "host/potoo-reader") }
+    var reader: PSPReader { PSPReader(program: folder.appending(path: "host/potoo-reader")) }
     var framework: URL { folder.appending(path: "ios/PPSSPP.framework", directoryHint: .isDirectory) }
     var app: URL { folder.appending(path: "mac/PPSSPP.app", directoryHint: .isDirectory) }
     var assets: URL { folder.appending(path: "assets", directoryHint: .isDirectory) }

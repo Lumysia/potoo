@@ -1,7 +1,7 @@
 import Foundation
 import PotooGameApps
 import PotooInterface
-import PotooNxnative
+import PotooKeeping
 
 struct MacNativeHome: GameAppHome {
     static let deviceSave = "device"

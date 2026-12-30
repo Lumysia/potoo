@@ -1,8 +1,7 @@
 import Foundation
 import PotooInterface
-import PotooNxnative
+import PotooKeeping
 import PotooParts
-import PotooSigning
 
 public actor GameAppRuntime: EngineRuntime {
     public nonisolated let engine: EngineID
@@ -11,18 +10,18 @@ public actor GameAppRuntime: EngineRuntime {
     let saves: any SharedSaves
     private let keeper: any SessionKeeper
     private let launcher: any GameLauncher
-    private let signer: DeviceSigner
+    private let signer: (any BundleSigner)?
     private let settler: GameKeeper
     private let pace: SessionPace
     private var running: [SessionID: GameAppSession] = [:]
     private var starting: TitleID?
     private let settling = Turns<SessionID>()
 
-    package init(_ games: any GameAppEngine, places: NxnativePlaces, saves: NxnativeRuntime, keeper: any SessionKeeper, launcher: any GameLauncher, signer: DeviceSigner = .none) {
+    package init(_ games: any GameAppEngine, places: EngineFolders, saves: any SharedSaves, keeper: any SessionKeeper, launcher: any GameLauncher, signer: (any BundleSigner)? = nil) {
         self.init(games, root: places.folder(of: games.id), saves: saves, keeper: keeper, launcher: launcher, signer: signer, pace: SessionPace())
     }
 
-    package init(_ games: any GameAppEngine, root: URL, saves: any SharedSaves, keeper: any SessionKeeper, launcher: any GameLauncher, signer: DeviceSigner = .none, pace: SessionPace) {
+    package init(_ games: any GameAppEngine, root: URL, saves: any SharedSaves, keeper: any SessionKeeper, launcher: any GameLauncher, signer: (any BundleSigner)? = nil, pace: SessionPace) {
         engine = games.id
         self.games = games
         self.root = root
@@ -40,7 +39,7 @@ public actor GameAppRuntime: EngineRuntime {
         try await offThePool { [signer] () throws(Reason) in
             try parts.lay(build, in: build.folder.standardizedFileURL)
             _ = try games.game(in: build.folder, title: title)
-            if let code = games.codeInApp(of: build.folder) { try signer.prepare(GameBundle(code)) }
+            if let code = games.codeInApp(of: build.folder) { try signer?.prepare(bundle: code) }
         }
     }
 
@@ -53,7 +52,7 @@ public actor GameAppRuntime: EngineRuntime {
         guard games.runs(on: device.deviceClass), device.os >= games.minimumOS else { return Reason.unsupported.with(["os": device.os.description]) }
         do {
             guard try games.game(in: build.folder, title: title(build.title)).canKeep(await saveKinds(of: build)) else { return Reason.unsupported.with(["save": "device"]) }
-            return games.codeInApp(of: build.folder).flatMap { signer.blocker(of: GameBundle($0)) }
+            return games.codeInApp(of: build.folder).flatMap { signer?.blocker(ofBundle: $0) }
         } catch {
             return error
         }
@@ -89,7 +88,7 @@ public actor GameAppRuntime: EngineRuntime {
         let game = try games.game(in: plan.build.folder, title: self.title(title)), home = game.home, kinds = await saveKinds(of: plan.build)
         guard game.canKeep(kinds) else { throw Reason.unsupported.with(["save": "device"]) }
         try await offThePool { [games, signer] () throws(Reason) in
-            if let code = games.codeInApp(of: plan.build.folder) { try signer.prepare(GameBundle(code)) }
+            if let code = games.codeInApp(of: plan.build.folder) { try signer?.prepare(bundle: code) }
         }
         try home.prepare()
         let facts = SessionFacts(session: plan.id, title: title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, commitBase: try await saves.lastCommit(of: title), created: Date())
@@ -232,8 +231,5 @@ public actor GameAppRuntime: EngineRuntime {
 
     private func title(_ title: TitleID) -> URL { settler.title(title) }
 
-    private func folders() -> [SessionFolder] {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: sessions.path)) ?? []
-        return names.filter { !$0.hasPrefix(".") }.sorted().map { SessionFolder(url: sessions.appendingPathComponent($0, isDirectory: true)) }
-    }
+    private func folders() -> [SessionFolder] { SessionFolder.all(in: sessions) }
 }

@@ -1,7 +1,7 @@
 import Foundation
 import PotooGameApps
 import PotooInterface
-import PotooNxnative
+import PotooKeeping
 import PotooPSP
 
 /// What a PSP game leaves on this device. Every player has a memory stick of their own.

@@ -2,6 +2,7 @@ import Foundation
 import PotooInterface
 import Synchronization
 import Testing
+@testable import PotooKeeping
 @testable import PotooNxnative
 
 @Suite struct SessionCommandsTests {

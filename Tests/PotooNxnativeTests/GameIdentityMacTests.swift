@@ -6,6 +6,7 @@ import ImageIO
 import PotooInterface
 import PotooSigning
 import Testing
+@testable import PotooKeeping
 @testable import PotooNxnative
 
 @Suite struct GameIdentityMacTests {

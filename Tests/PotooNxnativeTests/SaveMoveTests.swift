@@ -3,6 +3,7 @@ import Foundation
 import NxnativeSaveSync
 import PotooInterface
 import Testing
+@testable import PotooKeeping
 @testable import PotooNxnative
 
 /// A shelf with a second place its saves can sync with, laid out like the first.

@@ -55,6 +55,11 @@ package struct SessionFolder: Sendable {
     package var friends: URL { url.appendingPathComponent("friends.tsv") }
     package var picture: URL { url.appendingPathComponent("picture.jpg") }
 
+    package static func all(in sessions: URL) -> [SessionFolder] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: sessions.path)) ?? []
+        return names.filter { !$0.hasPrefix(".") }.sorted().map { SessionFolder(url: sessions.appendingPathComponent($0, isDirectory: true)) }
+    }
+
     package static func create(_ facts: SessionFacts, in sessions: URL) throws(Reason) -> SessionFolder {
         let folder = SessionFolder(url: sessions.appendingPathComponent(facts.session.rawValue, isDirectory: true))
         let staging = SessionFolder(url: sessions.appendingPathComponent(".\(facts.session.rawValue)", isDirectory: true))

@@ -2,6 +2,7 @@ import Foundation
 import PotooBuildHost
 import PotooGameApps
 import PotooInterface
+import PotooKeeping
 import PotooNxnative
 @testable import PotooMacNative
 import PotooParts
@@ -54,7 +55,7 @@ package struct MacNativeStandIn: StandIn {
         try PartList(entries: entries).lay(build, in: build.folder)
     }
 
-    package func runtime(beside nxnative: NxnativeRuntime, pace: SessionPace) -> any EngineRuntime { runtime(saves: nxnative, keeper: KeeperProgram.standIn(in: root), pace: pace) }
+    package func runtime(beside nxnative: NxnativeRuntime, pace: SessionPace) -> any EngineRuntime { runtime(saves: nxnative.saves, keeper: KeeperProgram.standIn(in: root), pace: pace) }
 
     package func runtime(saves: any SharedSaves, quiet: TimeInterval = pace.quiet) -> GameAppRuntime {
         var pace = Self.pace

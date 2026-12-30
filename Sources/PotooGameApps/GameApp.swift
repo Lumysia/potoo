@@ -1,6 +1,6 @@
 import Foundation
 import PotooInterface
-import PotooNxnative
+import PotooKeeping
 
 package protocol GameAppEngine: Sendable {
     var id: EngineID { get }

@@ -6,6 +6,7 @@ import PotooSaveSync
 import PotooTestSupport
 import Synchronization
 import Testing
+@testable import PotooKeeping
 @testable import PotooNxnative
 
 @Suite(.serialized, .timeLimit(.minutes(1))) struct ChildProcessRuntimeTests {

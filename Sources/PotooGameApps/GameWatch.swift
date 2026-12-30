@@ -1,6 +1,6 @@
 import Foundation
 import PotooInterface
-import PotooNxnative
+import PotooKeeping
 
 /// Follows a game from its first frame to its last save: what it saves goes to the store, and what happened into its session's folder.
 actor GameWatch: GameFollower {

@@ -1,5 +1,6 @@
 import Foundation
 import PotooInterface
+import PotooKeeping
 
 #if canImport(Darwin)
 import Darwin
@@ -9,7 +10,7 @@ import Glibc
 
 extension NxnativeRuntime {
     public func runningSessions() async -> [RunningSession] {
-        sessionFolders().compactMap { folder -> RunningSession? in
+        SessionFolder.all(in: places.sessions).compactMap { folder -> RunningSession? in
             guard let facts = folder.readFacts() else { return nil }
             if let entry = running[facts.session] {
                 return RunningSession(evidence: entry.session.history.evidence(facts, heartbeat: folder.readHeartbeat(), exit: nil), session: entry.session)

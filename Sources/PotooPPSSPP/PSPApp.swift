@@ -1,7 +1,7 @@
 import Foundation
 import PotooGameApps
 import PotooInterface
-import PotooNxnative
+import PotooKeeping
 import PotooPSP
 
 /// A PSP game and the engine that plays it, as they lie in the game's folder.

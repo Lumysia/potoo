@@ -1,22 +1,9 @@
 import Crypto
 import Foundation
 import PotooInterface
+import PotooKeeping
 
-public struct NxnativePlaces: Sendable {
-    public var root: URL
-    public var caches: URL
-    public var screenshots: URL?
-
-    public init(root: URL, caches: URL, screenshots: URL? = nil) {
-        self.root = root
-        self.caches = caches
-        self.screenshots = screenshots
-    }
-
-    func cache(of title: TitleID) -> URL {
-        caches.appendingPathComponent("titles", isDirectory: true).appendingPathComponent(title.rawValue, isDirectory: true)
-    }
-
+extension EngineFolders {
     func pipelineArchive(of title: TitleID) -> URL {
         cache(of: title).appendingPathComponent("pso_archive", isDirectory: true)
     }
@@ -25,12 +12,7 @@ public struct NxnativePlaces: Sendable {
         cache(of: title).appendingPathComponent("logs", isDirectory: true)
     }
 
-    var sessions: URL { root.appendingPathComponent("sessions", isDirectory: true) }
-    public var system: URL { root.appendingPathComponent("system", isDirectory: true) }
-
-    func title(_ title: TitleID) -> URL {
-        root.appendingPathComponent("titles", isDirectory: true).appendingPathComponent(title.rawValue, isDirectory: true)
-    }
+    package var system: URL { root.appendingPathComponent("system", isDirectory: true) }
 }
 
 struct GameLayout: Sendable {
@@ -125,7 +107,7 @@ enum LaunchEnvironment {
     static let owned = Set(Switch.allCases.map(\.rawValue))
     static let prefix = "DM_"
 
-    static func make(_ plan: SessionPlan, layout: GameLayout, settings: LauncherSettings, places: NxnativePlaces, folder: SessionFolder, deviceUID: String, relay: UInt16? = nil, control: String? = nil, mods: ModStart? = nil) -> [String: String] {
+    static func make(_ plan: SessionPlan, layout: GameLayout, settings: LauncherSettings, places: EngineFolders, folder: SessionFolder, deviceUID: String, relay: UInt16? = nil, control: String? = nil, mods: ModStart? = nil) -> [String: String] {
         let mods = mods ?? ModStart(overlays: plan.overlays)
         var switches: [Switch: String] = [
             .deviceUID: deviceUID,
@@ -163,7 +145,7 @@ enum LaunchEnvironment {
     static let keepRunningSwitch = "DM_FOCUS_KEEP"
     static let guestLinesSwitch = "DM_DBG"
 
-    static func storageCard(of title: TitleID, slot: UserSlot, places: NxnativePlaces) -> URL {
+    static func storageCard(of title: TitleID, slot: UserSlot, places: EngineFolders) -> URL {
         places.title(title).appendingPathComponent(slot == .primary ? "sdmc" : "sdmc\(slot.rawValue)", isDirectory: true)
     }
 
@@ -198,7 +180,7 @@ enum LaunchEnvironment {
         return switches
     }
 
-    private static func saves(_ plan: SessionPlan, places: NxnativePlaces, folder: SessionFolder) -> [Switch: String] {
+    private static func saves(_ plan: SessionPlan, places: EngineFolders, folder: SessionFolder) -> [Switch: String] {
         let root = places.title(plan.build.title)
         var switches: [Switch: String] = [
             .root: root.path,
