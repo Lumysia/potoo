@@ -21,7 +21,7 @@ struct BlockedView: View {
         .navigationTitle("Blocked People")
         .overlay {
             if model.blocked.isEmpty {
-                ContentUnavailableView("No Blocked People", systemImage: "hand.raised")
+                ContentUnavailableView("No Blocked People", systemImage: "hand.raised", description: Text("People you block appear here."))
             }
         }
     }
@@ -48,7 +48,7 @@ struct RequestsView: View {
         .navigationTitle("Friend Requests")
         .overlay {
             if model.requests.isEmpty {
-                ContentUnavailableView("No Friend Requests", systemImage: "person.crop.circle.badge.checkmark")
+                ContentUnavailableView("No Friend Requests", systemImage: "person.crop.circle.badge.checkmark", description: Text("People who add you with your friend code appear here."))
             }
         }
     }

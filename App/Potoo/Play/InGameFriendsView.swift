@@ -62,7 +62,7 @@ struct InGameFriendsView: View {
             if !model.hasAnyone, !model.searchText.isEmpty {
                 ContentUnavailableView.search(text: model.searchText)
             } else if !model.hasAnyone {
-                ContentUnavailableView("No Friends Yet", systemImage: "person.2")
+                ContentUnavailableView("No Friends Yet", systemImage: "person.2", description: Text("Add a friend with their friend code to chat and play together."))
             }
         }
         .task { await overlay.refreshHostedRoom() }

@@ -34,6 +34,23 @@ struct ActivitySection: View {
     }
 }
 
+private struct NoPostsYet: View {
+    let compose: () -> Void
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("No Activity Yet", systemImage: "text.bubble")
+        } description: {
+            Text("What you and your friends post appears here.")
+        } actions: {
+            Button("New Post", action: compose)
+                .buttonStyle(.borderedProminent)
+                .controllerFocus(isDefault: true, shape: .capsule, action: compose)
+        }
+        .controllerFocusGroup()
+    }
+}
+
 private struct ActivityFeed: View {
     @State private var model: MomentsModel
     @State private var activity: FriendsActivity
@@ -77,6 +94,15 @@ private struct ActivityFeed: View {
                 }
                 .listStyle(.plain)
                 .readingColumn(ActivityStyle.columnWidth(isShort: height == .compact))
+                .overlay {
+                    if !feed.hasOlder, shown.isEmpty {
+                        if isSearching {
+                            ContentUnavailableView.search(text: model.searchText)
+                        } else {
+                            NoPostsYet(compose: compose)
+                        }
+                    }
+                }
                 if hasSidebar {
                     Form {
                         ActivitySidebar(activity: activity, model: model)
@@ -98,11 +124,6 @@ private struct ActivityFeed: View {
         #if os(iOS)
         .toolbar(opened == nil && !isShowingPlayingNow ? .visible : .hidden, for: .tabBar)
         #endif
-        .overlay {
-            if !feed.hasOlder, shown.isEmpty, isSearching {
-                ContentUnavailableView.search(text: model.searchText)
-            }
-        }
         .navigationTitle("Activity")
         .tabRootTitle()
         .sectionSearch(text: $model.searchText)
@@ -157,14 +178,6 @@ private struct ActivityFeed: View {
 
     @ViewBuilder
     private func posts(_ shown: [Moment]) -> some View {
-        if !isSearching, !feed.hasOlder, shown.isEmpty {
-            Text("What you and your friends post appears here.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .listRowSeparator(.hidden)
-        }
         ForEach(shown) { moment in
             row(opening: moment.id) {
                 PostCard(moment: moment, model: model, open: { opened = moment.id }, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
