@@ -85,7 +85,7 @@ extension BuildService {
         for engine in engines {
             guard let format = engine.setup.builder.packageFormats.format(of: name) else { continue }
             guard engine.reading != nil else {
-                failure = failure ?? .engineNotSetUp
+                failure = failure ?? engine.obstacle
                 continue
             }
             do throws(Reason) {

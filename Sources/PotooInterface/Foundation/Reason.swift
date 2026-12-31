@@ -134,6 +134,12 @@ extension Reason {
     public static let buildFailed = declare("build-failed")
     /// This machine has no engine set up to build with, so it can't be a build host yet.
     public static let engineNotSetUp = declare("engine-not-set-up")
+    /// The host's owner turned the engine off; `engine` names it.
+    public static let engineOff = declare("engine-off")
+    /// A build host found a game file and hasn't read it yet.
+    public static let gameFileNotRead = declare("game-file-not-read")
+    /// The system doesn't let the host open a game folder; `error` is what it said.
+    public static let gameFolderUnreadable = declare("game-folder-unreadable")
 
     /// The build host can't get the engine version it is set to build with, `commit`.
     public static let engineVersionMissing = declare("engine-version-missing")

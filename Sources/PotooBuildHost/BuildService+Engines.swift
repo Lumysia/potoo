@@ -43,6 +43,12 @@ struct HostedEngine {
 
     var reading: String? { current ?? newestReady }
 
+    /// Why it builds nothing now; nil while it does.
+    var obstacle: Reason? {
+        guard current == nil else { return nil }
+        return problem ?? (setup.setting == .off ? .engineOff.with(["engine": setup.builder.traits.name]) : .engineNotSetUp)
+    }
+
     var offer: EngineOffer? {
         current.map { EngineOffer(traits: setup.builder.traits, versions: versions.filter { ready.contains($0.commit) }, current: $0, compilers: compilers.compactMapValues { try? $0.get() }) }
     }

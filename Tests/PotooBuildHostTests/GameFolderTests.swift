@@ -1,6 +1,7 @@
 import Foundation
 import PotooBuildHost
 import PotooInterface
+import Synchronization
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -34,6 +35,44 @@ struct GameFolderTests {
         try fixture.file("Puzzle.nsp", "\(puzzle) base 0", in: games)
         try await fixture.host.scan([games])
         #expect(try await fixture.host.catalog().games.map(\.title.rawValue) == [puzzle])
+    }
+
+    @Test func gamesTheHostCantBuildYetAreNamedWithTheReason() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let engine = fixture.engine
+        let version = [EngineVersion(name: "1.0", commit: "abc1234")]
+        let games = fixture.root.appending(path: "games")
+        try fixture.file("Puzzle Game [\(puzzle)][v0].nsp", "\(puzzle) base 0 name:en=Puzzle_Game", in: games)
+        try fixture.file("updates/Puzzle Game [v65536].nsp", "\(puzzle) update 65536", in: games)
+
+        await fixture.host.use([EngineSetup(builder: engine, versions: version, missing: .consoleKeysNeeded)])
+        let early = Mutex<[[GameFolderReport]]>([])
+        let locked = try await fixture.host.scan([games]) { found in early.withLock { $0.append(found) } }
+        #expect(locked.map(\.problem) == [.consoleKeysNeeded])
+        #expect(early.withLock { $0 }.first?.map(\.pending) == [2], "the folder is told of before its files are read")
+        var catalog = try await fixture.host.catalog()
+        #expect(catalog.games.isEmpty)
+        #expect(catalog.waiting == [WaitingGame(name: "Puzzle Game", reason: .consoleKeysNeeded)])
+
+        await fixture.host.use([EngineSetup(builder: engine, versions: version)])
+        #expect(try await fixture.host.catalog().waiting == [WaitingGame(name: "Puzzle Game", reason: .gameFileNotRead)])
+        #expect(try await fixture.host.scan([games]).map(\.problem) == [nil])
+        catalog = try await fixture.host.catalog()
+        #expect(catalog.games.map(\.title.rawValue) == [puzzle])
+        #expect(catalog.waiting == nil)
+
+        await fixture.host.use([EngineSetup(builder: engine, versions: version, setting: .off)])
+        #expect(try await fixture.host.catalog().waiting == [WaitingGame(name: "Puzzle Game", reason: .engineOff.with(["engine": "Test Engine"]))])
+    }
+
+    @Test func aFileThatCantBeReadIsNamedWithWhatWentWrong() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let games = fixture.root.appending(path: "games")
+        try fixture.file("Broken.nsp", TestEngine.unreadable, in: games)
+        #expect(try await fixture.host.scan([games]).map(\.problem) == [.damagedFile])
+        #expect(try await fixture.host.catalog().waiting == [WaitingGame(name: "Broken", reason: .damagedFile)])
     }
 
     @Test func aFileIsReadOnceAndAgainWhenItChanges() async throws {

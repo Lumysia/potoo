@@ -95,6 +95,17 @@ struct LibraryView: View {
                         }
                     }
                 }
+                ForEach(model.waiting) { games in
+                    VStack(alignment: .leading, spacing: 14) {
+                        SectionHeading(title: Text("Not Ready on \(games.host.name)"), count: Text("\(games.names.count) Games"))
+                        WaitingGamesRows(games: games)
+                        if games.isHere, games.needsOwner {
+                            Button("Build Hosts", action: showHosts)
+                                .controllerFocus(shape: .capsule, action: showHosts)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
             .frame(maxWidth: isWide ? 1500 : 800)
             .onGeometryChange(for: CGFloat.self, of: \.size.width) { gridWidth = $0 }
@@ -158,6 +169,10 @@ struct LibraryView: View {
             return .ignored
         }
         return .handled
+    }
+
+    private func showHosts() {
+        app.open(.devices)
     }
 
     private var actions: GameActions {
