@@ -151,6 +151,24 @@ struct LiveVoiceTests {
         #expect(!world.seen.dropFirst().contains(nil))
     }
 
+    @Test func theCallChosenLastIsTheOneThatGoesOn() async throws {
+        let world = try await World()
+        let other = try #require(world.fake.burrow.friends.directory.friends.last).id
+        let calls = SlowCalls(world.fake.burrow.calls, slow: .pair(world.friend))
+        await world.voice.connect(calls, rooms: { _ throws(Reason) in throw .roomClosed }, as: PeerDevice(person: world.fake.me, device: world.fake.thisDevice))
+        await world.voice.join(.pair(world.friend), isMuted: true)
+        try await eventually { calls.asked == [.pair(world.friend)] }
+        let changing = Task { await world.voice.join(.pair(other), isMuted: true) }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(calls.asked == [.pair(world.friend)])
+        calls.letGo()
+        await changing.value
+        #expect(calls.asked == [.pair(world.friend), .pair(other)])
+        try world.fake.joinCall(as: other)
+        try await eventually { world.last?.phase == .connected && world.last?.scope == .pair(other) }
+        #expect(!world.seen.dropFirst().contains(nil))
+    }
+
     @Test func aCallThatCannotBeJoinedLeavesTheOneBeforeAsItWas() async throws {
         let world = try await World()
         let group = Scope.group(try #require(world.fake.burrow.friends.directory.myGroups.first).id)
@@ -311,6 +329,29 @@ extension LiveVoiceTests {
         let world = try await World()
         await world.voice.join(.room("lantern"), isMuted: true)
         try await eventually { world.seen.suffix(2) == [RunningCall(place: .room("lantern"), phase: .ended(.roomClosed), isMuted: true), nil] }
+    }
+}
+
+private final class SlowCalls: Calls {
+    private let calls: any Calls
+    private let slow: Scope
+    private let kept = Mutex<[Scope]>([])
+    private let (gate, release) = AsyncStream<Void>.makeStream()
+
+    init(_ calls: any Calls, slow: Scope) { (self.calls, self.slow) = (calls, slow) }
+
+    var asked: [Scope] { kept.withLock { $0 } }
+    var ringing: AsyncStream<[RingingCall]> { calls.ringing }
+
+    func letGo() { release.finish() }
+    func people(in scope: Scope) -> AsyncStream<[VoicePerson]> { calls.people(in: scope) }
+    func decline(_ scope: Scope, until: Date?) async throws(BurrowError) { try await calls.decline(scope, until: until) }
+    func standing(of scope: Scope) async -> CallStanding { await calls.standing(of: scope) }
+
+    func join(_ scope: Scope) async throws(BurrowError) -> any VoiceLine {
+        kept.withLock { $0.append(scope) }
+        if scope == slow { for await _ in gate {} }
+        return try await calls.join(scope)
     }
 }
 

@@ -51,6 +51,7 @@ public actor LiveVoice: Voice {
     private var number = 0
     private var current: Current?
     private var switching: Task<Void, Never>?
+    private var opening: Task<Result<any VoiceLine, Reason>, Never>?
     private var isAudioOn = false
     private var owesSound = false
     var testing: Task<Recordings, any Error>?
@@ -132,6 +133,7 @@ public actor LiveVoice: Voice {
 
     /// The call before goes on until the new one has taken this device in.
     private func change(to place: CallPlace, isMuted: Bool, as number: Int) async {
+        guard self.number == number else { return }
         let line: any VoiceLine
         do throws(Reason) { line = try await open(place) } catch {
             guard self.number == number else { return }
@@ -147,9 +149,20 @@ public actor LiveVoice: Voice {
     private func open(_ place: CallPlace) async throws(Reason) -> any VoiceLine {
         guard let calls, let rooms else { throw .offline }
         switch place {
-        case .chat(let scope): do throws(BurrowError) { return try await calls.join(scope) } catch { throw error == .full ? .callFull : Reason(burrow: error) }
+        case .chat(let scope): return try await open(scope, of: calls)
         case .room(let room): return try await rooms(room)
         }
+    }
+
+    /// One call at a time, because Burrow keeps the one it is asked for last.
+    private func open(_ scope: Scope, of calls: any Calls) async throws(Reason) -> any VoiceLine {
+        let earlier = opening
+        let opening = Task { () -> Result<any VoiceLine, Reason> in
+            _ = await earlier?.value
+            do throws(BurrowError) { return .success(try await calls.join(scope)) } catch { return .failure(error == .full ? .callFull : Reason(burrow: error)) }
+        }
+        self.opening = opening
+        return try await opening.value.get()
     }
 
     private func begin(_ place: CallPlace, isMuted: Bool, as number: Int, on line: (any VoiceLine)? = nil) async {
@@ -189,6 +202,10 @@ public actor LiveVoice: Voice {
     }
 
     private func follow(_ number: Int, in place: CallPlace, on opened: (any VoiceLine)?) async {
+        if opened == nil {
+            await finishSwitching()
+            guard current?.number == number else { return }
+        }
         let line: any VoiceLine
         do throws(Reason) { if let opened { line = opened } else { line = try await open(place) } } catch { return await end(number, error) }
         guard let call = current?.call, current?.number == number else { return await line.leave() }
@@ -215,7 +232,7 @@ public actor LiveVoice: Voice {
         await end(number, line.endedBecause == .full ? .callFull : nil)
     }
 
-    /// Burrow ends the line of the call before while the new one is still on its way here.
+    /// Until then it isn’t known whether this call goes on: Burrow ends its line before the new one is here.
     private func finishSwitching() async {
         var waited: Task<Void, Never>?
         while let switching, switching != waited {
