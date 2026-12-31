@@ -62,12 +62,6 @@ public final class GuideModel: Identifiable {
         parts.app.identity.canCancel && page != .recoveryPhrase
     }
 
-    /// Whether this Mac builds games but has no engine to build a first one with.
-    public var lacksEngine: Bool {
-        guard let mac = parts.hosts?.thisMac, mac.isOn else { return false }
-        return !mac.engines.contains { $0.current != nil }
-    }
-
     /// The steps that were passed and can be done from the last page.
     public var undone: [GuidePage] {
         order.filter { facts.applies($0) && facts.leavesUndone($0) }
@@ -86,6 +80,8 @@ public final class GuideModel: Identifiable {
                 facts.enginesNeedHelp = engines.isEmpty || engines.contains { $0.engine.problem.map { $0.code != Reason.consoleKeysNeeded.code } ?? false }
                 facts.enginesAreReady = !engines.isEmpty && engines.allSatisfy { $0.current != nil && $0.engine.problem == nil }
             }
+            facts.canChooseGame = parts.games.shelves.contains { !$0.games.isEmpty } || !hosts.folders.isEmpty || hosts.entries.contains { !$0.isThisMac }
+                || (hosts.thisMac?.folders?.games.isEmpty == false && hosts.thisMac?.engines.contains { $0.current != nil } == true)
             facts.hasAskedHost = !hosts.waiting.isEmpty
             facts.hasGameFolders = hosts.thisMac?.folders?.games.isEmpty == false
         }
@@ -115,7 +111,7 @@ public final class GuideModel: Identifiable {
     }
 
     /// Goes on from the page on screen: to the next one that applies here and, on a first run,
-    /// isn't settled yet.
+    /// isn't settled yet, or back to the last page from a step opened there.
     public func proceed() async {
         guard !isMoving else { return }
         isMoving = true
@@ -125,7 +121,12 @@ public final class GuideModel: Identifiable {
         guard page == leaving else { return }
         guard leaving != .last else { return finish() }
         if leaving == .permissions, !isReplay { progress.asksForNotices = facts.noticesAreDecided }
-        go(to: next(after: leaving))
+        if let last = path.firstIndex(of: .last) {
+            path.removeSubrange((last + 1)...)
+            settle()
+        } else {
+            go(to: next(after: leaving))
+        }
     }
 
     /// Goes back to the page the player swiped or tapped to.

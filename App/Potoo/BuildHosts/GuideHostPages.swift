@@ -15,7 +15,7 @@ struct GuideHostPage: View {
         case .macNeeds:
             #if os(macOS)
             if let mac = guide.parts.hosts?.thisMac {
-                GuideMacNeeds(model: mac, console: guide.parts.systemFiles).guideContinues(guide)
+                GuideMacNeeds(model: mac).guideContinues(guide)
             }
             #endif
         case .gameFolders:
@@ -89,9 +89,6 @@ private struct GuideFirstGame: View {
 
     var body: some View {
         SettingsForm {
-            #if os(macOS)
-            if guide.lacksEngine, let mac = guide.parts.hosts?.thisMac { ThisMacEngines(model: mac, console: guide.parts.systemFiles) }
-            #endif
             GameShelves(model: games)
         }
         .failureAlert(Binding(get: { games.failure }, set: { games.failure = $0 }))
@@ -121,7 +118,6 @@ extension View {
 
 private struct GuideMacNeeds: View {
     let model: ThisMacHostModel
-    let console: SystemFilesModel?
     @Environment(\.openURL) private var openURL
     @Environment(\.appearsActive) private var appearsActive
     @State private var hasXcode = true
@@ -145,7 +141,7 @@ private struct GuideMacNeeds: View {
                     Text("Xcode is free. Potoo notices when it’s installed.")
                 }
             }
-            ThisMacEngines(model: model, console: console)
+            ThisMacEngines(model: model, console: nil)
         }
         .thisMacFailures(model)
         .task(id: appearsActive) {
