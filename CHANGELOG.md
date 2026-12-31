@@ -16,6 +16,7 @@ Potoo is young. Not every game runs, and some run with faults.
 
 ### All changes
 
+- A game folder added to a Mac is read at once. Games the Mac can't build yet are listed by name in the library, in Add Game and in setup, with what is missing: console keys, an engine that is off, or a file that can't be read.
 - A game controller reaches the bar above the tabs, with the running game, a call's Mute and Hang Up and what friends play: press down on the last thing on a page.
 - A room no longer shows the wrong people as connected or talking after a short loss of connection.
 - Settings has a page for calls that tries out the speaker, the headphones and the connection to one of your devices or a friend, and shares the numbers.

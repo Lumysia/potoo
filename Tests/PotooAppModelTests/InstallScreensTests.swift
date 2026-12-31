@@ -493,6 +493,30 @@ struct InstallScreensTests {
         #expect(add.sources(of: lantern.title, first: other).map(\.id) == [other, FakeScenario.hostPerson])
     }
 
+    @Test func aHostThatCantBuildItsGamesYetShowsThemWithTheReason() async throws {
+        let world = FakeWorld()
+        var catalog = FakeSamples.catalog(of: [])
+        catalog.waiting = [WaitingGame(name: "Lantern", reason: .consoleKeysNeeded), WaitingGame(name: "Boats", reason: .consoleKeysNeeded), WaitingGame(name: "Racers", reason: .gameFileNotRead)]
+        let host = FakeBuildHost(id: FakeScenario.hostPerson, name: "Studio Mac", world: world, catalog: catalog)
+        await world.befriend(FakeScenario.player, host.id)
+        try await host.publish(to: [FakeScenario.player])
+        let phone = try await FakeDevice.make(world: world, person: FakeScenario.player, cloud: FakeSaveCloud(), hosts: [host])
+
+        let library = LibraryModel(services: TestWorld.services(on: phone))
+        await library.reload()
+        #expect(!library.isEmpty)
+        #expect(library.waiting.map(\.names) == [["Boats", "Lantern"], ["Racers"]])
+        #expect(library.waiting.map(\.reason) == [.consoleKeysNeeded, .gameFileNotRead])
+        #expect(library.waiting.map(\.needsOwner) == [true, false])
+        #expect(library.waiting.allSatisfy { !$0.isHere })
+
+        let add = AddGameModel(services: TestWorld.services(on: phone))
+        await add.reload()
+        #expect(add.shelves.first?.waiting == library.waiting)
+        add.searchText = "boat"
+        #expect(add.shown.first?.waiting.map(\.names) == [["Boats"]])
+    }
+
     private func phoneWithOtherHost(versions: [HostGame.Version], dlc: [HostGame.Content], adding: Bool = true) async throws -> (FakeDevice, PersonRef) {
         let world = FakeWorld()
         var narrow = lantern

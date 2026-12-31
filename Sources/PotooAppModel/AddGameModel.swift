@@ -9,6 +9,8 @@ public final class AddGameModel {
         public var host: BuildHost
         public var catalog: HostCatalog?
         public var games: [HostGame]
+        /// What the host can't build yet.
+        public var waiting: [WaitingGames] = []
         public var hasCatalog: Bool { catalog != nil }
     }
 
@@ -33,7 +35,8 @@ public final class AddGameModel {
         return shelves.compactMap { shelf in
             var shelf = shelf
             shelf.games.removeAll { !query.matches($0.name.resolved()) }
-            return shelf.games.isEmpty ? nil : shelf
+            shelf.waiting = shelf.waiting.compactMap { $0.matching(query) }
+            return shelf.games.isEmpty && shelf.waiting.isEmpty ? nil : shelf
         }
     }
 
@@ -64,10 +67,11 @@ public final class AddGameModel {
         case .failure(let reason): failure = reason
         }
         var shelves: [Shelf] = []
+        let here = await services.thisMacHost()
         for host in await services.buildClient.hosts() {
             let catalog = await services.buildClient.catalog(of: host.id)
             let games = (catalog?.games ?? []).sorted { $0.name.resolved().localizedStandardCompare($1.name.resolved()) == .orderedAscending }
-            shelves.append(Shelf(host: host, catalog: catalog, games: games))
+            shelves.append(Shelf(host: host, catalog: catalog, games: games, waiting: WaitingGames.from(catalog, of: host, here: here)))
         }
         self.shelves = shelves.sorted { $0.host.name.localizedStandardCompare($1.host.name) == .orderedAscending }
         isLoaded = true

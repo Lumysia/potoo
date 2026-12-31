@@ -139,12 +139,15 @@ public struct GameFolderReport: Codable, Hashable, Sendable {
     public var games: Int
     /// Files the host has found and not read yet.
     public var pending: Int
+    /// Why the host can't read the folder, or can't build with some of its files yet.
+    public var problem: Reason?
 
-    public init(path: String, files: Int = 0, games: Int = 0, pending: Int = 0) {
+    public init(path: String, files: Int = 0, games: Int = 0, pending: Int = 0, problem: Reason? = nil) {
         self.path = path
         self.files = files
         self.games = games
         self.pending = pending
+        self.problem = problem
     }
 }
 

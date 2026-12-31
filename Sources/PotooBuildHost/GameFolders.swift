@@ -8,10 +8,14 @@ public struct PackageFile: Hashable, Sendable {
 }
 
 public enum GameFolders {
-    public static func packages(in folder: URL, formats: Set<PackageFormat>, excluding: [URL] = []) -> [PackageFile]? {
+    public static func packages(in folder: URL, formats: Set<PackageFormat>, excluding: [URL] = []) throws(Reason) -> [PackageFile] {
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
-        guard (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) != nil,
-              let walk = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { return nil }
+        do {
+            _ = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        } catch {
+            throw Reason.gameFolderUnreadable.with(["error": error.localizedDescription])
+        }
+        guard let walk = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { throw .gameFolderUnreadable }
         let excluded = Set(excluding.map { GameFolderList.normalized($0.path) })
         var found: [PackageFile] = []
         for case let url as URL in walk {

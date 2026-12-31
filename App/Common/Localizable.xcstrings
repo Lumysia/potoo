@@ -121,6 +121,46 @@
         }
       }
     },
+    "%@ is off.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist ausgeschaltet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está desactivado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est désactivé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@はオフになっています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已关闭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已關閉。"
+          }
+        }
+      }
+    },
     "%@ joined · %@": {
       "localizations": {
         "de": {
@@ -2305,6 +2345,46 @@
         }
       }
     },
+    "No engine on the build host is ready yet, so it can’t build games.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem Build-Host ist noch keine Engine bereit. Deshalb kann er keine Spiele erstellen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay ningún motor listo en el host de compilación, así que no puede compilar juegos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun moteur n’est encore prêt sur l’hôte de compilation, qui ne peut donc pas compiler de jeux."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルドホストで使えるエンジンがまだないため、ゲームをビルドできません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机还没有准备好的引擎，暂时不能构建游戏。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建置主機還沒有準備好的引擎，暫時無法建置遊戲。"
+          }
+        }
+      }
+    },
     "No system software these keys can read was found there.": {
       "localizations": {
         "de": {
@@ -2341,6 +2421,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "那裡找不到這些金鑰能讀取的系統軟體。"
+          }
+        }
+      }
+    },
+    "Not Ready on %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht bereit auf %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no listos en %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore prêts sur %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@で準備中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 上还不能用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 上還不能使用"
+          }
+        }
+      }
+    },
+    "Open Potoo on that Mac to fix it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne Potoo auf diesem Mac, um das zu beheben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Potoo en ese Mac para solucionarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez Potoo sur ce Mac pour y remédier."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "そのMacでPotooを開くと解決できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在那台 Mac 上打开 Potoo 处理。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在那部 Mac 上打開 Potoo 處理。"
           }
         }
       }
@@ -2621,6 +2781,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "要用你自己主機的金鑰才能打開 Switch 遊戲。"
+          }
+        }
+      }
+    },
+    "The build host can’t open this folder: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Build-Host kann diesen Ordner nicht öffnen: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El host de compilación no puede abrir esta carpeta: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’hôte de compilation ne peut pas ouvrir ce dossier : %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルドホストがこのフォルダを開けません：%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机打不开这个文件夹：%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建置主機無法打開這個檔案夾：%@"
+          }
+        }
+      }
+    },
+    "The build host is still reading these files.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Build-Host liest diese Dateien noch."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El host de compilación aún está leyendo estos archivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’hôte de compilation lit encore ces fichiers."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルドホストがこれらのファイルを読み込んでいます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机还在读取这些文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建置主機仍在讀取這些檔案。"
           }
         }
       }
@@ -34924,46 +35164,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在讀取…"
-          }
-        }
-      }
-    },
-    "No engine is ready on this Mac yet, so it can’t build games.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auf diesem Mac ist noch keine Engine bereit. Deshalb kann er keine Spiele erstellen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no hay ningún motor listo en este Mac, así que no puede compilar juegos."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun moteur n’est encore prêt sur ce Mac, qui ne peut donc pas compiler de jeux."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このMacで使えるエンジンがまだないため、ゲームをビルドできません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这台 Mac 还没有准备好的引擎，暂时不能构建游戏。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這部 Mac 還沒有準備好的引擎，暫時無法建置遊戲。"
           }
         }
       }

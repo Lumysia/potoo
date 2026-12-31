@@ -22,11 +22,12 @@ public final class LibraryModel {
 
     public private(set) var games: [Game] = []
     public private(set) var offers: [GameOffer] = []
+    private var unready: [WaitingGames] = []
     /// The platforms with a game here, empty while they are all of one.
     public private(set) var platforms: [GamePlatform] = []
     public private(set) var isLoaded = false
     public private(set) var unreadable: Reason?
-    public var isEmpty: Bool { games.isEmpty && offers.isEmpty }
+    public var isEmpty: Bool { games.isEmpty && offers.isEmpty && unready.isEmpty }
     public var searchText = ""
     public var filter = Filter.all
     /// The platform whose games are shown, nil for every one.
@@ -81,6 +82,12 @@ public final class LibraryModel {
         let fitting = offers.filter { isOnShownPlatform($0.id) && (query.isEmpty || $0.game.name.resolved().localizedStandardContains(query)) }
         return Dictionary(grouping: fitting, by: \.host).map { Shelf(host: $0.key, offers: $0.value) }
             .sorted { $0.host.name.localizedStandardCompare($1.host.name) == .orderedAscending }
+    }
+
+    /// What the build hosts can't build yet.
+    public var waiting: [WaitingGames] {
+        guard filter == .all, platform == nil else { return [] }
+        return unready.compactMap { $0.matching(SearchQuery(searchText)) }
     }
 
     public func get(_ plan: InstallPlan) async -> Reason? {
@@ -172,6 +179,7 @@ public final class LibraryModel {
         self.games = games
         let owned = Set(games.map(\.id))
         offers = await services.offers { !owned.contains($0) }
+        unready = await services.waitingGames()
         let present = Set((games.map(\.id) + offers.map(\.id)).compactMap { services.platforms.platform(of: $0)?.id })
         platforms = present.count > 1 ? services.platforms.all.filter { present.contains($0.id) } : []
         if !platforms.contains(where: { $0.id == platform }) { platform = nil }

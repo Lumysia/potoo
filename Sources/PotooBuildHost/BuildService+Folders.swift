@@ -4,14 +4,22 @@ import PotooInterface
 
 extension BuildService {
     @discardableResult
-    public func scan(_ folders: [URL], excluding: [URL] = [], progress: (@Sendable ([GameFolderReport]) -> Void)? = nil) async throws(Reason) -> [GameFolderReport] {
+    public func scan(_ folders: [URL], excluding: [URL] = [], progress: (@Sendable ([GameFolderReport]) async -> Void)? = nil) async throws(Reason) -> [GameFolderReport] {
         let paths = folders.map { GameFolderList.normalized($0.path) }
         try database.writing { db in try SourceFileRow.filter(!paths.contains(Column("folder"))).deleteAll(db) }
         let described = Set(try database.reading { db in try String.fetchAll(db, sql: "SELECT digest FROM source") })
         let formats = engines.reduce(into: Set<PackageFormat>()) { $0.formUnion($1.setup.builder.packageFormats) }
         var pending: [(folder: Int, file: PackageFile, digest: String?)] = []
+        var refused: [Int: Reason] = [:]
         for (index, folder) in folders.enumerated() where FolderPresence.of(folder) == .connected {
-            guard let found = GameFolders.packages(in: folder, formats: formats, excluding: excluding + [layout.root]) else { continue }
+            let found: [PackageFile]
+            do throws(Reason) {
+                found = try GameFolders.packages(in: folder, formats: formats, excluding: excluding + [layout.root])
+            } catch {
+                Log("host").problem("phase=scan folder=\(index) reason=\(error.logged)")
+                refused[index] = error
+                continue
+            }
             let known = try database.reading { db in try SourceFileRow.filter(found.map(\.url.path).contains(Column("path"))).fetchAll(db) }
             let rows = Dictionary(known.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
             try database.writing { db in
@@ -23,24 +31,56 @@ extension BuildService {
                 pending.append((index, file, row?.digest))
             }
         }
+        unread = Dictionary(pending.map { ($0.file.url.path, unread[$0.file.url.path] ?? nil) }, uniquingKeysWith: { first, _ in first })
         var waiting = Dictionary(grouping: pending, by: \.folder).mapValues(\.count)
+        if let progress { await progress(try reports(for: paths, waiting: waiting, refused: refused)) }
         var reported = ContinuousClock.now
         for (index, file, known) in pending {
             if Task.isCancelled { throw Reason.cancelled }
             do throws(Reason) {
                 let digest = try await read(file, in: paths[index], known: known.map { Digest($0) })
                 try await keep(digest, named: file.url.lastPathComponent, size: file.size)
+                unread[file.url.path] = nil
             } catch {
                 if error == .cancelled { throw error }
+                unread.updateValue(obstacle(to: file.url.lastPathComponent) == nil ? error : nil, forKey: file.url.path)
                 Log("host").problem("phase=scan folder=\(index) reason=\(error.logged)")
             }
             waiting[index, default: 1] -= 1
             if let progress, ContinuousClock.now - reported > .seconds(1) {
                 reported = ContinuousClock.now
-                progress(try reports(for: paths, waiting: waiting))
+                await progress(try reports(for: paths, waiting: waiting, refused: refused))
             }
         }
-        return try reports(for: paths, waiting: [:])
+        return try reports(for: paths, waiting: [:], refused: refused)
+    }
+
+    /// Why nothing can be built from a file of this name yet; nil when an engine that takes it is
+    /// ready and none waits for its owner.
+    func obstacle(to name: String) -> Reason? {
+        let takers = engines.filter { $0.setup.builder.traits.buildsOn.contains(.current) && $0.setup.builder.packageFormats.format(of: name) != nil }
+        if let waits = takers.first(where: { $0.current == nil && $0.setup.setting != .off }) { return waits.obstacle }
+        return takers.contains { $0.current != nil } ? nil : takers.first?.obstacle
+    }
+
+    /// The games in the host's files that `games` leaves out, each once and with its reason.
+    func waitingGames(besides games: [HostGame], among sources: [SourceRow], named: [String: LocalizedText]) -> [WaitingGame] {
+        var told = Set(games.flatMap(\.name.values.values).map(Self.nameKey))
+        let listed = Set(games.map(\.title.rawValue))
+        let read = Dictionary(grouping: sources) { $0.title ?? "" }.sorted { $0.key < $1.key }.compactMap { title, rows -> WaitingGame? in
+            guard !listed.contains(title), let base = rows.last(where: { $0.kind == .base }) else { return nil }
+            let off = engines.first { $0.setup.setting == .off && $0.setup.builder.packageFormats.format(of: base.name) != nil }?.obstacle
+            return WaitingGame(name: Self.name(of: base, updates: rows, in: named), reason: obstacle(to: base.name) ?? off ?? .noEngineForDevice)
+        }
+        let files = unread.sorted { $0.key < $1.key }.map { path, reason in
+            let name = (path as NSString).lastPathComponent
+            return WaitingGame(name: Self.fileName(name), reason: obstacle(to: name) ?? reason ?? .gameFileNotRead)
+        }
+        return (read + files).filter { game in
+            let names = Set(game.name.values.values.map(Self.nameKey).filter { !$0.isEmpty })
+            defer { told.formUnion(names) }
+            return told.isDisjoint(with: names)
+        }
     }
 
     private func read(_ file: PackageFile, in folder: String, known: Digest?) async throws(Reason) -> Digest {
@@ -65,15 +105,18 @@ extension BuildService {
         try Digest.sha256(ofFile: file)
     }
 
-    private func reports(for folders: [String], waiting: [Int: Int]) throws(Reason) -> [GameFolderReport] {
+    private func reports(for folders: [String], waiting: [Int: Int], refused: [Int: Reason]) throws(Reason) -> [GameFolderReport] {
         try database.reading { db in
             try folders.enumerated().map { index, folder in
+                let known = try String.fetchAll(db, SourceFileRow.filter(Column("folder") == folder).select(Column("path")).order(Column("path")))
+                let missed = unread.keys.filter { GameFolderList.covers(folder, $0) }.sorted()
+                let problem = refused[index] ?? (known + missed).lazy.compactMap { self.obstacle(to: ($0 as NSString).lastPathComponent) }.first ?? missed.lazy.compactMap { self.unread[$0] ?? nil }.first
                 let files = try SourceFileRow.filter(Column("folder") == folder).fetchCount(db)
                 let games = try Int.fetchOne(db, sql: """
                     SELECT COUNT(DISTINCT source.title) FROM sourceFile JOIN source ON source.digest = sourceFile.digest
                     WHERE sourceFile.folder = ? AND source.kind = 'base'
                     """, arguments: [folder]) ?? 0
-                return GameFolderReport(path: folder, files: files, games: games, pending: waiting[index] ?? 0)
+                return GameFolderReport(path: folder, files: files, games: games, pending: waiting[index] ?? 0, problem: problem)
             }
         }
     }

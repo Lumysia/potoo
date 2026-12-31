@@ -7,6 +7,9 @@ import PotooSystem
 import Synchronization
 
 struct GameFolderFollower {
+    /// Reading a big folder takes a while; people get the games found so far this often.
+    static let catalogPause: Duration = .seconds(30)
+
     let service: BuildService
     let server: BuildHostServer
     let places: HostPlaces
@@ -25,11 +28,28 @@ struct GameFolderFollower {
         while !Task.isCancelled {
             let folders = games.map { URL(filePath: $0, directoryHint: .isDirectory) }
             #if os(macOS)
-            let signals = FolderSignals(trees: folders.filter { FolderPresence.of($0) == .connected }, directories: [places.home, places.output, orders] + folders.compactMap(Self.nearestFolder(above:)))
+            let presence = folders.map { FolderPresence.of($0) }
+            let signals = FolderSignals(trees: zip(folders, presence).filter { $1 == .connected }.map(\.0), directories: [places.home, places.output, orders] + folders.compactMap(Self.nearestFolder(above:)))
+            // What changed before the watch began is seen by nobody else.
+            let chosen = chosenFolders() ?? games
+            guard chosen == games, folders.map({ FolderPresence.of($0) }) == presence else {
+                games = chosen
+                signals.cancel()
+                continue
+            }
             #endif
             await take(orders)
             do {
-                let found = try await service.scan(folders) { report.write($0) }
+                let told = Mutex<ContinuousClock.Instant?>(nil)
+                let found = try await service.scan(folders) { found in
+                    report.write(found)
+                    let isDue = told.withLock { last in
+                        guard last.map({ ContinuousClock.now - $0 > Self.catalogPause }) ?? true else { return false }
+                        last = .now
+                        return true
+                    }
+                    if isDue { await server.catalogChanged() }
+                }
                 await server.catalogChanged()
                 if report.write(found) {
                     BuildHostServer.log("game folders: \(found.map(\.games).reduce(0, +)) games in \(found.map(\.files).reduce(0, +)) files, \(folders.count) folders")
@@ -46,16 +66,19 @@ struct GameFolderFollower {
                 BuildHostServer.log("the builds folder went away; starting again to wait for it")
                 Foundation.exit(EX_TEMPFAIL)
             }
-            if let app = places.app {
-                do {
-                    if let settings = try app.settings.read() { games = settings.gameFolders }
-                } catch {
-                    BuildHostServer.log("settings not read: \(error)")
-                }
-            }
             #else
             return
             #endif
+        }
+    }
+
+    /// The folders the owner chose in the app; nil for a host without one.
+    private func chosenFolders() -> [String]? {
+        do {
+            return try places.app?.settings.read()?.gameFolders
+        } catch {
+            BuildHostServer.log("settings not read: \(error)")
+            return nil
         }
     }
 

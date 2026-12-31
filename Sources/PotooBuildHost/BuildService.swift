@@ -25,6 +25,8 @@ public actor BuildService {
     var lastStatus = ContinuousClock.now - .seconds(10)
     var worker: Task<Void, Never>?
     var isUntidy = false
+    /// The game files the last scan found and no engine has read, by path, with what went wrong.
+    var unread: [String: Reason?] = [:]
     public nonisolated let activityChanges: AsyncStream<Void>
     let activityChanged: AsyncStream<Void>.Continuation
 
@@ -86,7 +88,8 @@ public actor BuildService {
             let newest = (rows.filter { $0.kind == .update }.reversed() + [base]).lazy.compactMap { art[$0.digest] }.first { !$0.isEmpty }
             return HostGame(title: TitleID(title), name: name, base: Digest(base.digest), versions: versions, dlc: dlc, covers: newest ?? shopArt[title]?[.cover].map { [Self.shopLanguage: $0] } ?? [:], banner: shopArt[title]?[.banner], next: next[title])
         }
-        return HostCatalog(games: games, engines: offers, settings: settings, published: Date())
+        let waiting = waitingGames(besides: games, among: sources, named: named)
+        return HostCatalog(games: games, waiting: waiting.isEmpty ? nil : waiting, engines: offers, settings: settings, published: Date())
     }
 
     static func name(of base: SourceRow, updates: [SourceRow], in named: [String: LocalizedText]) -> LocalizedText {
@@ -116,7 +119,7 @@ public actor BuildService {
         return LocalizedText(stringLiteral: name.isEmpty ? full : name)
     }
 
-    private static func nameKey(_ name: some StringProtocol) -> String {
+    static func nameKey(_ name: some StringProtocol) -> String {
         String(name.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil).unicodeScalars.filter(CharacterSet.alphanumerics.contains).map(Character.init))
     }
 

@@ -69,6 +69,18 @@ public struct HostGame: Codable, Hashable, Sendable {
     }
 }
 
+/// A game a build host has files of and can't build yet.
+public struct WaitingGame: Codable, Hashable, Sendable {
+    /// The game's own name, or its file's while no engine has read it.
+    public var name: LocalizedText
+    public var reason: Reason
+
+    public init(name: LocalizedText, reason: Reason) {
+        self.name = name
+        self.reason = reason
+    }
+}
+
 /// One image a host offers, fetched by its digest.
 public struct CoverImage: Codable, Hashable, Sendable {
     public var digest: Digest
@@ -86,14 +98,17 @@ public struct HostCatalog: DataKind {
     public static let descriptor = DataKindDescriptor(name: "potoo.host-catalog", version: 3, category: .message(.app), maximumBytes: DataKindDescriptor.largestBytes)
 
     public var games: [HostGame]
+    /// The games it has files of and can't build yet; nil from a host that doesn't say.
+    public var waiting: [WaitingGame]?
     /// The engines it builds with, the one it prefers first. An engine its owner turned off isn't here.
     public var engines: [EngineOffer]
     /// Settings that change the build, registered by the build service.
     public var settings: [SettingDefinition]
     public var published: Date
 
-    public init(games: [HostGame], engines: [EngineOffer], settings: [SettingDefinition] = [], published: Date) {
+    public init(games: [HostGame], waiting: [WaitingGame]? = nil, engines: [EngineOffer], settings: [SettingDefinition] = [], published: Date) {
         self.games = games
+        self.waiting = waiting
         self.engines = engines
         self.settings = settings
         self.published = published

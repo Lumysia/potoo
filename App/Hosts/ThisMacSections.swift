@@ -259,6 +259,10 @@ private struct GameFolderRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                    if folder.presence == .connected, let problem = folder.found?.problem {
+                        Text(problem.message)
+                            .font(.caption)
+                    }
                 }
             } icon: {
                 Image(systemName: folder.presence == .connected ? "folder" : "folder.badge.questionmark")
@@ -287,7 +291,7 @@ private struct GameFolderRow: View {
             if let found = folder.found {
                 if found.pending > 0 {
                     Text("Reading \(found.pending) Files…")
-                } else {
+                } else if found.games > 0 || found.problem == nil {
                     Text("\(found.games) Games")
                 }
             } else if hostIsOn {

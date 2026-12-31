@@ -91,7 +91,7 @@ struct GameShelves: View {
                 if !shelf.hasCatalog {
                     Text("Waiting for this host to share its games.")
                         .foregroundStyle(.secondary)
-                } else if shelf.games.isEmpty {
+                } else if shelf.games.isEmpty, shelf.waiting.isEmpty {
                     Text("This host has no games yet.")
                         .foregroundStyle(.secondary)
                 }
@@ -105,6 +105,9 @@ struct GameShelves: View {
                             Text(game.name.resolved())
                         }
                     }
+                }
+                ForEach(shelf.waiting) { games in
+                    WaitingGamesRows(games: games)
                 }
             } header: {
                 HostHeader(host: shelf.host)

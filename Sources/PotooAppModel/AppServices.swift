@@ -116,6 +116,18 @@ extension AppServices {
         return await runtime.capabilities(of: build, on: system.device.device)
     }
 
+    func waitingGames() async -> [WaitingGames] {
+        var waiting: [WaitingGames] = []
+        let here = await thisMacHost()
+        for host in await buildClient.hosts() { waiting += WaitingGames.from(await buildClient.catalog(of: host.id), of: host, here: here) }
+        return waiting
+    }
+
+    func thisMacHost() async -> PersonRef? {
+        guard case .on(let card?) = await thisMac?.state() else { return nil }
+        return PersonRef(card.person)
+    }
+
     func offers(of wanted: (TitleID) -> Bool) async -> [GameOffer] {
         var found: [TitleID: [GameSource]] = [:]
         for host in await buildClient.hosts() {
