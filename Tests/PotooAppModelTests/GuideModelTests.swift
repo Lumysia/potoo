@@ -63,15 +63,15 @@ struct GuideModelTests {
         try await device.proceed(to: .start)
         try await device.proceed(to: .you)
         try await device.proceed(to: .identity)
-        #expect(guide.leavesUndone)
+        #expect(guide.undone.contains(guide.page))
         try await device.goOnline()
         #expect(guide === device.players.guide, "the guide stays while the player is opened again")
         #expect(guide.parts.app === device.players.app)
         #expect(guide.path == [.you, .buildHost], "what was for an offline player is off the way back")
-        #expect(guide.leavesUndone)
+        #expect(guide.undone.contains(guide.page))
 
         await guide.parts.hosts?.thisMac?.turnOn()
-        #expect(!guide.leavesUndone)
+        #expect(!guide.undone.contains(guide.page))
         try await device.proceed(to: .storage)
         try await device.proceed(to: .consoleFiles)
         try await device.files.importKeys(from: URL(filePath: "/prod.keys"))
@@ -105,16 +105,16 @@ struct GuideModelTests {
         await mac.report([HostEngine(traits: FakeSamples.engine, versions: [], current: nil)])
         try await eventually { guide.parts.hosts?.thisMac?.engines.isEmpty == false }
         for page in [GuidePage.storage, .consoleFiles, .macNeeds] { try await device.proceed(to: page) }
-        #expect(guide.lacksEngine && !guide.leavesUndone, "an engine still being looked up needs nobody")
+        #expect(guide.lacksEngine && !guide.undone.contains(guide.page), "an engine still being looked up needs nobody")
 
         await mac.report([HostEngine(traits: FakeSamples.engine, versions: [], current: nil, problem: .offline)])
-        try await eventually { guide.leavesUndone }
+        try await eventually { guide.undone.contains(guide.page) }
         #expect(guide.lacksEngine && guide.undone.contains(.macNeeds))
 
         let version = EngineVersion(name: "1.0", commit: "c1")
         await mac.report([HostEngine(traits: FakeSamples.engine, versions: [version], current: "c1")])
         try await eventually { !guide.lacksEngine }
-        #expect(!guide.leavesUndone)
+        #expect(!guide.undone.contains(guide.page))
     }
 
     @Test func somebodyWhoStaysOfflineIsOnlyAskedWhatWorksOffline() async throws {
@@ -182,13 +182,13 @@ struct GuideModelTests {
         let model = try #require(guide.parts.app.saveSync)
         try await device.proceed(to: .saves)
         await model.reload()
-        #expect(guide.leavesUndone && guide.undone.contains(.saves))
+        #expect(guide.undone.contains(guide.page) && guide.undone.contains(.saves))
         #expect(await sync.chosen.isEmpty, "showing the page chooses nothing")
 
         await sync.hold(true)
         let choosing = Task { await model.choose(.folder(URL(filePath: "/Saves", directoryHint: .isDirectory))) }
         try await eventually { model.isWorking }
-        #expect(!guide.leavesUndone, "it is chosen and the saves are being copied")
+        #expect(!guide.undone.contains(guide.page), "it is chosen and the saves are being copied")
         try await device.proceed(to: .sharing)
         await sync.hold(false)
         await choosing.value
@@ -233,7 +233,7 @@ struct GuideModelTests {
 
         let next = await Device(on: .iPhone, guide: stored)
         #expect(next.players.guide == nil && next.players.guideWaits)
-        await next.players.showGuide(continuing: true)
+        await next.players.showGuide()
         #expect(try next.guide().path == [.you] && !next.guide().isReplay)
         #expect(!next.players.guideWaits)
     }

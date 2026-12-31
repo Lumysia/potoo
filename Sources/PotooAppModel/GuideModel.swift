@@ -62,9 +62,6 @@ public final class GuideModel: Identifiable {
         parts.app.identity.canCancel && page != .recoveryPhrase
     }
 
-    /// Whether going on now leaves this page's step for later.
-    public var leavesUndone: Bool { facts.leavesUndone(page) }
-
     /// Whether this Mac builds games but has no engine to build a first one with.
     public var lacksEngine: Bool {
         guard let mac = parts.hosts?.thisMac, mac.isOn else { return false }

@@ -81,10 +81,7 @@ private struct GuideWelcome: View {
                 GuidePoint(symbol: "person.2", title: "With Friends", text: "Chat and play together, without an account.")
             }
         }
-        .guideButtons(
-            GuideButton(title: "Get Started") { await guide.proceed() },
-            GuideButton(title: guide.isReplay ? "Close" : "Set Up Later") { guide.finishLater() }
-        )
+        .guideButtons(GuideButton(title: "Get Started") { await guide.proceed() })
     }
 }
 
@@ -190,7 +187,7 @@ private struct GuideIdentity: View {
         .identityAlerts(guide.parts.app.identity)
         .guideButtons(
             GuideButton(title: "Create Online Identity") { await guide.parts.app.identity.create(name: name, deviceName: DeviceName.current) },
-            GuideButton(title: "Set Up Later") { await guide.proceed() }
+            GuideButton(title: "Continue") { await guide.proceed() }
         )
     }
 }

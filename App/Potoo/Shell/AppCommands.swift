@@ -22,7 +22,7 @@ struct AppCommands: Commands {
             Button("Licenses") { openWindow(id: LicensesView.id) }
         }
         CommandGroup(after: .appSettings) {
-            Button("Show Setup Guide") { Task { await players?.showGuide() } }
+            Button(players?.guideWaits == true ? "Continue Setup" : "Show Setup Guide") { Task { await players?.showGuide() } }
                 .disabled(app == nil || players?.guide != nil)
         }
         #endif

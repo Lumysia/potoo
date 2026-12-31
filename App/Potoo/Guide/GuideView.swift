@@ -70,17 +70,14 @@ struct GuideButton {
 }
 
 extension View {
-    /// The buttons a page of the guide goes on with: the one it hopes for, and the one that leaves
-    /// it for later.
-    func guideButtons(_ main: GuideButton?, _ other: GuideButton? = nil) -> some View {
+    /// The buttons a page of the guide goes on with: the one it hopes for, and the one that goes on
+    /// without it.
+    func guideButtons(_ main: GuideButton, _ other: GuideButton? = nil) -> some View {
         modifier(GuideButtons(main: main, other: other))
     }
 
-    /// Goes on, saying plainly when that leaves the page's step undone.
     func guideContinues(_ guide: GuideModel) -> some View {
-        let leaves = guide.leavesUndone
-        let button = GuideButton(title: leaves ? "Set Up Later" : "Continue") { await guide.proceed() }
-        return guideButtons(leaves ? nil : button, leaves ? button : nil)
+        guideButtons(GuideButton(title: "Continue") { await guide.proceed() })
     }
 
     func guideBar(_ guide: GuideModel, on page: GuidePage) -> some View {
@@ -89,7 +86,7 @@ extension View {
 }
 
 private struct GuideButtons: ViewModifier {
-    let main: GuideButton?
+    let main: GuideButton
     let other: GuideButton?
 
     func body(content: Content) -> some View {
@@ -98,18 +95,14 @@ private struct GuideButtons: ViewModifier {
             if let other {
                 ToolbarItem(placement: .cancellationAction) { button(other) }
             }
-            if let main {
-                ToolbarItem(placement: .confirmationAction) { button(main).defaultButton() }
-            }
+            ToolbarItem(placement: .confirmationAction) { button(main).defaultButton() }
         }
         #else
         content.safeAreaBar(edge: .bottom) {
             VStack(spacing: 12) {
-                if let main {
-                    button(main)
-                        .buttonStyle(.glassProminent)
-                        .defaultButton()
-                }
+                button(main)
+                    .buttonStyle(.glassProminent)
+                    .defaultButton()
                 if let other {
                     button(other).buttonStyle(.glass)
                 }
@@ -137,15 +130,21 @@ private struct GuideButtons: ViewModifier {
 private struct GuideBar: ViewModifier {
     let guide: GuideModel
     let page: GuidePage
+    @State private var isLeaving = false
 
     func body(content: Content) -> some View {
         content
+            .question(isPresented: $isLeaving) {
+                ChoiceList(id: "leave-setup", title: Text("Leave Setup?"), message: Self.wayBack, choices: [
+                    Choice(id: "leave", title: Text("Leave Setup"), perform: guide.finishLater),
+                ])
+            }
             .navigationBarBackButtonHidden(!guide.canGoBack)
             .toolbar {
-                if page != .welcome, page != .ready, guide.canGoBack {
+                if page != .ready, guide.canGoBack {
                     ToolbarItem(placement: Self.leaving) {
-                        Button(guide.isReplay ? "Close" : "Finish Later", action: guide.finishLater)
-                            .controllerFocus(isInBar: true, action: guide.finishLater)
+                        Button(guide.isReplay ? "Close" : "Leave Setup", action: leave)
+                            .controllerFocus(isInBar: true, action: leave)
                     }
                 }
                 #if os(iOS)
@@ -161,6 +160,18 @@ private struct GuideBar: ViewModifier {
                 if page != .welcome { progress.padding(.horizontal, 20).padding(.top, 8) }
             }
             #endif
+    }
+
+    private func leave() {
+        if guide.isReplay { guide.finishLater() } else { isLeaving = true }
+    }
+
+    private static var wayBack: Text {
+        #if os(macOS)
+        Text("What you’ve set up so far is kept. Continue Setup in the Potoo menu goes on from here.")
+        #else
+        Text("What you’ve set up so far is kept. Continue Setup in Settings goes on from here.")
+        #endif
     }
 
     private static var leaving: ToolbarItemPlacement {

@@ -419,9 +419,9 @@ public final class PlayersModel {
 
     /// Shows the setup guide to a player who asks for it: from its beginning with every page, or
     /// where they left it.
-    public func showGuide(continuing: Bool = false) async {
+    public func showGuide() async {
         guard let app else { return }
-        await guides.show(app, continuing: continuing)
+        await guides.show(app, continuing: guideWaits)
         openWaitingLinks()
     }
 

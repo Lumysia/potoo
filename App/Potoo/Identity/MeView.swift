@@ -270,7 +270,7 @@ struct SettingsHome: View {
             }
             PageLink("Licenses") { LicensesView() }
             if let players {
-                AsyncButton("Show Setup Guide") { await players.showGuide() }
+                AsyncButton(players.guideWaits ? "Continue Setup" : "Show Setup Guide") { await players.showGuide() }
                     .controllerFocus()
             }
         }

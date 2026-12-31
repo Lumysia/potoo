@@ -247,7 +247,7 @@ struct NoGamesYet: View {
                 .buttonStyle(.borderedProminent)
                 .controllerFocus(isDefault: true, shape: .capsule, action: add)
             if let players, players.guideWaits {
-                AsyncButton("Continue Setup") { await players.showGuide(continuing: true) }
+                AsyncButton("Continue Setup") { await players.showGuide() }
                     .controllerFocus(shape: .capsule)
             }
         }
