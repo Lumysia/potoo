@@ -45,6 +45,9 @@ struct GuideFacts: Hashable, Sendable {
     var holdsUnsavedPhrase = false
     var hasBuildHost = false
     var hasAskedHost = false
+    /// Whether a build host lists games, or could: another one, or this Mac with an engine and a
+    /// folder of games.
+    var canChooseGame = false
     var isBuildHost = false
     var enginesAreReady = false
     /// Whether an engine lacks something only a person can put on this Mac.
@@ -72,7 +75,7 @@ struct GuideFacts: Hashable, Sendable {
         case .saves: isOnline && canSyncSaves
         case .macNeeds, .consoleFiles, .gameFolders: isBuildHost
         case .gameSigning: signingIsRequired
-        case .firstGame: isOnline && hasBuildHost
+        case .firstGame: isOnline && hasBuildHost && canChooseGame
         case .welcome, .you, .storage, .permissions, .accent, .controller, .ready: true
         }
     }

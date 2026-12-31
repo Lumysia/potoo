@@ -80,41 +80,49 @@ struct GuideModelTests {
         try await device.proceed(to: .gameFolders)
         await guide.parts.hosts?.thisMac?.addGameFolders([URL(filePath: "/Games", directoryHint: .isDirectory)])
         try await device.proceed(to: .saves)
-        try await device.proceed(to: .firstGame)
         try await device.proceed(to: .sharing)
         try await device.proceed(to: .permissions)
         await guide.parts.app.permissions.ask(for: .notifications)
         try await device.proceed(to: .ready)
         #expect(guide.fraction == 1)
-        #expect(guide.undone == [.macNeeds, .firstGame])
+        #expect(guide.undone == [.macNeeds], "without an engine there is no game to choose")
+        guide.open(.macNeeds)
+        #expect(guide.page == .macNeeds)
+        try await device.proceed(to: .ready)
+        #expect(guide.path.count { $0 == .ready } == 1)
+
+        let version = EngineVersion(name: "1.0", commit: "c1")
+        await device.mac?.report([HostEngine(traits: FakeSamples.engine, versions: [version], current: "c1")])
+        await guide.parts.hosts?.thisMac?.reload()
+        #expect(guide.undone == [.firstGame])
+        guide.open(.firstGame)
+        try await device.proceed(to: .ready)
         await guide.proceed()
         #expect(device.players.guide == nil)
         #expect(await device.stored() == GuideProgress(standing: .finished))
     }
 
-    @Test func aMacWithoutAnEngineSaysSoUntilItHasOne() async throws {
+    @Test func aMacWhoseEngineNeedsHelpSaysSoUntilItHasOne() async throws {
         let device = await Device(on: .mac)
         let mac = try #require(device.mac)
         for page in [GuidePage.start, .you, .identity] { try await device.proceed(to: page) }
         try await device.goOnline()
         let guide = try device.guide()
-        #expect(!guide.lacksEngine, "this Mac builds nothing yet")
         let following = Task { await guide.follow() }
         defer { following.cancel() }
         await guide.parts.hosts?.thisMac?.turnOn()
         await mac.report([HostEngine(traits: FakeSamples.engine, versions: [], current: nil)])
         try await eventually { guide.parts.hosts?.thisMac?.engines.isEmpty == false }
         for page in [GuidePage.storage, .consoleFiles, .macNeeds] { try await device.proceed(to: page) }
-        #expect(guide.lacksEngine && !guide.undone.contains(guide.page), "an engine still being looked up needs nobody")
+        #expect(!guide.undone.contains(guide.page), "an engine still being looked up needs nobody")
 
         await mac.report([HostEngine(traits: FakeSamples.engine, versions: [], current: nil, problem: .offline)])
         try await eventually { guide.undone.contains(guide.page) }
-        #expect(guide.lacksEngine && guide.undone.contains(.macNeeds))
+        #expect(guide.undone.contains(.macNeeds))
 
         let version = EngineVersion(name: "1.0", commit: "c1")
         await mac.report([HostEngine(traits: FakeSamples.engine, versions: [version], current: "c1")])
-        try await eventually { !guide.lacksEngine }
-        #expect(!guide.undone.contains(guide.page))
+        try await eventually { !guide.undone.contains(guide.page) }
     }
 
     @Test func somebodyWhoStaysOfflineIsOnlyAskedWhatWorksOffline() async throws {
