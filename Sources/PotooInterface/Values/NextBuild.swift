@@ -65,10 +65,16 @@ public struct GameUpdate: Hashable, Sendable {
     /// Nil when the host can't tell.
     public var estimate: Estimate?
     public var changes: Set<Change>
+    /// The version of the game it brings, when that changes and the host lists it.
+    public var gameVersion: HostGame.Version?
+    /// The engine and the version of it the newer build is made with, when that changes.
+    public var engine: String?
 
-    public init(estimate: Estimate? = nil, changes: Set<Change> = []) {
+    public init(estimate: Estimate? = nil, changes: Set<Change> = [], gameVersion: HostGame.Version? = nil, engine: String? = nil) {
         self.estimate = estimate
         self.changes = changes
+        self.gameVersion = gameVersion
+        self.engine = engine
     }
 }
 
@@ -124,11 +130,17 @@ extension HostCatalog {
         let isRechosen = made.map { !choice.hasTheSameGameFiles(as: $0) } == true || !keepsCode
         var changes = made.map(choice.changes(from:)) ?? []
         if !keepsCode { changes.insert(.codeMods) }
-        guard let build else { return isRechosen ? GameUpdate(changes: changes) : nil }
+        let version = changes.contains(.gameVersion) ? games.first { $0.title == choice.title }?.versions.first { $0.update == choice.update } : nil
+        guard let build else { return isRechosen ? GameUpdate(changes: changes, gameVersion: version) : nil }
         let isNewEngine = build != installed.builtWith || engines.contains { $0.hasNewerCompiler(than: installed) }
         guard isRechosen || isNewEngine else { return nil }
         if isNewEngine { changes.insert(.engine) }
-        return GameUpdate(estimate: keepsCode ? next(of: choice, with: build, for: device).map { GameUpdate.Estimate(from: installed, to: $0, on: device) } : nil, changes: changes)
+        return GameUpdate(
+            estimate: keepsCode ? next(of: choice, with: build, for: device).map { GameUpdate.Estimate(from: installed, to: $0, on: device) } : nil,
+            changes: changes,
+            gameVersion: version,
+            engine: isNewEngine ? engines.name(of: build) : nil
+        )
     }
 
     /// A host looks ahead only for the version of each engine it builds with by itself.

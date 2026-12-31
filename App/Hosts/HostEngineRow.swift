@@ -52,11 +52,11 @@ struct HostEngineRow: View {
 
     private func label(_ setting: EngineSwitch) -> String {
         if let option = engine.options.first(where: { $0.choice == setting }) { return option.label }
-        return setting == .off ? String(localized: "Off", comment: "An engine this build host doesn’t use") : String(localized: "Newest")
+        return setting == .off ? String(localized: "Off", comment: "An engine this build host doesn’t use") : String(localized: "On", comment: "An engine this build host uses, before it knows the engine’s versions")
     }
 
     private var progress: Text? {
-        if canBuild, engine.setting != .off, engine.engine.versions.isEmpty, engine.engine.problem == nil { return Text("Looking up the newest version…") }
+        if canBuild, engine.setting != .off, engine.engine.versions.isEmpty, engine.engine.problem == nil { return Text("Looking up its versions…") }
         guard canBuild, engine.isBehind, let chosen = engine.chosen else { return nil }
         guard let current = engine.current else { return engine.engine.problem == nil ? Text("Getting \(chosen.name)…") : nil }
         return Text("Builds with \(current.name) until \(chosen.name) is here.")

@@ -105,18 +105,19 @@ final class EngineSetups: Sendable {
     /// One element whenever a person wants to know now whether there are newer engines.
     var requests: AsyncStream<Void> { asking.stream }
 
-    /// The next `refresh` asks for every engine that is on.
+    /// The next `refresh` asks for every engine.
     func checkNow() {
         state.withLock { $0.isAsked = true }
         asking.continuation.yield()
     }
 
-    /// The engines that are on and follow their releases.
+    /// The engines that follow their releases, also those that are off, so that their owner sees which
+    /// version turning one on gets.
     private func followed(_ settings: LocalHostSettings?) throws(Reason) -> [(adapter: EngineAdapter, setup: EngineSetup)] {
         var followed: [(adapter: EngineAdapter, setup: EngineSetup)] = []
         for adapter in adapters where !EngineFolder(engine: adapter.engine, in: home).isKeptByHand {
             let setup = try read(adapter, settings)
-            if setup.setting != .off, setup.builder.traits.buildsOn.contains(.current) { followed.append((adapter, setup)) }
+            if setup.builder.traits.buildsOn.contains(.current) { followed.append((adapter, setup)) }
         }
         return followed
     }
@@ -130,8 +131,7 @@ final class EngineSetups: Sendable {
         return releases.last
     }
 
-    /// When an engine is next asked about by itself: at once while it never was, so one just turned
-    /// on arrives, and never when its owner asks for updates by hand.
+    /// When an engine is next asked about by itself: at once while it never was, and never when its owner asks for updates by hand.
     private func nextCheck(of engine: EngineID, _ settings: LocalHostSettings?) -> Date? {
         guard let last = lastCheck(of: engine), last <= .now else { return .distantPast }
         return (settings?.engineUpdates ?? .daily).interval.map(last.addingTimeInterval)
@@ -143,7 +143,7 @@ final class EngineSetups: Sendable {
     }
 
     func check(_ settings: LocalHostSettings?) throws(Reason) -> EngineCheck {
-        let engines = try followed(settings).map(\.adapter.engine), checks = engines.compactMap(lastCheck)
+        let engines = try followed(settings).filter { $0.setup.setting != .off }.map(\.adapter.engine), checks = engines.compactMap(lastCheck)
         let problems = state.withLock { $0.problems }
         return EngineCheck(
             last: checks.count == engines.count ? checks.min() : nil,
@@ -151,8 +151,8 @@ final class EngineSetups: Sendable {
         )
     }
 
-    /// Asks for newer releases of the engines that are on and due, or of all of them when a person
-    /// `asked`. Throws why one couldn't be asked; the host goes on with the releases it has.
+    /// Asks for newer releases of the engines that are due, or of all of them when a person `asked`.
+    /// Throws why one that is on couldn't be asked; the host goes on with the releases it has.
     func refresh(_ settings: LocalHostSettings?, asked: Bool = false) async throws(Reason) {
         let isAsked = state.withLock { state in
             defer { state.isAsked = false }
@@ -176,7 +176,7 @@ final class EngineSetups: Sendable {
                 state.withLock { $0.problems[adapter.engine] = nil }
             } catch {
                 state.withLock { $0.problems[adapter.engine] = error }
-                failure = failure ?? error
+                if setup.setting != .off { failure = failure ?? error }
             }
         }
         if let failure { throw failure }

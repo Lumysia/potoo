@@ -10,6 +10,8 @@ public final class InstallOptionsModel {
     public private(set) var records: StoredGameRecords?
     public private(set) var source: BuildHost?
     public private(set) var builtWith: InstalledEngine?
+    /// What the version one can go back to was made with.
+    public private(set) var previousBuiltWith: InstalledEngine?
     public private(set) var unavailable: [Capability] = []
     public private(set) var otherSources: [Source] = []
     public private(set) var plan: InstallPlan?
@@ -74,10 +76,11 @@ public final class InstallOptionsModel {
         source = item.choice.flatMap { choice in hosts.first { $0.id == choice.host } }
         otherSources = await Self.sources(of: title, offering: item.choice, among: hosts, services: services)
         let catalog = if let choice = item.choice { await services.buildClient.catalog(of: choice.host) } else { nil as HostCatalog? }
-        builtWith = install?.current.map { build in
-            let made = build.artifact.builtWith
-            return InstalledEngine(name: services.engines[made.engine]?.name ?? made.engine.rawValue, version: (catalog?.engines ?? []).versionName(of: made), commit: made.commit)
+        let described = { (made: BuildEngine) in
+            InstalledEngine(name: self.services.engines[made.engine]?.name ?? made.engine.rawValue, version: (catalog?.engines ?? []).versionName(of: made), commit: made.commit)
         }
+        builtWith = (install?.current?.artifact.builtWith).map(described)
+        previousBuiltWith = (install?.fallback?.artifact.builtWith).map(described)
         unavailable = await services.capabilities(of: title).map { has in [.cheats, .amiibo].filter { !has.contains($0) } } ?? []
         guard let choice = item.choice, let catalog, let hostGame = catalog.games.first(where: { $0.title == title }) else {
             plan = nil

@@ -124,11 +124,21 @@ struct EngineSetupsTests {
         #expect(try await asksKeeping() == "d")
     }
 
-    @Test func anEngineThatIsOffOrKeptByHandAsksNobody() async throws {
+    @Test func anEngineThatIsOffStillSaysWhichVersionItWouldGet() async throws {
+        let bench = Bench()
+        defer { try? FileManager.default.removeItem(at: bench.home) }
+        let setups = try bench.setups(), off = LocalHostSettings(engines: [LocalHostSettings.firstEngine: .off])
+        try await setups.refresh(off)
+        #expect(try setups.check(off) == EngineCheck(), "nobody waits for an engine that is off")
+        bench.publish("a")
+        try await setups.refresh(off)
+        #expect(try setups.read(off).first?.versions.map(\.commit) == ["a"])
+    }
+
+    @Test func anEngineKeptByHandAsksNobody() async throws {
         let bench = Bench()
         defer { try? FileManager.default.removeItem(at: bench.home) }
         let setups = try bench.setups()
-        try await setups.refresh(LocalHostSettings(engines: [LocalHostSettings.firstEngine: .off]))
         try bench.folder.versions.write([EngineVersion(name: "mine", commit: "by-hand")])
         try await setups.refresh(nil)
         #expect(bench.asked.withLock { $0 } == 0)

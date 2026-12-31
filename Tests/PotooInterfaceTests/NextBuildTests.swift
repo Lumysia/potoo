@@ -45,7 +45,7 @@ struct NextBuildTests {
         var choice = PlayChoice(title: installed.title, host: "host", base: "base", update: "update", chosen: Date())
         #expect(catalog.update(of: installed, madeFrom: nil, choice: choice, on: phone, with: engines, codeMods: noCode)?.estimate == GameUpdate.Estimate(download: 120, remakesShaders: false))
         choice.update = "newer"
-        #expect(catalog.update(of: installed, madeFrom: nil, choice: choice, on: phone, with: engines, codeMods: noCode) == GameUpdate(changes: [.engine]))
+        #expect(catalog.update(of: installed, madeFrom: nil, choice: choice, on: phone, with: engines, codeMods: noCode) == GameUpdate(changes: [.engine], engine: "Engine 2"))
         #expect(catalog.update(of: artifact(commit: "b", library: "library"), madeFrom: nil, choice: choice, on: phone, with: engines, codeMods: noCode) == nil)
         choice.engine = EnginePick(engine: "engine", commit: "a")
         #expect(catalog.update(of: installed, madeFrom: nil, choice: choice, on: phone, with: engines, codeMods: noCode) == nil)
@@ -73,7 +73,7 @@ struct NextBuildTests {
         choice.mods.removeLast()
         #expect(update(choice) == nil)
         choice.engine = EnginePick(engine: "engine", commit: "a")
-        #expect(update(choice) == GameUpdate(changes: [.engine]))
+        #expect(update(choice) == GameUpdate(changes: [.engine], engine: "Engine 1"))
         choice.engine = EnginePick(engine: "other")
         #expect(update(choice) == nil)
         choice.update = "newer"
