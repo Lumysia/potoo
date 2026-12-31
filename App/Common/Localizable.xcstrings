@@ -1985,6 +1985,86 @@
         }
       }
     },
+    "Leave Setup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einrichtung verlassen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir de la configuración"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitter la configuration"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定を中断"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出设置向导"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離開設定"
+          }
+        }
+      }
+    },
+    "Leave Setup?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einrichtung verlassen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Salir de la configuración?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitter la configuration ?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定を中断しますか？"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要退出设置向导吗？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要離開設定嗎？"
+          }
+        }
+      }
+    },
     "Share Game": {
       "localizations": {
         "de": {
@@ -13935,6 +14015,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "你發佈的貼文會顯示在這裡。"
+          }
+        }
+      }
+    },
+    "What you’ve set up so far is kept. Continue Setup in Settings goes on from here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was du bisher eingerichtet hast, bleibt erhalten. „Einrichtung fortsetzen“ in den Einstellungen macht hier weiter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se conserva lo que ya has configurado. “Continuar la configuración”, en Ajustes, sigue desde aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que vous avez déjà configuré est conservé. « Poursuivre la configuration » dans Réglages reprend ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここまでの設定は残ります。「設定」の「設定を続ける」でここから再開できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经设好的内容会保留。之后可在“设置”里点“继续设置”，从这一页接着来。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已經設定好的內容會保留。之後可在「設定」中點「繼續設定」，從這一頁接著進行。"
+          }
+        }
+      }
+    },
+    "What you’ve set up so far is kept. Continue Setup in the Potoo menu goes on from here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was du bisher eingerichtet hast, bleibt erhalten. „Einrichtung fortsetzen“ im Menü „Potoo“ macht hier weiter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se conserva lo que ya has configurado. “Continuar la configuración”, en el menú Potoo, sigue desde aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que vous avez déjà configuré est conservé. « Poursuivre la configuration » dans le menu Potoo reprend ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここまでの設定は残ります。Potooメニューの「設定を続ける」でここから再開できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经设好的内容会保留。之后可在“Potoo”菜单里点“继续设置”，从这一页接着来。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已經設定好的內容會保留。之後可在「Potoo」選單中點「繼續設定」，從這一頁接著進行。"
           }
         }
       }
@@ -53224,46 +53384,6 @@
         }
       }
     },
-    "Set Up Later": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Später einrichten"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurar más tarde"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurer plus tard"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "あとで設定"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "稍后设置"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "稍後設定"
-          }
-        }
-      }
-    },
     "Your name, friends, chats and build hosts come with it.": {
       "localizations": {
         "de": {
@@ -55060,46 +55180,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "由 Mac 準備好遊戲，再傳送到這裡。"
-          }
-        }
-      }
-    },
-    "Finish Later": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Später abschließen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terminar más tarde"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terminer plus tard"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "あとで続ける"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "稍后完成"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "稍後完成"
           }
         }
       }
