@@ -31,7 +31,7 @@ struct Engines: AsyncParsableCommand {
     }
 
     struct Update: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(abstract: "Ask for the newest releases of the engines that are on and get the versions the host builds with, as a running host does by itself as often as its owner chose.")
+        static let configuration = CommandConfiguration(abstract: "Ask for the newest releases of the engines and get the versions the host builds with, as a running host does by itself as often as its owner chose.")
 
         @OptionGroup var options: HostOptions
 

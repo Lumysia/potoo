@@ -91,7 +91,7 @@ private struct UpdateSummary: View {
 
     var body: some View {
         let size = update.estimate.map { Text("About \($0.download.formatted(.byteCount(style: .file)))") }
-        let parts = [size].compactMap(\.self) + GameUpdate.Change.allCases.filter(update.changes.contains).map(\.name)
+        let parts = [size].compactMap(\.self) + GameUpdate.Change.allCases.filter(update.changes.contains).map(name)
         if let first = parts.first {
             parts.dropFirst().reduce(first) { Text("\($0) · \($1)") }
         }
@@ -100,15 +100,13 @@ private struct UpdateSummary: View {
                 .font(.footnote)
         }
     }
-}
 
-private extension GameUpdate.Change {
-    var name: Text {
-        switch self {
-        case .gameVersion: Text("Other Game Version")
+    private func name(_ change: GameUpdate.Change) -> Text {
+        switch change {
+        case .gameVersion: update.gameVersion.map { Text("Version \($0.shown)") } ?? Text("Other Game Version")
         case .addOns: Text("Changed Add-ons")
         case .codeMods: Text("Changed Mods")
-        case .engine: Text("New Engine Version")
+        case .engine: Text(verbatim: update.engine ?? "")
         }
     }
 }

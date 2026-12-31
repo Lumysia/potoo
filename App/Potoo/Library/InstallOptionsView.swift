@@ -57,6 +57,7 @@ struct InstallOptionsView: View {
             }
             if model.canRollBack {
                 Section {
+                    if let engine = model.previousBuiltWith { BuiltWithRow(engine: engine) }
                     AsyncButton("Use Previous Version") { await model.rollBack() }
                         .controllerFocus()
                 } footer: {
@@ -65,15 +66,7 @@ struct InstallOptionsView: View {
             }
             if let engine = model.builtWith {
                 Section {
-                    LabeledContent("Built With") {
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text(verbatim: "\(engine.name) \(engine.version)")
-                            if !engine.commit.hasPrefix(engine.version) {
-                                Text(verbatim: String(engine.commit.prefix(9)))
-                                    .font(.caption.monospaced())
-                            }
-                        }
-                    }
+                    BuiltWithRow(engine: engine)
                     if !model.unavailable.isEmpty {
                         LabeledContent("Not Available", value: model.unavailable.compactMap(name).formatted(.list(type: .and)))
                     }
@@ -150,6 +143,22 @@ struct InstallOptionsView: View {
         case .olderVersion: String(localized: "Older than the version you have")
         case .unknownVersion: String(localized: "Your version isn’t known, so it can’t be compared")
         case .missingAddOns: String(localized: "Doesn’t have all your add-ons")
+        }
+    }
+}
+
+private struct BuiltWithRow: View {
+    let engine: InstallOptionsModel.InstalledEngine
+
+    var body: some View {
+        LabeledContent("Built With") {
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(verbatim: "\(engine.name) \(engine.version)")
+                if !engine.commit.hasPrefix(engine.version) {
+                    Text(verbatim: String(engine.commit.prefix(9)))
+                        .font(.caption.monospaced())
+                }
+            }
         }
     }
 }
