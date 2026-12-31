@@ -11,27 +11,27 @@ import Synchronization
 
 struct EngineAdapter: Sendable {
     let engine: EngineID
-    let newest: @Sendable () async throws(Reason) -> EngineRelease
+    let newest: @Sendable (_ shadersToKeep: EngineRelease?) async throws(Reason) -> EngineRelease
     let setUp: @Sendable (_ setup: URL, _ output: URL) throws(Reason) -> any EngineBuilder
     let released: @Sendable (_ releases: [EngineRelease], _ keys: String, _ output: URL, _ tools: HostTools) -> any EngineBuilder
 
     static let all = [
-        EngineAdapter(engine: NXNativeBuilder.id) { () throws(Reason) in
-            try await NXNativeConfig.newest(of: NXNativeConfig.releases)
+        EngineAdapter(engine: NXNativeBuilder.id) { current throws(Reason) in
+            try await NXNativeConfig.newest(of: NXNativeConfig.releases, withShadersOf: current)
         } setUp: { setup, output throws(Reason) in
             NXNativeBuilder(config: try .read(setup), root: output)
         } released: { NXNativeBuilder(config: .released($0, keys: $1, root: $2, tools: $3), root: $2) },
-        EngineAdapter(engine: MacNativeBuilder.id) { () throws(Reason) in
+        EngineAdapter(engine: MacNativeBuilder.id) { _ throws(Reason) in
             try await MacNativeConfig.newest(of: MacNativeConfig.releases)
         } setUp: { setup, output throws(Reason) in
             MacNativeBuilder(config: try .read(setup), root: output)
         } released: { MacNativeBuilder(config: .released($0, keys: $1, root: $2, tools: $3), root: $2) },
-        EngineAdapter(engine: S2ArmBuilder.id) { () throws(Reason) in
+        EngineAdapter(engine: S2ArmBuilder.id) { _ throws(Reason) in
             try await S2ArmConfig.newest(of: S2ArmConfig.releases)
         } setUp: { setup, output throws(Reason) in
             S2ArmBuilder(config: try .read(setup), root: output)
         } released: { releases, keys, output, _ in S2ArmBuilder(config: .released(releases, keys: keys), root: output) },
-        EngineAdapter(engine: PSPBuilder.id) { () throws(Reason) in
+        EngineAdapter(engine: PSPBuilder.id) { _ throws(Reason) in
             try await PSPConfig.newest(of: PSPConfig.releases)
         } setUp: { setup, output throws(Reason) in
             PSPBuilder(config: try .read(setup), root: output)
@@ -42,6 +42,7 @@ struct EngineAdapter: Sendable {
 extension EngineFolder {
     /// The releases the host uses or offers, oldest first.
     var releases: StoredFile<[EngineRelease]> { StoredFile(url.appending(path: "releases.json")) }
+    var newShaders: StoredFile<Date> { StoredFile(url.appending(path: "new-shaders.json")) }
     /// Somebody chose its versions by hand, so its releases aren't followed.
     var isKeptByHand: Bool { isSetUp || versions.exists }
 }
@@ -124,6 +125,11 @@ final class EngineSetups: Sendable {
         try? EngineFolder(engine: engine, in: home).lastCheck.read()
     }
 
+    private func shadersToKeep(_ releases: [EngineRelease], in folder: EngineFolder) throws(Reason) -> EngineRelease? {
+        guard let taken = try folder.newShaders.read(), taken <= .now, taken.addingTimeInterval(7 * 24 * 3600) > .now else { return nil }
+        return releases.last
+    }
+
     /// When an engine is next asked about by itself: at once while it never was, so one just turned
     /// on arrives, and never when its owner asks for updates by hand.
     private func nextCheck(of engine: EngineID, _ settings: LocalHostSettings?) -> Date? {
@@ -157,11 +163,13 @@ final class EngineSetups: Sendable {
             guard isAsked || nextCheck(of: adapter.engine, settings).map({ $0 <= .now }) == true else { continue }
             let folder = EngineFolder(engine: adapter.engine, in: home)
             do throws(Reason) {
-                let newest = try await adapter.newest(), known = try folder.releases.read() ?? []
+                let known = try folder.releases.read() ?? []
+                let newest = try await adapter.newest(try shadersToKeep(known, in: folder))
                 let previous = known.map(\.version.commit).last { $0 != newest.version.commit && setup.builder.isReady($0) }
                 let releases = known.adding(newest) { setup.setting == .version(commit: $0) || $0 == previous }
                 if releases != known {
                     try folder.releases.write(releases)
+                    if newest.shaders != known.last?.shaders { try folder.newShaders.write(.now) }
                     try releases.removeSpareTools(of: known, for: adapter.engine, in: tools.engines)
                 }
                 try folder.lastCheck.write(.now)

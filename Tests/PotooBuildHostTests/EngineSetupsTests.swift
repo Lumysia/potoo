@@ -11,6 +11,7 @@ struct EngineSetupsTests {
         let home = FileManager.default.temporaryDirectory.appending(path: "engine-setups-\(UUID().uuidString)", directoryHint: .isDirectory)
         let answer = Mutex<Result<EngineRelease, Reason>>(.failure(.offline))
         let asked = Mutex(0)
+        let kept = Mutex<String?>(nil)
 
         var folder: EngineFolder { EngineFolder(engine: LocalHostSettings.firstEngine, in: home) }
 
@@ -18,8 +19,9 @@ struct EngineSetupsTests {
             let keys = home.appending(path: "prod.keys")
             try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
             try Data().write(to: keys)
-            let adapter = EngineAdapter(engine: LocalHostSettings.firstEngine) { [self] () throws(Reason) in
+            let adapter = EngineAdapter(engine: LocalHostSettings.firstEngine) { [self] current throws(Reason) in
                 asked.withLock { $0 += 1 }
+                kept.withLock { $0 = current?.version.commit }
                 return try answer.withLock { $0 }.get()
             } setUp: { _, output throws(Reason) in
                 Self.engine(["by-hand"])
@@ -33,8 +35,8 @@ struct EngineSetupsTests {
             return engine
         }
 
-        func publish(_ commit: String) {
-            answer.withLock { $0 = .success(EngineRelease(version: EngineVersion(name: commit, commit: commit))) }
+        func publish(_ commit: String, shaders: String? = nil) {
+            answer.withLock { $0 = .success(EngineRelease(version: EngineVersion(name: commit, commit: commit), shaders: shaders)) }
         }
     }
 
@@ -97,6 +99,31 @@ struct EngineSetupsTests {
         }
     }
 
+    @Test func aHostTakesNewShadersAtMostOnceAWeek() async throws {
+        let bench = Bench()
+        defer { try? FileManager.default.removeItem(at: bench.home) }
+        let asksKeeping = { () async throws -> String? in
+            try await bench.setups().refresh(nil, asked: true)
+            return bench.kept.withLock { $0 }
+        }
+        bench.publish("a")
+        #expect(try await asksKeeping() == nil)
+        bench.publish("b", shaders: "one")
+        #expect(try await asksKeeping() == nil)
+        let taken = try #require(try bench.folder.newShaders.read())
+        bench.publish("c", shaders: "one")
+        #expect(try await asksKeeping() == "b")
+        #expect(try bench.folder.newShaders.read() == taken)
+        try bench.folder.newShaders.write(Date(timeIntervalSinceNow: -6 * 24 * 3600))
+        #expect(try await asksKeeping() == "c")
+        let lastWeek = Date(timeIntervalSinceNow: -8 * 24 * 3600)
+        try bench.folder.newShaders.write(lastWeek)
+        bench.publish("d", shaders: "two")
+        #expect(try await asksKeeping() == nil)
+        #expect(try #require(try bench.folder.newShaders.read()) > lastWeek)
+        #expect(try await asksKeeping() == "d")
+    }
+
     @Test func anEngineThatIsOffOrKeptByHandAsksNobody() async throws {
         let bench = Bench()
         defer { try? FileManager.default.removeItem(at: bench.home) }
@@ -111,7 +138,7 @@ struct EngineSetupsTests {
     @Test(arguments: [true, false]) func onlyAnEngineThatReadsWithConsoleKeysWaitsForThem(needsKeys: Bool) throws {
         let home = FileManager.default.temporaryDirectory.appending(path: "engine-setups-\(UUID().uuidString)", directoryHint: .isDirectory)
         let engine = TestEngine("lantern", needsConsoleKeys: needsKeys)
-        let adapter = EngineAdapter(engine: "lantern") { () throws(Reason) in throw .offline } setUp: { _, _ throws(Reason) in engine } released: { _, _, _, _ in engine }
+        let adapter = EngineAdapter(engine: "lantern") { _ throws(Reason) in throw .offline } setUp: { _, _ throws(Reason) in engine } released: { _, _, _, _ in engine }
         let setups = EngineSetups(home: home, output: home, keys: home.appending(path: "prod.keys"), tools: HostTools(caches: home), adapters: [adapter])
         #expect(try setups.read(nil).first?.missing == (needsKeys ? .consoleKeysNeeded : nil))
     }
