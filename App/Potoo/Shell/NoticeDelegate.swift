@@ -71,6 +71,7 @@ final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
         guard let app else { return waiting.append(tap) }
         #if os(macOS)
         let overGame = false
+        if !tap.answer.isDoneInBackground { await Self.showWindow() }
         #else
         let overGame = true
         #endif
@@ -80,6 +81,18 @@ final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
             tap.time.end()
         }
     }
+
+    #if os(macOS)
+    /// Potoo also runs without a window, and activating it opens none. Opening it again does, as a
+    /// click in the Dock would.
+    private static func showWindow() async {
+        do {
+            _ = try await NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: NSWorkspace.OpenConfiguration())
+        } catch {
+            Log("notices").problem("step=window reason=\(Reason(error).logged)")
+        }
+    }
+    #endif
 
     private static func category(_ kind: NoticeKind) -> UNNotificationCategory {
         let markRead = UNNotificationAction(identifier: Button.markRead.rawValue, title: String(localized: "Mark as Read"), options: [], icon: UNNotificationActionIcon(systemImageName: "checkmark.message"))

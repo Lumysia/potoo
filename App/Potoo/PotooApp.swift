@@ -30,9 +30,6 @@ struct PotooApp: App {
                     PlayersRoot(players: players)
                         .onChange(of: players.app.map(ObjectIdentifier.init), initial: true) {
                             if scenePhase == .active, let app = players.app { handOver(app, as: .active) }
-                            #if os(macOS)
-                            quitting.app = players.app
-                            #endif
                         }
                         .onChange(of: scenePhase) { _, phase in
                             if let app = players.app { handOver(app, as: phase) }
