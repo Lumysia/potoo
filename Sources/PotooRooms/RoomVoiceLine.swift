@@ -9,6 +9,7 @@ struct RoomVoiceLine: VoiceLine {
     var people: AsyncStream<[VoicePerson]> { line.people }
     var packets: AsyncStream<VoicePacket> { line.packets }
     var shares: AsyncStream<[GameShare]> { line.shares }
+    var endedBecause: BurrowError? { line.endedBecause }
 
     func send(_ frame: VoiceFrame) { line.send(frame) }
 

@@ -65,6 +65,7 @@ extension Reason {
         case Reason.connectionTestNotAccepted.code: "Nobody accepted the test. Potoo has to be open and up to date on the other device."
         case Reason.screenRecordingNotAllowed.code: "Potoo can’t record the game’s window. Allow Potoo under Screen & System Audio Recording in System Settings, then open Potoo again."
         case Reason.callDropped.code: "The connection to the call was lost."
+        case Reason.callFull.code: "This call is full."
         case Reason.playingElsewhere.code: "You’re playing this game on another device."
         case Reason.noOnlineIdentity.code: "This needs an online identity."
         case Reason.gamesLocationDisconnected.code: "Connect “\(details["volume"] ?? "")” to play the games kept on it."

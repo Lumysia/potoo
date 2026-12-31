@@ -18,6 +18,7 @@ Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This
 - **Mac games are apps of their own.** Voice runs in Potoo; the game's sound is other audio to it.
 - **Ringing uses LiveCommunicationKit**, which Apple tells apps to use instead of CallKit. The system's screen is on iPhone and iPad only; on a Mac a call is a notification until it rings in Potoo's own window.
 - **One conversation is one call.** Two people can start at the same moment; `CallKeeper` keeps one call of the system's for each chat, whoever started it.
+- **Changing calls gives up the old one last.** `LiveVoice` joins the new call first, so one that is full or can’t be joined leaves the player in the call they had, and says why.
 - **A call to a closed Potoo** shows as a notification of Potoo Bell or ntfy, and opening Potoo from it lets the call ring there. iOS starts a closed app for a call only through Apple's own push service, which needs a paid developer account and a server of ours.
 - **A call that stops ringing is asked after.** Taken or declined on another device it ends silently, and otherwise it is missed. iOS keeps Potoo running after a decline until the other devices were told.
 - **A call that ends makes room before the next one starts.** The system has one place for a call and one audio session, so Potoo waits up to 2 seconds until both are free.

@@ -81,7 +81,7 @@ public final class CallModel {
     private func show(_ call: RunningCall?) {
         if case .ended(let reason) = call?.phase {
             if let reason { failure = reason }
-            self.call = nil
+            if call?.place == self.call?.place { self.call = nil }
         } else {
             if let reason = call?.mutedBecause, isAskingToTalk || reason != self.call?.mutedBecause { failure = reason }
             if call == nil || call?.isMuted == false || call?.mutedBecause != nil { isAskingToTalk = false }
