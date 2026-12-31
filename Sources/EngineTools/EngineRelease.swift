@@ -34,12 +34,14 @@ public struct EngineRelease: Codable, Hashable, Sendable {
     public var programs: Programs?
     /// The engine itself, where it is released as an app instead of being built from its source.
     public var app: Download?
+    public var shaders: String?
 
-    public init(version: EngineVersion, python: Python? = nil, programs: Programs? = nil, app: Download? = nil) {
+    public init(version: EngineVersion, python: Python? = nil, programs: Programs? = nil, app: Download? = nil, shaders: String? = nil) {
         self.version = version
         self.python = python
         self.programs = programs
         self.app = app
+        self.shaders = shaders
     }
 
     public func toolset(for engine: EngineID, in tools: URL) -> EngineToolset? {
