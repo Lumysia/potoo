@@ -625,6 +625,46 @@
         }
       }
     },
+    "All of your friends are already in this group.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle deine Freunde sind schon in dieser Gruppe."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos tus amigos ya están en este grupo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous vos amis sont déjà dans ce groupe."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレンドは全員このグループに入っています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的好友都已经在这个群组里了。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的好友都已經在這個群組裡了。"
+          }
+        }
+      }
+    },
     "All Platforms": {
       "localizations": {
         "de": {
@@ -1385,6 +1425,46 @@
         }
       }
     },
+    "Games and updates you get appear here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiele und Updates, die du lädst, erscheinen hier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aquí aparecen los juegos y las actualizaciones que descargas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les jeux et mises à jour que vous téléchargez apparaissent ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入手中のゲームやアップデートがここに表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你获取的游戏和更新会显示在这里。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你取得的遊戲和更新項目會顯示在這裡。"
+          }
+        }
+      }
+    },
     "Games start on this Mac without a certificate. With one, Potoo signs them as it is signed itself.": {
       "localizations": {
         "de": {
@@ -1421,6 +1501,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "在這部 Mac 上，沒有憑證也能啟動遊戲。輸入憑證後，Potoo 會用和自己相同的簽署來簽遊戲。"
+          }
+        }
+      }
+    },
+    "Games you can play with friends appear here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiele, die du mit Freunden spielen kannst, erscheinen hier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aquí aparecen los juegos que puedes jugar con amigos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les jeux auxquels vous pouvez jouer avec des amis apparaissent ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレンドと遊べるゲームがここに表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以和好友一起玩的游戏会显示在这里。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以和好友一起玩的遊戲會顯示在這裡。"
           }
         }
       }
@@ -2225,6 +2345,86 @@
         }
       }
     },
+    "People who add you with your friend code appear here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personen, die dich mit deinem Freundescode hinzufügen, erscheinen hier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aquí aparecen las personas que te añaden con tu código de amigo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les personnes qui vous ajoutent avec votre code ami apparaissent ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレンドコードであなたを追加した人がここに表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用你的好友码添加你的人会显示在这里。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用你的好友代碼加你的人會顯示在這裡。"
+          }
+        }
+      }
+    },
+    "People you block appear here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personen, die du blockierst, erscheinen hier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aquí aparecen las personas que bloqueas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les personnes que vous bloquez apparaissent ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブロックした人がここに表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你屏蔽的人会显示在这里。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你封鎖的人會顯示在這裡。"
+          }
+        }
+      }
+    },
     "Share Game": {
       "localizations": {
         "de": {
@@ -2421,6 +2621,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "要用你自己主機的金鑰才能打開 Switch 遊戲。"
+          }
+        }
+      }
+    },
+    "The days you play appear here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Tage, an denen du spielst, erscheinen hier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aquí aparecen los días que juegas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les jours où vous jouez apparaissent ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遊んだ日がここに表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你玩过的日子会显示在这里。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你玩過的日子會顯示在這裡。"
           }
         }
       }

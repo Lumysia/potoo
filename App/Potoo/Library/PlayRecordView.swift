@@ -94,7 +94,7 @@ struct PlayRecordPage: View {
         }
         .overlay {
             if model.isLoaded, model.daysPlayed.isEmpty {
-                ContentUnavailableView("Not Played Yet", systemImage: "calendar")
+                ContentUnavailableView("Not Played Yet", systemImage: "calendar", description: Text("The days you play appear here."))
             }
         }
         .navigationTitle("Play Record")

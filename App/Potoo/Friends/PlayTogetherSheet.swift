@@ -35,7 +35,7 @@ struct PlayTogetherSheet: View {
                 Task { await app.playTogether(game, inviting: chat) }
             }
         } else if games != nil {
-            ContentUnavailableView("No Games to Play Together", systemImage: "gamecontroller")
+            ContentUnavailableView("No Games to Play Together", systemImage: "gamecontroller", description: Text("Games you can play with friends appear here."))
         } else {
             ProgressView()
         }

@@ -26,7 +26,7 @@ struct FriendPicker<Top: View, Row: View, GroupRow: View>: View {
         if let burrow = app.identity.burrow {
             FriendPickerList(friends: app.friends(on: burrow), hidden: hidden, ownName: ownName, showsGroups: showsGroups, top: top, row: row, group: group)
         } else {
-            ContentUnavailableView("No Friends Yet", systemImage: "person.2")
+            ContentUnavailableView("No Friends Yet", systemImage: "person.2", description: Text("Add a friend with their friend code to chat and play together."))
         }
     }
 }
@@ -85,9 +85,9 @@ private struct FriendPickerList<Top: View, Row: View, GroupRow: View>: View {
                 ContentUnavailableView.search(text: friends.searchText)
             }
         } else if !hidden.isEmpty, !friends.people.isEmpty {
-            ContentUnavailableView("No Friends Left to Add", systemImage: "person.2")
+            ContentUnavailableView("No Friends Left to Add", systemImage: "person.2", description: Text("All of your friends are already in this group."))
         } else {
-            ContentUnavailableView("No Friends Yet", systemImage: "person.2")
+            ContentUnavailableView("No Friends Yet", systemImage: "person.2", description: Text("Add a friend with their friend code to chat and play together."))
         }
     }
 }

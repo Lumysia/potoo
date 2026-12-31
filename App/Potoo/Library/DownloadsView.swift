@@ -21,7 +21,7 @@ struct DownloadsView: View {
         NavigationStack(path: $path) {
             Group {
                 if list.isEmpty {
-                    ContentUnavailableView("Nothing Downloading", systemImage: BarItem.downloads.symbol)
+                    ContentUnavailableView("Nothing Downloading", systemImage: BarItem.downloads.symbol, description: Text("Games and updates you get appear here."))
                 } else {
                     SettingsForm {
                         ForEach(list.installs) { row in
