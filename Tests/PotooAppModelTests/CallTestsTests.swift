@@ -17,8 +17,8 @@ struct CallTestsTests {
 
     init() throws { store = try #require(UserDefaults(suiteName: "call-tests-\(UUID().uuidString)")) }
 
-    private func tests(_ sound: FakeSoundTesting? = nil, app: String = "1") -> CallTests {
-        CallTests(sound: sound, app: app, device: device, store: store) { false }
+    private func tests(_ sound: FakeSoundTesting? = nil, app: String = "1", lengths: CallTests.Lengths = .init()) -> CallTests {
+        CallTests(sound: sound, app: app, device: device, store: store, lengths: lengths) { false }
     }
 
     @Test func aSoundTestIsKeptWithItsAnswers() async throws {
@@ -43,28 +43,66 @@ struct CallTestsTests {
         #expect(tests.results.isEmpty)
     }
 
-    @Test func packetsToAnOwnDeviceAreMeasured() async throws {
-        let fake = FakeBurrow()
-        let burrow = fake.burrow
-        let tests = tests()
+    @Test func aConnectionTestEndsByItself() async throws {
+        let burrow = FakeBurrow().burrow
+        let tests = tests(lengths: .init(measuring: .milliseconds(500)))
         let other = try #require(burrow.identity.devices.all.first { !$0.isThisDevice })
         tests.moved(to: .wifi)
-        tests.testConnection(with: other, on: burrow)
-        try await eventually { tests.connecting == .running && tests.isHeard }
-        tests.moved(to: .mobile)
-        try await Task.sleep(for: .milliseconds(200))
-        tests.stopConnection()
+        tests.testConnection(with: .device(other.id), on: burrow)
+        #expect(tests.connecting == .asking)
         try await eventually { tests.connecting == .idle }
-        let readings = tests.results.connection
-        #expect(readings.map(\.network) == [.wifi, .mobile])
-        #expect(readings.allSatisfy { $0.sent > 0 && $0.lost == 0 && $0.routes == ["direct"] })
+        #expect(tests.readings.map(\.network) == [.wifi])
+        #expect(tests.readings.allSatisfy { $0.returned > 0 && $0.routes == ["direct"] })
+        #expect(tests.results.connection == tests.readings)
+        #expect(!tests.hasMissedSwitch)
+    }
+
+    @Test(arguments: [NetworkKind.mobile, .wifi])
+    func aChangeOfNetworksIsMeasuredAndEndsTheTest(to network: NetworkKind) async throws {
+        let burrow = FakeBurrow().burrow
+        let tests = tests(lengths: .init(awaitingSwitch: .seconds(600), measuringSwitch: .milliseconds(500)))
+        let other = try #require(burrow.identity.devices.all.first { !$0.isThisDevice })
+        tests.moved(to: .wifi)
+        tests.testConnection(with: .device(other.id), on: burrow, awaitingSwitch: true)
+        try await eventually { tests.connecting == .awaitingSwitch && tests.isHeard }
+        tests.moved(to: nil)
+        tests.moved(to: network)
+        #expect(tests.connecting == .measuringSwitch)
+        try await eventually { tests.connecting == .idle }
+        #expect(tests.readings.map(\.network) == [.wifi, network])
+        #expect(tests.readings.allSatisfy { $0.returned > 0 })
+        #expect(!tests.hasMissedSwitch)
+    }
+
+    @Test func aChangeThatNeverComesEndsTheTestToo() async throws {
+        let burrow = FakeBurrow().burrow
+        let tests = tests(lengths: .init(awaitingSwitch: .milliseconds(300)))
+        let other = try #require(burrow.identity.devices.all.first { !$0.isThisDevice })
+        tests.moved(to: .wifi)
+        tests.testConnection(with: .device(other.id), on: burrow, awaitingSwitch: true)
+        try await eventually { tests.connecting == .idle }
+        #expect(tests.hasMissedSwitch && tests.readings.count == 1)
+    }
+
+    @Test func leavingAConnectionTestKeepsNothingAndLetsAnotherBegin() async throws {
+        let burrow = FakeBurrow().burrow
+        let tests = tests(lengths: .init(measuring: .seconds(600)))
+        let other = ConnectionPartner.device(try #require(burrow.identity.devices.all.first { !$0.isThisDevice }).id)
+        tests.testConnection(with: other, on: burrow)
+        try await eventually { tests.connecting == .measuring }
+        tests.leaveConnection(with: other)
+        #expect(tests.connecting == .idle && tests.partner == nil)
+        tests.testConnection(with: other, on: burrow)
+        try await eventually { tests.connecting == .measuring && tests.isHeard }
+        #expect(tests.results.isEmpty && tests.failure == nil)
+        tests.leaveConnection(with: other)
     }
 
     @Test func aFriendNobodyReachesIsSaid() async throws {
         let fake = FakeBurrow()
         let tests = tests()
         let friend = try #require(fake.burrow.friends.directory.friends.first)
-        tests.testConnection(with: friend, on: fake.burrow)
+        tests.testConnection(with: .friend(friend.id), on: fake.burrow)
         try await eventually { tests.failure == .offline }
     }
 }

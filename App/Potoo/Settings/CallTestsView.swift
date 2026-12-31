@@ -28,7 +28,7 @@ struct CallTestsView: View {
             if let burrow {
                 Section("Connection") {
                     PageLink {
-                        ConnectionTestView(tests: tests, burrow: burrow)
+                        ConnectionPartnersView(tests: tests, burrow: burrow)
                     } label: {
                         LabeledContent { tests.results.connection.last.map(result) } label: { Text("Connection to a Device") }
                     }
@@ -61,7 +61,7 @@ private struct SoundTestView: View {
         @Bindable var tests = tests
         SettingsForm {
             Section {
-                TestStatus(title: Text(title), systemImage: symbol)
+                TestStatus(title: Text(title), systemImage: symbol, progress: tests.step == nil ? nil : .unknown)
             }
             if tests.step == nil, let reading = tests.results.sound[place] {
                 Section("What You Heard") {
@@ -102,9 +102,45 @@ private struct SoundTestView: View {
     }
 }
 
+private struct ConnectionPartnersView: View {
+    let tests: CallTests
+    let burrow: Burrow
+
+    var body: some View {
+        let devices = tests.devices(on: burrow)
+        let friends = tests.friends(on: burrow)
+        SettingsForm {
+            if devices.isEmpty, friends.isEmpty {
+                Section { Text("Nobody is online").foregroundStyle(.secondary) }
+            }
+            if !devices.isEmpty {
+                Section("Test with Your Device") {
+                    ForEach(devices) { link(to: .device($0.id), name: $0.name) }
+                }
+            }
+            if !friends.isEmpty {
+                Section("Test with a Friend") {
+                    ForEach(friends) { link(to: .friend($0.id), name: $0.displayName) }
+                }
+            }
+        }
+        .navigationTitle("Connection to a Device")
+    }
+
+    private func link(to partner: ConnectionPartner, name: String) -> some View {
+        PageLink {
+            ConnectionTestView(tests: tests, burrow: burrow, partner: partner, name: name)
+        } label: {
+            Text(verbatim: name)
+        }
+    }
+}
+
 private struct ConnectionTestView: View {
     let tests: CallTests
     let burrow: Burrow
+    let partner: ConnectionPartner
+    let name: String
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -112,74 +148,65 @@ private struct ConnectionTestView: View {
         SettingsForm {
             if tests.connecting == .idle {
                 results
-                choices
+                Section {
+                    Button("Test Again") { start() }
+                        .controllerFocus { start() }
+                    Button("Test While Switching Networks") { start(awaitingSwitch: true) }
+                        .controllerFocus { start(awaitingSwitch: true) }
+                }
             } else {
                 Section {
-                    TestStatus(title: Text(title), systemImage: symbol)
-                } footer: {
-                    if tests.connecting == .running, DeviceClass.isPhone { Text("Turn Wi-Fi off and on in Control Center to test the change too.") }
-                }
-                Section {
-                    Button("Stop", role: .cancel) { tests.stopConnection() }
-                        .controllerFocus { tests.stopConnection() }
-                        .disabled(tests.connecting == .finishing)
+                    TestStatus(title: Text(title), systemImage: symbol, progress: progress)
                 }
             }
         }
-        .navigationTitle("Connection")
+        .navigationTitle(Text("Connection to \(name)"))
         .task {
-            for await path in NWPathMonitor() { tests.moved(to: NetworkKind(path)) }
+            var hasStarted = false
+            for await path in NWPathMonitor() {
+                tests.moved(to: NetworkKind(path))
+                if !hasStarted { start() }
+                hasStarted = true
+            }
         }
-        .onDisappear { tests.stopConnection() }
-        .onChange(of: scenePhase) { if scenePhase == .background { tests.stopConnection() } }
+        .onDisappear { tests.leaveConnection(with: partner) }
+        .onChange(of: scenePhase) { if scenePhase == .background { tests.stopConnection(with: partner) } }
         .failureAlert($tests.failure)
+    }
+
+    private func start(awaitingSwitch: Bool = false) {
+        tests.testConnection(with: partner, on: burrow, awaitingSwitch: awaitingSwitch)
     }
 
     @ViewBuilder
     private var results: some View {
-        let readings = tests.results.connection
-        if !readings.isEmpty {
-            ForEach(Array(readings.enumerated()), id: \.offset) { _, reading in
-                Section {
-                    LabeledContent("Delay", value: reading.median.map(milliseconds) ?? "–").controllerFocus()
-                    LabeledContent("Lost", value: reading.lost.formatted(.percent.precision(.fractionLength(0...1)))).controllerFocus()
-                    LabeledContent("Longest Silence", value: milliseconds(reading.longestGap)).controllerFocus()
-                } header: {
-                    Text(reading.network.title)
+        ForEach(Array(tests.readings.enumerated()), id: \.offset) { index, reading in
+            Section {
+                if index > 0 {
+                    LabeledContent("After the Switch") { Text(reading.returned > 0 ? "Kept Going" : "Didn’t Come Back") }.controllerFocus()
                 }
+                if let route = reading.routes.last {
+                    LabeledContent("Connection") { Text(route == "direct" ? "Direct" : "Relay") }.controllerFocus()
+                }
+                LabeledContent("Delay", value: reading.median.map(milliseconds) ?? "–").controllerFocus()
+                LabeledContent("Lost", value: reading.lost.formatted(.percent.precision(.fractionLength(0...1)))).controllerFocus()
+                LabeledContent("Longest Silence", value: milliseconds(reading.longestGap)).controllerFocus()
+            } header: {
+                Text(reading.network.title)
             }
         }
-    }
-
-    @ViewBuilder
-    private var choices: some View {
-        let devices = tests.devices(on: burrow)
-        let friends = tests.friends(on: burrow)
-        if devices.isEmpty, friends.isEmpty {
-            Section { Text("Nobody is online").foregroundStyle(.secondary) }
-        }
-        if !devices.isEmpty {
-            Section("Test with Your Device") {
-                ForEach(devices) { device in
-                    Button { tests.testConnection(with: device, on: burrow) } label: { Text(verbatim: device.name) }
-                        .controllerFocus { tests.testConnection(with: device, on: burrow) }
-                }
-            }
-        }
-        if !friends.isEmpty {
-            Section("Test with a Friend") {
-                ForEach(friends) { friend in
-                    Button { tests.testConnection(with: friend, on: burrow) } label: { Text(verbatim: friend.displayName) }
-                        .controllerFocus { tests.testConnection(with: friend, on: burrow) }
-                }
-            }
+        if tests.hasMissedSwitch {
+            Section { Text("The network didn’t change").foregroundStyle(.secondary) }
         }
     }
 
     private var title: LocalizedStringResource {
         switch tests.connecting {
-        case .idle, .asking: "Connecting…"
-        case .running: tests.isHeard ? "Connected" : "Nothing comes back"
+        case .idle, .asking:
+            if case .friend = partner { "Waiting for \(name) to accept…" } else { "Connecting to \(name)…" }
+        case .measuring: tests.isHeard ? "Measuring the connection…" : "Nothing comes back"
+        case .awaitingSwitch: DeviceClass.isPhone ? "Turn Wi-Fi off or on in Control Center" : "Switch to another network now"
+        case .measuringSwitch: tests.isHeard ? "Measuring the new network…" : "Nothing comes back"
         case .finishing: "Working it out…"
         }
     }
@@ -187,7 +214,15 @@ private struct ConnectionTestView: View {
     private var symbol: String {
         switch tests.connecting {
         case .idle, .asking, .finishing: "hourglass"
-        case .running: tests.isHeard ? "checkmark.circle" : "exclamationmark.triangle"
+        case .awaitingSwitch: "arrow.left.arrow.right"
+        case .measuring, .measuringSwitch: tests.isHeard ? "waveform.path.ecg" : "exclamationmark.triangle"
+        }
+    }
+
+    private var progress: TestProgress {
+        switch tests.connecting {
+        case .idle, .asking, .finishing: .unknown
+        case .measuring, .awaitingSwitch, .measuringSwitch: .part(tests.progress)
         }
     }
 }
@@ -196,9 +231,14 @@ private func milliseconds(_ value: Double) -> String {
     Duration.milliseconds(value).formatted(.units(allowed: [.milliseconds], width: .abbreviated))
 }
 
+private enum TestProgress {
+    case unknown, part(Double)
+}
+
 private struct TestStatus: View {
     let title: Text
     let systemImage: String
+    var progress: TestProgress?
 
     var body: some View {
         VStack(spacing: 12) {
@@ -209,6 +249,11 @@ private struct TestStatus: View {
             title
                 .font(.title2.bold())
                 .multilineTextAlignment(.center)
+            switch progress {
+            case .unknown: ProgressView()
+            case .part(let part): ProgressView(value: part)
+            case nil: EmptyView()
+            }
         }
         .frame(maxWidth: .infinity, minHeight: 140)
         .accessibilityElement(children: .combine)
@@ -237,7 +282,7 @@ private struct AnswerPicker<Answer: Hashable>: View {
 extension View {
     func connectionTestQuestion(_ answers: ConnectionTestAnswers, inFront: Bool) -> some View {
         question(inFront ? answers.asking.map { request in
-            ChoiceList(id: request.id.uuidString, title: Text("Test the Connection?"), message: Text("\(answers.friend?.displayName ?? "") wants to test how calls would reach you. It ends when they stop."), choices: [
+            ChoiceList(id: request.id.uuidString, title: Text("Test the Connection?"), message: Text("\(answers.friend?.displayName ?? "") wants to test how calls would reach you. It ends by itself."), choices: [
                 Choice(id: "accept", title: Text("Accept"), isDefault: true) { answers.answer(true) },
             ], cancelTitle: Text("Decline"))
         } : nil, style: .alert) { answers.answer(false) }

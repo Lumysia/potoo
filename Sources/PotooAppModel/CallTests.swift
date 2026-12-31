@@ -21,13 +21,26 @@ public struct CallTestResults: Codable, Hashable, Sendable {
     }
 }
 
+public enum ConnectionPartner: Hashable, Sendable {
+    case device(DeviceID), friend(PersonID)
+}
+
 /// Tries out this device's sound and its connection the way calls use them.
 @Observable
 public final class CallTests {
     public enum Connecting: Hashable, Sendable {
-        case idle, asking, running
+        case idle, asking, measuring
+        /// Goes on until this device changes networks.
+        case awaitingSwitch
+        case measuringSwitch
         /// The last packets are still on their way.
         case finishing
+    }
+
+    struct Lengths: Sendable {
+        var measuring: Duration = .seconds(10)
+        var awaitingSwitch: Duration = .seconds(60)
+        var measuringSwitch: Duration = .seconds(10)
     }
 
     static let key = "callTests"
@@ -36,21 +49,30 @@ public final class CallTests {
     public private(set) var place: SoundPlace?
     public private(set) var step: SoundTestStep?
     public private(set) var connecting = Connecting.idle
+    /// How much of the current step's time is over.
+    public private(set) var progress = 0.0
     public private(set) var isHeard = false
-    public private(set) var network: NetworkKind?
+    public private(set) var partner: ConnectionPartner?
+    /// What the last test with the partner found.
+    public private(set) var readings: [ConnectionReading] = []
+    /// The test waited for a change of networks, and none came.
+    public private(set) var hasMissedSwitch = false
     public var failure: Reason?
 
     private let sound: (any SoundTesting)?
     private let isBusy: @MainActor () -> Bool
     private let store: UserDefaults
+    private let lengths: Lengths
+    private var network: NetworkKind?
     private var testing: Task<Void, Never>?
     private var connection: Task<Void, Never>?
     private var running: ConnectionTest?
 
-    init(sound: (any SoundTesting)?, app: String, device: DeviceInfo, store: UserDefaults = .standard, isBusy: @escaping @MainActor () -> Bool) {
+    init(sound: (any SoundTesting)?, app: String, device: DeviceInfo, store: UserDefaults = .standard, lengths: Lengths = Lengths(), isBusy: @escaping @MainActor () -> Bool) {
         self.sound = sound
         self.isBusy = isBusy
         self.store = store
+        self.lengths = lengths
         let kept = store.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(CallTestResults.self, from: $0) }
         var results = CallTestResults(app: app, device: device.deviceClass, system: device.os)
         if let kept, kept.app == results.app, kept.system == results.system { results = kept }
@@ -105,51 +127,98 @@ public final class CallTests {
 
     // MARK: Connection
 
-    /// This person's other devices that can take a test now.
+    /// This person's other devices that can take a test now, and the one being tested with.
     public func devices(on burrow: Burrow) -> [Device] {
-        burrow.identity.devices.all.filter { !$0.isThisDevice && $0.presence.isOnline }
+        burrow.identity.devices.all.filter { !$0.isThisDevice && ($0.presence.isOnline || partner == .device($0.id)) }
     }
 
     public func friends(on burrow: Burrow) -> [Person] {
-        burrow.friends.directory.friends.filter { $0.presence.isOnline }
+        burrow.friends.directory.friends.filter { $0.presence.isOnline || partner == .friend($0.id) }
     }
 
-    public func testConnection(with device: Device, on burrow: Burrow) {
-        testConnection(over: burrow) { [PeerDevice(person: burrow.identity.me, device: device.id)] }
-    }
-
-    public func testConnection(with friend: Person, on burrow: Burrow) {
-        testConnection(over: burrow) { await burrow.network.check().peers.keys.filter { $0.person == friend.id } }
-    }
-
-    private func testConnection(over burrow: Burrow, _ peers: @escaping () async -> [PeerDevice]) {
-        guard connection == nil else { return }
+    /// Ends by itself, sooner or later depending on `awaitingSwitch`.
+    public func testConnection(with partner: ConnectionPartner, on burrow: Burrow, awaitingSwitch: Bool = false) {
+        let before = connection
+        before?.cancel()
+        self.partner = partner
         failure = nil
+        readings = []
+        hasMissedSwitch = false
         connecting = .asking
         connection = Task {
+            await before?.value
             let failed = await attempt {
-                let test = try await ConnectionTest.begin(with: await peers(), over: burrow.live, on: network ?? .other)
-                if let network { test.moved(to: network) }
-                running = test
-                connecting = .running
-                while (try? await Task.sleep(for: .milliseconds(200))) != nil { isHeard = test.isHeard }
-                running = nil
-                connecting = .finishing
-                results.connection = await Task { await test.finish() }.value
+                let test = try await ConnectionTest.begin(with: await peers(of: partner, on: burrow), over: burrow.live, on: network ?? .other)
+                let readings = await measure(with: test, awaitingSwitch: awaitingSwitch)
+                try Task.checkCancellation()
+                self.readings = readings
+                results.connection = readings
                 keep()
             }
-            if failed != .cancelled { failure = failed }
-            isHeard = false
-            connecting = .idle
-            connection = nil
+            guard !Task.isCancelled else { return }
+            failure = failed
+            end()
         }
     }
 
-    public func stopConnection() { connection?.cancel() }
+    private func peers(of partner: ConnectionPartner, on burrow: Burrow) async -> [PeerDevice] {
+        switch partner {
+        case .device(let device): [PeerDevice(person: burrow.identity.me, device: device)]
+        case .friend(let friend): await burrow.network.check().peers.keys.filter { $0.person == friend }
+        }
+    }
+
+    private func measure(with test: ConnectionTest, awaitingSwitch: Bool) async -> [ConnectionReading] {
+        guard !Task.isCancelled else { return await test.finish() }
+        test.moved(to: network)
+        running = test
+        await pass(awaitingSwitch ? .awaitingSwitch : .measuring, for: awaitingSwitch ? lengths.awaitingSwitch : lengths.measuring)
+        if connecting == .measuringSwitch {
+            await pass(.measuringSwitch, for: lengths.measuringSwitch)
+        } else if !Task.isCancelled {
+            hasMissedSwitch = awaitingSwitch
+        }
+        if !Task.isCancelled {
+            running = nil
+            connecting = .finishing
+        }
+        return await test.finish()
+    }
+
+    /// Returns after `time`, when another step has begun, or when the test is cancelled.
+    private func pass(_ step: Connecting, for time: Duration) async {
+        guard !Task.isCancelled else { return }
+        connecting = step
+        progress = 0
+        let start = ContinuousClock.now
+        while connecting == step, progress < 1, (try? await Task.sleep(for: .milliseconds(100))) != nil {
+            progress = min((ContinuousClock.now - start) / time, 1)
+            isHeard = running?.isHeard == true
+        }
+    }
+
+    /// Ends a test with `partner` early and keeps nothing of it.
+    public func stopConnection(with partner: ConnectionPartner) {
+        guard self.partner == partner else { return }
+        connection?.cancel()
+        end()
+    }
+
+    public func leaveConnection(with partner: ConnectionPartner) {
+        guard self.partner == partner else { return }
+        stopConnection(with: partner)
+        self.partner = nil
+    }
+
+    private func end() {
+        running = nil
+        isHeard = false
+        connecting = .idle
+    }
 
     public func moved(to network: NetworkKind?) {
         self.network = network
-        if let network { running?.moved(to: network) }
+        if running?.moved(to: network) == true, connecting == .awaitingSwitch { connecting = .measuringSwitch }
     }
 
     private func keep() { store.set(try? JSONEncoder().encode(results), forKey: Self.key) }
