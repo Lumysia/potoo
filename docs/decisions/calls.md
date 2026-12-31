@@ -47,7 +47,7 @@ Transport, who sends to whom, and what a call is: Burrow's `docs/media.md`. This
 Settings › Calls measures what can only be measured on people's own devices. The results stay on the device until the player shares them: numbers, the app and system version and the kind of device, never who they are or whom they tested with.
 
 - **The sound test uses the call's own sound** (`LiveVoice.testSound`, `DeviceSound`), with music of its own through an audio unit beside it, as a game has. It says how much of that music the microphone took, how much of a watched game's, and how much without Apple's processing to compare with. A call that begins ends the test first, so the two never set up the audio session at once.
-- **The connection test sends packets like a voice's to another device, which returns them** (`ConnectionTest`), over a channel of its own, so nobody is rung and no server of ours takes part. The person's own devices answer at once, a friend's asks first and says no by itself during a game. Each network the device is on meanwhile gets its own numbers.
+- **The connection test sends packets like a voice's to another device, which returns them** (`ConnectionTest`), over a channel of its own, so nobody is rung and no server of ours takes part. The person's own devices answer at once, a friend's asks first and says no by itself during a game. It ends by itself: after ten seconds of measuring, or, when the player wants to try a change of networks, ten seconds after the change or a minute without one. Leaving the page ends it and keeps nothing. Each network the device is on meanwhile gets its own numbers.
 
 ## Checked on real devices before it is promised
 

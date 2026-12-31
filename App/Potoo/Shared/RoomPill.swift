@@ -13,7 +13,8 @@ extension View {
 
 private struct RoomPill: ViewModifier {
     let isWanted: Bool
-    @Environment(AppModel.self) private var app
+    /// Missing in windows that belong to no player, such as the licenses.
+    @Environment(AppModel.self) private var app: AppModel?
     @Environment(\.isInTab) private var isInTab
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var height
@@ -37,18 +38,18 @@ private struct RoomPill: ViewModifier {
     func body(content: Content) -> some View {
         content.toolbar {
             #if os(macOS)
-            if isShown, let calls = app.calls, calls.call != nil {
+            if isShown, let calls = app?.calls, calls.call != nil {
                 ToolbarItem(placement: .roomPill) { ToolbarCall(calls: calls) }
             }
             #else
-            if isShown, app.play.now == nil, let calls = app.calls, calls.call != nil {
+            if isShown, let app, app.play.now == nil, let calls = app.calls, calls.call != nil {
                 ToolbarItem(placement: .roomPill) {
                     CallBar(calls: calls, face: 26, isInBar: true) { app.present(.call) }
                         .frame(maxWidth: Self.widest)
                 }
             }
             #endif
-            if isShown, let now = app.play.now {
+            if isShown, let app, let now = app.play.now {
                 ToolbarItem(placement: .roomPill) {
                     NowBar(now: now, badge: 28, showsDetail: true, carriesCall: Self.carriesCall, isInBar: true)
                         .padding(.horizontal, 6)
@@ -56,18 +57,14 @@ private struct RoomPill: ViewModifier {
                 }
                 if now.room != nil, let chat = app.play.chat {
                     ToolbarItem(placement: .roomPill) {
-                        Button("Room Chat", systemImage: "bubble.left") { open(now) }
+                        Button("Room Chat", systemImage: "bubble.left") { NowBar.open(now, in: app) }
                             .badge(chat.unread)
-                            .controllerFocus(isInBar: true, shape: .circle) { open(now) }
+                            .controllerFocus(isInBar: true, shape: .circle) { NowBar.open(now, in: app) }
                             .accessibilityHint(Text("Shows the room"))
                     }
                 }
             }
         }
-    }
-
-    private func open(_ now: NowPlaying) {
-        NowBar.open(now, in: app)
     }
 }
 

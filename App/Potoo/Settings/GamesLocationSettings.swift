@@ -77,7 +77,7 @@ struct GamesLocationSettings: View {
             }
             if !isInGuide, let app = players.app {
                 if let sync = app.saveSync { SaveSyncRows(model: sync) }
-                AllSavesSection().environment(app)
+                AllSavesSection()
             }
             if !isInGuide { RemoveDataSection(players: players) }
         }

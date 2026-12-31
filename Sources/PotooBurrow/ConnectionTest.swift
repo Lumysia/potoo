@@ -49,6 +49,7 @@ public final class ConnectionTest: Sendable {
         var returned: [Int: Double] = [:]
         var stages: [Stage]
         var route: String?
+        var isOffline = false
     }
 
     private let line: any Channel
@@ -124,15 +125,23 @@ public final class ConnectionTest: Sendable {
         return state.withLock { $0.returned.values.contains { now - $0 < 0.5 } }
     }
 
-    public func moved(to network: NetworkKind) {
+    /// Whether this is a change: another network, or the same one after none.
+    @discardableResult
+    public func moved(to network: NetworkKind?) -> Bool {
         let now = elapsed
-        state.withLock { state in
-            guard state.stages.last?.network != network else { return }
+        return state.withLock { state in
+            guard let network else {
+                state.isOffline = true
+                return false
+            }
+            guard state.isOffline || state.stages.last?.network != network else { return false }
+            state.isOffline = false
             state.stages.append(Stage(network: network, start: now, routes: state.route.map { [$0] } ?? []))
+            return true
         }
     }
 
-    /// Stops, waits for the last packets and says how each network did.
+    /// Stops, waits for the last packets, unless it is cancelled, and says how each network did.
     public func finish() async -> [ConnectionReading] {
         let end = elapsed
         let tasks = tasks.withLock { $0 }
@@ -145,6 +154,7 @@ public final class ConnectionTest: Sendable {
                 let next = index + 1 < state.stages.count ? state.stages[index + 1].start : end
                 return Self.reading(of: state.stages[index], until: next, sent: state.sent, returned: state.returned)
             }
+            .filter { $0.sent > 0 }
         }
     }
 
