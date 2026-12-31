@@ -101,7 +101,7 @@ A setup guide opens the first time you start Potoo and takes you through this st
 1. Choose Set Up as New, create your online identity and write down the recovery phrase it shows you.
 2. Start the build host. Potoo downloads the newest engine and its tools, so this needs the internet the first time.
 3. For Switch games, install Xcode if the guide asks for it, open it once, and add its Metal Toolchain in Xcode › Settings › Components.
-4. Also for Switch games, import `prod.keys` from your own console and choose the folder with its system software. PSP games need neither.
+4. Also for Switch games, import `prod.keys` from your own console and choose the folder or `.zip` with its system software. PSP games need neither.
 5. Add the folder with your dumps: NSP, XCI or NUP for Switch, and ISO, CSO, CHD or PBP for PSP, with PKG for games, updates and add-ons. What a PSP added to a game itself lies in the game's folder on its memory stick (`PSP/GAME/ULUS10041`); compress that folder to a ZIP and add it the same way. Potoo only reads them.
 
 **On the device you want to play on**

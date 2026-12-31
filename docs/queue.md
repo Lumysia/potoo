@@ -140,7 +140,6 @@ Known leftovers, each with what would close it.
 - The photo on an iPhone or iPad comes through `UIImagePickerController`; a cropping step in `PhotosPicker` (none in iOS 26) would let both platforms use one picker.
 - A game started before an online player's new photo has arrived from their other device shows the picture from before, or the animal; it isn't fetched again for a running game.
 - A comment has no trailing swipe to delete: comments are not rows of the Moments list, so Delete is in the comment menu only.
-- Console Files reads system software from a folder of content archives only; a `.zip` as downloaded has to be expanded first (Files and Finder do it in one tap). Reading the archive in place needs a zip reader on every platform the package builds on.
 - A console's own Miis (`save/8000000000000030/MiiDatabase.dat` in the engine's system folder) have no import row yet; the file comes from a console's system save, not from system software.
 - The setup guide tells a person to get the Metal Toolchain in Xcode's settings. A button could run `xcodebuild -downloadComponent MetalToolchain`; how it behaves before Xcode's first start and licence hasn't been tried.
 - Sharing a mod has run between two modules on Burrow's fake only, not yet between two real devices.

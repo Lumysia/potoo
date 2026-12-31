@@ -23,7 +23,7 @@ public actor FakeSystemFiles: SystemFiles {
         current.hasKeys = false
     }
 
-    public func importSystemData(from folder: URL) async throws(Reason) {
+    public func importSystemData(from source: URL) async throws(Reason) {
         guard current.hasKeys else { throw .consoleKeysNeeded }
         current.hasSystemData = true
         current.systemVersion = version
