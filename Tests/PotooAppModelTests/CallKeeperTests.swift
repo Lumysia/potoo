@@ -109,6 +109,19 @@ struct CallKeeperTests {
         #expect(await world.system.shown.map(\.link) == [Scope.group(group).link])
     }
 
+    @Test func aCallThatCannotBeJoinedLeavesTheSystemsCallBeforeItRunning() async throws {
+        let world = try await World()
+        defer { world.close() }
+        await world.voice.join(.pair(world.friend), isMuted: true)
+        try await eventually { await world.system.started.count == 1 }
+        let id = try #require(await world.system.started.first)
+        world.voice.refuse(.chat(.group(try #require(world.fake.burrow.friends.directory.myGroups.first).id)), .callFull)
+        world.voice.connect()
+        try await eventually { await world.system.connected == [id] }
+        #expect(await world.system.ended.isEmpty)
+        #expect(await world.system.started.count == 1)
+    }
+
     @Test func whereTheSystemCannotRingANotificationTellsOfTheCall() async throws {
         let world = try await World()
         defer { world.close() }

@@ -81,6 +81,12 @@ public final class FakeVoice: Voice {
         gather(CallCompany())
     }
 
+    /// Another call can't be joined, so the one before goes on.
+    public func refuse(_ place: CallPlace, _ reason: Reason) {
+        hub.send(RunningCall(place: place, phase: .ended(reason), isMuted: true))
+        hub.send(call)
+    }
+
     private func show(_ call: RunningCall?) {
         state.withLock { $0.call = call }
         hub.send(call)

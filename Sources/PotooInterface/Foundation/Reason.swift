@@ -119,6 +119,8 @@ extension Reason {
     public static let screenRecordingNotAllowed = declare("screen-recording-not-allowed")
     /// Nobody in a call could be reached any more.
     public static let callDropped = declare("call-dropped")
+    /// As many people as a call holds are in it already.
+    public static let callFull = declare("call-full")
     public static let firstLaunchFailed = declare("first-launch-failed")
     /// This device has no certificate to sign games with, and iOS runs only signed code.
     public static let signingCertificateNeeded = declare("signing-certificate-needed")

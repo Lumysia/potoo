@@ -151,6 +151,36 @@ struct LiveVoiceTests {
         #expect(!world.seen.dropFirst().contains(nil))
     }
 
+    @Test func aCallThatCannotBeJoinedLeavesTheOneBeforeAsItWas() async throws {
+        let world = try await World()
+        let group = Scope.group(try #require(world.fake.burrow.friends.directory.myGroups.first).id)
+        for _ in 0..<Limits.callPeople { try world.fake.joinCall(as: FakeBurrow(.fresh("Guest")).me, in: group) }
+        let friend = try world.fake.joinCall(as: world.friend)
+        await world.voice.join(.pair(world.friend), isMuted: false)
+        try await eventually { world.last?.phase == .connected && world.last?.isMuted == false }
+        let before = world.last
+        let states = world.sound.states
+        for (scope, reason) in [(group, Reason.callFull), (.own, .malformed)] {
+            await world.voice.join(.chat(scope), isMuted: true)
+            try await eventually { world.seen.suffix(2) == [RunningCall(place: .chat(scope), phase: .ended(reason), isMuted: true), before] }
+        }
+        #expect(world.sound.states == states)
+        let heard = Kept<VoicePacket>()
+        let hearing = Task { for await packet in friend.packets { heard.add(packet) } }
+        defer { hearing.cancel() }
+        try await eventually {
+            world.speak()
+            return !heard.all.isEmpty
+        }
+    }
+
+    @Test func whoCameTooLateForTheLastPlaceIsTold() async throws {
+        let world = try await World()
+        world.room.hold(FullLine())
+        await world.voice.join(.room("lantern"), isMuted: true)
+        try await eventually { world.seen.suffix(2) == [RunningCall(place: .room("lantern"), phase: .ended(.callFull), isMuted: true), nil] }
+    }
+
     @Test func aMutedCallAfterOneSpokenInClosesTheMicrophone() async throws {
         let world = try await World()
         let other = try #require(world.fake.burrow.friends.directory.friends.last).id
@@ -284,12 +314,29 @@ extension LiveVoiceTests {
     }
 }
 
+private struct FullLine: VoiceLine {
+    var people: AsyncStream<[VoicePerson]> { AsyncStream { $0.finish() } }
+    var packets: AsyncStream<VoicePacket> { AsyncStream { $0.finish() } }
+    var shares: AsyncStream<[GameShare]> { AsyncStream { $0.finish() } }
+    var endedBecause: BurrowError? { .full }
+
+    func send(_ frame: VoiceFrame) {}
+    func setMuted(_ muted: Bool) {}
+    func share(_ details: Data) throws(BurrowError) -> any ShareLine { throw .notAllowed }
+    func watch(_ sharer: PeerDevice) -> any WatchedShare { fatalError() }
+    func leave() async {}
+}
+
 private final class RoomLine: Sendable {
     private let room = Mutex<(any BurrowCore.Room)?>(nil)
+    private let ready = Mutex<(any VoiceLine)?>(nil)
+
+    func hold(_ line: any VoiceLine) { ready.withLock { $0 = line } }
 
     func hold(_ room: any BurrowCore.Room) { self.room.withLock { $0 = room } }
 
     func line() async throws(Reason) -> any VoiceLine {
+        if let line = ready.withLock({ $0 }) { return line }
         guard let room = room.withLock({ $0 }) else { throw .roomClosed }
         do { return try await room.joinVoice() } catch { throw Reason(burrow: error) }
     }

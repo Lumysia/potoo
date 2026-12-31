@@ -211,12 +211,12 @@ final class CallKeeper {
     // MARK: The voice
 
     private func follow(_ running: RunningCall?) async {
-        for (scope, one) in kept where one.hasRun && scope != running?.scope { await end(scope, as: .over) }
-        guard let running, let system, let scope = running.scope, let link = scope.link else { return }
-        if case .ended(let reason) = running.phase {
-            if kept[scope]?.isTaken == true { await end(scope, as: reason == nil ? .over : .failed) }
+        if let running, case .ended(let reason) = running.phase {
+            if let scope = running.scope, kept[scope]?.isTaken == true { await end(scope, as: reason == nil ? .over : .failed) }
             return
         }
+        for (scope, one) in kept where one.hasRun && scope != running?.scope { await end(scope, as: .over) }
+        guard let running, let system, let scope = running.scope, let link = scope.link else { return }
         let before = kept[scope]
         if before == nil {
             kept[scope] = Kept(call: SystemCall(name: name(scope), link: link, until: .distantFuture))

@@ -50,6 +50,7 @@ public actor LiveVoice: Voice {
     private var me: PeerDevice?
     private var number = 0
     private var current: Current?
+    private var switching: Task<Void, Never>?
     private var isAudioOn = false
     private var owesSound = false
     var testing: Task<Recordings, any Error>?
@@ -123,10 +124,39 @@ public actor LiveVoice: Voice {
         let number = number
         await stopTesting()
         guard self.number == number else { return }
+        guard current != nil else { return await begin(place, isMuted: isMuted, as: number) }
+        let switching = Task { await change(to: place, isMuted: isMuted, as: number) }
+        self.switching = switching
+        await switching.value
+    }
+
+    /// The call before goes on until the new one has taken this device in.
+    private func change(to place: CallPlace, isMuted: Bool, as number: Int) async {
+        let line: any VoiceLine
+        do throws(Reason) { line = try await open(place) } catch {
+            guard self.number == number else { return }
+            Self.log.problem("phase=switch reason=\(error.code)")
+            hub.send(RunningCall(place: place, phase: .ended(error), isMuted: true))
+            hub.send(current?.call)
+            return
+        }
+        guard self.number == number else { return await line.leave() }
+        await begin(place, isMuted: isMuted, as: number, on: line)
+    }
+
+    private func open(_ place: CallPlace) async throws(Reason) -> any VoiceLine {
+        guard let calls, let rooms else { throw .offline }
+        switch place {
+        case .chat(let scope): do throws(BurrowError) { return try await calls.join(scope) } catch { throw error == .full ? .callFull : Reason(burrow: error) }
+        case .room(let room): return try await rooms(room)
+        }
+    }
+
+    private func begin(_ place: CallPlace, isMuted: Bool, as number: Int, on line: (any VoiceLine)? = nil) async {
         let before = current
         before?.following?.cancel()
         before?.alone?.cancel()
-        current = Current(number: number, call: RunningCall(place: place, phase: .connecting, isMuted: true))
+        current = Current(number: number, call: RunningCall(place: place, phase: .connecting, isMuted: true), line: line)
         if before?.line != nil { lineHub.send(nil) }
         companyHub.send(CallCompany())
         let leaving = Task { await before?.line?.leave() }
@@ -135,7 +165,7 @@ public actor LiveVoice: Voice {
                 owesSound = true
                 if before.usesMicrophone { try sound.apply(.off) }
             }
-            guard let calls, let rooms else { throw Reason.offline }
+            guard calls != nil else { throw Reason.offline }
             try applySound()
             do throws(BurrowError) { try talker.begin() } catch { throw Reason(burrow: error) }
             if !isMuted, sound.permission != .undetermined { await openMicrophone(for: number) }
@@ -144,12 +174,7 @@ public actor LiveVoice: Voice {
             if !isMuted, sound.permission == .undetermined { Task { await setMuted(false) } }
             current?.following = Task {
                 await leaving.value
-                await follow(number) { () async throws(Reason) in
-                    switch place {
-                    case .chat(let scope): do throws(BurrowError) { return try await calls.join(scope) } catch { throw Reason(burrow: error) }
-                    case .room(let room): return try await rooms(room)
-                    }
-                }
+                await follow(number, in: place, on: line)
             }
             if !isAudioOn { await giveSoundBack() }
         } catch {
@@ -158,13 +183,14 @@ public actor LiveVoice: Voice {
     }
 
     public func leave() async {
+        number += 1
         guard let current else { return }
         await end(current.number, nil)
     }
 
-    private func follow(_ number: Int, joining: () async throws(Reason) -> any VoiceLine) async {
+    private func follow(_ number: Int, in place: CallPlace, on opened: (any VoiceLine)?) async {
         let line: any VoiceLine
-        do throws(Reason) { line = try await joining() } catch { return await end(number, error) }
+        do throws(Reason) { if let opened { line = opened } else { line = try await open(place) } } catch { return await end(number, error) }
         guard let call = current?.call, current?.number == number else { return await line.leave() }
         current?.line = line
         lineHub.send(line)
@@ -185,7 +211,17 @@ public actor LiveVoice: Voice {
             await group.waitForAll()
             listening.cancel()
         }
-        await end(number, nil)
+        await finishSwitching()
+        await end(number, line.endedBecause == .full ? .callFull : nil)
+    }
+
+    /// Burrow ends the line of the call before while the new one is still on its way here.
+    private func finishSwitching() async {
+        var waited: Task<Void, Never>?
+        while let switching, switching != waited {
+            await switching.value
+            waited = switching
+        }
     }
 
     private func meet(_ people: [VoicePerson], in number: Int) {

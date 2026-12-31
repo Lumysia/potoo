@@ -43,6 +43,10 @@ struct CallModelTests {
         await scenario.device.sessions.stop()
         try await eventually { !calls.canShare && !calls.canBePlayedAlong }
 
+        voice.refuse(.chat(.own), .callFull)
+        try await eventually { calls.failure == .callFull }
+        #expect(calls.call != nil)
+
         voice.end(.callDropped)
         try await eventually { calls.call == nil && calls.failure == .callDropped }
     }
