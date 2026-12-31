@@ -30,13 +30,13 @@ struct ConsoleFilesView: View {
                         .controllerFocus { remove(.keys) }
                 }
             } footer: {
-                Text("The keys file from your own console, usually named prod.keys. Potoo keeps it on this device and uses it only to read system software and to build games on this Mac.")
+                Text("The keys file from your own console, usually named prod.keys, or a .zip file it’s in. Potoo keeps it on this device and uses it only to read system software and to build games on this Mac.")
             }
             if !needsKeysOnly { systemData }
         }
         .navigationTitle("Console Files")
         .task { await model.reload() }
-        .fileImporter(isPresented: $isPicking, allowedContentTypes: kind == .systemSoftware ? [.folder] : [.item]) { result in
+        .fileImporter(isPresented: $isPicking, allowedContentTypes: kind == .systemSoftware ? [.folder, .zip] : [.item]) { result in
             guard case .success(let url) = result else { return }
             Task { await read(url) }
         }
@@ -67,7 +67,7 @@ struct ConsoleFilesView: View {
                     .disabled(model.isImporting)
             }
         } footer: {
-            Text("Choose the folder that holds your console’s system software. Games read Mii characters and other system data from it. It stays on this device.")
+            Text("Choose the folder or .zip file that holds your console’s system software. Games read Mii characters and other system data from it. It stays on this device.")
         }
     }
 

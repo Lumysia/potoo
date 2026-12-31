@@ -985,6 +985,46 @@
         }
       }
     },
+    "Choose the folder or .zip file that holds your console’s system software. Games read Mii characters and other system data from it. It stays on this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle den Ordner oder die .zip-Datei mit der Systemsoftware deiner Konsole. Spiele lesen daraus Mii-Charaktere und andere Systemdaten. Die Daten bleiben auf diesem Gerät."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige la carpeta o el archivo .zip con el software del sistema de tu consola. Los juegos leen de ahí los personajes Mii y otros datos del sistema. No sale de este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez le dossier ou le fichier .zip contenant le logiciel système de votre console. Les jeux y lisent les personnages Mii et d’autres données système. Il reste sur cet appareil."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本体のシステムソフトウェアが入ったフォルダか.zipファイルを選んでください。ゲームはそこからMiiなどのシステムデータを読み取ります。データはこのデバイスにだけ保存されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择存放主机系统软件的文件夹或 .zip 文件。游戏会从中读取 Mii 形象等系统数据，这些数据只留在这台设备上。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇存放主機系統軟體的檔案夾或 .zip 檔案。遊戲會從中讀取 Mii 角色等系統資料，這些資料只會留在這部裝置上。"
+          }
+        }
+      }
+    },
     "Close This Room?": {
       "localizations": {
         "de": {
@@ -2105,6 +2145,86 @@
         }
       }
     },
+    "No console keys were found in that file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In dieser Datei wurden keine Konsolenschlüssel gefunden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se han encontrado claves de consola en ese archivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune clé de console n’a été trouvée dans ce fichier."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルに本体のキーは見つかりませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个文件里没有找到主机密钥。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個檔案中找不到主機金鑰。"
+          }
+        }
+      }
+    },
+    "No system software these keys can read was found there.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dort wurde keine Systemsoftware gefunden, die sich mit diesen Schlüsseln lesen lässt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha encontrado ahí software del sistema que estas claves puedan leer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun logiciel système lisible avec ces clés n’y a été trouvé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このキーで読み取れるシステムソフトウェアは見つかりませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "那里没有找到这份密钥能读取的系统软件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "那裡找不到這些金鑰能讀取的系統軟體。"
+          }
+        }
+      }
+    },
     "Share Game": {
       "localizations": {
         "de": {
@@ -2301,6 +2421,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "要用你自己主機的金鑰才能打開 Switch 遊戲。"
+          }
+        }
+      }
+    },
+    "The keys file from your own console, usually named prod.keys, or a .zip file it’s in. Potoo keeps it on this device and uses it only to read system software and to build games on this Mac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Schlüsseldatei deiner eigenen Konsole, meist „prod.keys“ genannt, oder eine .zip-Datei, in der sie liegt. Potoo behält sie auf diesem Gerät und verwendet sie nur, um Systemsoftware zu lesen und auf diesem Mac Spiele zu erstellen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo de claves de tu propia consola, que suele llamarse prod.keys, o un archivo .zip que lo contenga. Potoo lo guarda en este dispositivo y solo lo usa para leer el software del sistema y compilar juegos en este Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier de clés de votre propre console, généralement nommé prod.keys, ou un fichier .zip qui le contient. Potoo le garde sur cet appareil et ne s’en sert que pour lire le logiciel système et compiler des jeux sur ce Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お持ちの本体のキーファイル（通常はprod.keysという名前）か、それが入った.zipファイルです。Potooはこのデバイスにだけ保存し、システムソフトウェアの読み取りと、このMacでのゲームのビルドにだけ使います。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自你自己主机的密钥文件，通常叫 prod.keys，也可以选包含它的 .zip 文件。Potoo 只把它留在这台设备上，仅用来读取系统软件，以及在这台 Mac 上构建游戏。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "來自你自己主機的金鑰檔案，檔名通常是 prod.keys，也可以選擇包含它的 .zip 檔案。Potoo 只會將它保留在這部裝置上，並只用來讀取系統軟體，以及在這部 Mac 上建置遊戲。"
           }
         }
       }
@@ -17470,46 +17630,6 @@
         }
       }
     },
-    "The keys file from your own console, usually named prod.keys. Potoo keeps it on this device and uses it only to read system software and to build games on this Mac.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Schlüsseldatei deiner eigenen Konsole, meist „prod.keys“ genannt. Potoo behält sie auf diesem Gerät und verwendet sie nur, um Systemsoftware zu lesen und auf diesem Mac Spiele zu erstellen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El archivo de claves de tu propia consola, que suele llamarse prod.keys. Potoo lo guarda en este dispositivo y solo lo usa para leer el software del sistema y compilar juegos en este Mac."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le fichier de clés de votre propre console, généralement nommé prod.keys. Potoo le garde sur cet appareil et ne s’en sert que pour lire le logiciel système et compiler des jeux sur ce Mac."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "お持ちの本体のキーファイルです。通常はprod.keysという名前です。Potooはこのデバイスにだけ保存し、システムソフトウェアの読み取りと、このMacでのゲームのビルドにだけ使います。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "来自你自己主机的密钥文件，通常叫 prod.keys。Potoo 只把它留在这台设备上，仅用来读取系统软件，以及在这台 Mac 上构建游戏。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "來自你自己主機的金鑰檔案，檔名通常是 prod.keys。Potoo 只會將它保留在這部裝置上，並只用來讀取系統軟體，以及在這部 Mac 上建置遊戲。"
-          }
-        }
-      }
-    },
     "System Data": {
       "localizations": {
         "de": {
@@ -17670,46 +17790,6 @@
         }
       }
     },
-    "Choose the folder that holds your console’s system software. Games read Mii characters and other system data from it. It stays on this device.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wähle den Ordner mit der Systemsoftware deiner Konsole. Spiele lesen daraus Mii-Charaktere und andere Systemdaten. Die Daten bleiben auf diesem Gerät."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige la carpeta con el software del sistema de tu consola. Los juegos leen de ahí los personajes Mii y otros datos del sistema. No sale de este dispositivo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisissez le dossier contenant le logiciel système de votre console. Les jeux y lisent les personnages Mii et d’autres données système. Il reste sur cet appareil."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本体のシステムソフトウェアが入ったフォルダを選んでください。ゲームはそこからMiiなどのシステムデータを読み取ります。データはこのデバイスにだけ保存されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选择存放主机系统软件的文件夹。游戏会从中读取 Mii 形象等系统数据，这些数据只留在这台设备上。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "選擇存放主機系統軟體的檔案夾。遊戲會從中讀取 Mii 角色等系統資料，這些資料只會留在這部裝置上。"
-          }
-        }
-      }
-    },
     "Remove the console keys from this device?": {
       "localizations": {
         "de": {
@@ -17790,46 +17870,6 @@
         }
       }
     },
-    "That file isn’t a console keys file.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Datei ist keine Schlüsseldatei einer Konsole."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ese archivo no es un archivo de claves de consola."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce fichier n’est pas un fichier de clés de console."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このファイルは本体のキーファイルではありません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这个文件不是主机密钥文件。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這個檔案不是主機金鑰檔案。"
-          }
-        }
-      }
-    },
     "Import your console keys first.": {
       "localizations": {
         "de": {
@@ -17906,46 +17946,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "這份系統軟體比你的主機金鑰新。請輸入較新的金鑰後再試一次。"
-          }
-        }
-      }
-    },
-    "That folder doesn’t hold system software these keys can read.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieser Ordner enthält keine Systemsoftware, die sich mit diesen Schlüsseln lesen lässt."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esa carpeta no contiene software del sistema que estas claves puedan leer."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce dossier ne contient pas de logiciel système que ces clés peuvent lire."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このフォルダには、このキーで読み取れるシステムソフトウェアがありません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这个文件夹里没有这份密钥能读取的系统软件。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這個檔案夾中沒有這些金鑰能讀取的系統軟體。"
           }
         }
       }

@@ -21,13 +21,13 @@ public struct SystemFilesState: Hashable, Sendable {
 /// are never sent anywhere.
 public protocol SystemFiles: Sendable {
     func state() async -> SystemFilesState
-    /// Keeps a copy of the console's keys file. `notConsoleKeys` when the file isn't one.
+    /// Keeps a copy of the console's keys file, or of the one in a `.zip`. `notConsoleKeys` when there is none.
     func importKeys(from file: URL) async throws(Reason)
     func removeKeys() async throws(Reason)
-    /// Reads system data out of a folder holding the console's system software, replacing what
+    /// Reads system data out of a folder or `.zip` holding the console's system software, replacing what
     /// was imported before only once the new data is complete. `consoleKeysNeeded` without keys,
     /// `consoleKeysTooOld` when the software is newer than the keys, `notSystemSoftware` when the
-    /// folder holds none these keys open.
-    func importSystemData(from folder: URL) async throws(Reason)
+    /// source holds none these keys open, `archiveUnreadable` when it is another kind of file.
+    func importSystemData(from source: URL) async throws(Reason)
     func removeSystemData() async throws(Reason)
 }

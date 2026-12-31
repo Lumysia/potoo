@@ -2,6 +2,7 @@ import Crypto
 import Foundation
 import PotooInterface
 import Testing
+import ZIPFoundation
 @testable import PotooConsole
 
 @Suite
@@ -117,6 +118,34 @@ struct SystemImportTests {
         await #expect(throws: Reason.consoleKeysTooOld.with(["generation": "22"])) { try await files.importSystemData(from: new) }
         await #expect(throws: Reason.notSystemSoftware) { try await files.importSystemData(from: folder.appendingPathComponent("system")) }
         #expect(await files.state().systemVersion == "22.1.0")
+    }
+
+    @Test
+    func readsKeysAndSystemSoftwareOutOfAZip() async throws {
+        let folder = try Self.scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let packed = folder.appendingPathComponent("Dump/Software", isDirectory: true)
+        try FileManager.default.createDirectory(at: packed.appendingPathComponent("b.nca"), withIntermediateDirectories: true)
+        try Self.archive(title: 0x0100_0000_0000_0802, image: Self.image(root: [9, 9], nested: [1])).write(to: packed.appendingPathComponent("a.NCA"))
+        try Self.archive(title: 0x0100_0000_0000_0809, image: Self.image(root: [22, 1, 0, 0], nested: [1])).write(to: packed.appendingPathComponent("b.nca/00"))
+        try Data("title = 00\n".utf8).write(to: packed.appendingPathComponent("a.keys"))
+        try Data(Self.keysText.utf8).write(to: packed.appendingPathComponent("prod.keys"))
+        let zip = folder.appendingPathComponent("dump.zip"), empty = folder.appendingPathComponent("empty.zip"), other = folder.appendingPathComponent("dump.rar")
+        try FileManager.default.zipItem(at: folder.appendingPathComponent("Dump"), to: zip)
+        try FileManager.default.zipItem(at: packed.appendingPathComponent("a.keys"), to: empty)
+        try Data("not a zip".utf8).write(to: other)
+        let system = folder.appendingPathComponent("system", isDirectory: true)
+        let files = ConsoleSystemFiles(keysFile: folder.appendingPathComponent("kept/prod.keys"), systemFolder: system)
+
+        await #expect(throws: Reason.notConsoleKeys) { try await files.importKeys(from: empty) }
+        try await files.importKeys(from: zip)
+        #expect(try Data(contentsOf: folder.appendingPathComponent("kept/prod.keys")) == Data(Self.keysText.utf8))
+        try await files.importSystemData(from: zip)
+        #expect(await files.state() == SystemFilesState(hasKeys: true, hasSystemData: true, systemVersion: "22.1.0"))
+        await #expect(throws: Reason.notSystemSoftware) { try await files.importSystemData(from: empty) }
+        await #expect(throws: Reason.archiveUnreadable) { try await files.importSystemData(from: other) }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: system.path) == ["sysdata"])
+        #expect(try FileManager.default.contentsOfDirectory(atPath: system.appendingPathComponent("sysdata").path).sorted() == ["0100000000000802", "0100000000000809"])
     }
 
     @Test

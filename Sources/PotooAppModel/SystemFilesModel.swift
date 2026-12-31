@@ -27,9 +27,9 @@ public final class SystemFilesModel {
         await reload()
     }
 
-    public func importSystemData(from folder: URL) async {
+    public func importSystemData(from source: URL) async {
         isImporting = true
-        failure = await attempt { try await self.files.importSystemData(from: folder) }
+        failure = await attempt { try await self.files.importSystemData(from: source) }
         isImporting = false
         await reload()
     }
