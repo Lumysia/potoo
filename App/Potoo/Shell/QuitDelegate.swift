@@ -3,10 +3,8 @@ import AppKit
 import PotooAppModel
 
 final class QuitDelegate: NSObject, NSApplicationDelegate {
-    weak var app: AppModel?
-
     /// Opened at login, Potoo is there to ring other devices, so its window waits for the Dock.
-    /// SwiftUI may show that window only after this call, hence the second time.
+    /// SwiftUI then opens none; the second call covers one it restores after this.
     func applicationDidFinishLaunching(_ notification: Notification) {
         let launch = NSAppleEventManager.shared().currentAppleEvent
         guard launch?.eventID == kAEOpenApplication, launch?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem else { return }
@@ -15,7 +13,7 @@ final class QuitDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let app, app.identity.burrow != nil else { return .terminateNow }
+        guard let app = Launch.shared.players?.app, app.identity.burrow != nil else { return .terminateNow }
         sender.hide(nil)
         Task {
             await app.handingOver.quit()
