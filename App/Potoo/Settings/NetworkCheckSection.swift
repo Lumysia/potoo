@@ -42,6 +42,13 @@ private struct ReportRow: Identifiable {
     let title: LocalizedStringResource
     let value: LocalizedStringResource
 
+    /// Nothing for what the check didn't find out.
+    init?(title: LocalizedStringResource, value: LocalizedStringResource?) {
+        guard let value else { return nil }
+        self.title = title
+        self.value = value
+    }
+
     var id: String { title.key }
 }
 
@@ -79,21 +86,20 @@ private extension NetworkReport {
             ReportRow(title: "Router (NAT)", value: router),
             ReportRow(title: "Local Network", value: local),
             ReportRow(title: "Proxy", value: usedProxy),
-        ]
+        ].compactMap(\.self)
     }
 
-    private var router: LocalizedStringResource {
-        guard let directPaths, directPaths.ipv4 || directPaths.ipv6 else { return "Not Checked" }
-        guard let varies = directPaths.portVaries else { return "Not Checked" }
+    private var router: LocalizedStringResource? {
+        guard let directPaths, directPaths.ipv4 || directPaths.ipv6, let varies = directPaths.portVaries else { return nil }
         return varies ? "Makes direct connections hard" : "Allows direct connections"
     }
 
-    private var local: LocalizedStringResource {
+    private var local: LocalizedStringResource? {
         switch localAccess {
         case .allowed: "Allowed"
         case .denied: "Not Allowed"
         case .off: "Off"
-        case .unknown: "Not Checked"
+        case .unknown: nil
         }
     }
 
@@ -113,8 +119,8 @@ private extension NetworkReport {
 }
 
 private extension NetworkReport.DirectPaths? {
-    func shown(_ way: (NetworkReport.DirectPaths) -> Bool) -> LocalizedStringResource {
-        guard let self else { return "Not Checked" }
+    func shown(_ way: (NetworkReport.DirectPaths) -> Bool) -> LocalizedStringResource? {
+        guard let self else { return nil }
         return way(self) ? "Possible" : "Not Possible"
     }
 }

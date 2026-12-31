@@ -23,6 +23,7 @@ struct MacSettings: View {
                 page.controllerFocusGroup()
             }
             .id(shown)
+            .environment(players.app)
         }
         .settingsWindowSize()
         .controllerPanes(Binding(get: { shown }, set: { chosen = $0 }), in: panes)
@@ -53,7 +54,7 @@ struct MacSettings: View {
         case .storage: GamesLocationSettings(model: players.gamesLocation, players: players)
         default:
             if let app = players.app {
-                page(of: app).environment(app).id(ObjectIdentifier(app))
+                page(of: app).id(ObjectIdentifier(app))
             } else {
                 PlayerSettingsUnavailable(phase: players.phase)
                     .navigationTitle(Text(shown.title))

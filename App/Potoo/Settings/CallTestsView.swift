@@ -20,7 +20,7 @@ struct CallTestsView: View {
                         PageLink {
                             SoundTestView(tests: tests, place: place)
                         } label: {
-                            LabeledContent { tested(tests.results.sound[place] != nil) } label: { Text(place.title) }
+                            LabeledContent { tests.results.sound[place].map(result) } label: { Text(place.title) }
                         }
                     }
                 }
@@ -30,7 +30,7 @@ struct CallTestsView: View {
                     PageLink {
                         ConnectionTestView(tests: tests, burrow: burrow)
                     } label: {
-                        LabeledContent { tested(!tests.results.connection.isEmpty) } label: { Text("Connection to a Device") }
+                        LabeledContent { tests.results.connection.last.map(result) } label: { Text("Connection to a Device") }
                     }
                 }
             }
@@ -45,7 +45,9 @@ struct CallTestsView: View {
         .navigationTitle("Calls")
     }
 
-    private func tested(_ isTested: Bool) -> Text { isTested ? Text("Tested") : Text("Not Tested") }
+    private func result(_ reading: SoundReading) -> Text { Text(reading.speechAnswer?.title ?? "Tested") }
+
+    private func result(_ reading: ConnectionReading) -> Text { reading.median.map { Text(verbatim: milliseconds($0)) } ?? Text("Nothing comes back") }
 
     private func copy() { Pasteboard.copy(tests.results.shared, sensitive: false) }
 }
@@ -188,10 +190,10 @@ private struct ConnectionTestView: View {
         case .running: tests.isHeard ? "checkmark.circle" : "exclamationmark.triangle"
         }
     }
+}
 
-    private func milliseconds(_ value: Double) -> String {
-        Duration.milliseconds(value).formatted(.units(allowed: [.milliseconds], width: .abbreviated))
-    }
+private func milliseconds(_ value: Double) -> String {
+    Duration.milliseconds(value).formatted(.units(allowed: [.milliseconds], width: .abbreviated))
 }
 
 private struct TestStatus: View {
