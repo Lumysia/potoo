@@ -98,14 +98,18 @@ struct BuildServiceTests {
         _ = try await fixture.source("Quiz.nsp", "0100000000030000 base 0 en-US=own")
         #expect(fixture.engine.shopAsks(.banner) == ["0100000000010000", "0100000000020000", "0100000000020000"])
 
+        try await fixture.host.describeControl()
+        #expect(fixture.engine.shopAsks(.banner).count == 3, "reading the games waits for no shop")
+        #expect(try await !fixture.host.findShopArt(), "a shop out of reach is asked again")
+
         fixture.engine.setShopOffline(false)
         _ = try await fixture.source("Puzzle Game Update.nsp", "0100000000010000 update 131072")
         let catalog = try await fixture.host.catalog()
         #expect(catalog.games[0].banner == CoverImage(digest: Digest("file:" + Digest.sha256(of: Data("wide".utf8)).rawValue), size: 4))
         #expect(catalog.games[1].banner == nil)
 
-        try await fixture.host.describeControl()
-        #expect(fixture.engine.shopAsks(.banner) == ["0100000000010000", "0100000000020000", "0100000000020000", "0100000000020000", "0100000000030000"])
+        #expect(try await fixture.host.findShopArt())
+        #expect(fixture.engine.shopAsks(.banner) == ["0100000000010000", "0100000000020000", "0100000000020000", "0100000000020000", "0100000000020000", "0100000000030000"])
     }
 
     @Test func aGameWithoutArtInItsFilesGetsItsShopCover() async throws {

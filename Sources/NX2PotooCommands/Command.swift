@@ -210,6 +210,7 @@ struct Export: AsyncParsableCommand {
         let chunks = HostLayout(root: places.output).chunks
         let folder = BuildFolder(url: URL(filePath: to, directoryHint: .isDirectory))
         try await host.describeControl()
+        try await host.findShopArt()
         try folder.add(BuildFolder.Build(manifest: manifest, artifact: artifact, pipelines: pipelines), host: name, catalog: try await host.catalog()) { digest throws(Reason) in
             try chunks.url(of: digest)
         }

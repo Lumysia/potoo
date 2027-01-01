@@ -23,7 +23,7 @@ extension BuildService {
                 }
             }
         }
-        try await findShopArt()
+        wantShopArt.yield()
         let offered = try offeredImages()
         let stored = try storedCovers().values.flatMap(\.values).map(\.digest) + storedShopArt().compactMap(\.stored).map { Digest($0) }
         for image in Set(stored) where offered[image] == nil {
@@ -31,10 +31,12 @@ extension BuildService {
         }
     }
 
-    /// Every game's banner, and the cover of a game whose own files carry none.
-    public func findShopArt() async throws(Reason) {
+    /// Every game's banner, and the cover of a game whose own files carry none. False when a shop
+    /// couldn't be reached and some is still to be asked for.
+    @discardableResult
+    public func findShopArt() async throws(Reason) -> Bool {
         let wanted = try wantedShopArt()
-        guard !wanted.isEmpty else { return }
+        guard !wanted.isEmpty else { return true }
         let folder = layout.staged.appending(path: "shop-art-\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: folder) }
         do {
@@ -44,7 +46,7 @@ extension BuildService {
         }
         for (title, kind) in wanted {
             let file = folder.appending(path: "\(title)-\(kind.rawValue)")
-            guard let found = await art(kind, of: title, to: file) else { break }
+            guard let found = await art(kind, of: title, to: file) else { return false }
             var row = ShopArtRow(title: title, kind: kind, stored: nil)
             if found {
                 let stored = try layout.chunks.adopt(file)
@@ -53,6 +55,7 @@ extension BuildService {
             }
             try database.writing { db in try row.save(db) }
         }
+        return true
     }
 
     private func wantedShopArt() throws(Reason) -> [(title: String, kind: ArtKind)] {

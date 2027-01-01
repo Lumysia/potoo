@@ -54,6 +54,17 @@ struct GameCoversTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).allSatisfy { !$0.hasSuffix(".partial") })
     }
 
+    @Test func aCoverThatCouldNotBeFetchedIsAskedForAgain() async throws {
+        let services = try await TestWorld.services(.standard, deviceClass: .iPhone)
+        let folder = temporary.url.appending(path: "covers")
+        try Data().write(to: folder)
+        let covers = GameCovers(client: services.buildClient, folder: folder, languages: ["en-US"], retryDelay: .zero)
+        let title = FakeSamples.lanternValley.title
+        #expect(await covers.cover(of: title) == nil)
+        try FileManager.default.removeItem(at: folder)
+        #expect(await covers.cover(of: title) != nil)
+    }
+
     @Test func aGameOnlyAFriendPlaysShowsItsCoverFromAnyHostAndTheShopsArtWhenNoHostHasIt() async throws {
         let services = try await TestWorld.services(.standard, deviceClass: .iPhone)
         let folder = temporary.url

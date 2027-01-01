@@ -22,19 +22,22 @@ public actor GameCovers {
     private let languages: [String]
     private let hub = EventHub<Digest>()
     private var fetching: [Digest: Task<URL?, Never>] = [:]
-    private var failed: Set<Digest> = []
+    private var failed: [Digest: ContinuousClock.Instant] = [:]
+    private let retryDelay: Duration
     private var remembered: [String: [String: String]]?
 
     public init(
         client: any BuildServiceClient,
         folder: URL,
         languages: [String] = Locale.preferredLanguages,
+        retryDelay: Duration = .seconds(60),
         shop: @escaping ShopFetch = { _, _ in false }
     ) {
         self.client = client
         self.shop = shop
         self.folder = folder
         self.languages = languages
+        self.retryDelay = retryDelay
     }
 
     public func cover(of item: LibraryItem) async -> URL? {
@@ -91,7 +94,7 @@ public actor GameCovers {
     }
 
     private func fetching(_ cover: CoverImage, from host: PersonRef, to file: URL) -> Task<URL?, Never>? {
-        guard !failed.contains(cover.digest) else { return nil }
+        if let last = failed[cover.digest], ContinuousClock.now - last < retryDelay { return nil }
         if let running = fetching[cover.digest] { return running }
         let task = Task { await fetch(cover, from: host, to: file) }
         fetching[cover.digest] = task
@@ -169,7 +172,7 @@ public actor GameCovers {
             return file
         } catch {
             fetching[cover.digest] = nil
-            failed.insert(cover.digest)
+            failed[cover.digest] = .now
             return nil
         }
     }
