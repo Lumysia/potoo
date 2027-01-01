@@ -60,8 +60,11 @@ struct GameCoversTests {
         try Data().write(to: folder)
         let covers = GameCovers(client: services.buildClient, folder: folder, languages: ["en-US"], retryDelay: .zero)
         let title = FakeSamples.lanternValley.title
+        var changes = covers.changes().makeAsyncIterator()
         #expect(await covers.cover(of: title) == nil)
         try FileManager.default.removeItem(at: folder)
+        let changed = await changes.next()
+        #expect(changed != nil, "a page that shows it asks again by itself")
         #expect(await covers.cover(of: title) != nil)
     }
 
