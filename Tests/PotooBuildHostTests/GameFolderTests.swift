@@ -75,6 +75,35 @@ struct GameFolderTests {
         #expect(try await fixture.host.catalog().waiting == [WaitingGame(name: "Broken", reason: .damagedFile)])
     }
 
+    @Test func aLookThatFindsNothingNewReportsNothingNew() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let engine = fixture.engine
+        let version = [EngineVersion(name: "1.0", commit: "abc1234")]
+        let games = fixture.root.appending(path: "games")
+        try fixture.file("Puzzle.nsp", "\(puzzle) base 0", in: games)
+        try fixture.file("Broken.nsp", TestEngine.unreadable, in: games)
+        await fixture.host.use([EngineSetup(builder: engine, versions: version, missing: .consoleKeysNeeded)])
+
+        func look() async throws -> (reports: [[GameFolderReport]], last: [GameFolderReport]) {
+            let told = Mutex<[[GameFolderReport]]>([])
+            let last = try await fixture.host.scan([games]) { found in told.withLock { $0.append(found) } }
+            return (told.withLock { $0 }, last)
+        }
+        let locked = try await look()
+        #expect(locked.reports.first?.map(\.pending) == [2])
+        let again = try await look()
+        #expect(again.last == locked.last)
+        #expect(again.reports.allSatisfy { $0 == locked.last }, "the host watches the folder its report is in")
+
+        await fixture.host.use([EngineSetup(builder: engine, versions: version)])
+        let read = try await look()
+        #expect(read.reports.first?.map(\.pending) == [2], "an engine that became ready has files to read")
+        #expect(read.last.map(\.games) == [1])
+        let once = try await look()
+        #expect(once.reports.allSatisfy { $0 == read.last }, "a file that stays unreadable isn't news")
+    }
+
     @Test func aFileIsReadOnceAndAgainWhenItChanges() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }

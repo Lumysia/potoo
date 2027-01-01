@@ -90,8 +90,20 @@ struct HostedEngine {
     private var newestReady: String? { setup.versions.last { ready.contains($0.commit) }?.commit }
 }
 
+public struct EngineReader: Hashable, Sendable {
+    public var engine: EngineID
+    public var version: String?
+    public var obstacle: Reason?
+}
+
 extension BuildService {
     public func offers() -> [EngineOffer] { engines.compactMap(\.offer) }
+
+    /// Which version of each engine reads game files and why it builds none: what a file no engine
+    /// has read waits for.
+    public func readers() -> [EngineReader] {
+        engines.map { EngineReader(engine: $0.id, version: $0.reading, obstacle: $0.obstacle) }
+    }
 
     public func hostEngines() -> [HostEngine] {
         engines.map(\.described)
@@ -108,6 +120,7 @@ extension BuildService {
             engine.settle()
             return engine
         }
+        engineChanged.yield()
         guard hostEngines() != before || engines.map(\.wanted) != wanted || engines.map(\.setup.setting) != settings else { return false }
         activityChanged.yield()
         askToTidy()
@@ -168,6 +181,7 @@ extension BuildService {
         engines[index].settle()
         if let problem, commit == engines[index].wanted, engines[index].setup.setting != .off { engines[index].problem = problem }
         activityChanged.yield()
+        engineChanged.yield()
     }
 
     public func checkOffered(_ manifest: BuildManifest) async throws(Reason) {
