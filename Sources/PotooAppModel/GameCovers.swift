@@ -147,6 +147,7 @@ public actor GameCovers {
         }
     }
 
+    /// An image that arrived, or that may be asked for again after it couldn't be fetched.
     public nonisolated func changes() -> AsyncStream<Digest> {
         hub.subscribe()
     }
@@ -173,6 +174,10 @@ public actor GameCovers {
         } catch {
             fetching[cover.digest] = nil
             failed[cover.digest] = .now
+            Task { [hub, retryDelay] in
+                try? await Task.sleep(for: retryDelay)
+                hub.send(cover.digest)
+            }
             return nil
         }
     }
