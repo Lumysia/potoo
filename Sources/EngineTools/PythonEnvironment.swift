@@ -42,7 +42,8 @@ public struct PythonEnvironment: Hashable, Sendable {
         ])
         let program = try await uv.prepare(in: tools, environment: environment)
         try FileCloner.remove(folder)
-        _ = try await Tool.output(program, ["venv", "--quiet", "--managed-python", "--python", version, folder.path], environment: environment)
+        let arriving = NetworkStep(writes: [tools.appending(path: "python"), tools.appending(path: "uv-cache"), folder])
+        try await arriving.run(program, ["venv", "--quiet", "--clear", "--managed-python", "--python", version, folder.path], environment: environment)
         if !packages.isEmpty {
             let list = folder.appending(path: "requirements.txt")
             do {
@@ -50,7 +51,7 @@ public struct PythonEnvironment: Hashable, Sendable {
             } catch {
                 throw Reason(error)
             }
-            _ = try await Tool.output(program, ["pip", "install", "--quiet", "--require-hashes", "--python", python, "--requirement", list.path], environment: environment)
+            try await arriving.run(program, ["pip", "install", "--quiet", "--require-hashes", "--python", python, "--requirement", list.path], environment: environment)
         }
         try EngineToolset.markWhole(folder)
     }

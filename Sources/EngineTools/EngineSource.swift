@@ -23,13 +23,8 @@ public struct EngineSource: Hashable, Sendable {
     /// A commit no release names, such as one that is being tried, takes the newest release's.
     public func toolset(at commit: String) -> EngineToolset { toolsets[commit] ?? newest }
 
-    func prepare(_ commit: String, _ repository: URL, environment: ToolEnvironment) async throws(Reason) {
-        try await toolset(at: commit).prepare(environment)
-        guard !FileManager.default.fileExists(atPath: repository.path) else { return }
-        let cloning = repository.deletingLastPathComponent().appending(path: "\(repository.lastPathComponent).cloning", directoryHint: .isDirectory)
-        try FileCloner.remove(cloning)
-        try FileManager.default.createDirectory(at: repository.deletingLastPathComponent(), withIntermediateDirectories: true, reason: "engine")
-        _ = try await Tool.output("/usr/bin/git", EngineCheckouts.givingUpOnASilentServer + ["clone", "--quiet", "--no-checkout", "--filter=blob:none", "--origin", "origin", origin, cloning.path], environment: environment)
-        try FileCloner.move(cloning, to: repository)
+    func prepare(_ commit: String, _ repository: EngineRepository) async throws(Reason) {
+        try await toolset(at: commit).prepare(repository.environment)
+        try await repository.take(commit, from: origin)
     }
 }

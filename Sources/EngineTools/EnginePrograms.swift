@@ -55,9 +55,11 @@ public struct EnginePrograms: Hashable, Sendable {
         } catch {
             throw Reason(error)
         }
-        try FileCloner.remove(folder)
         let inItsOwnHome = ToolEnvironment(path: environment.path, variables: environment.variables.merging(["HOME": own.path, "MAMBA_ROOT_PREFIX": own.path]) { $1 })
-        _ = try await Tool.output(program, ["create", "--yes", "--quiet", "--no-rc", "--platform", "osx-arm64", "--prefix", folder.path, "--file", list.path], environment: inItsOwnHome)
+        try await NetworkStep(writes: [own, folder]).persist { [folder] () async throws(Reason) in
+            try FileCloner.remove(folder)
+            _ = try await Tool.output(program, ["create", "--yes", "--quiet", "--no-rc", "--platform", "osx-arm64", "--prefix", folder.path, "--file", list.path], environment: inItsOwnHome)
+        }
         try EngineToolset.markWhole(folder)
         try FileCloner.remove(own)
     }

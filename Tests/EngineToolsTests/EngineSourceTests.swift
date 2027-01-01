@@ -1,5 +1,5 @@
 import EngineReleases
-import EngineTools
+@testable import EngineTools
 import Foundation
 import PotooBuildHost
 import PotooInterface

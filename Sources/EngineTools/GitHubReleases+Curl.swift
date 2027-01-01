@@ -12,10 +12,10 @@ extension GitHubReleases {
         let file = FileManager.default.temporaryDirectory.appending(path: "engine-release-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: file) }
         let status: String
-        do {
-            status = try await Tool.output("/usr/bin/curl", ["--location", "--silent", "--show-error", "--connect-timeout", "20", "--max-time", "120", "--header", "Accept: \(kind)", "--output", file.path, "--write-out", "%{http_code}", url], environment: ToolEnvironment(path: "/usr/bin:/bin"))
+        do throws(Reason) {
+            status = try await NetworkStep(writes: [file]).run("/usr/bin/curl", ["--location", "--silent", "--show-error", "--connect-timeout", "20", "--max-time", "120", "--header", "Accept: \(kind)", "--output", file.path, "--write-out", "%{http_code}", url], environment: ToolEnvironment(path: "/usr/bin:/bin"))
         } catch {
-            throw Reason.offline
+            throw Reason.offline.with(["error": error.details["error"] ?? error.description])
         }
         guard status == "200" else { throw Reason.unexpected.with(["tool": "github", "status": status]) }
         do {

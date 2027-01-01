@@ -126,9 +126,11 @@ final class EngineSetups: Sendable {
         try? EngineFolder(engine: engine, in: home).lastCheck.read()
     }
 
-    private func shadersToKeep(_ releases: [EngineRelease], in folder: EngineFolder) throws(Reason) -> EngineRelease? {
-        guard let taken = try folder.newShaders.read(), taken <= .now, taken.addingTimeInterval(7 * 24 * 3600) > .now else { return nil }
-        return releases.last
+    /// The release whose shaders the host goes on with; nil when it may take new ones, also while it
+    /// has nothing it could go on with.
+    private func shadersToKeep(_ releases: [EngineRelease], of builder: any EngineBuilder, in folder: EngineFolder) throws(Reason) -> EngineRelease? {
+        guard let newest = releases.last, builder.isReady(newest.version.commit), let taken = try folder.newShaders.read(), taken <= .now, taken.addingTimeInterval(7 * 24 * 3600) > .now else { return nil }
+        return newest
     }
 
     /// When an engine is next asked about by itself: at once while it never was, and never when its owner asks for updates by hand.
@@ -152,8 +154,9 @@ final class EngineSetups: Sendable {
     }
 
     /// Asks for newer releases of the engines that are due, or of all of them when a person `asked`.
-    /// Throws why one that is on couldn't be asked; the host goes on with the releases it has.
-    func refresh(_ settings: LocalHostSettings?, asked: Bool = false) async throws(Reason) {
+    /// Throws why one that is on couldn't be asked; the host goes on with the releases it has, and
+    /// with those it is `fetching`.
+    func refresh(_ settings: LocalHostSettings?, asked: Bool = false, fetching: Set<String> = []) async throws(Reason) {
         let isAsked = state.withLock { state in
             defer { state.isAsked = false }
             return asked || state.isAsked
@@ -164,9 +167,9 @@ final class EngineSetups: Sendable {
             let folder = EngineFolder(engine: adapter.engine, in: home)
             do throws(Reason) {
                 let known = try folder.releases.read() ?? []
-                let newest = try await adapter.newest(try shadersToKeep(known, in: folder))
+                let newest = try await adapter.newest(try shadersToKeep(known, of: setup.builder, in: folder))
                 let previous = known.map(\.version.commit).last { $0 != newest.version.commit && setup.builder.isReady($0) }
-                let releases = known.adding(newest) { setup.setting == .version(commit: $0) || $0 == previous }
+                let releases = known.adding(newest) { setup.setting == .version(commit: $0) || $0 == previous || fetching.contains($0) }
                 if releases != known {
                     try folder.releases.write(releases)
                     if newest.shaders != known.last?.shaders { try folder.newShaders.write(.now) }

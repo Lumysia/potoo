@@ -3,18 +3,16 @@ import PotooBuildHost
 import PotooInterface
 
 public actor EngineCheckouts {
-    private let repository: String
+    private let repository: EngineRepository
     private let folder: URL
     private let holds: String
-    private let environment: ToolEnvironment
     private let source: EngineSource?
     private var making: [String: Task<Result<URL, Reason>, Never>] = [:]
 
     public init(repository: String, folder: URL, holds: String, environment: ToolEnvironment, source: EngineSource? = nil) {
-        self.repository = repository
+        self.repository = EngineRepository(folder: URL(filePath: repository, directoryHint: .isDirectory), environment: environment)
         self.folder = folder
         self.holds = holds
-        self.environment = environment
         self.source = source
     }
 
@@ -41,41 +39,31 @@ public actor EngineCheckouts {
 
     public func remove(_ commit: String) async throws(Reason) {
         guard let checkout = existing(commit) else { return }
-        try FileCloner.remove(checkout)
-        _ = try await git(["worktree", "prune"])
+        try await repository.remove(checkout)
     }
 
     private func make(_ commit: String) async throws(Reason) -> URL {
         if let checkout = existing(commit) { return checkout }
         let checkout = folder.appending(path: commit)
         do throws(Reason) {
-            try await source?.prepare(commit, URL(filePath: repository, directoryHint: .isDirectory), environment: environment)
+            try await source?.prepare(commit, repository)
+            if let checkout = existing(commit) { return checkout }
+            let version = try await repository.resolve(commit)
+            try await repository.complete(version)
+            try await repository.checkOut(version, to: checkout)
         } catch {
             throw Reason.engineVersionMissing.with(["commit": commit, "error": error.details["error"] ?? error.description])
         }
-        if let checkout = existing(commit) { return checkout }
-        let full = try await revision(commit)
-        _ = try await git(["worktree", "add", "--detach", checkout.path, full])
+        await Log("engine-setup").attempt("remove-leftovers") { try await removeLeftovers() }
         return checkout
     }
 
-    private func revision(_ commit: String) async throws(Reason) -> String {
-        if let known = try? await find(commit) { return known }
-        do {
-            _ = try await git(Self.givingUpOnASilentServer + ["fetch", "--quiet", "origin"])
-            return try await find(commit)
-        } catch {
-            throw Reason.engineVersionMissing.with(["commit": commit, "error": error.details["error"] ?? error.description])
+    /// What a host that was ended left of versions it was making.
+    private func removeLeftovers() async throws(Reason) {
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] {
+            let commit = name.hasSuffix(".making") ? String(name.dropLast(7)) : name, place = folder.appending(path: name)
+            guard making[commit] == nil, !FileManager.default.fileExists(atPath: place.appending(path: holds).path) || name != commit else { continue }
+            try await repository.remove(place)
         }
-    }
-
-    static let givingUpOnASilentServer = ["-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=60"]
-
-    private func find(_ commit: String) async throws(Reason) -> String {
-        try await git(["rev-parse", "--verify", "\(commit)^{commit}"])
-    }
-
-    private func git(_ arguments: [String]) async throws(Reason) -> String {
-        try await Tool.output("/usr/bin/git", ["-C", repository] + arguments, environment: environment)
     }
 }
