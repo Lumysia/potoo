@@ -26,14 +26,16 @@ struct Serve: AsyncParsableCommand {
         var owner = owner
         var pipelineArchives = pipelineArchives
         var games = games
+        var log: HostLog?
         if let settings = places.settings {
             owner = settings.owner
             pipelineArchives = settings.pipelineArchives
             games = settings.gameFolders
             let logs = places.home.appending(path: "logs")
             try FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
-            let log = open(logs.appending(path: "serve.log").path, O_WRONLY | O_CREAT | O_APPEND, 0o644)
-            if log >= 0 { dup2(log, STDERR_FILENO) }
+            log = HostLog(folder: logs)
+            log?.trim()
+            log?.takeStandardError()
         }
         Log.send(to: StandardErrorLog())
         try FileManager.default.createDirectory(at: places.home, withIntermediateDirectories: true)
@@ -73,6 +75,7 @@ struct Serve: AsyncParsableCommand {
         let server = BuildHostServer(service: service, burrow: burrow, incoming: incoming, ownerFile: places.ownerFile)
         let follower = Task { [games] in await GameFolderFollower(service: service, server: server, places: places, engines: engines, report: report, settings: places.app?.settings).run(games) }
         let engineFollower = Task { await EngineFollower(service: service, server: server, places: places, engines: engines, report: report).run() }
+        let logSize = Task { [log] in await log?.keepSmall() }
         let activity = Task { await ActivityFile(server: server, service: service, home: places.home).run() }
         let cable = Task { [service] in await Self.serveCable(for: service) }
         let applications = Task { [service] in
@@ -89,6 +92,7 @@ struct Serve: AsyncParsableCommand {
             follower.cancel()
             engineFollower.cancel()
             activity.cancel()
+            logSize.cancel()
             cable.cancel()
         }
         try await server.run(owner: owner)
