@@ -76,6 +76,7 @@ struct Serve: AsyncParsableCommand {
         let follower = Task { [games] in await GameFolderFollower(service: service, server: server, places: places, engines: engines, report: report, settings: places.app?.settings).run(games) }
         let engineFollower = Task { await EngineFollower(service: service, server: server, places: places, engines: engines, report: report).run() }
         let logSize = Task { [log] in await log?.keepSmall() }
+        let shopArt = Task { await ShopArtFollower(service: service, server: server).run() }
         let activity = Task { await ActivityFile(server: server, service: service, home: places.home).run() }
         let cable = Task { [service] in await Self.serveCable(for: service) }
         let applications = Task { [service] in
@@ -92,6 +93,7 @@ struct Serve: AsyncParsableCommand {
             follower.cancel()
             engineFollower.cancel()
             activity.cancel()
+            shopArt.cancel()
             logSize.cancel()
             cable.cancel()
         }

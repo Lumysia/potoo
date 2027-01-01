@@ -32,6 +32,9 @@ public actor BuildService {
     /// Signals when an engine changed, which may have made it ready to read files.
     public nonisolated let engineChanges: AsyncStream<Void>
     let engineChanged: AsyncStream<Void>.Continuation
+    /// Signals when the host knows more games, which the shops may have art for.
+    public nonisolated let shopArtWanted: AsyncStream<Void>
+    let wantShopArt: AsyncStream<Void>.Continuation
     public nonisolated let activityChanges: AsyncStream<Void>
     let activityChanged: AsyncStream<Void>.Continuation
 
@@ -47,6 +50,7 @@ public actor BuildService {
         self.pipelineArchives = pipelineArchives
         (activityChanges, activityChanged) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
         (engineChanges, engineChanged) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+        (shopArtWanted, wantShopArt) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
         self.database = try HostDatabase.open(at: layout.database)
         self.outbox = OutboxSender(HostMessage.table, in: database)
     }

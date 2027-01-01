@@ -75,6 +75,7 @@ extension BuildService {
             }
         }
         logProblems(of: paths, refused: refused)
+        wantShopArt.yield()
         return try reports(for: paths, waiting: [:], refused: refused)
     }
 
