@@ -7,6 +7,7 @@ struct HostEngineRow: View {
     let engine: ThisMacHostModel.Engine
     let hostIsOn: Bool
     let choose: (EngineSwitch) async -> Void
+    let retry: () async -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -21,6 +22,13 @@ struct HostEngineRow: View {
                 Group {
                     if let problem = engine.engine.problem {
                         Text(problem.message)
+                        if let error = problem.details["error"] {
+                            Text(verbatim: error)
+                                .monospaced()
+                                .textSelection(.enabled)
+                            AsyncButton("Try Again") { await retry() }
+                                .controllerFocus()
+                        }
                     }
                     if let progress {
                         HStack(spacing: 6) {
@@ -58,6 +66,9 @@ struct HostEngineRow: View {
     private var progress: Text? {
         if canBuild, engine.setting != .off, engine.engine.versions.isEmpty, engine.engine.problem == nil { return Text("Looking up its versions…") }
         guard canBuild, engine.isBehind, let chosen = engine.chosen else { return nil }
+        if let arrived = engine.engine.arrived, arrived > 0 {
+            return Text("Getting \(chosen.name)… \(arrived.formatted(.byteCount(style: .file))) so far.")
+        }
         guard let current = engine.current else { return engine.engine.problem == nil ? Text("Getting \(chosen.name)…") : nil }
         return Text("Builds with \(current.name) until \(chosen.name) is here.")
     }
