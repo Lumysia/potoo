@@ -111,7 +111,11 @@ struct ThisMacEngines: View {
     private var section: some View {
         Section {
             ForEach(model.engines) { engine in
-                HostEngineRow(engine: engine, hostIsOn: model.isOn) { await model.set(engine.id, to: $0) }
+                HostEngineRow(engine: engine, hostIsOn: model.isOn) {
+                    await model.set(engine.id, to: $0)
+                } retry: {
+                    await model.checkEngines()
+                }
             }
             if model.engines.contains(where: { $0.engine.problem?.code == Reason.consoleKeysNeeded.code }), let console {
                 PageLink("Console Files") { ConsoleFilesView(model: console, needsKeysOnly: needsKeysOnly) }

@@ -16,6 +16,7 @@ Potoo is young. Not every game runs, and some run with faults.
 
 ### All changes
 
+- A Mac that builds games gets through a bad connection when it fetches its engines: a transfer that went silent is ended and goes on from where it was. Settings shows how much has arrived, and the error itself with Try Again when it fails.
 - A game folder added to a Mac is read at once. Games the Mac can't build yet are listed by name in the library, in Add Game and in setup, with what is missing: console keys, an engine that is off, or a file that can't be read.
 - A game controller reaches the bar above the tabs, with the running game, a call's Mute and Hang Up and what friends play: press down on the last thing on a page.
 - A room no longer shows the wrong people as connected or talking after a short loss of connection.

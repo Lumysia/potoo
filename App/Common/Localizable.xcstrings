@@ -51863,6 +51863,46 @@
         }
       }
     },
+    "Getting %@… %@ so far.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ wird geladen … bisher %2$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obteniendo %1$@… %2$@ hasta ahora."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Récupération de %1$@… %2$@ reçus jusqu’ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@を取得中… これまでに%2$@。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在获取 %1$@… 已收到 %2$@。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在取得 %1$@… 已收到 %2$@。"
+          }
+        }
+      }
+    },
     "Getting %@…": {
       "localizations": {
         "de": {
