@@ -50,7 +50,7 @@ struct GameFolderFollower {
     private func follow(_ games: [String]) async {
         let (wakes, wake) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
         let engineChanges = Task { for await _ in service.engineChanges { wake.yield() } }
-        let gamesChanged = Mutex(false)
+        let gamesChanged = Flag()
         var gameChanges: Task<Void, Never>?
         defer {
             engineChanges.cancel()
@@ -78,17 +78,14 @@ struct GameFolderFollower {
                 let changes = FolderSignals.stream(trees: trees)
                 gameChanges = Task {
                     for await _ in changes {
-                        gamesChanged.withLock { $0 = true }
+                        gamesChanged.raise()
                         wake.yield()
                     }
                 }
             }
             await take(orders)
             basis.readers = await service.readers()
-            let isChanged = gamesChanged.withLock { changed in
-                defer { changed = false }
-                return changed
-            }
+            let isChanged = gamesChanged.take()
             if isChanged || basis != last {
                 last = await scan(folders) ? basis : nil
             } else {
@@ -158,6 +155,23 @@ struct GameFolderFollower {
         return parent
     }
 }
+
+#if os(macOS)
+private final class Flag: Sendable {
+    private let isRaised = Mutex(false)
+
+    func raise() {
+        isRaised.withLock { $0 = true }
+    }
+
+    func take() -> Bool {
+        isRaised.withLock { raised in
+            defer { raised = false }
+            return raised
+        }
+    }
+}
+#endif
 
 final class ReportFile: Sendable {
     private let url: URL
