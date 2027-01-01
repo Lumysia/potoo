@@ -28,7 +28,7 @@ public struct FetchedTool: Codable, Hashable, Sendable {
     public func prepare(in tools: URL, environment: ToolEnvironment) async throws(Reason) -> String {
         let program = program(in: tools).path
         guard !isReady(in: tools) else { return program }
-        let archive = tools.appending(path: "\(name).download"), unpacked = tools.appending(path: "\(name).unpacked", directoryHint: .isDirectory)
+        let archive = tools.appending(path: "\(folder(in: tools).lastPathComponent).download"), unpacked = tools.appending(path: "\(name).unpacked", directoryHint: .isDirectory)
         try FileCloner.remove(unpacked)
         try FileManager.default.createDirectory(at: unpacked, withIntermediateDirectories: true, reason: "engine-tools")
         try await download.fetch(to: archive, environment: environment)

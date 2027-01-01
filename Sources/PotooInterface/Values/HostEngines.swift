@@ -164,13 +164,16 @@ public struct HostEngine: Codable, Hashable, Sendable, Identifiable {
     public var problem: Reason?
     /// What it compiles that version with.
     public var compiler: Compiler?
+    /// The bytes that have arrived of that version while the host gets it; nil while it doesn't.
+    public var arrived: Int64?
 
-    public init(traits: EngineTraits, versions: [EngineVersion], current: String?, problem: Reason? = nil, compiler: Compiler? = nil) {
+    public init(traits: EngineTraits, versions: [EngineVersion], current: String?, problem: Reason? = nil, compiler: Compiler? = nil, arrived: Int64? = nil) {
         self.traits = traits
         self.versions = versions
         self.current = current
         self.problem = problem
         self.compiler = compiler
+        self.arrived = arrived
     }
 
     public var id: EngineID { traits.engine }

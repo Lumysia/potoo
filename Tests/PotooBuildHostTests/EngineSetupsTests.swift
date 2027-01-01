@@ -12,6 +12,7 @@ struct EngineSetupsTests {
         let answer = Mutex<Result<EngineRelease, Reason>>(.failure(.offline))
         let asked = Mutex(0)
         let kept = Mutex<String?>(nil)
+        let ready = Mutex<Set<String>>(["a", "b"])
 
         var folder: EngineFolder { EngineFolder(engine: LocalHostSettings.firstEngine, in: home) }
 
@@ -25,7 +26,7 @@ struct EngineSetupsTests {
                 return try answer.withLock { $0 }.get()
             } setUp: { _, output throws(Reason) in
                 Self.engine(["by-hand"])
-            } released: { _, _, _, _ in Self.engine(["a", "b"]) }
+            } released: { [self] _, _, _, _ in Self.engine(ready.withLock { $0 }) }
             return EngineSetups(home: home, output: home, keys: keys, tools: HostTools(caches: home), adapters: [adapter])
         }
 
@@ -99,8 +100,24 @@ struct EngineSetupsTests {
         }
     }
 
+    @Test func aHostThatNeverHadAnEngineTakesTheNewest() async throws {
+        let bench = Bench()
+        defer { try? FileManager.default.removeItem(at: bench.home) }
+        bench.ready.withLock { $0 = [] }
+        bench.publish("first", shaders: "one")
+        try await bench.setups().refresh(nil, asked: true)
+        bench.publish("second", shaders: "two")
+        let setups = try bench.setups()
+        try await setups.refresh(nil, asked: true, fetching: ["first"])
+        #expect(bench.kept.withLock { $0 } == nil)
+        #expect(try setups.read(nil).first?.versions.map(\.commit) == ["first", "second"], "the one being fetched keeps its tools")
+        try await setups.refresh(nil, asked: true)
+        #expect(try setups.read(nil).first?.versions.map(\.commit) == ["second"])
+    }
+
     @Test func aHostTakesNewShadersAtMostOnceAWeek() async throws {
         let bench = Bench()
+        bench.ready.withLock { $0 = ["a", "b", "c", "d"] }
         defer { try? FileManager.default.removeItem(at: bench.home) }
         let asksKeeping = { () async throws -> String? in
             try await bench.setups().refresh(nil, asked: true)

@@ -32,7 +32,7 @@ public actor ReleasedEngines {
             do throws(Reason) {
                 return .success(try await make(commit, release))
             } catch {
-                return .failure(error)
+                return .failure(.engineVersionMissing.with(["commit": commit, "error": error.details["error"] ?? error.description]))
             }
         }
         making[commit] = task

@@ -22,14 +22,21 @@ public struct ToolEnvironment: Hashable, Sendable {
 }
 
 public enum Tool {
-    public static func output(_ program: String, _ arguments: [String], in folder: URL? = nil, environment: ToolEnvironment, success: Set<Int32> = [0]) async throws(Reason) -> String {
+    private static var endingGently: PlatformOptions {
+        var options = PlatformOptions()
+        options.teardownSequence = [.gracefulShutDown(allowedDurationToNextStep: .seconds(5))]
+        return options
+    }
+
+    public static func output(_ program: String, _ arguments: [String], in folder: URL? = nil, environment: ToolEnvironment, success: Set<Int32> = [0], limit: Int = 1 << 20) async throws(Reason) -> String {
         do {
             let result = try await run(
                 .path(FilePath(program)),
                 arguments: Arguments(arguments),
                 environment: .custom(Dictionary(uniqueKeysWithValues: environment.all.map { (Environment.Key(rawValue: $0.key)!, $0.value) })),
                 workingDirectory: folder.map { FilePath($0.path) },
-                output: .string(limit: 1 << 20),
+                platformOptions: endingGently,
+                output: .string(limit: limit),
                 error: .string(limit: 1 << 16)
             )
             guard case .exited(let code) = result.terminationStatus, success.contains(code) else {
@@ -51,15 +58,13 @@ public enum Tool {
             throw Reason.unexpected.with(["tool": program, "log": log.path, "error": String(describing: error)])
         }
         defer { try? descriptor.close() }
-        var options = PlatformOptions()
-        options.teardownSequence = [.gracefulShutDown(allowedDurationToNextStep: .seconds(5))]
         do {
             let result = try await Subprocess.run(
                 .path(FilePath(program)),
                 arguments: Arguments(arguments),
                 environment: .custom(Dictionary(uniqueKeysWithValues: environment.all.map { (Environment.Key(rawValue: $0.key)!, $0.value) })),
                 workingDirectory: folder.map { FilePath($0.path) },
-                platformOptions: options,
+                platformOptions: endingGently,
                 output: .fileDescriptor(descriptor, closeAfterSpawningProcess: false),
                 error: .fileDescriptor(descriptor, closeAfterSpawningProcess: false)
             )

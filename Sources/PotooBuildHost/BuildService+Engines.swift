@@ -26,6 +26,8 @@ struct HostedEngine {
     var current: String?
     var problem: Reason?
     var compilers: [String: Result<Compiler, Reason>] = [:]
+    /// The version being got now and the bytes of it that arrived.
+    var fetching: (commit: String, arrived: Int64)?
 
     var id: EngineID { setup.builder.traits.engine }
 
@@ -60,6 +62,7 @@ struct HostedEngine {
         case .failure(let reason): found.problem = problem ?? reason
         case nil: break
         }
+        if let fetching, fetching.commit == wanted { (found.arrived, found.problem) = (fetching.arrived, nil) }
         return found
     }
 
@@ -127,19 +130,37 @@ extension BuildService {
         return true
     }
 
-    public func fetchEngines(changed: @Sendable () async -> Void = {}) async throws(Reason) {
+    /// The versions being got now.
+    public var fetching: Set<String> { Set(engines.compactMap(\.fetching?.commit)) }
+
+    /// `arriving` is called while a version comes in, `changed` when what the host can build with did.
+    public func fetchEngines(arriving: @escaping @Sendable () async -> Void = {}, changed: @Sendable () async -> Void = {}) async throws(Reason) {
         var failure: Reason?
         if await readCompilers() { await changed() }
         for engine in engines where engine.setup.setting != .off && engine.setup.missing == nil && engine.setup.builder.traits.buildsOn.contains(.current) {
             let missing = engine.versions.map(\.commit).filter { !engine.ready.contains($0) }
             for commit in missing.filter({ $0 == engine.wanted }) + missing.reversed().filter({ $0 != engine.wanted }) {
+                arrived(0, of: commit, for: engine.id)
+                await arriving()
                 do throws(Reason) {
-                    try await engine.setup.builder.prepare(commit)
+                    let report: @Sendable (Int64) async -> Void = { [weak self] bytes in
+                        await self?.arrived(bytes, of: commit, for: engine.id)
+                        await arriving()
+                    }
+                    try await EngineFetch.$report.withValue(report) { () async -> Result<Void, Reason> in
+                        do throws(Reason) {
+                            return .success(try await engine.setup.builder.prepare(commit))
+                        } catch {
+                            return .failure(error)
+                        }
+                    }.get()
+                    stopFetching(engine.id)
                     settle(engine.id)
                     await readCompilers(of: engine.id)
                     askToTidy()
                 } catch {
                     failure = failure ?? error
+                    stopFetching(engine.id)
                     settle(engine.id, failing: commit, because: error)
                 }
                 await changed()
@@ -148,6 +169,16 @@ extension BuildService {
         if await learnFromBuilds() { await changed() }
         failure = failure ?? engines.lazy.compactMap { engine in engine.current.flatMap { engine.compilers[$0] }?.failure }.first
         if let failure { throw failure }
+    }
+
+    private func arrived(_ bytes: Int64, of commit: String, for id: EngineID) {
+        guard let index = engines.firstIndex(where: { $0.id == id }) else { return }
+        engines[index].fetching = (commit, (engines[index].fetching?.arrived ?? 0) + bytes)
+    }
+
+    private func stopFetching(_ id: EngineID) {
+        guard let index = engines.firstIndex(where: { $0.id == id }) else { return }
+        engines[index].fetching = nil
     }
 
     @discardableResult

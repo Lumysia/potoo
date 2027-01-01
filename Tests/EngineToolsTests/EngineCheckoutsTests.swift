@@ -1,4 +1,4 @@
-import EngineTools
+@testable import EngineTools
 import Foundation
 import PotooBuildHost
 import PotooInterface
@@ -29,8 +29,10 @@ struct EngineCheckoutsTests {
             try await Tool.output("/usr/bin/git", ["-C", folder.path] + arguments, environment: environment)
         }
 
-        var checkouts: EngineCheckouts {
-            EngineCheckouts(repository: clone.path, folder: root.appending(path: "engines"), holds: "scripts", environment: environment)
+        var checkouts: EngineCheckouts { checkouts(of: clone) }
+
+        func checkouts(of clone: URL, from source: EngineSource? = nil) -> EngineCheckouts {
+            EngineCheckouts(repository: clone.path, folder: root.appending(path: "engines"), holds: "scripts", environment: environment, source: source)
         }
     }
 
@@ -67,6 +69,40 @@ struct EngineCheckoutsTests {
         #expect(error?.code == Reason.engineVersionMissing.code)
         #expect(error?.details["commit"] == "0123456")
         #expect(try await checkouts.checkout(try await repositories.commit("later")).lastPathComponent.count == 9)
+    }
+
+    @Test func aVersionAHostWasEndedInTheMiddleOfIsMadeAfresh() async throws {
+        let repositories = try await Repositories()
+        defer { try? FileManager.default.removeItem(at: repositories.root) }
+        let old = try await repositories.commit("old"), new = try await repositories.commit("new"), clone = repositories.clone
+        _ = try await repositories.git(clone, ["fetch", "--quiet"])
+        let engines = repositories.root.appending(path: "engines")
+        for name in [old, new, "\(new).making"] {
+            _ = try await repositories.git(clone, ["worktree", "add", "--no-checkout", "--lock", "--detach", engines.appending(path: name).path, name.replacing(".making", with: "")])
+        }
+        let folder = try await repositories.checkouts.checkout(new)
+        #expect(try String(contentsOf: folder.appending(path: "scripts/build.py"), encoding: .utf8) == "new")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: engines.path) == [new])
+        #expect(try await repositories.git(clone, ["worktree", "list"]).split(separator: "\n").count == 2)
+    }
+
+    @Test func onlyTheFilesOfTheVersionThatAreMissingAreFetched() async throws {
+        let repositories = try await Repositories()
+        defer { try? FileManager.default.removeItem(at: repositories.root) }
+        for option in ["allowFilter", "allowAnySHA1InWant"] { _ = try await repositories.git(repositories.origin, ["config", "uploadpack.\(option)", "true"]) }
+        try Data("kept".utf8).write(to: repositories.origin.appending(path: "scripts/kept.py"))
+        for text in ["second", "third"] { _ = try await repositories.commit(text) }
+        let environment = repositories.environment, whole = try await repositories.git(repositories.origin, ["rev-parse", "HEAD"])
+        let repository = EngineRepository(folder: repositories.root.appending(path: "own"), environment: environment)
+        let files = { () async throws in try await Tool.output("/usr/bin/git", ["-C", repository.folder.path, "cat-file", "--batch-check=%(objecttype)", "--batch-all-objects"], environment: environment).split(separator: "\n").count { $0 == "blob" } }
+        try await repository.take(whole, from: repositories.origin.absoluteString)
+        #expect(try await files() == 0)
+        try await repository.complete(whole)
+        #expect(try await files() == 2)
+        #expect(try await repositories.git(repository.folder, ["rev-list", "--count", whole]) == "1")
+        try FileManager.default.removeItem(at: repositories.origin)
+        try await repository.complete(whole)
+        try await repository.checkOut(whole, to: repositories.root.appending(path: "engines/\(whole)"))
     }
 
     @Test func aCommitTheCloneHasNeedsNoServer() async throws {

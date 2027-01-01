@@ -15,23 +15,34 @@ struct EngineFollower {
     let report: ReportFile
 
     func run() async {
-        let (wanted, want) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
-        want.yield()
+        let (lookups, look) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+        let (fetches, get) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+        look.yield()
         await withTaskGroup { group in
-            group.addTask { await follow(want) }
-            group.addTask { for await _ in engines.requests { want.yield() } }
+            group.addTask { await follow(look) }
+            group.addTask { for await _ in engines.requests { look.yield() } }
+            // Apart from the fetching, which can take hours on a slow connection.
             group.addTask {
-                var next: Task<Void, Never>?
-                defer { next?.cancel() }
-                for await _ in wanted {
-                    next?.cancel()
-                    let pause = await fetch() ? untilNextCheck() : Self.pause
-                    next = pause.map { pause in
-                        Task {
-                            guard (try? await Task.sleep(for: pause)) != nil else { return }
-                            want.yield()
-                        }
-                    }
+                await Self.repeating(lookups, look) {
+                    let isDone = await refresh()
+                    get.yield()
+                    return isDone ? untilNextCheck() : Self.pause
+                }
+            }
+            group.addTask { await Self.repeating(fetches, get) { await fetch() ? nil : Self.pause } }
+        }
+    }
+
+    /// Does `work` each time it is wanted, and again after the pause it answers.
+    private static func repeating(_ wanted: AsyncStream<Void>, _ want: AsyncStream<Void>.Continuation, _ work: () async -> Duration?) async {
+        var next: Task<Void, Never>?
+        defer { next?.cancel() }
+        for await _ in wanted {
+            next?.cancel()
+            next = await work().map { pause in
+                Task {
+                    guard (try? await Task.sleep(for: pause)) != nil else { return }
+                    want.yield()
                 }
             }
         }
@@ -51,7 +62,7 @@ struct EngineFollower {
         var frequency = (try? self.settings())?.engineUpdates
         while !Task.isCancelled {
             let compilers = await Xcodes.folders()
-            let signals = FolderSignals(directories: [places.home, EngineFolder.root(in: places.home)] + EngineFolder.all(in: places.home).map(\.url) + compilers + importedFiles)
+            let signals = FolderSignals(directories: [places.app?.settings.url, EngineFolder.root(in: places.home)].compactMap(\.self) + EngineFolder.all(in: places.home).map(\.url) + compilers + importedFiles)
             do throws(Reason) {
                 let settings = try self.settings()
                 if await service.use(try engines.read(settings)) {
@@ -89,7 +100,7 @@ struct EngineFollower {
     private func refresh() async -> Bool {
         var isDone = true
         do throws(Reason) {
-            try await engines.refresh(try settings())
+            try await engines.refresh(try settings(), fetching: await service.fetching)
         } catch {
             BuildHostServer.log("engine releases not read, trying again in \(Self.pause.formatted()): \(error)")
             isDone = false
@@ -104,9 +115,13 @@ struct EngineFollower {
     }
 
     private func fetch() async -> Bool {
-        var isDone = await refresh()
+        var isDone = true
         do throws(Reason) {
-            try await service.fetchEngines { await tell() }
+            try await service.fetchEngines { [service, report] in
+                report.write(await service.hostEngines())
+            } changed: {
+                await tell()
+            }
         } catch {
             BuildHostServer.log("an engine version is missing, trying again in \(Self.pause.formatted()): \(error)")
             isDone = false
