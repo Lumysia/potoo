@@ -7,6 +7,15 @@ import PotooSystem
 import Synchronization
 
 struct GameFolderFollower {
+    /// Everything besides the games' own files that decides what a look at the folders finds.
+    private struct Basis: Equatable {
+        var folders: [URL]
+        var presence: [FolderPresence]
+        var readers: [EngineReader]
+
+        var trees: [URL] { zip(folders, presence).filter { $1 == .connected }.map(\.0) }
+    }
+
     /// Reading a big folder takes a while; people get the games found so far this often.
     static let catalogPause: Duration = .seconds(30)
 
@@ -15,67 +24,114 @@ struct GameFolderFollower {
     let places: HostPlaces
     let engines: EngineSetups
     let report: ReportFile
+    let settings: StoredFile<LocalHostSettings>?
+
+    private var orders: URL { places.home.appending(path: HostOrder.folderName, directoryHint: .isDirectory) }
 
     func run(_ games: [String]) async {
-        var games = games
-        let orders = places.home.appending(path: HostOrder.folderName, directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: orders, withIntermediateDirectories: true)
         let people = Task {
             report.write(await server.people())
             for await _ in server.peopleChanges { report.write(await server.people()) }
         }
         defer { people.cancel() }
+        #if os(macOS)
+        await follow(games)
+        #else
+        await take(orders)
+        _ = await scan(games.map { URL(filePath: $0, directoryHint: .isDirectory) })
+        #endif
+    }
+
+    #if os(macOS)
+    /// Reads the folders when they, the games in them or the engines changed. What the host itself
+    /// writes while it reads must not lead to another look, so the folder its report is in isn't
+    /// watched, and a wake that changed none of these reads nothing.
+    private func follow(_ games: [String]) async {
+        let (wakes, wake) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+        let engineChanges = Task { for await _ in service.engineChanges { wake.yield() } }
+        let gamesChanged = Mutex(false)
+        var gameChanges: Task<Void, Never>?
+        defer {
+            engineChanges.cancel()
+            gameChanges?.cancel()
+        }
+        var games = games
+        var trees: [URL] = []
+        var last: Basis?
+        var woken = wakes.makeAsyncIterator()
         while !Task.isCancelled {
+            // Watched before they are read: what changes in between is seen by nobody else.
+            let files = FolderSignals.stream(directories: [settings?.url, places.output, orders].compactMap(\.self))
+            games = chosenFolders() ?? games
             let folders = games.map { URL(filePath: $0, directoryHint: .isDirectory) }
-            #if os(macOS)
-            let presence = folders.map { FolderPresence.of($0) }
-            let signals = FolderSignals(trees: zip(folders, presence).filter { $1 == .connected }.map(\.0), directories: [places.home, places.output, orders] + folders.compactMap(Self.nearestFolder(above:)))
-            // What changed before the watch began is seen by nobody else.
-            let chosen = chosenFolders() ?? games
-            guard chosen == games, folders.map({ FolderPresence.of($0) }) == presence else {
-                games = chosen
-                signals.cancel()
-                continue
-            }
-            #endif
-            await take(orders)
-            do {
-                let told = Mutex<ContinuousClock.Instant?>(nil)
-                let found = try await service.scan(folders) { found in
-                    report.write(found)
-                    let isDue = told.withLock { last in
-                        guard last.map({ ContinuousClock.now - $0 > Self.catalogPause }) ?? true else { return false }
-                        last = .now
-                        return true
+            let parents = folders.compactMap(Self.nearestFolder(above:))
+            let arrivals = FolderSignals.stream(directories: parents)
+            let forwarding = [files, arrivals].map { changes in Task { for await _ in changes { wake.yield() } } }
+            defer { forwarding.forEach { $0.cancel() } }
+            if folders.compactMap(Self.nearestFolder(above:)) != parents { continue }
+
+            var basis = Basis(folders: folders, presence: folders.map { FolderPresence.of($0) }, readers: [])
+            if basis.trees != trees {
+                trees = basis.trees
+                gameChanges?.cancel()
+                let changes = FolderSignals.stream(trees: trees)
+                gameChanges = Task {
+                    for await _ in changes {
+                        gamesChanged.withLock { $0 = true }
+                        wake.yield()
                     }
-                    if isDue { await server.catalogChanged() }
                 }
-                await server.catalogChanged()
-                if report.write(found) {
-                    BuildHostServer.log("game folders: \(found.map(\.games).reduce(0, +)) games in \(found.map(\.files).reduce(0, +)) files, \(folders.count) folders")
-                    try await service.findShopArt()
-                    await server.catalogChanged()
-                }
-            } catch {
-                BuildHostServer.log("game folders not read: \(error)")
             }
-            #if os(macOS)
-            await signals.next()
-            signals.cancel()
+            await take(orders)
+            basis.readers = await service.readers()
+            let isChanged = gamesChanged.withLock { changed in
+                defer { changed = false }
+                return changed
+            }
+            if isChanged || basis != last {
+                last = await scan(folders) ? basis : nil
+            } else {
+                await server.catalogChanged()
+            }
+            guard await woken.next() != nil else { return }
             guard FolderPresence.of(places.output) == .connected else {
                 BuildHostServer.log("the builds folder went away; starting again to wait for it")
                 Foundation.exit(EX_TEMPFAIL)
             }
-            #else
-            return
-            #endif
+        }
+    }
+    #endif
+
+    private func scan(_ folders: [URL]) async -> Bool {
+        do {
+            let told = Mutex<ContinuousClock.Instant?>(nil)
+            let found = try await service.scan(folders) { found in
+                report.write(found)
+                let isDue = told.withLock { last in
+                    guard last.map({ ContinuousClock.now - $0 > Self.catalogPause }) ?? true else { return false }
+                    last = .now
+                    return true
+                }
+                if isDue { await server.catalogChanged() }
+            }
+            await server.catalogChanged()
+            if report.write(found) {
+                BuildHostServer.log("game folders: \(found.map(\.games).reduce(0, +)) games in \(found.map(\.files).reduce(0, +)) files, \(folders.count) folders")
+                try await service.findShopArt()
+                await server.catalogChanged()
+            }
+            return true
+        } catch {
+            BuildHostServer.log("game folders not read: \(error)")
+            return false
         }
     }
 
     /// The folders the owner chose in the app; nil for a host without one.
     private func chosenFolders() -> [String]? {
         do {
-            return try places.app?.settings.read()?.gameFolders
+            return try settings?.read()?.gameFolders
         } catch {
             BuildHostServer.log("settings not read: \(error)")
             return nil

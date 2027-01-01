@@ -25,8 +25,13 @@ public actor BuildService {
     var lastStatus = ContinuousClock.now - .seconds(10)
     var worker: Task<Void, Never>?
     var isUntidy = false
-    /// The game files the last scan found and no engine has read, by path, with what went wrong.
-    var unread: [String: Reason?] = [:]
+    /// The game files the last scan found and no engine has read, by path.
+    var unread: [String: UnreadFile] = [:]
+    /// What the last scan logged, so that the next one says only what is new.
+    var scanProblems: Set<String> = []
+    /// Signals when an engine changed, which may have made it ready to read files.
+    public nonisolated let engineChanges: AsyncStream<Void>
+    let engineChanged: AsyncStream<Void>.Continuation
     public nonisolated let activityChanges: AsyncStream<Void>
     let activityChanged: AsyncStream<Void>.Continuation
 
@@ -41,6 +46,7 @@ public actor BuildService {
         self.transport = transport
         self.pipelineArchives = pipelineArchives
         (activityChanges, activityChanged) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+        (engineChanges, engineChanged) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
         self.database = try HostDatabase.open(at: layout.database)
         self.outbox = OutboxSender(HostMessage.table, in: database)
     }
