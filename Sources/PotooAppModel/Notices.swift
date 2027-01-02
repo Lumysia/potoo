@@ -117,7 +117,7 @@ public final class Notices {
     public var callsRinging: [RingingCall] { calls?.ringing ?? [] }
 
     public func decline(_ call: RingingCall) async -> Reason? {
-        guard let burrow = identity.burrow else { return nil }
+        guard let burrow = await identity.settled() else { return nil }
         return await attempt { try await burrow.calls.decline(call.scope, until: call.until) }
     }
 
@@ -133,11 +133,12 @@ public final class Notices {
 
     private func followBurrows() async {
         var following: Task<Void, Never>?
-        for await _ in Observations({ self.identity.burrow.map(ObjectIdentifier.init) }) {
+        for await _ in Observations({ (self.identity.burrow.map(ObjectIdentifier.init), self.identity.isSettled) }) {
             let before = following
             before?.cancel()
             following = Task {
                 if let burrow = self.identity.burrow { return await self.follow(burrow) }
+                guard self.identity.isSettled else { return }
                 await before?.value
                 await self.notifier.badge(0)
                 await self.ringing.rest()

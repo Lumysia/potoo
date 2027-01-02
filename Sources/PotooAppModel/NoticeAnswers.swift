@@ -51,7 +51,10 @@ extension AppModel {
     }
 
     private func act(_ operation: String, _ work: (Burrow) async throws(BurrowError) -> Void) async {
-        guard let burrow = identity.burrow else { return }
+        guard let burrow = await identity.settled() else {
+            Log("notices").problem("answer=\(operation) reason=\((identity.openingFailure ?? .noOnlineIdentity).logged)")
+            return
+        }
         await handingOver.prepare()
         do {
             try await work(burrow)

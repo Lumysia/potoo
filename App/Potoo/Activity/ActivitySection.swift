@@ -10,6 +10,12 @@ struct ActivitySection: View {
             Group {
                 if let burrow = app.identity.burrow {
                     ActivityFeed(model: app.moments(on: burrow), activity: app.friendsActivity(on: burrow))
+                } else if !app.identity.isSettled {
+                    IdentityOpening(identity: app.identity)
+                        .navigationTitle("Activity")
+                        .tabRootTitle()
+                        .meButton()
+                        .controllerFocusGroup()
                 } else {
                     ContentUnavailableView {
                         Label("No Activity Yet", systemImage: "text.bubble")

@@ -160,7 +160,8 @@ public struct OpenedApp: Sendable {
         #endif
     }
 
-    func services(burrow: Opened, players: any Players) -> AppServices {
+    @MainActor
+    func services(burrow: BurrowOpening, players: any Players) -> AppServices {
         AppServices(
             platforms: parts.platforms,
             library: library,

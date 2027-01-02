@@ -37,6 +37,7 @@ final class Launch {
     func begin() {
         guard !hasBegun else { return }
         hasBegun = true
+        StartupMarks.begin()
         Task { await start() }
     }
 

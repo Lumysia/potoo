@@ -214,7 +214,7 @@ struct PlayersModelTests {
         let model = PlayersModel(stacks: stacks)
         await model.start()
         let app = try #require(model.app)
-        guard case .ready(let burrow) = app.services.burrow else { Issue.record("not online"); return }
+        guard let burrow = app.services.burrow.ready else { Issue.record("not online"); return }
         let picture = PlayerAvatar(animal: "tortoise", color: "mint")
         try await burrow.identity.updateProfile(Profile(name: "Noor from Elsewhere", appFields: [PlayerAvatar.profileField: picture.profileValue]))
         try await eventually { model.players.first?.name == "Noor from Elsewhere" }
@@ -240,7 +240,7 @@ struct PlayersModelTests {
         let model = PlayersModel(stacks: stacks)
         await model.start()
         let app = try #require(model.app)
-        guard case .ready(let burrow) = app.services.burrow else { Issue.record("not online"); return }
+        guard let burrow = app.services.burrow.ready else { Issue.record("not online"); return }
         let first = try #require(await model.choosePhoto(Data("first photo".utf8)))
         var avatar = Self.noor.avatar
         avatar.photo = first
@@ -268,7 +268,7 @@ struct PlayersModelTests {
         let model = PlayersModel(stacks: stacks)
         await model.start()
         let app = try #require(model.app)
-        guard case .ready(let burrow) = app.services.burrow else { Issue.record("not online"); return }
+        guard let burrow = app.services.burrow.ready else { Issue.record("not online"); return }
         let bytes = Data("from the phone".utf8)
         try bytes.write(to: stacks.photosFolder.appendingPathComponent("elsewhere.jpg"))
         let file = try await burrow.files.add(.inPlace(FileLocation(root: AppFolder.pictures.rawValue, path: "elsewhere.jpg")), readers: .messageReaders)
@@ -301,7 +301,7 @@ struct PlayersModelTests {
         let stacks = TestStacks(players: [Self.noor])
         let model = PlayersModel(stacks: stacks)
         await model.start()
-        guard case .ready(let burrow)? = model.app?.services.burrow else { Issue.record("not online"); return }
+        guard let burrow = model.app?.services.burrow.ready else { Issue.record("not online"); return }
         try await burrow.identity.handOverKeeper(to: burrow.identity.thisDevice)
         for device in burrow.identity.devices.all where !device.isThisDevice { try await burrow.identity.removeDevice(device.id) }
         try await eventually { burrow.identity.devices.all.count == 1 && burrow.identity.devices.thisDevice?.isKeeper == true }

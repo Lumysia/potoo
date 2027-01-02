@@ -20,14 +20,21 @@ final class GuideKeeper {
     /// Hands a player's part of the app that was just opened to the guide on screen, or starts the
     /// guide on a device that hasn't finished it.
     func opened(_ app: AppModel) async {
-        if let guide { return await guide.adopt(app) }
+        if let guide {
+            await app.identity.settled()
+            return await guide.adopt(app)
+        }
         guard progress == nil else { return }
         let stored = await players.guide()
         progress = stored
-        if stored.standing == .open { await show(app, resuming: stored) }
+        guard stored.standing == .open else { return }
+        await app.identity.settled()
+        await show(app, resuming: stored)
     }
 
     func show(_ app: AppModel, continuing: Bool) async {
+        guard guide == nil else { return }
+        await app.identity.settled()
         guard guide == nil else { return }
         var resumed = continuing ? progress : nil
         resumed?.standing = .open

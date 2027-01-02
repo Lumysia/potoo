@@ -25,6 +25,8 @@ struct FriendPicker<Top: View, Row: View, GroupRow: View>: View {
     var body: some View {
         if let burrow = app.identity.burrow {
             FriendPickerList(friends: app.friends(on: burrow), hidden: hidden, ownName: ownName, showsGroups: showsGroups, top: top, row: row, group: group)
+        } else if !app.identity.isSettled {
+            IdentityOpening(identity: app.identity)
         } else {
             ContentUnavailableView("No Friends Yet", systemImage: "person.2", description: Text("Add a friend with their friend code to chat and play together."))
         }

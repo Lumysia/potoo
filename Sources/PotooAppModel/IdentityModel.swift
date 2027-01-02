@@ -28,7 +28,7 @@ public final class IdentityModel: Identifiable {
         case device(Reason)
     }
 
-    public private(set) var burrow: Burrow?
+    public var burrow: Burrow? { brought ?? opening?.ready }
     public private(set) var step: Step?
     public private(set) var working: Work?
     public var failure: Failure?
@@ -42,7 +42,9 @@ public final class IdentityModel: Identifiable {
         return working == nil || working == .link
     }
 
-    private let setup: (any Setup)?
+    private var brought: Burrow?
+    private let opening: BurrowOpening?
+    private let given: (any Setup)?
     private let players: any Players
     public let player: PlayerID
     private let newcomer: Newcomer?
@@ -58,29 +60,47 @@ public final class IdentityModel: Identifiable {
         let avatar: PlayerAvatar
     }
 
-    public init(opened: Opened, players: any Players, player: PlayerID) {
+    public init(opening: BurrowOpening, players: any Players, player: PlayerID) {
         self.players = players
         self.player = player
+        self.opening = opening
         newcomer = nil
-        switch opened {
-        case .ready(let burrow):
-            self.burrow = burrow
-            setup = nil
-        case .needsSetup(let setup):
-            burrow = nil
-            self.setup = setup
-        }
+        given = nil
     }
 
     init(adding newcomer: Newcomer, as player: PlayerID, setup: any Setup, players: any Players) {
         self.players = players
         self.player = player
         self.newcomer = newcomer
-        self.setup = setup
-        burrow = nil
+        given = setup
+        opening = nil
+    }
+
+    private var setup: (any Setup)? {
+        if let given { return given }
+        if case .needsSetup(let setup)? = opening?.opened { return setup }
+        return nil
     }
 
     public var isOnline: Bool { burrow != nil }
+
+    /// Whether it is known if the player has an identity.
+    public var isSettled: Bool { opening.map { $0.opened != nil } ?? true }
+
+    /// Why the identity couldn't be opened.
+    public var openingFailure: Reason? { opening?.failure }
+
+    public func openAgain() async {
+        await opening?.tryAgain()
+        await showUnsavedRecoveryPhrase()
+    }
+
+    /// Returns the Burrow once it is open; nil without an identity or when it couldn't be opened.
+    @discardableResult
+    public func settled() async -> Burrow? {
+        await opening?.settled()
+        return burrow
+    }
 
     /// Whether the identity belongs to a player's part of the app that is opened again once it is done.
     var isBeingSetUp: Bool { setup != nil }
@@ -102,6 +122,7 @@ public final class IdentityModel: Identifiable {
     }
 
     public func begin(resuming route: AppRoute? = nil) {
+        guard isSettled else { return }
         resume = route
         failure = nil
         step = .choose
@@ -124,7 +145,7 @@ public final class IdentityModel: Identifiable {
     }
 
     public func showUnsavedRecoveryPhrase() async {
-        guard step == nil, let burrow else { return }
+        guard let burrow = await settled(), step == nil else { return }
         let unsaved = await outcome { () async throws(BurrowError) in try await burrow.identity.unsavedRecoveryPhrase() }
         guard step == nil, case .success(let phrase?) = unsaved else { return }
         step = .saveRecoveryPhrase(phrase.words)
@@ -243,7 +264,7 @@ public final class IdentityModel: Identifiable {
             } else {
                 try await players.setIdentity(person, of: player)
             }
-            self.burrow = burrow
+            brought = burrow
             return true
         } catch {
             conflict = try? await holder(of: person)

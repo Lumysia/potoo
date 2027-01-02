@@ -147,6 +147,10 @@ struct PlayersRoot: View {
         case .ready(let app):
             RootView(model: app)
                 .id(ObjectIdentifier(app))
+                .onAppear { StartupMarks.reached(.screen) }
+                .onChange(of: app.library.isLoaded, initial: true) { _, isLoaded in
+                    if isLoaded { StartupMarks.reached(.games) }
+                }
                 .saveImports(app.saveImport)
                 .appModels(app, players: players)
                 .playerSwitching(players, isInFront: app.presented != .me)

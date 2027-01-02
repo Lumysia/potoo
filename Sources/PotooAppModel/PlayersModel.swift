@@ -216,7 +216,13 @@ public final class PlayersModel {
     @discardableResult
     public func edit(_ player: PlayerID, name: String, avatar: PlayerAvatar) async -> Bool {
         let previous = players.first { $0.id == player }?.avatar.photo
-        if active?.id == player, let app, case .ready(let burrow) = app.services.burrow {
+        let online = active?.id == player ? app?.services.burrow : nil
+        let burrow = await online?.settled()
+        if let reason = online?.failure {
+            failure = reason
+            return false
+        }
+        if let burrow {
             do {
                 try await burrow.identity.updateProfile(Profile(name: name, avatar: try await offer(avatar.photo, on: burrow), appFields: [PlayerAvatar.profileField: avatar.profileValue]))
             } catch {
@@ -252,7 +258,7 @@ public final class PlayersModel {
     }
 
     public func signOut(for purpose: String) async {
-        guard let app, case .ready(let burrow) = app.services.burrow else { return }
+        guard let app, let burrow = app.services.burrow.ready else { return }
         if holdsOnlyRoot(burrow) { guard await isOwner(for: purpose) else { return } }
         let player = app.services.player
         let removed: Bool
@@ -279,11 +285,12 @@ public final class PlayersModel {
             failure = reason
             return
         }
+        if active?.id == player { await app?.services.burrow.settled() }
         if target.isOnline, mayHoldOnlyRoot(player) { guard await isOwner(for: purpose) else { return } }
         let returning = active?.id == player ? players.first { $0.id != player } : active
         var removed = true
         var forgotten = !target.isOnline
-        if active?.id == player, target.isOnline, case .ready(let burrow)? = app?.services.burrow {
+        if active?.id == player, target.isOnline, let burrow = app?.services.burrow.ready {
             do throws(Reason) {
                 removed = try await forget(burrow)
             } catch {
@@ -306,7 +313,7 @@ public final class PlayersModel {
     }
 
     private func mayHoldOnlyRoot(_ player: PlayerID) -> Bool {
-        guard active?.id == player, case .ready(let burrow)? = app?.services.burrow else { return true }
+        guard active?.id == player, let burrow = app?.services.burrow.ready else { return true }
         return holdsOnlyRoot(burrow)
     }
 
@@ -403,10 +410,7 @@ public final class PlayersModel {
             await refresh()
             await guides.opened(app)
             phase = .ready(app)
-            if case .ready(let burrow) = opened.services.burrow {
-                pictures.burrow = burrow
-                mirrorProfile(of: burrow, for: player.id)
-            }
+            mirrorProfile(through: opened.services.burrow, for: player.id)
             if let route { app.open(route) }
             openWaitingLinks()
         } catch {
@@ -436,7 +440,7 @@ public final class PlayersModel {
     /// between, the list is completed here and the player opened again as who they are.
     private func openStack(_ player: Player) async throws(Reason) -> OpenedPlayer {
         let opened = try await stacks.open(player)
-        guard player.person == nil, case .ready(let burrow) = opened.services.burrow else { return opened }
+        guard player.person == nil, let burrow = await opened.services.burrow.settled() else { return opened }
         var online = player
         online.person = PersonRef(burrow.identity.me)
         do throws(Reason) {
@@ -454,15 +458,20 @@ public final class PlayersModel {
         return try await stacks.open(online)
     }
 
-    private func mirrorProfile(of burrow: Burrow, for player: PlayerID) {
-        let events = burrow.events()
+    private func mirrorProfile(through opening: BurrowOpening, for player: PlayerID) {
         mirroring = Task { [weak self] in
-            await self?.offerPhoto(of: player, on: burrow)
-            await self?.adoptProfile(of: burrow, for: player)
-            for await event in events {
-                Self.events.note(event.logName)
-                guard case .profileChanged(let person) = event, person == burrow.identity.me else { continue }
+            for await ready in Observations({ opening.ready }) {
+                guard !Task.isCancelled else { return }
+                guard let burrow = ready else { continue }
+                let events = burrow.events()
+                self?.pictures.burrow = burrow
+                await self?.offerPhoto(of: player, on: burrow)
                 await self?.adoptProfile(of: burrow, for: player)
+                for await event in events {
+                    Self.events.note(event.logName)
+                    guard case .profileChanged(let person) = event, person == burrow.identity.me else { continue }
+                    await self?.adoptProfile(of: burrow, for: player)
+                }
             }
         }
     }

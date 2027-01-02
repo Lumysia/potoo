@@ -291,23 +291,43 @@ actor LiveStacks: PlayerStacks {
         }
         let sharing = Task { [sharing = app.sharing] in await sharing.follow() }
         let following = [sending, playing, sharing, EngineSettings.follow(installer: app.installer, engines: device.engines, settings: app.settings)]
-        let opened: Opened
+        let configuration = await BurrowPlace.configuration(PlayerPlace(root: device.root, player: player.id), storage: device.storage)
+        let online = BurrowOpening { () async throws(Reason) in
+            let connected = try await Self.connected(kept, or: configuration, to: app)
+            return connected
+        }
+        if player.person == nil {
+            await online.settled()
+            if let reason = online.failure {
+                await app.close(following: following, keepingDownloads: true)
+                throw reason
+            }
+        }
+        return OpenedPlayer(services: app.services(burrow: online, players: device.players)) { keepingDownloads in
+            await online.end()
+            await app.close(following: following, keepingDownloads: keepingDownloads)
+        }
+    }
+
+    /// Opens the player's Burrow unless it stayed open for downloads, and hands it to the modules.
+    @concurrent
+    private static func connected(_ kept: Burrow?, or configuration: BurrowConfiguration, to app: OpenedApp) async throws(Reason) -> Opened {
+        let log = Log("startup")
+        var step = ContinuousClock.now
+        var opened: Opened?
         do {
             let ready: Opened
-            if let kept {
-                ready = .ready(kept)
-            } else {
-                ready = try await Burrow.open(BurrowPlace.configuration(PlayerPlace(root: device.root, player: player.id), storage: device.storage))
-            }
-            opened = try await BurrowConnection.connecting(ready, with: app.connect)
+            if let kept { ready = .ready(kept) } else { ready = try await Burrow.open(configuration) }
+            opened = ready
+            log.note("step=burrow ms=\((ContinuousClock.now - step).milliseconds)")
+            step = .now
+            let connected = try await BurrowConnection.connecting(ready, with: app.connect)
+            log.note("step=connect ms=\((ContinuousClock.now - step).milliseconds)")
+            return connected
         } catch {
-            log.problem("step=burrow reason=\(Reason(error).code) ms=\((ContinuousClock.now - step).milliseconds)")
-            await app.close(following: following, keepingDownloads: true)
+            log.problem("step=\(opened == nil ? "burrow" : "connect") reason=\(Reason(error).logged) ms=\((ContinuousClock.now - step).milliseconds)")
+            if kept == nil, case .ready(let burrow)? = opened { await burrow.close() }
             throw Reason(error)
-        }
-        done("burrow")
-        return OpenedPlayer(services: app.services(burrow: opened, players: device.players)) { keepingDownloads in
-            await app.close(following: following, keepingDownloads: keepingDownloads)
         }
     }
 

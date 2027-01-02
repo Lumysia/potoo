@@ -54,6 +54,7 @@ public final class AppModel {
     @ObservationIgnored private var attachmentStores: [ObjectIdentifier: AttachmentStore] = [:]
     @ObservationIgnored private var playingFriends: [ObjectIdentifier: FriendsPlaying] = [:]
     private let followingDownloads: Task<Void, Never>
+    @ObservationIgnored private var waitingToOpen: Task<Void, Never>?
 
     public init(services: AppServices) {
         self.services = services
@@ -69,7 +70,7 @@ public final class AppModel {
         saveSync = services.saveSync.map { SaveSyncModel(sync: $0) }
         appearance = AppearanceModel(settings: services.settings)
         permissions = PermissionsModel(services.system.permissions)
-        identity = IdentityModel(opened: services.burrow, players: services.players, player: services.player)
+        identity = IdentityModel(opening: services.burrow, players: services.players, player: services.player)
         recoveryPhrase = RecoveryPhraseModel(identity: identity, owner: services.system.owner)
         bells = BellWays(identity: identity, services: services, options: networkOptions)
         ringing = OwnRinging(identity: identity, services: services)
@@ -85,7 +86,11 @@ public final class AppModel {
             if let reopen { reopen(route) } else if let route { open(route) }
         }
         Task { [identity] in await identity.showUnsavedRecoveryPhrase() }
-        Task { [saveSync] in await saveSync?.reload() }
+        Task { [identity, saveSync] in
+            await saveSync?.reload()
+            await identity.settled()
+            await saveSync?.reload()
+        }
     }
 
     public var presented: AppPresentation? {
@@ -158,7 +163,7 @@ public final class AppModel {
     public func open(_ route: AppRoute) {
         guard leadsSomewhere(route) else { return }
         guard identity.isOnline || !route.needsOnlineIdentity else {
-            identity.begin(resuming: route)
+            if identity.isSettled { identity.begin(resuming: route) } else { wait(toOpen: route) }
             return
         }
         switch route {
@@ -207,6 +212,21 @@ public final class AppModel {
             show(.group(id))
         case .room(let room):
             Task { await play.showRoom(room) }
+        }
+    }
+
+    /// Shows the page that says the identity still opens, or why it couldn't, and goes on from there
+    /// once it has.
+    private func wait(toOpen route: AppRoute) {
+        switch route {
+        case .moment, .newMoment: section = .activity
+        default: section = .friends
+        }
+        waitingToOpen?.cancel()
+        waitingToOpen = Task { [weak self, identity] in
+            for await isSettled in Observations({ identity.isSettled }) where isSettled { break }
+            guard !Task.isCancelled else { return }
+            self?.open(route)
         }
     }
 
@@ -275,6 +295,7 @@ public final class AppModel {
 
     deinit {
         followingDownloads.cancel()
+        waitingToOpen?.cancel()
     }
 
     public func run() async {

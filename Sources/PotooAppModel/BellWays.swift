@@ -88,7 +88,7 @@ public final class BellWays: BurrowActing {
     // MARK: Burrow
 
     public func reload() async {
-        guard let burrow = identity.burrow else { return }
+        guard let burrow = await identity.settled() else { return }
         let options = await burrow.network.settings().options
         (bells, holders) = (options.bells, options.bellHolders)
     }
@@ -103,7 +103,7 @@ public final class BellWays: BurrowActing {
     }
 
     public func followMacs() async {
-        guard let burrow = identity.burrow else { return }
+        guard let burrow = await identity.settled() else { return }
         await withTaskGroup { group in
             group.addTask { await self.followDetails(on: burrow) }
             group.addTask { await self.followDevices(on: burrow) }
@@ -130,7 +130,7 @@ public final class BellWays: BurrowActing {
 
     @discardableResult
     private func change(_ edit: @escaping (inout NetworkOptions) -> Void) async -> Bool {
-        guard let burrow = identity.burrow else { return false }
+        guard let burrow = await identity.settled() else { return false }
         let changed = await perform(function: "bells") { () async throws(BurrowError) in
             try await options.make(on: burrow) { options in
                 edit(&options)

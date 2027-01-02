@@ -49,7 +49,7 @@ public final class GameDetailModel {
     }
 
     public var playedDevices: PlayedDevices {
-        guard case .ready(let burrow) = services.burrow else {
+        guard let burrow = services.burrow.ready else {
             return PlayedDevices([], details: [:], this: services.system.device.device.id)
         }
         return PlayedDevices(burrow.identity.devices.all, details: deviceDetails, this: services.system.device.device.id)
@@ -96,7 +96,7 @@ public final class GameDetailModel {
     }
 
     private func followDevices() async {
-        guard case .ready(let burrow) = services.burrow else { return }
+        guard let burrow = await services.burrow.settled() else { return }
         let kind = PerDeviceRecords<DeviceDetails>(DeviceDetails.self)
         let changes = burrow.data.changes(in: kind)
         deviceDetails = (try? await burrow.data.values(in: kind)) ?? [:]

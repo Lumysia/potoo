@@ -94,6 +94,8 @@ struct MeView: View {
                         .controllerFocus { signingOut = player }
                 }
             }
+        } else if !identity.isSettled {
+            IdentityOpeningRows(identity: identity)
         } else {
             Section {
                 Button("Set Up Online Identity") { identity.begin() }

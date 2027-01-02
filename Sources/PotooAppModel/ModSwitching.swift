@@ -78,7 +78,7 @@ extension AppServices {
 
     func asksBeforeGetting(_ entry: WorkshopEntry) -> Bool {
         guard changesCode(entry), let author = entry.author else { return false }
-        guard case .ready(let burrow) = burrow else { return true }
+        guard let burrow = burrow.ready else { return true }
         return author != PersonRef(burrow.identity.me)
     }
 }

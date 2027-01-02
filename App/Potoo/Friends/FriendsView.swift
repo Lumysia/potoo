@@ -10,6 +10,14 @@ struct FriendsSection: View {
     var body: some View {
         if let burrow = app.identity.burrow {
             FriendsView(model: app.friends(on: burrow))
+        } else if !app.identity.isSettled {
+            NavigationStack {
+                IdentityOpening(identity: app.identity)
+                    .navigationTitle("Friends")
+                    .tabRootTitle()
+                    .meButton()
+                    .controllerFocusGroup()
+            }
         } else {
             NavigationStack {
                 ContentUnavailableView {

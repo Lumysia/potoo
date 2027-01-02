@@ -107,9 +107,7 @@ public final class ModsModel {
         fetching.contains(item.entry.id)
     }
 
-    public var canShare: Bool {
-        if case .ready = services.burrow { true } else { false }
-    }
+    public var canShare: Bool { services.burrow.ready != nil }
 
     public func share(_ item: WorkshopItem, with audience: Audience) async -> Bool {
         failure = await attempt { try await self.services.workshop.publish(item.entry.id, to: audience) }
