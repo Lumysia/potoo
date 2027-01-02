@@ -85,7 +85,6 @@ enum LaunchEnvironment {
         case saveSyncDeviceChoice = "DM_SAVE_SYNC_DEVICE_CHOICE"
         case romfsOverlay = "DM_ROMFS_OVERLAY"
         case cheats = "DM_CHEATS"
-        case lanTunnels = "DM_LAN_TUNNELS"
         case storageCard = "DM_SDCARD"
         case codePlugins = "DM_CODE_PLUGINS"
         case networkAccount = "DM_NSA_ID"
@@ -119,7 +118,6 @@ enum LaunchEnvironment {
             .systemFolder: places.system.path,
             .romfs: layout.romfs.path,
             .network: "lan",
-            .lanTunnels: privateRanges,
         ]
         switches[.userUIDs] = DeviceUID.users(of: plan, device: deviceUID)
         switches[.addOnContent] = layout.addOnContent?.path
@@ -142,7 +140,6 @@ enum LaunchEnvironment {
         return settings.environment(plan.settings).filter { !owned.contains($0.key) }.merging(own) { $1 }
     }
 
-    static let privateRanges = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10"
     static let keepRunningSwitch = "DM_FOCUS_KEEP"
     static let guestLinesSwitch = "DM_DBG"
 
