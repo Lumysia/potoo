@@ -159,8 +159,15 @@ extension View {
 extension ChoiceList {
     /// What went wrong in the player's words, and below it in those of the system or program that failed.
     static func failure(_ reason: Reason, choices: [Choice] = []) -> ChoiceList {
-        let message = String(localized: reason.message)
-        guard let error = reason.details["error"], !error.isEmpty, !message.contains(error) else { return failure(Text(message), choices: choices) }
+        failure(String(localized: reason.message), error: reason.details["error"], choices: choices)
+    }
+
+    static func failure(_ error: BurrowError) -> ChoiceList {
+        failure(String(localized: error.message), error: error.raw)
+    }
+
+    private static func failure(_ message: String, error: String?, choices: [Choice] = []) -> ChoiceList {
+        guard let error, !error.isEmpty, !message.contains(error) else { return failure(Text(message), choices: choices) }
         return failure(Text(verbatim: "\(message)\n\n\(error)"), choices: choices + [.copyError(error)])
     }
 
@@ -173,6 +180,7 @@ extension BurrowError {
     var message: LocalizedStringResource {
         switch self {
         case .notFound: "No one was found with that code. Check the code, and that their device is online with Potoo open."
+        case .finderUnreachable: "Potoo couldn’t ask every server that helps find people, so it can’t tell who has this code. Check your connection, VPN or proxy and try again."
         case .unreachable: "They couldn’t be reached. Check both devices’ connections and try again."
         case .invalid: "That code or link doesn’t look right."
         case .peerNeedsUpdate, .appNeedsUpdate: "This needs a newer version of Potoo."
@@ -186,7 +194,7 @@ extension View {
     /// An alert attached under a sheet isn't shown on the Mac until the sheet closes, so the screen
     /// under one passes `covered: true`.
     func failureAlert(_ failure: BurrowError?, covered: Bool = false, clear: @escaping () -> Void) -> some View {
-        question(covered ? nil : failure.map { ChoiceList.failure(Text($0.message)) }, style: .alert, close: clear)
+        question(covered ? nil : failure.map(ChoiceList.failure), style: .alert, close: clear)
     }
 }
 
