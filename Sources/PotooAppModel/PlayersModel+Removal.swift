@@ -53,11 +53,12 @@ extension PlayersModel {
             }
         }
         let leaving = active
-        if case .ready(let burrow)? = app?.services.burrow { _ = try? await forget(burrow) }
+        let burrow = await app?.services.burrow.settled()
+        if let burrow { _ = try? await forget(burrow) }
         _ = await closePart(keepingDownloads: false)
         phase = .removingData
         await stacks.rest()
-        for player in players where player.isOnline && player.id != leaving?.id { _ = try? await stacks.forget(player.id) }
+        for player in players where player.isOnline && (burrow == nil || player.id != leaving?.id) { _ = try? await stacks.forget(player.id) }
         do throws(Reason) {
             try await stacks.data.erase()
         } catch {

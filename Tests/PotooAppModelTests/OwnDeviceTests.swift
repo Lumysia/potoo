@@ -12,7 +12,7 @@ struct OwnDeviceTests {
 
     @Test func aDeviceTellsItsKindAndKeepsTheDateItFirstJoined() async throws {
         let services = try await TestWorld.services(.standard, deviceClass: .iPad)
-        guard case .ready(let burrow) = services.burrow else { Issue.record("no identity"); return }
+        guard let burrow = services.burrow.ready else { Issue.record("no identity"); return }
         try await burrow.data.register([DeviceDetails.self])
         let kind = PerDeviceRecords<DeviceDetails>(DeviceDetails.self)
         let first = Date(timeIntervalSince1970: 1_800_000_000)
@@ -26,7 +26,7 @@ struct OwnDeviceTests {
 
     @Test func aDeviceWithoutARingTakesOneNoOtherDeviceWears() async throws {
         let services = try await TestWorld.services(.standard, deviceClass: .iPad)
-        guard case .ready(let burrow) = services.burrow else { Issue.record("no identity"); return }
+        guard let burrow = services.burrow.ready else { Issue.record("no identity"); return }
         try await burrow.data.register([DeviceDetails.self])
         let this = try #require(await MainActor.run { burrow.identity.devices.all.first { $0.isThisDevice } })
         try await burrow.identity.renameDevice(this.id, to: this.name, color: nil)
@@ -41,7 +41,7 @@ struct OwnDeviceTests {
 
     @Test func aConnectedDeviceTakesARingAgainWhenTheListLeavesItWithout() async throws {
         let services = try await TestWorld.services(.standard, deviceClass: .iPad)
-        guard case .ready(let burrow) = services.burrow else { Issue.record("no identity"); return }
+        guard let burrow = services.burrow.ready else { Issue.record("no identity"); return }
         try await burrow.data.register([DeviceDetails.self])
         let own = OwnDevice()
         await own.connect(info, to: burrow)

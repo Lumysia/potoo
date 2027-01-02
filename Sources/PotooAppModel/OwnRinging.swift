@@ -39,7 +39,7 @@ public final class OwnRinging {
             failure = unsaved ?? refusal
         }
         await reload()
-        if let burrow = identity.burrow { await tellOthers(on: burrow) }
+        if let burrow = await identity.settled() { await tellOthers(on: burrow) }
     }
 
     private func save(_ on: Bool) async throws(Reason) {

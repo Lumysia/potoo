@@ -20,7 +20,7 @@ public struct AppServices: Sendable {
     public var workshopKinds: Registry<WorkshopKind>
     public var settings: any SettingsStore
     public var system: SystemServices
-    public var burrow: Opened
+    public var burrow: BurrowOpening
     public var player: PlayerID
     public var slot: UserSlot
     public var players: any Players
@@ -53,7 +53,7 @@ public struct AppServices: Sendable {
         workshopKinds: Registry<WorkshopKind>,
         settings: any SettingsStore,
         system: SystemServices,
-        burrow: Opened,
+        burrow: BurrowOpening,
         player: PlayerID,
         slot: UserSlot,
         players: any Players,

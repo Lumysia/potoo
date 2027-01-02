@@ -16,7 +16,7 @@ public final class LaunchPrompts: LaunchDecisions {
 
         @MainActor
         init(of save: SaveLineageEntry?, services: AppServices) {
-            guard let peer = save?.peer, case .ready(let burrow) = services.burrow, let device = burrow.identity.devices.all.first(where: { $0.id.description == peer }) else {
+            guard let peer = save?.peer, let burrow = services.burrow.ready, let device = burrow.identity.devices.all.first(where: { $0.id.description == peer }) else {
                 self = .unknown
                 return
             }

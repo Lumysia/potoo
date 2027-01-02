@@ -98,7 +98,7 @@ struct AddOnlinePlayerTests {
         #expect(setup.recoveries.withLock { $0 } == 0)
         #expect(try await stacks.players.all().count == 2)
 
-        let own = IdentityModel(opened: .needsSetup(setup), players: stacks.players, player: Self.ines.id)
+        let own = IdentityModel(opening: BurrowOpening(.needsSetup(setup)), players: stacks.players, player: Self.ines.id)
         await own.recover(phrase: Self.phrase.text, deviceName: "Test Phone")
         #expect(own.conflict?.id == mira.id)
         #expect(setup.recoveries.withLock { $0 } == 0)

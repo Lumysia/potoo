@@ -57,7 +57,9 @@ public final class PlayModel {
         await services.sessions.play(title)
     }
 
+    /// Waits for the identity, which says whether the game runs on another device and who can play along.
     public func play(_ title: TitleID) async {
+        await services.burrow.settled()
         switch await action(for: title) {
         case .unavailable(let reason):
             failure = reason
@@ -70,6 +72,7 @@ public final class PlayModel {
     }
 
     public func playTogether(_ title: TitleID, inviting chat: InviteChat? = nil) async {
+        await services.burrow.settled()
         guard case .choose(let options) = await action(for: title) else {
             await play(title)
             return
@@ -119,6 +122,7 @@ public final class PlayModel {
     }
 
     public func join(_ pass: RoomPass, as title: TitleID? = nil) async -> Reason? {
+        await services.burrow.settled()
         if await services.rooms.seated()?.id == pass.room {
             await showRoom(pass.room)
             return nil

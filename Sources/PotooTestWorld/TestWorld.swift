@@ -44,7 +44,7 @@ public enum TestWorld {
             workshopKinds: device.workshopKinds,
             settings: device.settings,
             system: device.system,
-            burrow: burrow,
+            burrow: BurrowOpening(burrow),
             player: player.id,
             slot: player.slot,
             players: players ?? FakePlayers([player]),
