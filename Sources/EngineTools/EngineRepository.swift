@@ -28,12 +28,17 @@ struct EngineRepository: Sendable {
     }
 
     /// Gets the files of a version that aren't here.
-    func complete(_ version: String) async throws(Reason) {
+    func complete(_ version: String, weighing weights: EngineRelease.Source? = nil) async throws(Reason) {
         try removeBrokenTransfers()
-        let missing = try await git(["rev-list", "--objects", "--missing=print", "\(version)^{tree}"], limit: Self.listing).split(separator: "\n").filter { $0.hasPrefix("?") }.map { String($0.dropFirst()) }
+        let missing = try await missing(of: version)
         for start in stride(from: 0, to: missing.count, by: Self.batch) {
-            try await fetch(["--no-auto-maintenance", "--filter=blob:none", "origin"] + missing[start..<min(start + Self.batch, missing.count)])
+            let names = missing[start..<min(start + Self.batch, missing.count)]
+            try await fetch(["--no-auto-maintenance", "--filter=blob:none", "origin"] + names, expecting: weights?.weight(of: names))
         }
+    }
+
+    func missing(of version: String) async throws(Reason) -> [String] {
+        try await git(["rev-list", "--objects", "--missing=print", "\(version)^{tree}"], limit: Self.listing).split(separator: "\n").filter { $0.hasPrefix("?") }.map { String($0.dropFirst()) }
     }
 
     /// The whole name of a commit, which is fetched with everything newer if it isn't here.
@@ -70,9 +75,9 @@ struct EngineRepository: Sendable {
         }
     }
 
-    private func fetch(_ wanted: [String]) async throws(Reason) {
+    private func fetch(_ wanted: [String], expecting bytes: Int64? = nil) async throws(Reason) {
         let quietly = Self.givingUpOnASilentServer + ["-c", "fetch.negotiationAlgorithm=noop", "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--recurse-submodules=no"]
-        try await NetworkStep(writes: [objects]).run("/usr/bin/git", ["-C", folder.path] + quietly + wanted, environment: environment)
+        try await NetworkStep(writes: [objects], expecting: bytes).run("/usr/bin/git", ["-C", folder.path] + quietly + wanted, environment: environment)
     }
 
     private func find(_ commit: String) async throws(Reason) -> String? {

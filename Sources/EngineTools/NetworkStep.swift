@@ -15,10 +15,17 @@ struct NetworkStep: Sendable {
         var now: @Sendable () -> ContinuousClock.Instant = { .now }
     }
 
-    private final class Seen: Sendable {
-        let size: Mutex<Int64>
+    /// What the step has put on the disk, and how much of what it was expected to download that is.
+    private struct Progress {
+        let start: Int64
+        var size: Int64
+        var share: Int64 = 0
+    }
 
-        init(_ size: Int64) { self.size = Mutex(size) }
+    private final class Seen: Sendable {
+        let progress: Mutex<Progress>
+
+        init(_ size: Int64) { progress = Mutex(Progress(start: size, size: size)) }
     }
 
     @TaskLocal static var patience = Patience()
@@ -26,6 +33,11 @@ struct NetworkStep: Sendable {
     /// The files and folders the step writes to. What is in them after a failure has to be of use
     /// to the next try.
     let writes: [URL]
+    /// How much it downloads; nil when nobody knows.
+    var expecting: Int64?
+    /// Whether it unpacks what it downloads as it goes. How much is on the disk then doesn't say how
+    /// much has arrived, so the download counts once the step is done.
+    var unpacks = false
 
     @discardableResult
     func run(_ program: String, _ arguments: [String], environment: ToolEnvironment) async throws(Reason) -> String {
@@ -33,21 +45,20 @@ struct NetworkStep: Sendable {
     }
 
     func persist<Value: Sendable>(_ work: @escaping @Sendable () async throws(Reason) -> Value) async throws(Reason) -> Value {
-        let patience = Self.patience
+        let patience = Self.patience, seen = Seen(await Self.size(of: writes))
         for pause in patience.pauses {
             do throws(Reason) {
-                return try await watched(patience, work)
+                return try await watched(patience, seen, work)
             } catch {
                 if error == .cancelled || Task.isCancelled { throw .cancelled }
                 Log("engine-setup").problem("phase=network reason=\(error.logged)")
                 guard (try? await Task.sleep(for: pause)) != nil else { throw .cancelled }
             }
         }
-        return try await watched(patience, work)
+        return try await watched(patience, seen, work)
     }
 
-    private func watched<Value: Sendable>(_ patience: Patience, _ work: @escaping @Sendable () async throws(Reason) -> Value) async throws(Reason) -> Value {
-        let seen = Seen(await Self.size(of: writes))
+    private func watched<Value: Sendable>(_ patience: Patience, _ seen: Seen, _ work: @escaping @Sendable () async throws(Reason) -> Value) async throws(Reason) -> Value {
         let result = await withTaskGroup(of: Result<Value, Reason>?.self) { group in
             group.addTask {
                 do throws(Reason) {
@@ -61,7 +72,7 @@ struct NetworkStep: Sendable {
             return await group.next() ?? nil
         }
         let value = try (result ?? .failure(.cancelled)).get()
-        _ = await tell(seen)
+        _ = await tell(seen, isWhole: true)
         return value
     }
 
@@ -76,14 +87,25 @@ struct NetworkStep: Sendable {
     }
 
     /// Whether anything changed since it was `seen`.
-    private func tell(_ seen: Seen) async -> Bool {
+    private func tell(_ seen: Seen, isWhole: Bool = false) async -> Bool {
         let now = await Self.size(of: writes)
-        let more = seen.size.withLock { size in
-            defer { size = now }
-            return now - size
+        let (hasChanged, news) = seen.progress.withLock { progress -> (Bool, EngineFetch.News?) in
+            let told = self.news(now, &progress, isWhole: isWhole), hasChanged = now != progress.size
+            progress.size = now
+            return (hasChanged, told)
         }
-        if more > 0 { await EngineFetch.report?(more) }
-        return more != 0
+        if let news { await EngineFetch.report?(news) }
+        return hasChanged
+    }
+
+    /// Also tells that nothing came, since the rate falls then.
+    private func news(_ now: Int64, _ seen: inout Progress, isWhole: Bool) -> EngineFetch.News? {
+        let more = now - seen.size
+        guard let expecting else { return more > 0 ? .arrived(more, moved: more) : nil }
+        guard isWhole || !unpacks else { return nil }
+        let here = min(max(now - seen.start, 0), expecting), share = isWhole ? expecting : here
+        defer { seen.share = share }
+        return .arrived(share - seen.share, moved: unpacks ? here : min(max(more, 0), max(share - seen.share, 0)))
     }
 
     @concurrent private static func size(of places: [URL]) async -> Int64 {

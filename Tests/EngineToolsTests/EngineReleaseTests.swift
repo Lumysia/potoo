@@ -25,6 +25,15 @@ struct EngineReleaseTests {
         #expect(EngineSource(origin: "/origin", engine: "test", releases: [], tools: URL(filePath: "/tools")) == nil)
     }
 
+    @Test func aReleaseThatBeganToSayItsSizesKeepsTheToolsItShares() throws {
+        func release(_ sizes: PythonEnvironment.Sizes?) -> EngineRelease {
+            EngineRelease(version: EngineVersion(name: "a", commit: "a"), python: EngineRelease.Python(version: "3.13", packages: ["one"], sizes: sizes),
+                          programs: EngineRelease.Programs(packages: [Download(url: "u", sha256: "s", bytes: sizes.map { _ in 1 })]))
+        }
+        let tools = URL(filePath: "/tools"), before = release(nil), after = release(PythonEnvironment.Sizes(interpreter: 1, packages: [:]))
+        #expect(before.toolset(for: "test", in: tools) == after.toolset(for: "test", in: tools))
+    }
+
     @Test func releasesAreReadNewestFirstWithoutDrafts() async throws {
         let releases = GitHubReleases("org/engine") { _, _ in Data(#"""
         [{"tag_name": "1", "draft": false, "prerelease": false, "published_at": "2026-01-01T00:00:00Z", "assets": []},

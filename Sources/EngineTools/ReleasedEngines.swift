@@ -60,6 +60,7 @@ public actor ReleasedEngines {
         try manager.createDirectory(at: place.deletingLastPathComponent(), withIntermediateDirectories: true, reason: "engine")
         try FileCloner.remove(unpacked.deletingLastPathComponent())
         try manager.createDirectory(at: unpacked.deletingLastPathComponent(), withIntermediateDirectories: true, reason: "engine")
+        await EngineFetch.report?(.begins(release.left(at: download)))
         try await release.fetch(to: download, environment: environment)
         try await unpack(download, unpacked)
         try FileCloner.move(unpacked, to: place)

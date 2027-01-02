@@ -24,11 +24,13 @@ public struct FetchedTool: Codable, Hashable, Sendable {
         FileManager.default.fileExists(atPath: program(in: tools).path)
     }
 
+    func left(in tools: URL) -> Int64? { isReady(in: tools) ? 0 : download.left(at: archive(in: tools)) }
+
     @discardableResult
     public func prepare(in tools: URL, environment: ToolEnvironment) async throws(Reason) -> String {
         let program = program(in: tools).path
         guard !isReady(in: tools) else { return program }
-        let archive = tools.appending(path: "\(folder(in: tools).lastPathComponent).download"), unpacked = tools.appending(path: "\(name).unpacked", directoryHint: .isDirectory)
+        let archive = archive(in: tools), unpacked = tools.appending(path: "\(name).unpacked", directoryHint: .isDirectory)
         try FileCloner.remove(unpacked)
         try FileManager.default.createDirectory(at: unpacked, withIntermediateDirectories: true, reason: "engine-tools")
         try await download.fetch(to: archive, environment: environment)
@@ -38,6 +40,8 @@ public struct FetchedTool: Codable, Hashable, Sendable {
         try FileCloner.remove(archive)
         return program
     }
+
+    private func archive(in tools: URL) -> URL { tools.appending(path: "\(folder(in: tools).lastPathComponent).download") }
 
     func folder(in tools: URL) -> URL {
         tools.appending(path: "\(name)-\(download.sha256.rawValue.suffix(12))", directoryHint: .isDirectory)
