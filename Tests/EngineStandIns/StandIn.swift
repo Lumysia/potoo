@@ -2,6 +2,7 @@ import Foundation
 import PotooInterface
 import PotooKeeping
 import PotooNxnative
+import PotooTestSupport
 
 /// A script in the place of an engine's game. It takes the engine's own launch and tells its story the way that engine does.
 /// Every one knows these steps: `frame`, `save:<text>` (the game's save), `device:<text>` (the device's, beside a player's),
@@ -83,7 +84,6 @@ extension StandIn {
 
     static func install(_ data: Data, at file: URL, runs: Bool = false) throws {
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try data.write(to: file)
-        if runs { try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path) }
+        if runs { try data.writeRunnable(to: file) } else { try data.write(to: file) }
     }
 }

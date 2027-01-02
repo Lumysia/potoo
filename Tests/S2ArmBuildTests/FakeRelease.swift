@@ -1,6 +1,7 @@
 import Foundation
 import PotooBuildHost
 import PotooInterface
+import PotooTestSupport
 @testable import S2ArmBuild
 
 struct FakeRelease {
@@ -67,8 +68,7 @@ struct FakeRelease {
         for (path, text) in files {
             let file = resources.appending(path: path)
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data(text.utf8).write(to: file)
-            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+            try Data(text.utf8).writeRunnable(to: file)
         }
         let tools = resources.appending(path: "Runtime/bin")
         try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
