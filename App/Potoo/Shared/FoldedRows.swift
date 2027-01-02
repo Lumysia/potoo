@@ -58,7 +58,7 @@ private extension FoldTitle {
         switch self {
         case .name(let name): Text(verbatim: name)
         case .letters(let first, let last): Text(verbatim: first == last ? first : "\(first)–\(last)")
-        case .forThisGame: Text("For This Game")
+        case .moreAmiibo: Text("More amiibo")
         case .others: Text("Others")
         }
     }

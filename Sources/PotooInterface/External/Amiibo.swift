@@ -91,16 +91,17 @@ public struct AmiiboCatalog: Hashable, Sendable {
 }
 
 extension AmiiboCatalog {
-    /// Amiibo as every list and menu of them shows them: the asked-about game's first, the rest by series.
+    /// Amiibo as every list and menu of them shows them: by series, the asked-about game's
+    /// first and the rest in one group at the end.
     public func folded<Item>(_ items: [Item], figure: @escaping (Item) -> AmiiboFigure?, name: (Item) -> String) -> [FoldedRow<Item>] {
-        let leading: (title: FoldTitle, figures: Set<AmiiboFigure.ID>)? = forGame.isEmpty ? family.map { (.name($0.franchise), $0.figures) } : (.forThisGame, forGame)
+        let leading = forGame.isEmpty ? family?.figures ?? [] : forGame
         let bySeries = items.sorted { left, right in
             let series = (figure(left)?.series ?? "").localizedStandardCompare(figure(right)?.series ?? "")
             return (series == .orderedSame ? name(left).localizedStandardCompare(name(right)) : series) == .orderedAscending
         }
         return Folding.list(
             items.count > Folding.limit ? bySeries : items,
-            leading: leading.map { leading in (leading.title, { item in figure(item).map { leading.figures.contains($0.id) } ?? false }) },
+            leading: ({ figure($0).map { leading.contains($0.id) } ?? false }, .moreAmiibo),
             section: { figure($0)?.series }, name: name
         )
     }

@@ -10,7 +10,7 @@ struct FoldingTests {
                 switch title {
                 case .name(let name): name
                 case .letters(let first, let last): first == last ? first : "\(first)–\(last)"
-                case .forThisGame: "game"
+                case .moreAmiibo: "more"
                 case .others: "others"
                 }
             case .item: nil
@@ -71,14 +71,16 @@ struct FoldingTests {
     }
 
     @Test
-    func whatLeadsComesFirstAndIsAGroupWhenItIsLongItself() {
+    func whatLeadsHasNoLevelOfItsOwnAndTheRestSharesOneGroup() {
         let names = (0..<60).map { "Name \($0)" }
-        let few = Folding.list(names, leading: (.forThisGame, { $0.hasSuffix("7") }), section: { _ in "One" }) { $0 }
-        #expect(few.first == .heading(.forThisGame))
-        #expect(few.dropFirst().prefix(6).flatMap(\.items) == names.filter { $0.hasSuffix("7") })
-        #expect(Self.titles(few) == ["game", "One"])
-        let many = Folding.list(names, leading: (.forThisGame, { $0 != "Name 3" }), section: { _ in "One" }) { $0 }
-        #expect(Self.titles(many) == ["game", "others"])
-        #expect(many.map(\.items.count) == [59, 0, 1])
+        let few = Folding.list(names, leading: ({ $0.hasSuffix("7") }, .moreAmiibo), section: { _ in "One" }) { $0 }
+        #expect(few.prefix(6) == names.filter { $0.hasSuffix("7") }.map { .item($0) }[...])
+        #expect(few.count == 7 && Self.titles(few) == ["more"])
+
+        let section = { (name: String) in name.hasSuffix("3") ? "Two" : "One" }
+        let many = Folding.list(names, leading: ({ $0 != "Name 5" }, .moreAmiibo), section: section) { $0 }
+        #expect(Self.titles(many) == ["One", "Two", "more"])
+        #expect(many.last == .group(.moreAmiibo, [.item("Name 5")]))
+        #expect(Self.titles(Folding.list(names, leading: ({ _ in true }, .moreAmiibo), section: section) { $0 }) == ["One", "Two"])
     }
 }

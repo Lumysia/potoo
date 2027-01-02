@@ -27,7 +27,8 @@ public enum FoldTitle: Hashable, Sendable {
     case name(String)
     /// The first and the last name it reaches, as short as tells it from its neighbours.
     case letters(String, String)
-    case forThisGame
+    /// The amiibo the game isn't known to read.
+    case moreAmiibo
     /// What no other group took.
     case others
 }
@@ -83,15 +84,14 @@ public enum Folding {
         return groups + [.group(.others, byName(others, name: name))]
     }
 
-    /// A whole list: as it is when it fits, else what `leads` first and the rest in its sections.
-    public static func list<Item>(_ items: [Item], leading: (title: FoldTitle, leads: (Item) -> Bool)? = nil, section: (Item) -> String?, name: (Item) -> String) -> [FoldedRow<Item>] {
+    /// A whole list: as it is when it fits, else in its sections. What `leads` comes first without
+    /// a level of its own, and all the rest shares one group after it.
+    public static func list<Item>(_ items: [Item], leading: (leads: (Item) -> Bool, rest: FoldTitle)? = nil, section: (Item) -> String?, name: (Item) -> String) -> [FoldedRow<Item>] {
         guard items.count > limit else { return items.map { .item($0) } }
-        let first = leading.map { items.filter($0.leads) } ?? []
-        guard let leading, !first.isEmpty else { return opened(bySection(items, section: section, name: name)) }
-        let folded = bySection(items.filter { !leading.leads($0) }, section: section, name: name)
-        let rest = folded.contains { if case .group = $0 { true } else { false } } ? folded : under(.others, folded)
-        if first.count > limit { return [.group(leading.title, opened(bySection(first, section: section, name: name)))] + rest }
-        return [.heading(leading.title)] + first.map { .item($0) } + rest
+        guard let leading, items.contains(where: leading.leads) else { return opened(bySection(items, section: section, name: name)) }
+        let rest = items.filter { !leading.leads($0) }
+        let first = list(items.filter(leading.leads), section: section, name: name)
+        return rest.isEmpty ? first : first + [.group(leading.rest, list(rest, section: section, name: name))]
     }
 
     private static func under<Item>(_ title: FoldTitle, _ rows: [FoldedRow<Item>]) -> [FoldedRow<Item>] {
