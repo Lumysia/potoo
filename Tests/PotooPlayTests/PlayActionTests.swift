@@ -9,11 +9,17 @@ import Testing
 
 private let lantern = FakeSamples.lanternValley.title
 
-private func module(on device: FakeDevice, engines: EngineRegistry? = nil) throws -> PlaySessionsModule {
+private func module(on device: FakeDevice, engines: EngineRegistry? = nil, overlays: [any LaunchOverlays] = []) throws -> PlaySessionsModule {
     try PlaySessionsModule(database: try DatabaseQueue(), device: device.info, parts: PlaySessionsModule.Parts(
         library: device.library, installer: device.installer, saves: device.saves, settings: device.settings,
-        overlays: [device.workshop], engines: engines ?? device.engines, rooms: device.rooms
+        overlays: [device.workshop] + overlays, engines: engines ?? device.engines, rooms: device.rooms
     ))
+}
+
+private struct LANMod: LaunchOverlays {
+    func overlays(for title: TitleID, build: GameBuildID) async throws(Reason) -> [LaunchOverlay] {
+        [LaunchOverlay(entry: "visit", role: .gameFiles, location: URL(fileURLWithPath: "/visit"), needs: ModNeeds(wantsLAN: true))]
+    }
 }
 
 @MainActor @Suite struct PlayActionTests {
@@ -43,6 +49,19 @@ private func module(on device: FakeDevice, engines: EngineRegistry? = nil) throw
         let engines = try EngineRegistry([EngineDescriptor(id: alone.engine, name: "Fake engine", runtime: alone)])
         let sessions = try module(on: scenario.device, engines: engines)
         #expect(await sessions.play(lantern) == .start(LaunchRequest(title: lantern)))
+    }
+
+    @Test func aModThatNeedsTheLocalNetworkOffersAPlainStart() async throws {
+        let scenario = try await FakeScenario.standard()
+        let sessions = try module(on: scenario.device, overlays: [LANMod()])
+        guard case .choose(let options) = await sessions.play(lantern) else {
+            Issue.record("expected the Play panel")
+            return
+        }
+        #expect(options.offline.offline)
+        let id = try await sessions.start(try #require(options.localNetwork), decisions: FakeLaunchDecisions())
+        let plan = try #require(await scenario.device.engine.session(id)?.plan)
+        #expect(!plan.offline && plan.online == nil)
     }
 
     @Test func playOfflineReachesTheEngineWithTheNetworkOff() async throws {

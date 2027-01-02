@@ -64,5 +64,6 @@ struct SaveLineageTests {
         #expect(PlayAction.decide(title, launch: .unavailable(.notInstalled), capabilities: [.onlineRooms], onlineIdentity: "p") == .unavailable(.notInstalled))
         #expect(PlayAction.decide(title, launch: .available, capabilities: [.cloudSaves], onlineIdentity: "p") == .start(LaunchRequest(title: title)))
         #expect(PlayAction.decide(title, launch: .available, capabilities: [.localWireless], onlineIdentity: nil) == .choose(PlayOptions(offline: LaunchRequest(title: title, offline: true), together: .unavailable(.noOnlineIdentity))))
+        #expect(PlayAction.decide(title, launch: .available, capabilities: [.localWireless], modWantsLAN: true, onlineIdentity: nil) == .choose(PlayOptions(localNetwork: LaunchRequest(title: title), offline: LaunchRequest(title: title, offline: true), together: .unavailable(.noOnlineIdentity))))
     }
 }

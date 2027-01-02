@@ -110,6 +110,11 @@ public final class PlayModel {
         return true
     }
 
+    public func playOnLocalNetwork() async {
+        guard let request = panel?.options.localNetwork else { return }
+        await start(request)
+    }
+
     public func playOffline() async {
         guard let panel else { return }
         await start(panel.options.offline)

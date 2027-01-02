@@ -122,12 +122,15 @@ public actor PlaySessionsModule: PlaySessions {
 
     public func play(_ title: TitleID) async -> PlayAction {
         let launch = await parts.installer.launchAvailability(of: title)
-        var capabilities: Set<Capability> = [], services: Set<OnlineService> = []
+        var capabilities: Set<Capability> = [], services: Set<OnlineService> = [], modWantsLAN = false
         if let build = await parts.installer.state(of: title).current, let runtime = try? parts.engines.runtime(for: build) {
             capabilities = await runtime.capabilities(of: build, on: device)
             services = await runtime.onlineServices(of: build)
+            for source in parts.overlays where !modWantsLAN {
+                modWantsLAN = (try? await source.overlays(for: title, build: build.artifact.gameBuild))?.contains { $0.needs?.wantsLAN == true } ?? false
+            }
         }
-        return PlayAction.decide(title, launch: launch, capabilities: capabilities, services: services, onlineIdentity: identity)
+        return PlayAction.decide(title, launch: launch, capabilities: capabilities, services: services, modWantsLAN: modWantsLAN, onlineIdentity: identity)
     }
 
     public func liveSettings() async -> Set<SettingID> {
