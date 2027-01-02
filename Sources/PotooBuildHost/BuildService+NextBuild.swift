@@ -6,7 +6,7 @@ extension BuildService {
     func nextBuilds() async throws(Reason) -> [String: [NextBuild]] {
         let offers = Dictionary(offers().map { ($0.id.rawValue, $0) }, uniquingKeysWith: { first, _ in first })
         let builds = try presentBuilds(of: Array(offers.keys))
-        let packages = Set(try database.reading { db in try String.fetchAll(db, sql: "SELECT digest FROM source WHERE title IS NOT NULL") })
+        let packages = Set(try library.reading { db in try String.fetchAll(db, sql: "SELECT digest FROM source WHERE title IS NOT NULL") })
         var seen: Set<String> = []
         var result: [String: [NextBuild]] = [:]
         for build in builds {

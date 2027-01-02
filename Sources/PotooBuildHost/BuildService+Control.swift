@@ -6,7 +6,7 @@ extension BuildService {
     public func describeControl() async throws(Reason) {
         let readable = try readableSources()
         for engine in engines where engine.reading != nil {
-            let rows = try database.reading { db in
+            let rows = try library.reading { db in
                 try SourceRow.fetchAll(db, sql: """
                     SELECT source.* FROM source LEFT JOIN sourceEngine ON source = digest AND engine = ?
                     WHERE reads IS NULL OR (reads AND digest NOT IN (SELECT source FROM control))
@@ -16,7 +16,7 @@ extension BuildService {
             guard !waiting.isEmpty else { continue }
             let known = Dictionary(uniqueKeysWithValues: rows.compactMap { row in row.title.map { (row.digest, TitleID($0)) } })
             let found = try await describe(waiting, with: engine, ofGames: known)
-            try database.writing { db in
+            try library.writing { db in
                 for (source, description) in zip(waiting, found) {
                     guard let description else { continue }
                     try SourceRow.filter(key: source.digest.rawValue).filter(Column("title") == nil).updateAll(db, Column("title").set(to: description.title.rawValue), Column("kind").set(to: description.kind), Column("version").set(to: description.version), Column("isLayered").set(to: description.isLayered))
@@ -49,18 +49,18 @@ extension BuildService {
             guard let found = await art(kind, of: title, to: file) else { return false }
             var row = ShopArtRow(title: title, kind: kind, stored: nil)
             if found {
-                let stored = try layout.chunks.adopt(file)
+                let stored = try layout.images.adopt(file)
                 try await offer(stored: stored)
                 row.stored = stored.rawValue
             }
-            try database.writing { db in try row.save(db) }
+            try library.writing { db in try row.save(db) }
         }
         return true
     }
 
     private func wantedShopArt() throws(Reason) -> [(title: String, kind: ArtKind)] {
         let covered = Set(try storedCovers().filter { !$0.value.isEmpty }.keys)
-        let (sources, asked) = try database.reading { db in
+        let (sources, asked) = try library.reading { db in
             (try SourceRow.filter(Column("title") != nil).order(Column("title")).fetchAll(db), try ShopArtRow.fetchAll(db))
         }
         let games = Dictionary(grouping: sources) { $0.title ?? "" }.filter { $0.value.contains { $0.kind == .base } }.sorted { $0.key < $1.key }
@@ -113,25 +113,25 @@ extension BuildService {
             log.problem("describe engine=\(engine.id.rawValue) reads=\(description.title.rawValue) known=\(title.rawValue)")
             return nil
         }
-        let shown = try database.reading { db in
+        let shown = try library.reading { db in
             try Set(ControlRow.fetchAll(db).map(\.source))
         }
         for (source, description) in zip(sources.map(\.digest), found) {
-            try database.writing { db in try SourceEngineRow(source: source.rawValue, engine: engine.id.rawValue, reads: description != nil).save(db) }
+            try library.writing { db in try SourceEngineRow(source: source.rawValue, engine: engine.id.rawValue, reads: description != nil).save(db) }
             if let banner = description?.banner, let title = description?.title {
-                let stored = try layout.chunks.adopt(banner)
+                let stored = try layout.images.adopt(banner)
                 try await offer(stored: stored)
-                try database.writing { db in try ShopArtRow(title: title.rawValue, kind: .banner, stored: stored.rawValue).save(db) }
+                try library.writing { db in try ShopArtRow(title: title.rawValue, kind: .banner, stored: stored.rawValue).save(db) }
             }
             guard !shown.contains(source.rawValue), let images = description?.covers else { continue }
             var covers: [String: CoverImage] = [:]
             for (tag, file) in images {
-                let stored = try layout.chunks.adopt(file)
+                let stored = try layout.images.adopt(file)
                 try await offer(stored: stored)
-                covers[tag] = CoverImage(digest: stored, size: try layout.chunks.size(of: stored))
+                covers[tag] = CoverImage(digest: stored, size: try layout.images.size(of: stored))
             }
             let row = ControlRow(source: source.rawValue, covers: try Wire.encode(covers), displayVersion: description?.displayVersion, names: try Wire.encode(description?.names ?? [:]))
-            try database.writing { db in try row.save(db) }
+            try library.writing { db in try row.save(db) }
         }
         return found
     }
@@ -150,18 +150,18 @@ extension BuildService {
         var art: [String: [ArtKind: CoverImage]] = [:]
         for row in try storedShopArt() {
             guard let stored = row.stored.map({ Digest($0) }), let fileID = offered[stored] else { continue }
-            art[row.title, default: [:]][row.kind] = CoverImage(digest: fileID, size: try layout.chunks.size(of: stored))
+            art[row.title, default: [:]][row.kind] = CoverImage(digest: fileID, size: try layout.images.size(of: stored))
         }
         return art
     }
 
     func shopCover(of title: TitleID) throws(Reason) -> URL? {
         guard let stored = try storedShopArt().first(where: { $0.title == title.rawValue && $0.kind == .cover })?.stored else { return nil }
-        return try layout.chunks.url(of: Digest(stored))
+        return try layout.images.url(of: Digest(stored))
     }
 
     func displayVersions() throws(Reason) -> [String: String] {
-        let rows = try database.reading { db in try ControlRow.filter(Column("displayVersion") != nil).fetchAll(db) }
+        let rows = try library.reading { db in try ControlRow.filter(Column("displayVersion") != nil).fetchAll(db) }
         return Dictionary(rows.compactMap { row in row.displayVersion.map { (row.source, $0) } }, uniquingKeysWith: { first, _ in first })
     }
 
@@ -173,21 +173,21 @@ extension BuildService {
     }
 
     private func storedCovers() throws(Reason) -> [String: [String: CoverImage]] {
-        let rows = try database.reading { db in try ControlRow.fetchAll(db) }
+        let rows = try library.reading { db in try ControlRow.fetchAll(db) }
         return Dictionary(rows.compactMap { row in (try? Wire.decode([String: CoverImage].self, from: row.covers)).map { (row.source, $0) } }, uniquingKeysWith: { first, _ in first })
     }
 
     private func storedShopArt() throws(Reason) -> [ShopArtRow] {
-        try database.reading { db in try ShopArtRow.filter(Column("stored") != nil).fetchAll(db) }
+        try library.reading { db in try ShopArtRow.filter(Column("stored") != nil).fetchAll(db) }
     }
 
     private func offeredImages() throws(Reason) -> [Digest: Digest] {
-        let rows = try database.reading { db in try ChunkRow.fetchAll(db) }
+        let rows = try library.reading { db in try ImageRow.fetchAll(db) }
         return Dictionary(rows.filter { transport.recognizes(Digest($0.fileID)) }.map { (Digest($0.stored), Digest($0.fileID)) }, uniquingKeysWith: { first, _ in first })
     }
 
     private func offer(stored: Digest) async throws(Reason) {
-        let fileID = try await transport.offer(try layout.chunks.url(of: stored), sha256: stored)
-        try database.writing { db in try ChunkRow(fileID: fileID.rawValue, stored: stored.rawValue).save(db) }
+        let fileID = try await transport.offer(try layout.images.url(of: stored), sha256: stored)
+        try library.writing { db in try ImageRow(fileID: fileID.rawValue, stored: stored.rawValue).save(db) }
     }
 }

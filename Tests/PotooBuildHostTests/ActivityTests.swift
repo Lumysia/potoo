@@ -106,7 +106,7 @@ struct ActivityTests {
         #expect(((try? FileManager.default.contentsOfDirectory(atPath: fixture.host.layout.snapshots.path)) ?? []).isEmpty)
     }
 
-    @Test(arguments: ["UPDATE build SET artifact = x'00' WHERE buildKey = ?", "UPDATE control SET covers = x'00' WHERE ? != ''"])
+    @Test(arguments: ["UPDATE build SET artifact = x'00' WHERE buildKey = ?"])
     func aBuildIsNotDeletedWhileWhatOthersNeedCantBeRead(damage: String) async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }

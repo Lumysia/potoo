@@ -26,6 +26,7 @@ struct HostPlaces {
     var app: HostApp?
 
     var identities: URL { home.appending(path: "burrow") }
+    var layout: HostLayout { HostLayout(root: output, home: home) }
     var ownerFile: URL { identities.appending(path: "owner.json") }
 
     func setups() throws -> [EngineSetup] {
@@ -40,7 +41,7 @@ struct HostPlaces {
         guard FolderPresence.of(output) != .disconnected else {
             throw ValidationError("the builds folder's drive isn't connected: \(output.path)")
         }
-        return try BuildService(layout: HostLayout(root: output), engines: try engines?.read(settings) ?? setups(), transport: transport, pipelineArchives: pipelineArchives)
+        return try BuildService(layout: layout, engines: try engines?.read(settings) ?? setups(), transport: transport, pipelineArchives: pipelineArchives)
     }
 }
 
@@ -207,7 +208,7 @@ struct Export: AsyncParsableCommand {
         } else if let failed = await transport.message(PipelineFailed.self, where: { $0.request == request.id }) {
             FileHandle.standardError.write(Data("no pipeline archive: \(failed.reason)\n".utf8))
         }
-        let chunks = HostLayout(root: places.output).chunks
+        let chunks = places.layout.chunks
         let folder = BuildFolder(url: URL(filePath: to, directoryHint: .isDirectory))
         try await host.describeControl()
         try await host.findShopArt()

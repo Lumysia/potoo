@@ -12,11 +12,18 @@ public protocol HostTransport: Sendable {
 }
 
 public struct HostLayout: Sendable {
+    /// The builds folder.
     public let root: URL
+    /// What the host knows of game files, in its home.
+    public let library: URL
 
-    public init(root: URL) {
+    public init(root: URL, home: URL) {
         self.root = root
+        library = home.appending(path: "library", directoryHint: .isDirectory)
     }
+
+    public var libraryDatabase: URL { library.appending(path: "library.sqlite") }
+    public var images: ContentStore { ContentStore(folder: library.appending(path: "images")) }
 
     public var database: URL { root.appending(path: "host.sqlite") }
     public var sources: ContentStore { ContentStore(folder: root.appending(path: "sources")) }

@@ -63,7 +63,7 @@ extension BuildService {
     private func packages(for manifest: BuildManifest) throws(Reason) -> [SourceRow] {
         let named = [(manifest.base, SourceDescription.Kind.base)] + (manifest.update.map { [($0, .update)] } ?? []) + manifest.dlc.map { ($0, .dlc) }
         let all = BuildKeys.packages(of: manifest).union(try layers(of: manifest))
-        let rows = try database.reading { db in try SourceRow.fetchAll(db, keys: all.map(\.rawValue)) }
+        let rows = try library.reading { db in try SourceRow.fetchAll(db, keys: all.map(\.rawValue)) }
         let known = Dictionary(uniqueKeysWithValues: rows.map { ($0.digest, $0) })
         for (package, kind) in named {
             guard let row = known[package.rawValue] else { throw Reason.notFound.with(["source": package.rawValue]) }

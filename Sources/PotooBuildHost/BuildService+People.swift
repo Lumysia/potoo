@@ -14,10 +14,11 @@ extension BuildService {
     }
 
     public func storedFile(of chunk: Digest) throws(Reason) -> URL? {
-        guard let row = try database.reading({ db in try ChunkRow.fetchOne(db, key: chunk.rawValue) }) else { return nil }
-        let stored = Digest(row.stored)
-        guard layout.chunks.contains(stored) else { return nil }
-        return try layout.chunks.url(of: stored)
+        if let row = try database.reading({ db in try ChunkRow.fetchOne(db, key: chunk.rawValue) }) {
+            return try layout.chunks.existing(Digest(row.stored))
+        }
+        guard let row = try library.reading({ db in try ImageRow.fetchOne(db, key: chunk.rawValue) }) else { return nil }
+        return try layout.images.existing(Digest(row.stored))
     }
 
     public func announce() async {

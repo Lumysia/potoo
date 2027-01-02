@@ -56,7 +56,7 @@ struct PipelineTests {
         await fixture.host.stop()
         #expect(try await fixture.host.jobs().map(\.state) == ["built", "queued"])
 
-        let restarted = try BuildService(layout: HostLayout(root: fixture.root), engines: [fixture.setup], transport: fixture.transport, pipelineArchives: false)
+        let restarted = try BuildService(layout: HostLayout(root: fixture.root, home: fixture.root), engines: [fixture.setup], transport: fixture.transport, pipelineArchives: false)
         try await restarted.resume()
         await restarted.waitUntilIdle()
 
