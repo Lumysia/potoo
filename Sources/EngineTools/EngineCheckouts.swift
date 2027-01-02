@@ -49,7 +49,7 @@ public actor EngineCheckouts {
             try await source?.prepare(commit, repository)
             if let checkout = existing(commit) { return checkout }
             let version = try await repository.resolve(commit)
-            try await repository.complete(version)
+            try await repository.complete(version, weighing: source?.files[commit])
             try await repository.checkOut(version, to: checkout)
         } catch {
             throw Reason.engineVersionMissing.with(["commit": commit, "error": error.details["error"] ?? error.description])

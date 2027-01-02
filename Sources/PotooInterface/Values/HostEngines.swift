@@ -166,17 +166,30 @@ public struct HostEngine: Codable, Hashable, Sendable, Identifiable {
     public var compiler: Compiler?
     /// The bytes that have arrived of that version while the host gets it; nil while it doesn't.
     public var arrived: Int64?
+    /// How much of it the host has to download in all, without what was there before; nil when its
+    /// release doesn't say.
+    public var total: Int64?
+    /// Bytes arriving per second lately; nil while that isn't known.
+    public var bytesPerSecond: Int64?
 
-    public init(traits: EngineTraits, versions: [EngineVersion], current: String?, problem: Reason? = nil, compiler: Compiler? = nil, arrived: Int64? = nil) {
+    public init(traits: EngineTraits, versions: [EngineVersion], current: String?, problem: Reason? = nil, compiler: Compiler? = nil, arrived: Int64? = nil, total: Int64? = nil, bytesPerSecond: Int64? = nil) {
         self.traits = traits
         self.versions = versions
         self.current = current
         self.problem = problem
         self.compiler = compiler
         self.arrived = arrived
+        self.total = total
+        self.bytesPerSecond = bytesPerSecond
     }
 
     public var id: EngineID { traits.engine }
+
+    /// How long the rest takes to arrive at the recent rate; nil when nobody can tell.
+    public var timeLeft: Duration? {
+        guard let arrived, let total, arrived < total else { return nil }
+        return TransferProgress(downloaded: arrived, toDownload: total, bytesPerSecond: bytesPerSecond).timeLeft
+    }
 }
 
 extension HostCatalog {

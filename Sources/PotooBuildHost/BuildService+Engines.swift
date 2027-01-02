@@ -26,8 +26,30 @@ struct HostedEngine {
     var current: String?
     var problem: Reason?
     var compilers: [String: Result<Compiler, Reason>] = [:]
-    /// The version being got now and the bytes of it that arrived.
-    var fetching: (commit: String, arrived: Int64)?
+    var fetching: Fetching?
+
+    /// The version being got now and how far it is.
+    struct Fetching {
+        let commit: String
+        private(set) var arrived: Int64 = 0
+        private(set) var total: Int64?
+        private(set) var bytesPerSecond: Int64?
+        private var rate = TransferRate()
+
+        init(commit: String) { self.commit = commit }
+
+        mutating func take(_ news: EngineFetch.News, at now: Date = Date()) {
+            switch news {
+            case .begins(let total):
+                (arrived, self.total, rate) = (0, total, TransferRate())
+                rate.moved(0, at: now)
+            case .arrived(let bytes, let moved):
+                arrived += bytes
+                rate.moved(moved, at: now)
+            }
+            bytesPerSecond = rate.bytesPerSecond(at: now)
+        }
+    }
 
     var id: EngineID { setup.builder.traits.engine }
 
@@ -62,7 +84,10 @@ struct HostedEngine {
         case .failure(let reason): found.problem = problem ?? reason
         case nil: break
         }
-        if let fetching, fetching.commit == wanted { (found.arrived, found.problem) = (fetching.arrived, nil) }
+        if let fetching, fetching.commit == wanted {
+            (found.arrived, found.total, found.bytesPerSecond) = (fetching.arrived, fetching.total, fetching.bytesPerSecond)
+            found.problem = nil
+        }
         return found
     }
 
@@ -140,12 +165,11 @@ extension BuildService {
         for engine in engines where engine.setup.setting != .off && engine.setup.missing == nil && engine.setup.builder.traits.buildsOn.contains(.current) {
             let missing = engine.versions.map(\.commit).filter { !engine.ready.contains($0) }
             for commit in missing.filter({ $0 == engine.wanted }) + missing.reversed().filter({ $0 != engine.wanted }) {
-                arrived(0, of: commit, for: engine.id)
+                hear(nil, of: commit, for: engine.id)
                 await arriving()
                 do throws(Reason) {
-                    let report: @Sendable (Int64) async -> Void = { [weak self] bytes in
-                        await self?.arrived(bytes, of: commit, for: engine.id)
-                        await arriving()
+                    let report: @Sendable (EngineFetch.News) async -> Void = { [weak self] news in
+                        if await self?.hear(news, of: commit, for: engine.id) == true { await arriving() }
                     }
                     try await EngineFetch.$report.withValue(report) { () async -> Result<Void, Reason> in
                         do throws(Reason) {
@@ -171,9 +195,14 @@ extension BuildService {
         if let failure { throw failure }
     }
 
-    private func arrived(_ bytes: Int64, of commit: String, for id: EngineID) {
-        guard let index = engines.firstIndex(where: { $0.id == id }) else { return }
-        engines[index].fetching = (commit, (engines[index].fetching?.arrived ?? 0) + bytes)
+    /// Whether what the host says of the engine changed.
+    @discardableResult
+    private func hear(_ news: EngineFetch.News?, of commit: String, for id: EngineID) -> Bool {
+        guard let index = engines.firstIndex(where: { $0.id == id }) else { return false }
+        let before = engines[index].described
+        if engines[index].fetching?.commit != commit { engines[index].fetching = HostedEngine.Fetching(commit: commit) }
+        if let news { engines[index].fetching?.take(news) }
+        return engines[index].described != before
     }
 
     private func stopFetching(_ id: EngineID) {

@@ -10,7 +10,8 @@ public struct EnginePrograms: Hashable, Sendable {
         name: "micromamba",
         download: Download(
             url: "https://github.com/mamba-org/micromamba-releases/releases/download/2.10.0-1/micromamba-osx-arm64.tar.bz2",
-            sha256: "sha256:9288bb5412a65b1f71ee0651292750fe53c91bd49561707a5d4d164d6afdeb6f"
+            sha256: "sha256:9288bb5412a65b1f71ee0651292750fe53c91bd49561707a5d4d164d6afdeb6f",
+            bytes: 7_186_514
         ),
         program: "bin/micromamba"
     )
@@ -35,6 +36,11 @@ public struct EnginePrograms: Hashable, Sendable {
         EngineToolset.isWhole(folder) && (releases + libraries.map(\.source)).allSatisfy { $0.isReady(in: tools) }
     }
 
+    var left: Int64? {
+        let own = (releases + libraries.map(\.source)).map { $0.left(in: tools) }
+        return (own + (EngineToolset.isWhole(folder) ? [] : [micromamba.left(in: tools), packages.map(\.bytes).sum])).sum
+    }
+
     public func adding(to environment: ToolEnvironment) -> ToolEnvironment {
         let folders = [folder.appending(path: "bin").path] + releases.map { $0.program(in: tools).deletingLastPathComponent().path }
         let loaded = libraries.map { $0.folder(in: tools) } + [folder.appending(path: "lib")]
@@ -56,7 +62,7 @@ public struct EnginePrograms: Hashable, Sendable {
             throw Reason(error)
         }
         let inItsOwnHome = ToolEnvironment(path: environment.path, variables: environment.variables.merging(["HOME": own.path, "MAMBA_ROOT_PREFIX": own.path]) { $1 })
-        try await NetworkStep(writes: [own, folder]).persist { [folder] () async throws(Reason) in
+        try await NetworkStep(writes: [own, folder], expecting: packages.map(\.bytes).sum, unpacks: true).persist { [folder] () async throws(Reason) in
             try FileCloner.remove(folder)
             _ = try await Tool.output(program, ["create", "--yes", "--quiet", "--no-rc", "--platform", "osx-arm64", "--prefix", folder.path, "--file", list.path], environment: inItsOwnHome)
         }

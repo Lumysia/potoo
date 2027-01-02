@@ -15,6 +15,8 @@ public struct EngineToolset: Hashable, Sendable {
 
     public var isReady: Bool { python.isReady && programs?.isReady != false }
 
+    var left: Int64? { [python.left, programs.map(\.left) ?? 0].sum }
+
     func prepare(_ environment: ToolEnvironment) async throws(Reason) {
         try await programs?.prepare(environment)
         try await python.prepare(path: environment.path)
@@ -35,5 +37,12 @@ public struct EngineToolset: Hashable, Sendable {
         } catch {
             throw Reason(error)
         }
+    }
+}
+
+extension Sequence<Int64?> {
+    /// Nil when one of them isn't known.
+    var sum: Int64? {
+        reduce(0) { sum, next in sum.flatMap { sum in next.map { sum + $0 } } }
     }
 }

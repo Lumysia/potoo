@@ -13,6 +13,7 @@ import Testing
     private final class Counter: Sendable {
         let value = Mutex<Int64>(0)
         func add(_ amount: Int64) { value.withLock { $0 += amount } }
+        func hear(_ news: EngineFetch.News) { if case .arrived(let bytes, _) = news { add(bytes) } }
     }
 
     /// Time that passes only when a test says so, so a busy machine makes no step look silent.
@@ -49,7 +50,7 @@ import Testing
             let counter = Counter(), file = folder.appending(path: "file")
             try Data().write(to: file)
             let arriving = try FileHandle(forWritingTo: file)
-            try await EngineFetch.$report.withValue({ counter.add($0) }) {
+            try await EngineFetch.$report.withValue({ counter.hear($0) }) {
                 try await NetworkStep(writes: [folder]).persist { () async throws(Reason) in
                     for part in 1...5 {
                         arriving.write(Data("12345".utf8))
@@ -59,10 +60,42 @@ import Testing
                 }
             }
             #expect(counter.value.withLock { $0 } == 25)
-            try await EngineFetch.$report.withValue({ counter.add($0) }) {
+            try await EngineFetch.$report.withValue({ counter.hear($0) }) {
                 _ = try await NetworkStep(writes: [folder]).run("/bin/sh", ["-c", "printf 12345 >> \(folder.path)/file"], environment: Self.environment)
             }
             #expect(counter.value.withLock { $0 } == 30, "also what came between the last look and the end")
+        }
+    }
+
+    @Test func whatABrokenTransferLostIsNotCountedAndTheWholeIsReached() async throws {
+        try await Self.inFolder { folder in
+            let counter = Counter(), tries = Counter(), file = folder.appending(path: "pack")
+            try await EngineFetch.$report.withValue({ counter.hear($0) }) {
+                try await NetworkStep(writes: [folder], expecting: 100).persist { () async throws(Reason) in
+                    tries.add(1)
+                    let isFirst = tries.value.withLock { $0 } == 1
+                    try? Data(count: isFirst ? 60 : 97).write(to: file)
+                    guard isFirst else { return }
+                    while counter.value.withLock({ $0 }) < 60 { guard (try? await Task.sleep(for: .milliseconds(5))) != nil else { throw .cancelled } }
+                    try? FileManager.default.removeItem(at: file)
+                    throw .offline
+                }
+            }
+            #expect(counter.value.withLock { $0 } == 100)
+        }
+    }
+
+    @Test func whatAStepUnpacksIsNotTakenForItsDownload() async throws {
+        try await Self.inFolder { folder in
+            let counter = Counter()
+            try await EngineFetch.$report.withValue({ counter.hear($0) }) {
+                try await NetworkStep(writes: [folder], expecting: 100, unpacks: true).persist { () async throws(Reason) in
+                    try? Data(count: 1200).write(to: folder.appending(path: "unpacked"))
+                    try? await Task.sleep(for: .milliseconds(100))
+                    if counter.value.withLock({ $0 }) != 0 { throw .unexpected }
+                }
+            }
+            #expect(counter.value.withLock { $0 } == 100)
         }
     }
 

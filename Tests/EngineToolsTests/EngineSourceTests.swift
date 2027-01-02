@@ -3,6 +3,7 @@ import EngineReleases
 import Foundation
 import PotooBuildHost
 import PotooInterface
+import Synchronization
 import Testing
 
 struct EngineSourceTests {
@@ -83,6 +84,38 @@ struct EngineSourceTests {
         #expect(later.existing(bench.commit) == nil)
         #expect(try await later.checkout(bench.commit) == folder)
         #expect(try bench.asked() == ["venv", "pip", "venv", "pip"])
+    }
+
+    @Test func aHostKnowsHowMuchOfAnEngineItStillHasToGet() async throws {
+        let bench = try await Bench()
+        defer { try? FileManager.default.removeItem(at: bench.root) }
+        let origin = bench.root.appending(path: "origin")
+        for option in ["uploadpack.allowFilter", "uploadpack.allowAnySHA1InWant"] { _ = try await Tool.output("/usr/bin/git", ["-C", origin.path, "config", option, "true"], environment: bench.environment) }
+        let commit = try await Tool.output("/usr/bin/git", ["-C", origin.path, "rev-parse", "HEAD"], environment: bench.environment)
+        var uv = bench.uv
+        uv.download.bytes = 30
+        let heard = Mutex<(begins: [Int64?], arrived: Int64)>(([], 0))
+        func check(_ packages: [String], in folder: String) async throws {
+            let sizes = PythonEnvironment.Sizes(interpreter: 200, packages: ["lz4": 7, "nsz": 5])
+            let python = PythonEnvironment(engine: "test", version: "3.13", packages: packages, sizes: sizes, tools: bench.tools, uv: uv)
+            let source = EngineSource(origin: origin.absoluteString, toolset: EngineToolset(python: python), files: [commit: EngineRelease.Source(files: 1, bytes: 1000)])
+            let checkouts = EngineCheckouts(repository: bench.root.appending(path: "clone").path, folder: bench.root.appending(path: folder), holds: "scripts", environment: bench.environment, source: source)
+            heard.withLock { $0 = ([], 0) }
+            let report: @Sendable (EngineFetch.News) async -> Void = { news in
+                heard.withLock { heard in
+                    switch news {
+                    case .begins(let total): (heard.begins, heard.arrived) = (heard.begins + [total], 0)
+                    case .arrived(let bytes, _): heard.arrived += bytes
+                    }
+                }
+            }
+            _ = try await EngineFetch.$report.withValue(report) { try await checkouts.checkout(commit) }
+        }
+        try await check(["lz4==4.4.5 --hash=sha256:00"], in: "engines")
+        #expect(heard.withLock { $0.begins == [1237] && $0.arrived == 1237 })
+        try FileManager.default.createDirectory(at: bench.tools.appending(path: "python/cpython-3.13.9-macos"), withIntermediateDirectories: true)
+        try await check(["lz4==4.4.5 --hash=sha256:00", "nsz==5.0.0 --hash=sha256:01"], in: "others")
+        #expect(heard.withLock { $0.begins == [5] && $0.arrived == 5 })
     }
 
     @Test func theProgramsAnEngineStartsAreBroughtByTheHost() async throws {

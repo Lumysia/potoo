@@ -66,6 +66,10 @@ struct HostEngineRow: View {
     private var progress: Text? {
         if canBuild, engine.setting != .off, engine.engine.versions.isEmpty, engine.engine.problem == nil { return Text("Looking up its versions…") }
         guard canBuild, engine.isBehind, let chosen = engine.chosen else { return nil }
+        if let arrived = engine.engine.arrived, let total = engine.engine.total, total > 0 {
+            let amount = Text("Getting \(chosen.name)… \(arrived.formatted(.byteCount(style: .file, spellsOutZero: false))) of \(total.formatted(.byteCount(style: .file)))")
+            return engine.engine.timeLeft.map { Text("\(amount) · \(Text(verbatim: $0.leftLine))") } ?? amount
+        }
         if let arrived = engine.engine.arrived, arrived > 0 {
             return Text("Getting \(chosen.name)… \(arrived.formatted(.byteCount(style: .file))) so far.")
         }

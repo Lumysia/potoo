@@ -11,13 +11,13 @@ public struct GitHubReleases: Sendable {
             public var download: Download
 
             private enum CodingKeys: String, CodingKey {
-                case name, url = "browser_download_url", sha256 = "digest"
+                case name, url = "browser_download_url", sha256 = "digest", bytes = "size"
             }
 
             public init(from decoder: any Decoder) throws {
                 let container = try decoder.container(keyedBy: CodingKeys.self)
                 name = try container.decode(String.self, forKey: .name)
-                download = Download(url: try container.decode(String.self, forKey: .url), sha256: try container.decodeIfPresent(Digest.self, forKey: .sha256) ?? "")
+                download = Download(url: try container.decode(String.self, forKey: .url), sha256: try container.decodeIfPresent(Digest.self, forKey: .sha256) ?? "", bytes: try container.decodeIfPresent(Int64.self, forKey: .bytes))
             }
         }
 
