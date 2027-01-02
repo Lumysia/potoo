@@ -78,7 +78,8 @@ public actor PlaySessionsModule: PlaySessions {
         try await settleEvidence(blocking: request.title)
         let elsewhere = await presence.playingElsewhere(request.title)
         let listsFriends = await listsFriends(in: request.room)
-        let launch = try await LaunchPreparation.prepare(request, on: device, parts: parts, decisions: decisions, history: try await records(of: request.title), onlineIdentity: identity, friends: listsFriends ? await currentFriends() : [], ring: await ring?(), playingElsewhere: elsewhere)
+        let known = try await parts.me()?.person
+        let launch = try await LaunchPreparation.prepare(request, on: device, parts: parts, decisions: decisions, history: try await records(of: request.title), onlineIdentity: identity ?? known, friends: listsFriends ? await currentFriends() : [], ring: await ring?(), playingElsewhere: elsewhere)
         let plan = launch.plan
         let followed = launch.followed
         let connection: any EngineSession

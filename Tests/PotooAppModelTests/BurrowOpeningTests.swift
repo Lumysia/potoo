@@ -32,6 +32,7 @@ struct BurrowOpeningTests {
     }
 
     private static let player = PlayersModelTests.noor
+    private static let offline = LaunchRequest(title: FakeSamples.lanternValley.title, offline: true)
 
     private func started(_ door: Door, adjusting adjust: @escaping @MainActor @Sendable (inout AppServices) -> Void = { _ in }) async throws -> (PlayersModel, AppModel, TestStacks) {
         let stacks = TestStacks(players: [Self.player], adjusting: { services in
@@ -82,19 +83,61 @@ struct BurrowOpeningTests {
         #expect(door.tries == 2)
     }
 
-    @Test func playWaitsForTheIdentity() async throws {
+    @Test func aSyncingPlayersGameWaitsInSightAndStartsByItself() async throws {
         let door = Door()
         let (_, app, _) = try await started(door)
-        var answered = false
-        let playing = Task {
-            await app.play.play(FakeSamples.lanternValley.title)
-            answered = true
-        }
-        for _ in 0..<50 { await Task.yield() }
-        #expect(!answered)
+        let starting = Task { await app.play.start(Self.offline) }
+        try await eventually { app.presented == .identityOpening }
+        #expect(app.identity.canGoOn)
+        #expect(await app.services.sessions.current() == nil)
+        door.answer(.failure(.offline))
+        try await eventually { app.identity.openingFailure == .offline }
+        #expect(app.presented == .identityOpening)
         door.answer(.success(FakeBurrow.open()))
-        await playing.value
-        #expect(app.play.panel != nil || app.play.failure != nil || app.play.now != nil)
+        await app.identity.openAgain()
+        await starting.value
+        #expect(app.presented != .identityOpening)
+        #expect(app.play.failure == nil)
+        #expect(await app.services.sessions.current()?.title == Self.offline.title)
+    }
+
+    @Test func aWaitingGameCanStartWithoutTheIdentityOrNotAtAll() async throws {
+        let (_, app, _) = try await started(Door())
+        let given = Task { await app.play.start(Self.offline) }
+        try await eventually { app.presented == .identityOpening }
+        app.dismiss(.identityOpening)
+        await given.value
+        #expect(await app.services.sessions.current() == nil)
+        let starting = Task { await app.play.start(Self.offline) }
+        try await eventually { app.presented == .identityOpening }
+        app.identity.stopWaiting(goingOn: true)
+        await starting.value
+        #expect(await app.services.sessions.current()?.title == Self.offline.title)
+    }
+
+    @Test(arguments: [nil, SaveSyncChoice.thisDevice]) func aGameStartsAtOnceWhenSavesDoNotSync(_ choice: SaveSyncChoice?) async throws {
+        let (_, app, _) = try await started(Door()) { $0.saveSync = FakeSaveSync(SaveSyncState(choice: choice, offersICloud: true)) }
+        await app.play.start(Self.offline)
+        #expect(app.play.failure == nil)
+        #expect(await app.services.sessions.current()?.title == Self.offline.title)
+        #expect(!app.identity.isSettled)
+    }
+
+    @Test func aReplyOutlivesAFailedOpening() async throws {
+        let door = Door()
+        let notifier = FakeNotifier()
+        _ = await notifier.askPermission()
+        let (_, app, _) = try await started(door) { $0.system.notifier = notifier }
+        app.notices.wording = { _ in NoticeText(title: "", body: "") }
+        let fake = FakeBurrow()
+        let friend = try #require(fake.burrow.friends.directory.friends.first)
+        door.answer(.failure(.offline))
+        await app.answer(.reply("On my way"), link: AppRoute.chat(PersonRef(friend.id)).url, action: nil, overGame: false)
+        #expect(await notifier.posted.contains { $0.kind == .unsent })
+        try await eventually { app.presented == .identityOpening }
+        door.answer(.success(.ready(fake.burrow)))
+        await app.identity.openAgain()
+        try await eventually { fake.burrow.conversations.list.summaries[.pair(friend.id)]?.last?.content == .text("On my way") }
     }
 
     @Test func aMacKeepsOpeningAtLoginWhileTheIdentityOpens() async throws {

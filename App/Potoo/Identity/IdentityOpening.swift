@@ -26,6 +26,41 @@ struct IdentityOpening: View {
     }
 }
 
+/// Stands for what the player asked for until their identity is open, and goes away by itself then.
+struct IdentityOpeningSheet: View {
+    let identity: IdentityModel
+
+    var body: some View {
+        NavigationStack {
+            IdentityOpening(identity: identity)
+                .safeAreaInset(edge: .bottom) {
+                    if identity.canGoOn { goingOn }
+                }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { identity.stopWaiting() }
+                            .controllerFocus(isInBar: true, shape: .capsule) { identity.stopWaiting() }
+                    }
+                }
+                .controllerFocusGroup()
+        }
+        .presentationDetents([.medium])
+    }
+
+    private var goingOn: some View {
+        VStack(spacing: 12) {
+            Text("Once it’s open, Potoo checks whether another of your devices has a newer save.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button("Play Without Checking") { identity.stopWaiting(goingOn: true) }
+                .secondaryButton()
+                .controllerFocus(shape: .capsule) { identity.stopWaiting(goingOn: true) }
+        }
+        .padding()
+    }
+}
+
 struct IdentityOpeningRows: View {
     let identity: IdentityModel
 

@@ -2705,6 +2705,46 @@
         }
       }
     },
+    "Play Without Checking": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Prüfung spielen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jugar sin comprobar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jouer sans vérifier"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認せずにプレイ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不检查直接玩"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不檢查直接玩"
+          }
+        }
+      }
+    },
     "Potoo finds game files in these folders and their subfolders, however they’re arranged: NSP, XCI and NUP for Switch, and ISO, CSO, CHD, PBP and PKG for PSP. Updates and add-on content are matched to their games. Your files are never moved or changed.": {
       "localizations": {
         "de": {
@@ -8068,6 +8108,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "遊戲正在尋找連線對象…"
+          }
+        }
+      }
+    },
+    "Once it’s open, Potoo checks whether another of your devices has a newer save.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danach prüft Potoo, ob ein anderes deiner Geräte einen neueren Spielstand hat."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después, Potoo comprueba si otro de tus dispositivos tiene una partida guardada más reciente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo vérifie ensuite si un autre de vos appareils a une sauvegarde plus récente."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "そのあと、ほかのデバイスに新しいセーブデータがあるか確認します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随后 Potoo 会检查你的其他设备上是否有更新的存档。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隨後 Potoo 會檢查你的其他裝置上是否有較新的存檔。"
           }
         }
       }

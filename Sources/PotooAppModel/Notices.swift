@@ -209,6 +209,11 @@ public final class Notices {
         await post(.unsent(scope.map(burrow.conversations.list.title(of:))), thread: Self.unsentThread, link: scope.flatMap { AppRoute(chat: $0)?.url }, after: delay)
     }
 
+    /// Says that an answer given in a notification waits for Potoo to be opened.
+    func postUnsent() async {
+        await post(.unsent(nil), thread: Self.unsentThread, link: nil)
+    }
+
     func withdrawUnsent() async {
         await notifier.withdraw(Self.unsentThread)
     }

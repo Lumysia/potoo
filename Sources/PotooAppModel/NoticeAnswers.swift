@@ -40,7 +40,7 @@ extension AppModel {
             }
         case .markRead:
             guard let scope = route?.conversation else { return }
-            await act("mark-read") { burrow throws(BurrowError) in try await burrow.conversations.markRead(in: scope) }
+            await act("mark-read", tellsOfWait: false) { burrow throws(BurrowError) in try await burrow.conversations.markRead(in: scope) }
         case .accept:
             guard case .friend(let person)? = route, let id = PersonID(person) else { return }
             await act("accept") { burrow throws(BurrowError) in try await burrow.friends.accept(id) }
@@ -50,11 +50,23 @@ extension AppModel {
         }
     }
 
-    private func act(_ operation: String, _ work: (Burrow) async throws(BurrowError) -> Void) async {
+    private func act(_ operation: String, tellsOfWait: Bool = true, _ work: @escaping (Burrow) async throws(BurrowError) -> Void) async {
         guard let burrow = await identity.settled() else {
             Log("notices").problem("answer=\(operation) reason=\((identity.openingFailure ?? .noOnlineIdentity).logged)")
+            guard !identity.isSettled else { return }
+            if tellsOfWait, !handingOver.isInFront { await notices.postUnsent() }
+            Task {
+                guard await services.burrow.awaited(), let burrow = identity.burrow else { return }
+                await notices.withdrawUnsent()
+                await carryOut(operation, work, on: burrow)
+                await handingOver.finish()
+            }
             return
         }
+        await carryOut(operation, work, on: burrow)
+    }
+
+    private func carryOut(_ operation: String, _ work: (Burrow) async throws(BurrowError) -> Void, on burrow: Burrow) async {
         await handingOver.prepare()
         do {
             try await work(burrow)

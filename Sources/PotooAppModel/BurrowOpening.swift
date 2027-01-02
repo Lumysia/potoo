@@ -1,4 +1,5 @@
 import BurrowCore
+import Foundation
 import Observation
 import PotooInterface
 
@@ -14,6 +15,14 @@ public final class BurrowOpening {
     @ObservationIgnored private var attempt: Task<Void, Never>?
     @ObservationIgnored private var hasEnded = false
     private let open: Open?
+    private var waits: [Wait] = []
+
+    private struct Wait: Identifiable {
+        let id = UUID()
+        let answer: AsyncStream<Bool>.Continuation
+        let canGoOn: Bool
+        var isShown = false
+    }
 
     public init(_ opened: Opened) {
         self.opened = opened
@@ -43,9 +52,47 @@ public final class BurrowOpening {
         await settled()
     }
 
+    /// Whether the player sees that something they asked for waits for the opening.
+    public var isWaitShown: Bool { waits.contains(where: \.isShown) }
+
+    /// Whether what the player sees waiting can also go on without the identity.
+    public var canGoOn: Bool { waits.filter(\.isShown).allSatisfy(\.canGoOn) }
+
+    /// Waits on screen for something the player asked for, through a failure and until they try
+    /// again. Returns false when they gave it up. A wait too short to read isn't shown.
+    public func awaited(canGoOn: Bool = false, shownAfter grace: Duration = .milliseconds(300)) async -> Bool {
+        guard opened == nil else { return true }
+        guard !hasEnded else { return false }
+        let (answers, answer) = AsyncStream<Bool>.makeStream()
+        let wait = Wait(answer: answer, canGoOn: canGoOn)
+        waits.append(wait)
+        let watching = Task {
+            for await isOpen in Observations({ self.opened != nil }) where isOpen { break }
+            answer.yield(true)
+        }
+        let showing = Task {
+            try? await Task.sleep(for: grace)
+            guard !Task.isCancelled else { return }
+            if let index = waits.firstIndex(where: { $0.id == wait.id }) { waits[index].isShown = true }
+        }
+        defer {
+            watching.cancel()
+            showing.cancel()
+            waits.removeAll { $0.id == wait.id }
+        }
+        for await goesOn in answers { return goesOn }
+        return false
+    }
+
+    /// Answers everything that waits on screen: to go on without the identity, or not at all.
+    public func stopWaiting(goingOn: Bool = false) {
+        for wait in waits { wait.answer.yield(goingOn && wait.canGoOn) }
+    }
+
     /// Returns once nothing opens any more, so that what was opened can be closed.
     public func end() async {
         hasEnded = true
+        stopWaiting()
         await settled()
     }
 

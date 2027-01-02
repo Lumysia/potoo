@@ -95,6 +95,7 @@ public final class AppModel {
 
     public var presented: AppPresentation? {
         if isGuided() { return nil }
+        if services.burrow.isWaitShown { return .identityOpening }
         if let panel = play.panel { return .play(panel) }
         if identity.step != nil, opened != .me { return .identity }
         return opened
@@ -113,6 +114,7 @@ public final class AppModel {
         switch presentation {
         case .play: play.closePanel()
         case .identity: identity.cancel()
+        case .identityOpening: identity.stopWaiting()
         default: opened = nil
         }
     }
@@ -222,6 +224,7 @@ public final class AppModel {
         case .moment, .newMoment: section = .activity
         default: section = .friends
         }
+        opened = nil
         waitingToOpen?.cancel()
         waitingToOpen = Task { [weak self, identity] in
             for await isSettled in Observations({ identity.isSettled }) where isSettled { break }
