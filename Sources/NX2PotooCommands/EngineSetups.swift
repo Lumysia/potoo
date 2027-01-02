@@ -12,30 +12,30 @@ import Synchronization
 struct EngineAdapter: Sendable {
     let engine: EngineID
     let newest: @Sendable (_ shadersToKeep: EngineRelease?) async throws(Reason) -> EngineRelease
-    let setUp: @Sendable (_ setup: URL, _ output: URL) throws(Reason) -> any EngineBuilder
-    let released: @Sendable (_ releases: [EngineRelease], _ keys: String, _ output: URL, _ tools: HostTools) -> any EngineBuilder
+    let setUp: @Sendable (_ setup: URL, _ files: URL) throws(Reason) -> any EngineBuilder
+    let released: @Sendable (_ releases: [EngineRelease], _ keys: String, _ files: URL, _ tools: HostTools) -> any EngineBuilder
 
     static let all = [
         EngineAdapter(engine: NXNativeBuilder.id) { current throws(Reason) in
             try await NXNativeConfig.newest(of: NXNativeConfig.releases, withShadersOf: current)
-        } setUp: { setup, output throws(Reason) in
-            NXNativeBuilder(config: try .read(setup), root: output)
+        } setUp: { setup, files throws(Reason) in
+            NXNativeBuilder(config: try .read(setup), root: files)
         } released: { NXNativeBuilder(config: .released($0, keys: $1, root: $2, tools: $3), root: $2) },
         EngineAdapter(engine: MacNativeBuilder.id) { _ throws(Reason) in
             try await MacNativeConfig.newest(of: MacNativeConfig.releases)
-        } setUp: { setup, output throws(Reason) in
-            MacNativeBuilder(config: try .read(setup), root: output)
+        } setUp: { setup, files throws(Reason) in
+            MacNativeBuilder(config: try .read(setup), root: files)
         } released: { MacNativeBuilder(config: .released($0, keys: $1, root: $2, tools: $3), root: $2) },
         EngineAdapter(engine: S2ArmBuilder.id) { _ throws(Reason) in
             try await S2ArmConfig.newest(of: S2ArmConfig.releases)
-        } setUp: { setup, output throws(Reason) in
-            S2ArmBuilder(config: try .read(setup), root: output)
-        } released: { releases, keys, output, _ in S2ArmBuilder(config: .released(releases, keys: keys), root: output) },
+        } setUp: { setup, files throws(Reason) in
+            S2ArmBuilder(config: try .read(setup), root: files)
+        } released: { releases, keys, files, _ in S2ArmBuilder(config: .released(releases, keys: keys), root: files) },
         EngineAdapter(engine: PSPBuilder.id) { _ throws(Reason) in
             try await PSPConfig.newest(of: PSPConfig.releases)
-        } setUp: { setup, output throws(Reason) in
-            PSPBuilder(config: try .read(setup), root: output)
-        } released: { releases, _, output, _ in PSPBuilder(config: .released(releases), root: output) },
+        } setUp: { setup, files throws(Reason) in
+            PSPBuilder(config: try .read(setup), root: files)
+        } released: { releases, _, files, _ in PSPBuilder(config: .released(releases), root: files) },
     ]
 }
 
@@ -61,20 +61,20 @@ final class EngineSetups: Sendable {
     }
 
     private let home: URL
-    private let output: URL
     private let keys: URL?
     private let tools: HostTools
     private let adapters: [EngineAdapter]
     private let state = Mutex(State())
     private let asking = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
 
-    init(home: URL, output: URL, keys: URL?, tools: HostTools, adapters: [EngineAdapter] = EngineAdapter.all) {
+    init(home: URL, keys: URL?, tools: HostTools, adapters: [EngineAdapter] = EngineAdapter.all) {
         self.home = home
-        self.output = output
         self.keys = keys
         self.tools = tools
         self.adapters = adapters
     }
+
+    private var files: URL { EngineFolder.files(in: home) }
 
     func read(_ settings: LocalHostSettings?) throws(Reason) -> [EngineSetup] {
         var setups: [EngineSetup] = []
@@ -89,7 +89,7 @@ final class EngineSetups: Sendable {
         if let known = state.withLock({ $0.builders[adapter.engine] }), known.setup == setup, known.releases == releases {
             builder = known.builder
         } else {
-            builder = setup == nil ? adapter.released(releases, keys?.path ?? "", output, tools) : try adapter.setUp(folder.setup, output)
+            builder = setup == nil ? adapter.released(releases, keys?.path ?? "", files, tools) : try adapter.setUp(folder.setup, files)
             state.withLock { $0.builders[adapter.engine] = Known(setup: setup, releases: releases, builder: builder) }
         }
         let hasKeys = setup != nil || !builder.needsConsoleKeys || keys.map { FileManager.default.fileExists(atPath: $0.path) } == true

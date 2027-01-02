@@ -24,10 +24,10 @@ struct EngineSetupsTests {
                 asked.withLock { $0 += 1 }
                 kept.withLock { $0 = current?.version.commit }
                 return try answer.withLock { $0 }.get()
-            } setUp: { _, output throws(Reason) in
+            } setUp: { _, _ throws(Reason) in
                 Self.engine(["by-hand"])
             } released: { [self] _, _, _, _ in Self.engine(ready.withLock { $0 }) }
-            return EngineSetups(home: home, output: home, keys: keys, tools: HostTools(caches: home), adapters: [adapter])
+            return EngineSetups(home: home, keys: keys, tools: HostTools(caches: home), adapters: [adapter])
         }
 
         private static func engine(_ ready: Set<String>) -> TestEngine {
@@ -166,7 +166,7 @@ struct EngineSetupsTests {
         let home = FileManager.default.temporaryDirectory.appending(path: "engine-setups-\(UUID().uuidString)", directoryHint: .isDirectory)
         let engine = TestEngine("lantern", needsConsoleKeys: needsKeys)
         let adapter = EngineAdapter(engine: "lantern") { _ throws(Reason) in throw .offline } setUp: { _, _ throws(Reason) in engine } released: { _, _, _, _ in engine }
-        let setups = EngineSetups(home: home, output: home, keys: home.appending(path: "prod.keys"), tools: HostTools(caches: home), adapters: [adapter])
+        let setups = EngineSetups(home: home, keys: home.appending(path: "prod.keys"), tools: HostTools(caches: home), adapters: [adapter])
         #expect(try setups.read(nil).first?.missing == (needsKeys ? .consoleKeysNeeded : nil))
     }
 }

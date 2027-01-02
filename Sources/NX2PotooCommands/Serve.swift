@@ -43,6 +43,10 @@ struct Serve: AsyncParsableCommand {
         let report = ReportFile(url: places.home.appending(path: HostReport.fileName))
         try await places.waitForOutput()
         let builds = await places.holdOutput(report)
+        if running != nil {
+            let earlier = [places.output] + (places.app.map { [$0.output(of: LocalHostSettings())] } ?? [])
+            Log("host").attempt("take-in-engines") { try EngineFiles(home: places.home).takeIn(from: earlier) }
+        }
         let layout = HostLayout(root: places.output)
         let incoming = places.output.appending(path: BuildHostServer.incomingRoot)
         let configuration = BurrowConfiguration(

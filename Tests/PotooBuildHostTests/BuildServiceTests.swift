@@ -139,7 +139,7 @@ struct BuildServiceTests {
         await fixture.host.waitUntilIdle()
         let made = Set(try FileManager.default.contentsOfDirectory(atPath: fixture.root.path)).subtracting(["originals"])
         #expect(made.isSuperset(of: ["host.sqlite", "sources", "chunks"]))
-        #expect(made.subtracting(HostData.buildItems + HostData.engineItems) == [])
+        #expect(made.subtracting(HostData.buildItems) == [])
     }
 
     @Test func equalManifestsShareOneJob() async throws {

@@ -33,7 +33,7 @@ struct HostPlaces {
     }
 
     func engines() -> EngineSetups {
-        EngineSetups(home: home, output: output, keys: app?.consoleKeys, tools: (app ?? .potoo).tools)
+        EngineSetups(home: home, keys: app?.consoleKeys, tools: (app ?? .potoo).tools)
     }
 
     func host(engines: EngineSetups? = nil, transport: any HostTransport = PrintTransport(), pipelineArchives: Bool = false) throws -> BuildService {
