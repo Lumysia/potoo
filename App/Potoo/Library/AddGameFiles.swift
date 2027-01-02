@@ -14,7 +14,7 @@ private struct AddingFailure: ViewModifier {
     func body(content: Content) -> some View {
         content.question($model.failure, style: .alert) { reason in
             let needsSigning = reason.asksForCertificate && app.gameSigning != nil
-            return ChoiceList.failure(Text(reason.message), choices: needsSigning ? [Choice(id: "signing", title: Text("Set Up Game Signing")) { app.present(.gameSigning) }] : [])
+            return ChoiceList.failure(reason, choices: needsSigning ? [Choice(id: "signing", title: Text("Set Up Game Signing")) { app.present(.gameSigning) }] : [])
         }
     }
 }

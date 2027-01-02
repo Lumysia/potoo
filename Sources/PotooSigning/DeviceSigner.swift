@@ -54,12 +54,13 @@ public final class DeviceSigner: GameSigning {
             guard !isRequired else { return }
             identity = nil
         }
-        guard !game.isSigned(by: identity) else { return }
         guard isRequired else {
-            Log("signing").attempt("sign") { try game.sign(as: identity, at: now()) }
+            guard !game.isSigned(by: identity) else { return }
+            Log("signing").attempt("sign") { try game.sign(by: identity, at: now()) }
             return
         }
-        try game.sign(as: identity, at: now())
+        guard !game.isSigned(by: identity, as: app.identifier) else { return }
+        try game.sign(by: identity, as: app.identifier, at: now())
     }
 
     public func blocker(of game: GameBundle) -> Reason? {

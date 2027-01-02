@@ -150,12 +150,20 @@ extension Reason {
 extension View {
     func failureAlert(_ failure: Binding<Reason?>) -> some View {
         question(failure, style: .alert) { reason in
-            ChoiceList.failure(Text(reason.message))
+            ChoiceList.failure(reason)
         }
     }
 }
 
 extension ChoiceList {
+    /// What went wrong in the player's words, and below it in those of the system or program that failed.
+    static func failure(_ reason: Reason, choices: [Choice] = []) -> ChoiceList {
+        let message = String(localized: reason.message)
+        guard let error = reason.details["error"], !error.isEmpty, !message.contains(error) else { return failure(Text(message), choices: choices) }
+        let copy = Choice(id: "copy-error", title: Text("Copy Error")) { Pasteboard.copy(error, sensitive: false) }
+        return failure(Text(verbatim: "\(message)\n\n\(error)"), choices: choices + [copy])
+    }
+
     static func failure(_ message: Text, choices: [Choice] = []) -> ChoiceList {
         ChoiceList(id: "failure", title: Text("Couldn’t Finish"), message: message, choices: choices, startsOnCancel: true, cancelTitle: Text("OK"))
     }
