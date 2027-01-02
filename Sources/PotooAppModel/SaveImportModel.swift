@@ -99,7 +99,7 @@ public final class SaveImportModel {
         do {
             unpacked = try await unpack(item)
         } catch {
-            outcomes.append(failed(name, Reason(error)))
+            outcomes.append(failed(name, ZipFile.problem(error)))
             file(item, into: Self.notImportedFolder)
             return
         }

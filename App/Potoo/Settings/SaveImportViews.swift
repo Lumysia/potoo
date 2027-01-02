@@ -21,7 +21,8 @@ private struct SaveImportPresenter: ViewModifier {
     }
 
     private var outcomes: ChoiceList {
-        ChoiceList(id: "save-import", title: Text("Save Import"), message: Text(model.outcomes.map(\.text).joined(separator: "\n")), choices: [], startsOnCancel: true, cancelTitle: Text("OK"))
+        let errors = model.outcomes.compactMap(\.error)
+        return ChoiceList(id: "save-import", title: Text("Save Import"), message: Text(verbatim: model.outcomes.map { [$0.text, $0.error].compactMap(\.self).joined(separator: "\n") }.joined(separator: "\n")), choices: errors.isEmpty ? [] : [.copyError(errors.joined(separator: "\n"))], startsOnCancel: true, cancelTitle: Text("OK"))
     }
 }
 
@@ -91,6 +92,11 @@ private struct SaveImportQuestionView: View {
 }
 
 private extension SaveImportModel.Outcome {
+    /// The words of the system or program that failed.
+    var error: String? {
+        if case .failed(_, let reason) = self { reason.details["error"] } else { nil }
+    }
+
     var text: String {
         switch self {
         case .imported(let game, let player):

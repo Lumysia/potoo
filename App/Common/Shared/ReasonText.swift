@@ -109,6 +109,7 @@ extension Reason {
         case Reason.noModFound.code: "No mod was found there. A mod is a folder with a romfs or exefs folder inside, or a .zip file of one."
         case Reason.noPSPModFound.code: "No mod was found there. A mod for a PSP game is a texture pack, which is a folder with a textures.ini file inside, or a patch for its disc: one .ppf or .xdelta file. Either can be in a .zip file."
         case Reason.archiveUnreadable.code: "That file couldn’t be opened. Only .zip archives work here. Expand other archives first, then add the folder."
+        case Reason.archiveDamaged.code: "That .zip file is damaged or incomplete. If it’s still downloading, wait until it’s done, then try again."
         case Reason.modForAnotherGame.code: "“\(details["mod"] ?? "")” is made for another game."
         case Reason.modConflict.code: "“\(details["mod"] ?? "")” and “\(details["with"] ?? "")” both replace \(details["file"] ?? ""), so they can’t be on together. Turn one of them off first."
         case Reason.modDoesNotFit.code: "This mod is made for another version of this game."
@@ -160,8 +161,7 @@ extension ChoiceList {
     static func failure(_ reason: Reason, choices: [Choice] = []) -> ChoiceList {
         let message = String(localized: reason.message)
         guard let error = reason.details["error"], !error.isEmpty, !message.contains(error) else { return failure(Text(message), choices: choices) }
-        let copy = Choice(id: "copy-error", title: Text("Copy Error")) { Pasteboard.copy(error, sensitive: false) }
-        return failure(Text(verbatim: "\(message)\n\n\(error)"), choices: choices + [copy])
+        return failure(Text(verbatim: "\(message)\n\n\(error)"), choices: choices + [.copyError(error)])
     }
 
     static func failure(_ message: Text, choices: [Choice] = []) -> ChoiceList {
@@ -197,5 +197,11 @@ extension RoomCompatibility.Part {
         case .gameplayMods: "Your gameplay mods don’t match the room’s."
         case .roomProtocol: "Your Potoo plays together in a different way than the room’s. Update Potoo on both devices."
         }
+    }
+}
+
+extension Choice {
+    static func copyError(_ error: String) -> Choice {
+        Choice(id: "copy-error", title: Text("Copy Error")) { Pasteboard.copy(error, sensitive: false) }
     }
 }

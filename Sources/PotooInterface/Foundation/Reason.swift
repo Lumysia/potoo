@@ -256,7 +256,10 @@ extension Reason {
     /// A mod a friend shared has the name of another mod already on this device.
     public static let modNameTaken = declare("mod-name-taken")
     /// A picked file that is no archive the app can open.
+    /// The file is no `.zip`, and no other archive can be opened.
     public static let archiveUnreadable = declare("archive-unreadable")
+    /// A `.zip` that is broken or not all there; `error` is what the unpacking said.
+    public static let archiveDamaged = declare("archive-damaged")
 }
 
 /// Whether an action is offered, and if not, why.

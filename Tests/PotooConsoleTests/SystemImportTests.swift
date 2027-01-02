@@ -144,6 +144,11 @@ struct SystemImportTests {
         #expect(await files.state() == SystemFilesState(hasKeys: true, hasSystemData: true, systemVersion: "22.1.0"))
         await #expect(throws: Reason.notSystemSoftware) { try await files.importSystemData(from: empty) }
         await #expect(throws: Reason.archiveUnreadable) { try await files.importSystemData(from: other) }
+        let broken = folder.appendingPathComponent("broken.zip"), damaged = Reason.archiveDamaged.with(["error": "missingEndOfCentralDirectoryRecord"])
+        let whole = try Data(contentsOf: zip)
+        try whole.prefix(whole.count / 2).write(to: broken)
+        await #expect(throws: damaged) { try await files.importKeys(from: broken) }
+        await #expect(throws: damaged) { try await files.importSystemData(from: broken) }
         #expect(try FileManager.default.contentsOfDirectory(atPath: system.path) == ["sysdata"])
         #expect(try FileManager.default.contentsOfDirectory(atPath: system.appendingPathComponent("sysdata").path).sorted() == ["0100000000000802", "0100000000000809"])
     }

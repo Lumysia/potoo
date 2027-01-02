@@ -89,17 +89,18 @@ struct HandPlacedTests {
         let place = rig.mods.appendingPathComponent("Night.zip")
         try whole.prefix(whole.count / 2).write(to: place)
         try FileManager.default.moveItem(at: try rig.archive("Other.zip", ["atmosphere/contents/0100BBBB00020000/romfs/a.bin": "1"]), to: rig.mods.appendingPathComponent("Other.zip"))
+        try rig.write("Old.rar", "Rar!")
         try rig.write("Else/atmosphere/contents/0100BBBB00020000/romfs/a.bin", "1")
         await rig.workshop.look()
-        #expect(await rig.items() == ["Night.zip": .archiveUnreadable, "Other.zip": .modForAnotherGame.with(["mod": "Other"]), "Else": .modForAnotherGame.with(["mod": "Else"])])
+        #expect(await rig.items() == ["Night.zip": .archiveDamaged.with(["error": "missingEndOfCentralDirectoryRecord"]), "Old.rar": .archiveUnreadable, "Other.zip": .modForAnotherGame.with(["mod": "Other"]), "Else": .modForAnotherGame.with(["mod": "Else"])])
         #expect(try rig.names(in: rig.trash).isEmpty)
 
         try whole.write(to: place)
         await rig.workshop.look()
-        #expect(await rig.items().keys.sorted() == ["Else", "Night", "Other.zip"])
+        #expect(await rig.items().keys.sorted() == ["Else", "Night", "Old.rar", "Other.zip"])
         let other = try #require(await rig.workshop.items(for: Self.title).first { $0.entry.name.resolved() == "Other.zip" })
         try await rig.workshop.remove(other.id)
-        #expect(await rig.items().keys.sorted() == ["Else", "Night"])
+        #expect(await rig.items().keys.sorted() == ["Else", "Night", "Old.rar"])
     }
 
     @Test("an original left aside when the app was killed goes back and is added")

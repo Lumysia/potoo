@@ -84,7 +84,6 @@ extension WorkshopModule {
     }
 
     private func takeIn(file: URL, of title: TitleID) throws(Reason) {
-        guard ModSource.isArchive(file) || !ModSource.looksLikeArchive(file) else { throw .archiveUnreadable }
         let opened = try ModSource(file, scratch: scratch)
         defer { opened.discard() }
         let found = layout(of: title).mods(in: opened.folder)

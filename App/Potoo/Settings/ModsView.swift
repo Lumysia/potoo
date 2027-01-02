@@ -172,6 +172,7 @@ struct ModToggle: View {
             Text(verbatim: item.entry.name.resolved(for: Locale.preferredLanguages))
             if let problem = item.problem {
                 Text(problem.message)
+                if let error = problem.details["error"] { Text(verbatim: error) }
             } else if !model.fits(item) {
                 Text("Made for another version of this game")
             } else if let other = model.displacer(of: item) {
