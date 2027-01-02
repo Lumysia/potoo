@@ -44,7 +44,7 @@ struct IdentitySteps<Choose: View>: View {
 
 extension View {
     func identityAlerts(_ model: IdentityModel, closed: @escaping () -> Void = {}) -> some View {
-        question(model.failure.map(ChoiceList.failure), style: .alert) {
+        question(model.failure.map(\.choices), style: .alert) {
             model.failure = nil
             closed()
         }
@@ -62,11 +62,11 @@ private extension ChoiceList {
 }
 
 private extension IdentityModel.Failure {
-    var message: LocalizedStringResource {
+    var choices: ChoiceList {
         switch self {
-        case .wrongPhrase: "That recovery phrase isn’t right. Check every word and their order."
-        case .burrow(let error): error.message
-        case .device(let reason): reason.message
+        case .wrongPhrase: .failure(Text("That recovery phrase isn’t right. Check every word and their order."))
+        case .burrow(let error): .failure(error)
+        case .device(let reason): .failure(reason)
         }
     }
 }
