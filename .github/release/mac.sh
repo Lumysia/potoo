@@ -65,12 +65,7 @@ pack() {
 	sign "$app.app"
 	cp "$app.app/Contents/Info.plist" "$name.plist"
 
-	rm -rf disk
-	mkdir disk
-	ditto "$app.app" "disk/$app.app"
-	ln -s /Applications disk/Applications
-	hdiutil create -quiet -volname "$app" -srcfolder disk -format ULFO -fs APFS "$name.dmg"
-	chmod 644 "$name.dmg"
+	../.github/release/disk.sh "$app.app" "$name.dmg"
 }
 
 pack Potoo Potoo appcast.xml

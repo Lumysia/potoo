@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="460" viewBox="0 0 720 460">
+<defs>
+<linearGradient id="field" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFCF3"/><stop offset="1" stop-color="#FFF0DC"/></linearGradient>
+<linearGradient id="back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE3C6"/><stop offset="1" stop-color="#FFD9B5"/></linearGradient>
+<linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD3AE"/><stop offset="1" stop-color="#FFC59B"/></linearGradient>
+<linearGradient id="arrow" x1="280" y1="0" x2="440" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#C9F486"/><stop offset="1" stop-color="#6FD07A"/></linearGradient>
+<linearGradient id="left" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#267758"/><stop offset="1" stop-color="#134E48"/></linearGradient>
+<linearGradient id="right" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DAF987"/><stop offset="1" stop-color="#8EE67A"/></linearGradient>
+</defs>
+<rect width="720" height="460" fill="url(#field)"/>
+<path fill="url(#back)" d="M0 372 C150 318 300 342 430 364 C540 382 640 372 720 340 V460 H0Z"/>
+<path fill="url(#front)" d="M0 410 C130 402 240 366 360 366 C480 366 590 402 720 410 V460 H0Z"/>
+<g transform="translate(360 368) scale(0.085) translate(-510 -305)">
+<path fill="url(#left)" d="M513 310 C406 327 316 279 291 176 Q287 154 310 153 C432 148 511 192 526 298 Q528 306 513 310Z"/>
+<path fill="url(#right)" d="M493 311 C467 197 556 97 710 91 Q735 90 732 115 C719 250 627 327 493 311Z"/>
+</g>
+<path fill="url(#arrow)" stroke="url(#arrow)" stroke-width="24" stroke-linejoin="round" d="M294 172 H362 V136 L426 190 L362 244 V208 H294Z"/>
+</svg>
