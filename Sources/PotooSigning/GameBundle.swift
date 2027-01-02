@@ -17,8 +17,9 @@ public struct GameBundle: Sendable {
         (try? info()).flatMap { CodeSignature(of: root.appendingPathComponent($0.executable)) }
     }
 
-    public func isSigned(by identity: SigningIdentity?) -> Bool {
-        guard let info = try? info(), let signature = CodeSignature(of: root.appendingPathComponent(info.executable)), signature.seals(info.bytes, as: .info) else { return false }
+    /// `name` is the identifier the code has to be signed under; nil for its own.
+    public func isSigned(by identity: SigningIdentity?, as name: String? = nil) -> Bool {
+        guard let info = try? info(), let signature = CodeSignature(of: root.appendingPathComponent(info.executable)), signature.seals(info.bytes, as: .info), signature.identifier == name ?? info.identifier else { return false }
         let certificates = signature.certificates
         return identity.map { certificates.contains($0.certificate) } ?? certificates.isEmpty
     }
@@ -31,11 +32,11 @@ public struct GameBundle: Sendable {
 
     /// Signs what is inside first and the bundle's own program last, so an interrupted signing
     /// leaves the old signature's program, which says by itself that it has to be signed again.
-    public func sign(as identity: SigningIdentity?, at time: Date = Date()) throws(Reason) {
+    public func sign(by identity: SigningIdentity?, as name: String? = nil, at time: Date = Date()) throws(Reason) {
         let info = try info()
         let signer = CodeSigner(identity: identity, time: time)
         let seal = ResourceSeal(root: root, executable: info.executable, isDeep: isDeep, nested: try signNested(besides: info.executable, with: signer))
-        try signer.sign(root.appendingPathComponent(info.executable), identifier: info.identifier, info: info.bytes, resources: try seal.write())
+        try signer.sign(root.appendingPathComponent(info.executable), identifier: name ?? info.identifier, info: info.bytes, resources: try seal.write())
     }
 
     private struct Info {

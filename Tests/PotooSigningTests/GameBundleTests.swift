@@ -44,7 +44,7 @@ import Testing
         #expect(!bundle.isSigned(by: nil))
         #expect(bundle.team == nil)
 
-        try bundle.sign(as: signers.identity)
+        try bundle.sign(by: signers.identity)
 
         #expect(bundle.isSigned(by: signers.identity))
         #expect(!bundle.isSigned(by: nil))
@@ -62,7 +62,7 @@ import Testing
     @Test func theMessageSignsTheCodeDirectory() throws {
         let work = try Workspace()
         let framework = try work.framework()
-        try GameBundle(framework).sign(as: signers.identity)
+        try GameBundle(framework).sign(by: signers.identity)
         let signature = try signature(of: framework.appendingPathComponent("DmGame"))
         let directory = try #require(signature[.codeDirectory])
         let node = try DER.parse(Array(try #require(signature[.message]).dropFirst(8)))
@@ -81,11 +81,11 @@ import Testing
         let framework = try work.framework()
         let bundle = GameBundle(framework)
         let code = framework.appendingPathComponent("DmGame")
-        try bundle.sign(as: signers.identity)
+        try bundle.sign(by: signers.identity)
         let size = try MachO(code).size
         let next = TestSigners(team: "OTHER12345").identity
 
-        try bundle.sign(as: next)
+        try bundle.sign(by: next)
 
         #expect(bundle.isSigned(by: next))
         #expect(!bundle.isSigned(by: signers.identity))
@@ -97,7 +97,7 @@ import Testing
     @Test func theSealListsEveryFileButTheProgram() throws {
         let work = try Workspace()
         let framework = try work.framework()
-        try GameBundle(framework).sign(as: signers.identity)
+        try GameBundle(framework).sign(by: signers.identity)
         let seal = try #require(try PropertyListSerialization.propertyList(from: try Data(contentsOf: framework.appendingPathComponent("_CodeSignature/CodeResources")), format: nil) as? [String: Any])
         let files = try #require(seal["files"] as? [String: Any])
         let sealed = try #require(seal["files2"] as? [String: [String: Any]])
@@ -113,7 +113,7 @@ import Testing
         let identity = hasIdentity ? signers.identity : nil
         let bundle = GameBundle(app)
 
-        try bundle.sign(as: identity)
+        try bundle.sign(by: identity)
 
         #expect(bundle.isSigned(by: identity))
         #expect(bundle.team == (hasIdentity ? TestSigners.team : nil))
@@ -131,7 +131,7 @@ import Testing
         let framework = try work.framework()
         let cramped = TestCode.bytes(room: false)
         let code = try work.write(cramped, "DmGame.framework/DmGame")
-        #expect(throws: Reason.damagedFile.with(["code": "DmGame", "part": "no-room"])) { try GameBundle(framework).sign(as: signers.identity) }
+        #expect(throws: Reason.damagedFile.with(["code": "DmGame", "part": "no-room"])) { try GameBundle(framework).sign(by: signers.identity) }
         #expect(try Data(contentsOf: code) == cramped)
     }
 

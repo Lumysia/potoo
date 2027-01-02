@@ -18,6 +18,12 @@ import Testing
         #expect(try AppSignature.hasICloud(signature(["com.apple.developer.ubiquity-container-identifiers": ["iCloud.org.example.lantern"]])))
     }
 
+    @Test func theAppIsNamedAsItsProfileNamesIt() throws {
+        #expect(try AppSignature.identifier(signature(["application-identifier": "TEAM123456.org.example.lantern.TEAM123456"])) == "org.example.lantern.TEAM123456")
+        #expect(try AppSignature.identifier(signature(["application-identifier": "TEAM123456.*"])) == nil)
+        #expect(try AppSignature.identifier(signature(["application-identifier": "TEAM123456.org.example.*"])) == nil)
+    }
+
     @Test func aCopyWhoseSignatureCannotBeReadKeepsAskingICloud() {
         #expect(AppSignature.hasICloud(nil))
     }

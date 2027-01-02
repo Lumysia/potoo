@@ -17,8 +17,8 @@ private final class MemoryVault: IdentityVault {
     let signers = TestSigners.shared
     private let vault = MemoryVault()
 
-    private func signer(required: Bool = true, trusting trusted: [TestSigners] = [.shared], team: String? = TestSigners.team, now: Date = Date()) -> DeviceSigner {
-        DeviceSigner(isRequired: required, app: AppSignature(team: team, trusted: Set(trusted.map(\.certificate)), certificates: signers.issuers), vault: vault, now: { now })
+    private func signer(required: Bool = true, trusting trusted: [TestSigners] = [.shared], team: String? = TestSigners.team, app: String? = nil, now: Date = Date()) -> DeviceSigner {
+        DeviceSigner(isRequired: required, app: AppSignature(team: team, identifier: app, trusted: Set(trusted.map(\.certificate)), certificates: signers.issuers), vault: vault, now: { now })
     }
 
     private func kept(_ signers: TestSigners) -> KeptIdentity {
@@ -47,6 +47,21 @@ private final class MemoryVault: IdentityVault {
         #expect(vault.value != nil)
     }
 
+    @Test func aGameIsSignedUnderTheAppsNameAndAgainWhenItHasAnother() throws {
+        let work = try Workspace(), own = "org.example.potoo.TEAM123456"
+        let game = GameBundle(try work.framework()), code = game.url.appendingPathComponent("DmGame")
+        let earlier = signer(), signer = signer(app: own)
+        try earlier.keep(kept(signers))
+        try earlier.prepare(game)
+        #expect(CodeSignature(of: code)?.identifier == "org.example.lantern")
+        #expect(!game.isSigned(by: signers.identity, as: own))
+        try signer.prepare(game)
+        #expect(CodeSignature(of: code)?.identifier == own && game.isSigned(by: signers.identity, as: own))
+        let signed = try Data(contentsOf: code)
+        try signer.prepare(game)
+        #expect(try Data(contentsOf: code) == signed)
+    }
+
     @Test func aChangedInfoFileIsSignedAgain() throws {
         let work = try Workspace()
         let game = GameBundle(try work.framework())
@@ -63,7 +78,7 @@ private final class MemoryVault: IdentityVault {
     @Test func aGameSignedElsewhereRunsUntilItsCertificateIsNoLongerTrusted() throws {
         let work = try Workspace()
         let game = GameBundle(try work.framework())
-        try game.sign(as: signers.identity)
+        try game.sign(by: signers.identity)
         #expect(signer().blocker(of: game) == nil)
         #expect(signer(now: Date(timeIntervalSinceNow: 400 * 86_400)).blocker(of: game) == .signingCertificateNeeded)
         #expect(signer(trusting: [Self.renewed]).blocker(of: game) == .signingCertificateNeeded)
