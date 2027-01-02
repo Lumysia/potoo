@@ -7,7 +7,7 @@ import Synchronization
 import Testing
 
 @Suite(.timeLimit(.minutes(1))) struct NetworkStepTests {
-    private static let hasty = NetworkStep.Patience(silence: .milliseconds(600), look: .milliseconds(50), pauses: [.milliseconds(10), .milliseconds(10)])
+    private static let silence = Duration.milliseconds(600)
     private static let environment = ToolEnvironment(path: "/usr/bin:/bin")
 
     private final class Counter: Sendable {
@@ -15,28 +15,48 @@ import Testing
         func add(_ amount: Int64) { value.withLock { $0 += amount } }
     }
 
-    private static func inFolder(_ work: (URL) async throws -> Void) async throws {
+    /// Time that passes only when a test says so, so a busy machine makes no step look silent.
+    private final class Hands: Sendable {
+        private let time = Mutex(ContinuousClock.now)
+        var now: ContinuousClock.Instant { time.withLock { $0 } }
+        func advance(_ amount: Duration) { time.withLock { $0 += amount } }
+    }
+
+    private static func inFolder(at now: @escaping @Sendable () -> ContinuousClock.Instant = { [hands = Hands()] in hands.now }, _ work: (URL) async throws -> Void) async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "network-step-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        try await NetworkStep.$patience.withValue(hasty) { try await work(folder) }
+        try await NetworkStep.$patience.withValue(NetworkStep.Patience(silence: silence, look: .milliseconds(20), pauses: [.milliseconds(10), .milliseconds(10)], now: now)) { try await work(folder) }
     }
 
     @Test func aTransferThatWentSilentIsEndedAndTriedAgain() async throws {
-        try await Self.inFolder { folder in
-            let script = "echo try >> \(folder.path)/tries; echo part >> \(folder.path)/file; exec sleep 50"
-            let error = await #expect(throws: Reason.self) { try await NetworkStep(writes: [folder]).run("/bin/sh", ["-c", script], environment: Self.environment) }
+        try await Self.inFolder(at: { .now }) { folder in
+            let tries = Counter()
+            let error = await #expect(throws: Reason.self) {
+                try await NetworkStep(writes: [folder]).persist { () async throws(Reason) in
+                    tries.add(1)
+                    return try await Tool.output("/bin/sh", ["-c", "echo part >> \(folder.path)/file; exec sleep 50"], environment: Self.environment)
+                }
+            }
             #expect(error?.code == Reason.offline.code && error?.details["error"]?.isEmpty == false)
-            let tries = try String(contentsOf: folder.appending(path: "tries"), encoding: .utf8).split(separator: "\n")
-            #expect(tries.count == 3)
+            #expect(tries.value.withLock { $0 } == 3)
         }
     }
 
     @Test func aSlowTransferIsLeftAloneAndSaysWhatArrived() async throws {
-        try await Self.inFolder { folder in
-            let counter = Counter()
+        let hands = Hands()
+        try await Self.inFolder(at: { hands.now }) { folder in
+            let counter = Counter(), file = folder.appending(path: "file")
+            try Data().write(to: file)
+            let arriving = try FileHandle(forWritingTo: file)
             try await EngineFetch.$report.withValue({ counter.add($0) }) {
-                _ = try await NetworkStep(writes: [folder]).run("/bin/sh", ["-c", "for i in 1 2 3 4 5; do printf 12345 >> \(folder.path)/file; sleep 0.3; done"], environment: Self.environment)
+                try await NetworkStep(writes: [folder]).persist { () async throws(Reason) in
+                    for part in 1...5 {
+                        arriving.write(Data("12345".utf8))
+                        while counter.value.withLock({ $0 }) < part * 5 { guard (try? await Task.sleep(for: .milliseconds(5))) != nil else { throw .cancelled } }
+                        hands.advance(Self.silence * 2 / 3)
+                    }
+                }
             }
             #expect(counter.value.withLock { $0 } == 25)
             try await EngineFetch.$report.withValue({ counter.add($0) }) {
