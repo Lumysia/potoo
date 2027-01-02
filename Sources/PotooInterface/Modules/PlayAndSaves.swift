@@ -16,13 +16,10 @@ public struct LaunchRequest: Hashable, Sendable {
     public var title: TitleID
     /// The room to play in, where this device already has a seat.
     public var room: RoomRef?
-    /// Play Offline: no internet and no local wireless for this session.
-    public var offline: Bool
 
-    public init(title: TitleID, room: RoomRef? = nil, offline: Bool = false) {
+    public init(title: TitleID, room: RoomRef? = nil) {
         self.title = title
         self.room = room
-        self.offline = offline
     }
 }
 
@@ -33,31 +30,28 @@ public enum PlayAction: Hashable, Sendable {
     case unavailable(Reason)
     /// The game can't play with others on this device: start at once.
     case start(LaunchRequest)
-    /// Open the Play panel: Play Together or Play Offline, and Play where a mod needs the local network.
+    /// Open the Play panel: Play Together or Play Offline.
     case choose(PlayOptions)
 
     /// The one place the decision is made.
-    public static func decide(_ title: TitleID, launch: Availability, capabilities: Set<Capability>, services: Set<OnlineService> = [], modWantsLAN: Bool = false, onlineIdentity: PersonRef?) -> PlayAction {
+    public static func decide(_ title: TitleID, launch: Availability, capabilities: Set<Capability>, services: Set<OnlineService> = [], onlineIdentity: PersonRef?) -> PlayAction {
         if case .unavailable(let reason) = launch { return .unavailable(reason) }
         guard !capabilities.isDisjoint(with: [.onlineRooms, .localWireless]) else { return .start(LaunchRequest(title: title)) }
         let services = capabilities.contains(.onlineRooms) ? services : []
-        return .choose(PlayOptions(localNetwork: modWantsLAN ? LaunchRequest(title: title) : nil, offline: LaunchRequest(title: title, offline: true), together: onlineIdentity == nil ? .unavailable(.noOnlineIdentity) : .available, services: services))
+        return .choose(PlayOptions(offline: LaunchRequest(title: title), together: onlineIdentity == nil ? .unavailable(.noOnlineIdentity) : .available, services: services))
     }
 }
 
-/// The Play panel's choices.
+/// The Play panel's two choices.
 public struct PlayOptions: Hashable, Sendable {
-    /// Starts on the local network, outside any room; nil unless a mod that is on needs that.
-    public var localNetwork: LaunchRequest?
-    /// Starts with the network fully off, like airplane mode.
+    /// Starts outside any room, with the local network only, as a console without internet has it.
     public var offline: LaunchRequest
     /// Whether rooms can be opened or joined; without an online identity the panel offers to create one.
     public var together: Availability
     /// The official services a room for this game plays on its host.
     public var services: Set<OnlineService>
 
-    public init(localNetwork: LaunchRequest? = nil, offline: LaunchRequest, together: Availability, services: Set<OnlineService> = []) {
-        self.localNetwork = localNetwork
+    public init(offline: LaunchRequest, together: Availability, services: Set<OnlineService> = []) {
         self.offline = offline
         self.together = together
         self.services = services

@@ -82,7 +82,7 @@ private struct Device {
 
     /// The app is gone from the first frame on, and comes back when the game has ended.
     func play(_ saves: SavePlan, keys: String? = nil, overlays: [LaunchOverlay] = [], for time: Duration, until isDone: () async throws -> Bool = { false }, end: (Int32) throws -> Void) async throws -> Play {
-        let plan = SessionPlan(build: build, saves: saves, overlays: overlays, offline: true), clock = ContinuousClock()
+        let plan = SessionPlan(build: build, saves: saves, overlays: overlays), clock = ContinuousClock()
         let folder = SessionFolder(url: places.sessions.appendingPathComponent(plan.id.rawValue, isDirectory: true))
         var runtime: NxnativeRuntime? = self.runtime(keys: keys)
         weak let gone = runtime

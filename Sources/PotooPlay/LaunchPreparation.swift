@@ -37,7 +37,7 @@ struct LaunchPreparation: Sendable {
             }
         }
         let policy = await parts.saves.policy(of: request.title)
-        let plan = SessionPlan(build: build, userSlot: users.slot, users: users.users, settings: settings, saves: saves, overlays: overlays, online: online, onlineIdentity: onlineIdentity, friends: friends, offline: request.offline && request.room == nil, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser)
+        let plan = SessionPlan(build: build, userSlot: users.slot, users: users.users, settings: settings, saves: saves, overlays: overlays, online: online, onlineIdentity: onlineIdentity, friends: friends, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser)
         let followed = Followed(
             id: plan.id, slot: users.slot, title: request.title, gameBuild: build.artifact.gameBuild, request: build.request, runtime: runtime, room: online?.seats.room,
             gameName: await parts.library.item(request.title)?.entry.name.resolved() ?? request.title.rawValue,

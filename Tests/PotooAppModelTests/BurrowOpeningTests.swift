@@ -32,7 +32,7 @@ struct BurrowOpeningTests {
     }
 
     private static let player = PlayersModelTests.noor
-    private static let offline = LaunchRequest(title: FakeSamples.lanternValley.title, offline: true)
+    private static let offline = LaunchRequest(title: FakeSamples.lanternValley.title)
 
     private func started(_ door: Door, adjusting adjust: @escaping @MainActor @Sendable (inout AppServices) -> Void = { _ in }) async throws -> (PlayersModel, AppModel, TestStacks) {
         let stacks = TestStacks(players: [Self.player], adjusting: { services in

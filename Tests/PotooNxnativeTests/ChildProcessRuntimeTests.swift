@@ -23,7 +23,8 @@ import Testing
         #expect(environment.contains("DM_SAVE_SYNC=0"))
         #expect(environment.contains("DM_FPS_TARGET=30"))
         #expect(environment.contains("DM_FPS_HOLD=off"))
-        #expect(environment.contains("DM_NETWORK=off"))
+        #expect(environment.contains("DM_NETWORK=lan"))
+        #expect(environment.contains("DM_LAN_TUNNELS=10.0.0.0/8,"))
         #expect(environment.contains("DM_PSO_ARCHIVE=\(game.root.path)/caches/titles/0100000000010000/pso_archive"))
     }
 

@@ -48,7 +48,7 @@ extension StandIn {
 
     package func plan(_ steps: String, slot: UserSlot = .primary, users: [UserSlot: SessionUser]? = nil, saves: SavePlan = .localOnly) throws -> SessionPlan {
         try stage(steps)
-        return SessionPlan(build: build, userSlot: slot, users: users ?? [slot: SessionUser(name: "Ana")], saves: saves, offline: true)
+        return SessionPlan(build: build, userSlot: slot, users: users ?? [slot: SessionUser(name: "Ana")], saves: saves)
     }
 
     package func play(_ plan: SessionPlan, on runtime: any EngineRuntime, during event: (EngineEvent, any EngineSession) async throws -> Void = { _, _ in }) async throws -> [EngineEvent] {

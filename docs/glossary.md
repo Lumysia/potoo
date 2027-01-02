@@ -6,7 +6,7 @@ The core words of the interface in English and Simplified Chinese; [Japanese](gl
 |---|---|---|---|
 | The one main button | Play | 开始游戏 | Apple Games |
 | Play with others | Play Together | 一起玩 | Apple Games |
-| Play with the network off | Play Offline | 离线玩 | |
+| Play without a room or the internet | Play Offline | 离线玩 | |
 | The person's games | Library | 游戏库 | Apple Games |
 | A session others join | Room | 房间 | Nintendo (Mario Kart 8 Deluxe, Splatoon 3) |
 | Opening a room | Create Room | 创建房间 | Nintendo |
