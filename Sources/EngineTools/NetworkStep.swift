@@ -12,6 +12,7 @@ struct NetworkStep: Sendable {
         var silence: Duration = .seconds(120)
         var look: Duration = .seconds(1)
         var pauses: [Duration] = [.seconds(5), .seconds(15), .seconds(45)]
+        var now: @Sendable () -> ContinuousClock.Instant = { .now }
     }
 
     private final class Seen: Sendable {
@@ -66,10 +67,10 @@ struct NetworkStep: Sendable {
 
     /// Tells what arrives until nothing did for too long; false when it was ended before.
     private func follow(_ patience: Patience, _ seen: Seen) async -> Bool {
-        var last = ContinuousClock.now
-        while ContinuousClock.now - last < patience.silence {
+        var last = patience.now()
+        while patience.now() - last < patience.silence {
             guard (try? await Task.sleep(for: patience.look)) != nil else { return false }
-            if await tell(seen) { last = .now }
+            if await tell(seen) { last = patience.now() }
         }
         return true
     }
