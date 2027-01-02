@@ -155,9 +155,8 @@ struct AmiiboTests {
         for number in 0..<26 { _ = try await library.add("01230000\(String(format: "%04x", number))0702") }
         let menu = try #require(try await library.overlays(for: "0100000000009999", build: "build").first { $0.role == .amiiboMenu })
         let rows = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: menu.location)) as? [[String: Any]])
-        #expect(rows[0]["heading"] as? String == "The Made-Up Quest")
-        #expect(rows[1]["item"] as? String == "Quester.bin")
-        #expect(rows.count == 3 && rows[2]["menu"] as? String == "Made-Up Series")
-        #expect((rows[2]["rows"] as? [[String: Any]])?.count == 2)
+        #expect(rows[0]["item"] as? String == "Quester.bin")
+        #expect(rows.count == 2 && rows[1]["menu"] as? String == "More amiibo")
+        #expect((rows[1]["rows"] as? [[String: Any]])?.count == 2)
     }
 }

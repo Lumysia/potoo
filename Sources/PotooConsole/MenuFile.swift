@@ -38,7 +38,7 @@ enum MenuFile {
         switch title {
         case .name(let name): name
         case .letters(let first, let last): first == last ? first : "\(first)–\(last)"
-        case .forThisGame: "For This Game"
+        case .moreAmiibo: "More amiibo"
         case .others: "Others"
         }
     }
