@@ -4,15 +4,16 @@ import UniformTypeIdentifiers
 
 extension View {
     /// Says why a game couldn't be added, with the way to game signing where that is what is missing.
-    func addingFailure(of model: AddGameModel) -> some View { modifier(AddingFailure(model: model)) }
+    func addingFailure(of files: GameFilesModel, inFront: Bool) -> some View { modifier(AddingFailure(files: files, inFront: inFront)) }
 }
 
 private struct AddingFailure: ViewModifier {
-    @Bindable var model: AddGameModel
+    let files: GameFilesModel
+    let inFront: Bool
     @Environment(AppModel.self) private var app
 
     func body(content: Content) -> some View {
-        content.question($model.failure, style: .alert) { reason in
+        content.question(Binding(get: { inFront ? files.failure : nil }, set: { if inFront { files.failure = $0 } }), style: .alert) { reason in
             let needsSigning = reason.asksForCertificate && app.gameSigning != nil
             return ChoiceList.failure(reason, choices: needsSigning ? [Choice(id: "signing", title: Text("Set Up Game Signing")) { app.present(.gameSigning) }] : [])
         }
@@ -25,32 +26,36 @@ struct AddGameFilesText: View {
     }
 }
 
+/// Only on a device that can prepare games by itself: ask `GameFilesModel.endings` first. The sheet
+/// it was used in closes once the game is added.
 struct AddGameFilesButton: View {
-    let model: AddGameModel
-    let added: () -> Void
+    @Environment(AppModel.self) private var app
     @State private var isChoosing = false
 
-    private var types: [UTType] { model.fileEndings.compactMap { UTType(filenameExtension: $0) } }
+    private var files: GameFilesModel { app.gameFiles }
+
+    private var types: [UTType] { files.endings.compactMap { UTType(filenameExtension: $0) } }
 
     var body: some View {
         Button(action: choose) {
-            if model.isTakingFiles {
+            if files.isTakingFiles {
                 HStack {
                     ProgressView()
                     Text("Reading the Files…")
                 }
             } else {
-                Text("Choose Files…")
+                Text("Add Game from Files…")
             }
         }
         .controllerFocus(shape: .capsule, action: choose)
-        .disabled(model.isTakingFiles)
+        .disabled(files.isTakingFiles)
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: types, allowsMultipleSelection: true) { result in
-            guard case .success(let files) = result else { return }
+            guard case .success(let chosen) = result else { return }
+            let sheet = app.presented
             Task {
-                let opened = files.filter { $0.startAccessingSecurityScopedResource() }
+                let opened = chosen.filter { $0.startAccessingSecurityScopedResource() }
                 defer { for file in opened { file.stopAccessingSecurityScopedResource() } }
-                if await model.add(files) { added() }
+                if await files.add(chosen), let sheet { app.dismiss(sheet) }
             }
         }
     }

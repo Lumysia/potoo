@@ -30,9 +30,6 @@ struct AppCommands: Commands {
             Button("New Post") { app?.open(.newMoment) }
                 .keyboardShortcut("n")
                 .disabled(app == nil)
-            Button("Add Game…") { app?.open(.addGame) }
-                .keyboardShortcut("n", modifiers: [.command, .shift])
-                .disabled(app == nil)
             Button("Add Friend…") { app?.open(.addFriend(nil)) }
                 .keyboardShortcut("n", modifiers: [.command, .option])
                 .disabled(app == nil)
@@ -47,6 +44,9 @@ struct AppCommands: Commands {
             Button("Show Downloads") { app?.open(.downloads) }
                 .keyboardShortcut("l", modifiers: [.command, .option])
                 .disabled(app?.downloads.tasks.isEmpty != false)
+            Button("Build Hosts") { app?.open(.buildHosts) }
+                .keyboardShortcut("b", modifiers: [.command, .option])
+                .disabled(app == nil)
             Divider()
         }
         CommandMenu("Game") {

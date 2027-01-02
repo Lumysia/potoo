@@ -43,7 +43,7 @@ nonisolated public enum AppRoute: Hashable, Sendable {
     case me
     case game(TitleID)
     case downloads
-    case addGame
+    case buildHosts
     case addFriend(FriendCode?)
     case addBuildHost(FriendCode?)
     case newMoment
@@ -71,7 +71,7 @@ nonisolated public enum AppRoute: Hashable, Sendable {
         case ("group-chat", 1): self = .groupChat(GroupRef(path[0]))
         case ("room", 1): self = .room(RoomRef(path[0]))
         case ("downloads", 0): self = .downloads
-        case ("add-game", 0): self = .addGame
+        case ("build-hosts", 0): self = .buildHosts
         case ("add-friend", 0): self = .addFriend(nil)
         case ("add-friend", 1): self = .addFriend(try Self.friendCode(path[0]))
         case ("add-build-host", 0): self = .addBuildHost(nil)
@@ -96,7 +96,7 @@ nonisolated public enum AppRoute: Hashable, Sendable {
         case .me: Self.link("me")
         case .game(let title): Self.link("game", title.rawValue)
         case .downloads: Self.link("downloads")
-        case .addGame: Self.link("add-game")
+        case .buildHosts: Self.link("build-hosts")
         case .addFriend(let code): code.map { Self.link("add-friend", $0.description) } ?? Self.link("add-friend")
         case .addBuildHost(let code): code.map { Self.link("add-build-host", $0.description) } ?? Self.link("add-build-host")
         case .newMoment: Self.link("new-moment")
@@ -114,7 +114,7 @@ nonisolated public enum AppRoute: Hashable, Sendable {
 
     public var needsOnlineIdentity: Bool {
         switch self {
-        case .addGame, .addFriend, .addBuildHost, .newMoment, .bell, .devices, .moment, .join, .friend, .chat, .groupChat, .room: true
+        case .buildHosts, .addFriend, .addBuildHost, .newMoment, .bell, .devices, .moment, .join, .friend, .chat, .groupChat, .room: true
         case .section, .me, .game, .downloads, .play: false
         }
     }
@@ -122,14 +122,14 @@ nonisolated public enum AppRoute: Hashable, Sendable {
     public var actsAtOnce: Bool {
         switch self {
         case .play, .join: true
-        case .section, .me, .game, .downloads, .addGame, .addFriend, .addBuildHost, .newMoment, .bell, .devices, .moment, .friend, .chat, .groupChat, .room: false
+        case .section, .me, .game, .downloads, .buildHosts, .addFriend, .addBuildHost, .newMoment, .bell, .devices, .moment, .friend, .chat, .groupChat, .room: false
         }
     }
 
     public var friendCode: FriendCode? {
         switch self {
         case .addFriend(let code), .addBuildHost(let code): code
-        case .section, .me, .game, .downloads, .addGame, .newMoment, .bell, .devices, .moment, .play, .join, .friend, .chat, .groupChat, .room: nil
+        case .section, .me, .game, .downloads, .buildHosts, .newMoment, .bell, .devices, .moment, .play, .join, .friend, .chat, .groupChat, .room: nil
         }
     }
 

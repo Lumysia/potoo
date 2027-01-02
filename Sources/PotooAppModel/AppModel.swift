@@ -26,6 +26,7 @@ public final class AppModel {
     public var momentToShow: MomentID?
     public var messageToShow: FoundMessage?
     public let library: LibraryModel
+    public let gameFiles: GameFilesModel
     public let downloads: DownloadsModel
     public let play: PlayModel
     public let identity: IdentityModel
@@ -60,6 +61,7 @@ public final class AppModel {
         self.services = services
         hostPeople = BuildHostPeople(builds: services.buildClient)
         let library = LibraryModel(services: services)
+        gameFiles = GameFilesModel(services: services)
         self.library = library
         gameSigning = services.gameSigning.map { GameSigningModel(signing: $0) { await library.reload() } }
         let downloads = DownloadsModel(services: services)
@@ -154,7 +156,7 @@ public final class AppModel {
     private func leadsSomewhere(_ route: AppRoute) -> Bool {
         switch route {
         case .bell: bells.isOffered
-        case .section, .me, .game, .addGame, .addBuildHost, .downloads, .addFriend, .newMoment, .devices, .moment, .play, .join, .friend, .chat, .groupChat, .room: true
+        case .section, .me, .game, .buildHosts, .addBuildHost, .downloads, .addFriend, .newMoment, .devices, .moment, .play, .join, .friend, .chat, .groupChat, .room: true
         }
     }
 
@@ -180,9 +182,9 @@ public final class AppModel {
             section = .library
             paths[.library] = []
             present(.downloads(.library))
-        case .addGame:
+        case .buildHosts:
             section = .library
-            present(.addGame)
+            present(.buildHosts)
         case .addFriend(let code):
             section = .friends
             present(.addFriend(code))

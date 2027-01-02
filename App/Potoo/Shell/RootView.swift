@@ -60,6 +60,7 @@ struct RootView: View {
         #endif
         .launchFeedback(play, inFront: model.presented == nil)
         .callFailure(model.calls, inFront: model.presented == nil && !coversWithGame && model.calls?.watching == nil)
+        .addingFailure(of: model.gameFiles, inFront: model.presented == nil && !coversWithGame)
         .connectionTestQuestion(model.connectionTestAnswers, inFront: model.presented == nil)
         .presentationWindow()
     }
