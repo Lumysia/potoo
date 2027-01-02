@@ -11,6 +11,7 @@ struct LibraryView: View {
     @Environment(\.showChoices) private var showChoices
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.scenePhase) private var scenePhase
 
     private var isWide: Bool { width == .regular }
 
@@ -33,21 +34,18 @@ struct LibraryView: View {
             DownloadsToolbarItem(app: app, section: .library)
             if !model.isEmpty {
                 ToolbarItem {
-                    Button("Add Game", systemImage: BarItem.addGame.symbol, action: addGame)
-                        .controllerFocus(isInBar: true, shape: .circle, action: addGame)
+                    Button("Build Hosts", systemImage: BarItem.buildHosts.symbol, action: showHosts)
+                        .controllerFocus(isInBar: true, shape: .circle, action: showHosts)
                         .neutralTint()
                 }
-                .sheetOrigin(.addGame, in: origins)
+                .sheetOrigin(.buildHosts, in: origins)
             }
         }
         .controllerBar()
+        .task(id: scenePhase) { if scenePhase == .active { await model.reload() } }
         .presentsSheet(item: $getting) { offer in
             GetGameSheet(offer: offer) { plan in await model.get(plan) }.sheetSize()
         }
-    }
-
-    private func addGame() {
-        app.open(.addGame)
     }
 
     private var library: some View {
@@ -103,6 +101,15 @@ struct LibraryView: View {
                             Button("Build Hosts", action: showHosts)
                                 .controllerFocus(shape: .capsule, action: showHosts)
                         }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if !app.gameFiles.endings.isEmpty, model.filter == .all, model.searchText.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        AddGameFilesButton()
+                        AddGameFilesText()
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -172,7 +179,7 @@ struct LibraryView: View {
     }
 
     private func showHosts() {
-        app.open(.devices)
+        app.open(.buildHosts)
     }
 
     private var actions: GameActions {
@@ -258,9 +265,16 @@ struct NoGamesYet: View {
         } description: {
             Text("Games you add from a build host appear here.")
         } actions: {
-            Button("Add Game", action: add)
-                .buttonStyle(.borderedProminent)
-                .controllerFocus(isDefault: true, shape: .capsule, action: add)
+            if app.library.isEmpty {
+                Button("Build Hosts", action: showHosts)
+                    .buttonStyle(.borderedProminent)
+                    .controllerFocus(isDefault: true, shape: .capsule, action: showHosts)
+            } else {
+                Button("Library", action: showLibrary)
+                    .buttonStyle(.borderedProminent)
+                    .controllerFocus(isDefault: true, shape: .capsule, action: showLibrary)
+            }
+            if !app.gameFiles.endings.isEmpty { AddGameFilesButton() }
             if let players, players.guideWaits {
                 AsyncButton("Continue Setup") { await players.showGuide() }
                     .controllerFocus(shape: .capsule)
@@ -269,8 +283,12 @@ struct NoGamesYet: View {
         .controllerFocusGroup()
     }
 
-    private func add() {
-        app.open(.addGame)
+    private func showHosts() {
+        app.open(.buildHosts)
+    }
+
+    private func showLibrary() {
+        app.open(.section(.library))
     }
 }
 

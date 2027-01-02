@@ -3,6 +3,23 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
+struct BuildHostsSheet: View {
+    let model: BuildHostsModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            BuildHostsView(model: model)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                            .controllerFocus(isInBar: true) { dismiss() }
+                    }
+                }
+        }
+    }
+}
+
 struct BuildHostsView: View {
     @Environment(AppModel.self) private var app
     @State private var model: BuildHostsModel
@@ -37,6 +54,13 @@ struct BuildHostsView: View {
                     Text("Build folders are in Potoo’s Builds folder in the Files app.")
                 }
                 #endif
+            }
+            if !app.gameFiles.endings.isEmpty {
+                Section {
+                    AddGameFilesButton()
+                } footer: {
+                    AddGameFilesText()
+                }
             }
             #if os(macOS)
             if let thisMac = model.thisMac {

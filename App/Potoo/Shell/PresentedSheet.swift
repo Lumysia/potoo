@@ -32,6 +32,7 @@ private struct SheetPresenter: ViewModifier {
             PresentedSheet(sheet: sheet, app: app, profileOrigin: profileOrigin)
                 .launchFeedback(app.play, inFront: app.presented == sheet)
                 .callFailure(app.calls, inFront: app.presented == sheet && app.calls?.watching == nil)
+                .addingFailure(of: app.gameFiles, inFront: app.presented == sheet)
                 .connectionTestQuestion(app.connectionTestAnswers, inFront: app.presented == sheet)
         }
     }
@@ -61,10 +62,12 @@ private struct PresentedSheet: View {
         case .downloads:
             DownloadsView(app: app, showsDone: true)
                 .sheetSize()
-        case .addGame:
-            AddGameView(model: app.addGame(), hosts: app.identity.burrow.map(app.buildHosts))
-                .sheetSize()
-                .growsFrom(app.library.isEmpty ? nil : .addGame, in: origins)
+        case .buildHosts:
+            if let burrow = app.identity.burrow {
+                BuildHostsSheet(model: app.buildHosts(on: burrow))
+                    .sheetSize()
+                    .growsFrom(app.library.isEmpty ? nil : .buildHosts, in: origins)
+            }
         case .addFriend(let code):
             if let burrow = app.identity.burrow {
                 AddFriendView(model: app.friends(on: burrow), code: code)

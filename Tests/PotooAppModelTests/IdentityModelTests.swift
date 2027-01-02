@@ -12,9 +12,9 @@ struct IdentityModelTests {
     @Test func aFreshInstallIsLocalAndAddingAGameAsksForAnIdentityFirst() async throws {
         let app = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
         #expect(!app.identity.isOnline)
-        app.open(.addGame)
+        app.open(.buildHosts)
         #expect(app.identity.step == .choose)
-        #expect(app.presented != .addGame)
+        #expect(app.presented != .buildHosts)
 
         await app.identity.create(name: "Robin", deviceName: "Test Phone")
         guard case .saveRecoveryPhrase(let words) = app.identity.step else {
@@ -27,12 +27,12 @@ struct IdentityModelTests {
         #expect(!app.identity.canCancel)
         await app.identity.confirmRecoveryPhraseSaved()
         #expect(app.identity.step == nil)
-        #expect(app.presented == .addGame)
+        #expect(app.presented == .buildHosts)
     }
 
     @Test func aRecoveryPhraseNotSaidToBeSavedShowsAgainTheNextTime() async throws {
         let first = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
-        first.open(.addGame)
+        first.open(.buildHosts)
         await first.identity.create(name: "Robin", deviceName: "Test Phone")
         let shown = try #require(first.identity.step)
         let burrow = try #require(first.identity.burrow)
@@ -53,7 +53,7 @@ struct IdentityModelTests {
 
     @Test func wordsThatAreNoRecoveryPhraseAreSaidToBeWrong() async throws {
         let app = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
-        app.open(.addGame)
+        app.open(.buildHosts)
         app.identity.showRecovery()
         await app.identity.recover(phrase: "lantern harvest lantern", deviceName: "Test Phone")
         #expect(app.identity.failure == .wrongPhrase)
@@ -76,10 +76,10 @@ struct IdentityModelTests {
 
     @Test func cancellingGoesBackWithoutResuming() async throws {
         let app = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
-        app.open(.addGame)
+        app.open(.buildHosts)
         app.identity.cancel()
         #expect(app.identity.step == nil)
-        #expect(app.presented != .addGame)
+        #expect(app.presented != .buildHosts)
         #expect(!app.identity.isOnline)
     }
 
@@ -131,8 +131,8 @@ struct IdentityModelTests {
 
     @Test func anOnlineDeviceGoesStraightThrough() async throws {
         let app = AppModel(services: try await TestWorld.services(.standard, deviceClass: .mac))
-        app.open(.addGame)
+        app.open(.buildHosts)
         #expect(app.identity.step == nil)
-        #expect(app.presented == .addGame)
+        #expect(app.presented == .buildHosts)
     }
 }

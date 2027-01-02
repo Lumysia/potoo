@@ -85,13 +85,7 @@ struct InstallScreensTests {
         #expect(shelf.host.name == "Studio Mac")
         #expect(shelf.games.map(\.name) == ["Harbor Racers", "Lantern Valley"])
 
-        model.searchText = " lantern "
-        #expect(model.shown.map { $0.games.map(\.title) } == [[lantern.title]])
         #expect(model.sources(of: racers.title, first: shelf.host.id).count == 1)
-        model.searchText = "sundial"
-        #expect(model.isSearching && model.shown.isEmpty)
-        model.searchText = " "
-        #expect(!model.isSearching && model.shown == model.shelves)
 
         #expect(try await model.add(#require(model.sources(of: lantern.title, first: shelf.host.id).first).plan))
         #expect(await services.library.item(lantern.title)?.choice?.update == lantern.versions.last?.update)
@@ -106,10 +100,10 @@ struct InstallScreensTests {
         let world = FakeWorld()
         let device = try await FakeDevice.make(world: world, person: FakeScenario.player, deviceClass: .iPhone, cloud: FakeSaveCloud(), hosts: [])
         var services = TestWorld.services(on: device)
-        #expect(AddGameModel(services: services).fileEndings.isEmpty)
+        #expect(GameFilesModel(services: services).endings.isEmpty)
         services.gameFiles = FakeGameFiles(["lantern.game": lantern], in: world, client: device.client)
-        let model = AddGameModel(services: services)
-        #expect(model.fileEndings == ["game"])
+        let model = GameFilesModel(services: services)
+        #expect(model.endings == ["game"])
 
         #expect(await !model.add([URL(filePath: "/notes.game")]))
         #expect(model.failure == Reason.gameFileUnknown.with(["file": "notes.game"]))
@@ -117,8 +111,9 @@ struct InstallScreensTests {
         #expect(model.failure == nil)
         try await eventually { await services.installer.state(of: lantern.title).current != nil }
         #expect(await services.library.item(lantern.title)?.choice?.host.isPickedFiles == true)
-        await model.reload()
-        #expect(model.shelves.isEmpty)
+        let library = LibraryModel(services: services)
+        await library.reload()
+        #expect(library.shelves.isEmpty && library.games.map(\.id) == [lantern.title])
     }
 
     @Test func theDetailNamesTheVersionTheGameComesFrom() async throws {
@@ -513,8 +508,8 @@ struct InstallScreensTests {
         let add = AddGameModel(services: TestWorld.services(on: phone))
         await add.reload()
         #expect(add.shelves.first?.waiting == library.waiting)
-        add.searchText = "boat"
-        #expect(add.shown.first?.waiting.map(\.names) == [["Boats"]])
+        library.searchText = "boat"
+        #expect(library.waiting.map(\.names) == [["Boats"]])
     }
 
     private func phoneWithOtherHost(versions: [HostGame.Version], dlc: [HostGame.Content], adding: Bool = true) async throws -> (FakeDevice, PersonRef) {

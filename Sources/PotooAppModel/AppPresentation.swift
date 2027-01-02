@@ -16,7 +16,7 @@ public enum AppPresentation: Hashable, Identifiable, Sendable {
     case identityOpening
     case play(PlayModel.Panel)
     case downloads(AppSection)
-    case addGame
+    case buildHosts
     case addFriend(FriendCode?)
     case addBuildHost(FriendCode?)
     case newMoment

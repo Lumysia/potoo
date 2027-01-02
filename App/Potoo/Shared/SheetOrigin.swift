@@ -6,7 +6,7 @@ enum SheetOrigin: Hashable {
     case addFriend
     case newGroup
     case newMoment
-    case addGame
+    case buildHosts
     case playingNow
     case call
     case picture
