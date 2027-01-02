@@ -74,6 +74,18 @@ struct SaveImportTests {
         #expect(model.outcomes == [.imported(game: lantern.name.resolved(), player: TestWorld.player.name)])
     }
 
+    @Test func aZipThatIsNotAllThereSaysSo() async throws {
+        let world = try await FakeScenario.standard()
+        let model = SaveImportModel(services: TestWorld.services(on: world.device))
+        try FileManager.default.createDirectory(at: model.folder, withIntermediateDirectories: true)
+        try Data([0x50, 0x4B, 0x03, 0x04, 1, 2, 3]).write(to: model.folder.appendingPathComponent("Saves.zip"))
+
+        await model.pickUp()
+
+        #expect(model.outcomes == [.failed(item: "Saves.zip", .archiveDamaged.with(["error": "missingEndOfCentralDirectoryRecord"]))])
+        #expect(items(in: model, SaveImportModel.notImportedFolder) == ["Saves.zip"])
+    }
+
     @Test func aFolderWithNoSaveIsSetAside() async throws {
         let world = try await FakeScenario.standard()
         let model = SaveImportModel(services: TestWorld.services(on: world.device))

@@ -39,7 +39,7 @@ public actor ConsoleSystemFiles: SystemFiles {
     }
 
     private static func keys(in file: URL) throws -> Data {
-        if let zip = PickedZip(file) {
+        if let zip = try PickedZip(file) {
             let small = zip.files.filter { $0.size <= largestKeysFile }
             for file in small.filter({ $0.name.lowercased() == "prod.keys" }) + small.filter({ $0.name.lowercased().hasSuffix(".keys") }) {
                 let data = try zip.data(of: file)
@@ -78,7 +78,7 @@ public actor ConsoleSystemFiles: SystemFiles {
     }
 
     private static func unpack(_ source: URL, keys: ConsoleKeys, into staging: URL) throws -> Int {
-        guard let zip = PickedZip(source) else {
+        guard let zip = try PickedZip(source) else {
             guard (try? source.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) != false else { throw Reason.archiveUnreadable }
             return try contentArchives(in: source).count { try unpack(archive: $0, keys: keys, into: staging) }
         }

@@ -19,7 +19,7 @@ Potoo is young. Not every game runs, and some run with faults.
 - The button beside your picture in Library opens Build Hosts. It was Add Game, which listed the same games Library shows under Available from your hosts. On iPhone and iPad, Add Game from Files… is at the end of Library and on the Build Hosts page. On a Mac, Build Hosts is in the View menu (⌥⌘B).
 - Potoo shows your games as soon as it opens. Your online identity opens meanwhile, and Friends, Activity and Me say so until it is there, or why it couldn’t be opened, with Try Again. What you asked for meanwhile, such as joining a room, shows that it waits and goes on by itself.
 - Games start on an iPhone or iPad where Potoo was installed with a free Apple Account. Those already on the device are signed again by themselves.
-- When something fails, the message also shows the error itself, with Copy Error.
+- When something fails, the message also shows the error itself, with Copy Error. A .zip file that is damaged or still downloading is named as that when you add it.
 - A Mac that builds games gets through a bad connection when it fetches its engines: a transfer that went silent is ended and goes on from where it was. Settings shows how much has arrived, of how much and about how long the rest takes where the engine’s release says its size, and the error itself with Try Again when it fails.
 - A game folder added to a Mac is read at once. Games the Mac can't build yet are listed by name in the library and in setup, with what is missing: console keys, an engine that is off, or a file that can't be read.
 - A game controller reaches the bar above the tabs, with the running game, a call's Mute and Hang Up and what friends play: press down on the last thing on a page.

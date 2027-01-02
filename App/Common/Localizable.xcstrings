@@ -15939,6 +15939,46 @@
         }
       }
     },
+    "That .zip file is damaged or incomplete. If it’s still downloading, wait until it’s done, then try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese .zip-Datei ist beschädigt oder unvollständig. Falls sie noch geladen wird, warte, bis sie fertig ist, und versuche es dann erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese archivo .zip está dañado o incompleto. Si todavía se está descargando, espera a que termine y vuelve a intentarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce fichier .zip est endommagé ou incomplet. S’il est encore en cours de téléchargement, attendez qu’il soit terminé, puis réessayez."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この.zipファイルは破損しているか、不完全です。まだダウンロード中の場合は、完了してからもう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个 .zip 文件已损坏或不完整。如果还在下载，请等下载完成后再试一次。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個 .zip 檔案已損毀或不完整。如果還在下載，請等下載完成後再試一次。"
+          }
+        }
+      }
+    },
     "That file isn’t an amiibo.": {
       "localizations": {
         "de": {

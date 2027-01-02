@@ -16,18 +16,20 @@ struct ModSource {
             self.scratch = nil
             return
         }
+        let isZip = ZipFile.isZip(source)
+        guard isZip || !Self.isOtherArchive(source) else { throw .archiveUnreadable }
         let work = scratch.appendingPathComponent(UUID().uuidString, isDirectory: true)
         let inside = work.appendingPathComponent(source.deletingPathExtension().lastPathComponent, isDirectory: true)
         do {
             try FileManager.default.createDirectory(at: inside, withIntermediateDirectories: true)
-            if Self.isArchive(source) {
+            if isZip {
                 try FileManager.default.unzipItem(at: source, to: inside)
             } else {
                 try FileManager.default.copyItem(at: source, to: inside.appendingPathComponent(source.lastPathComponent))
             }
         } catch {
             try? FileManager.default.removeItem(at: work)
-            throw Self.isArchive(source) ? Reason.archiveUnreadable : Reason(error)
+            throw isZip ? ZipFile.problem(error) : Reason(error)
         }
         folder = inside
         self.scratch = work
@@ -38,12 +40,10 @@ struct ModSource {
     }
 
     static func looksLikeArchive(_ file: URL) -> Bool {
-        ["zip", "7z", "rar"].contains(file.pathExtension.lowercased()) || isArchive(file)
+        isOtherArchive(file) || ZipFile.isZip(file)
     }
 
-    static func isArchive(_ file: URL) -> Bool {
-        guard let handle = try? FileHandle(forReadingFrom: file) else { return false }
-        defer { try? handle.close() }
-        return (try? handle.read(upToCount: 4)) == Data([0x50, 0x4B, 0x03, 0x04])
+    private static func isOtherArchive(_ file: URL) -> Bool {
+        ["7z", "rar"].contains(file.pathExtension.lowercased())
     }
 }

@@ -27,7 +27,7 @@ public protocol SystemFiles: Sendable {
     /// Reads system data out of a folder or `.zip` holding the console's system software, replacing what
     /// was imported before only once the new data is complete. `consoleKeysNeeded` without keys,
     /// `consoleKeysTooOld` when the software is newer than the keys, `notSystemSoftware` when the
-    /// source holds none these keys open, `archiveUnreadable` when it is another kind of file.
+    /// source holds none these keys open, `archiveUnreadable` when it is another kind of file and `archiveDamaged` when it is a broken `.zip`.
     func importSystemData(from source: URL) async throws(Reason)
     func removeSystemData() async throws(Reason)
 }
