@@ -23,7 +23,6 @@ struct ConversationScreen: View {
     @Environment(\.profileOrigin) private var profileOrigin
     @Environment(\.isOnGlass) private var isInGameMenu
     @Environment(\.verticalSizeClass) private var height
-    @Environment(\.horizontalSizeClass) private var width
     @Environment(AppModel.self) private var app
     @Environment(PlayersModel.self) private var players
 
@@ -153,18 +152,9 @@ struct ConversationScreen: View {
 
     @ViewBuilder
     private var callBar: some View {
-        if let calls = app.calls, inviteChat != nil {
-            ChatCallBar(calls: calls, scope: scope, carriesCall: coversTabBar)
+        if let calls = app.calls {
+            ChatCallBar(calls: calls, scope: scope, canJoin: inviteChat != nil)
         }
-    }
-
-    /// On a small screen the chat hides the tab bar and the running call above it.
-    private var coversTabBar: Bool {
-        #if os(iOS)
-        width == .compact && height != .compact && !isInGameMenu
-        #else
-        false
-        #endif
     }
 
     private var openHeader: (() -> Void)? {

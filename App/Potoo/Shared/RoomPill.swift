@@ -21,11 +21,6 @@ private struct RoomPill: ViewModifier {
     #endif
 
     private static let widest: CGFloat = 420
-    #if os(macOS)
-    private static let carriesCall = false
-    #else
-    private static let carriesCall = true
-    #endif
 
     private var isShown: Bool {
         #if os(iOS)
@@ -35,14 +30,22 @@ private struct RoomPill: ViewModifier {
         #endif
     }
 
+    private func carriesCall(_ app: AppModel) -> Bool {
+        #if os(macOS)
+        false
+        #else
+        app.callSurface == .bar
+        #endif
+    }
+
     func body(content: Content) -> some View {
         content.toolbar {
             #if os(macOS)
-            if isShown, let calls = app?.calls, calls.call != nil {
+            if isShown, let app, app.callSurface == .bar, let calls = app.calls {
                 ToolbarItem(placement: .roomPill) { ToolbarCall(calls: calls) }
             }
             #else
-            if isShown, let app, app.play.now == nil, let calls = app.calls, calls.call != nil {
+            if isShown, let app, app.play.now == nil, app.callSurface == .bar, let calls = app.calls {
                 ToolbarItem(placement: .roomPill) {
                     CallBar(calls: calls, face: 26, isInBar: true) { app.present(.call) }
                         .frame(maxWidth: Self.widest)
@@ -51,7 +54,7 @@ private struct RoomPill: ViewModifier {
             #endif
             if isShown, let app, let now = app.play.now {
                 ToolbarItem(placement: .roomPill) {
-                    NowBar(now: now, badge: 28, showsDetail: true, carriesCall: Self.carriesCall, isInBar: true)
+                    NowBar(now: now, badge: 28, showsDetail: true, carriesCall: carriesCall(app), isInBar: true)
                         .padding(.horizontal, 6)
                         .frame(maxWidth: Self.widest)
                 }

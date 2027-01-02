@@ -10,6 +10,14 @@ nonisolated public enum FriendsDestination: Hashable, Sendable {
     case blocked
 }
 
+/// Where a running call stands in Potoo's window. It is one place at a time.
+nonisolated public enum CallSurface: Hashable, Sendable {
+    /// At the top of the call's own chat, while that is open.
+    case chat
+    /// In the bar that every page shares.
+    case bar
+}
+
 @Observable
 public final class AppModel {
     public var section = AppSection.home
@@ -23,6 +31,12 @@ public final class AppModel {
             if let messageToShow, friendsDestination != .chat(messageToShow.scope) { self.messageToShow = nil }
         }
     }
+    public var callSurface: CallSurface? {
+        guard let call = calls?.call else { return nil }
+        guard section == .friends, let scope = call.scope, friendsDestination == .chat(scope) else { return .bar }
+        return .chat
+    }
+
     public var momentToShow: MomentID?
     public var messageToShow: FoundMessage?
     public let library: LibraryModel

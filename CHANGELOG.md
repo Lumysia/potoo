@@ -37,7 +37,7 @@ Potoo is young. Not every game runs, and some run with faults.
 - Like, Comment and Share under a post are the same size and sit on one line.
 - In a call you can show the others the game you're playing, with its sound, from an iPhone, iPad or Mac, and watch what they play. macOS asks once whether Potoo may record the screen, and Potoo shows only the game's window. On iPhone and iPad a game added before this version needs an update first.
 - Friends in a room can talk to each other, before and during the game, and share their games there. The room shows who is talking before you join in, and in the voice its host can silence someone for everyone.
-- A call stays in reach wherever you are in Potoo: above the tabs, in a wide window's toolbar, beside the running game and first in the in-game menu, with Mute and Hang Up always there. Tap it to see everyone in the call, choose where the sound comes out and watch a shared game.
+- A call stays in reach wherever you are in Potoo: at the top of its own chat, above the tabs, in a wide window's toolbar, beside the running game and first in the in-game menu, with Mute and Hang Up always there. Tap it to see everyone in the call, choose where the sound comes out and watch a shared game.
 - A chat shows when its people are in a call and lets you join. A friend's profile has a Call button. On a Mac, a call rings in Potoo's window, and the menu bar has Mute and Hang Up during a call.
 - While you play on iPhone or iPad, a friend's picture appears over the game while they talk.
 - Someone who shares their game can let a viewer play along with their own controller. The game has to be built with an engine that takes guests.
