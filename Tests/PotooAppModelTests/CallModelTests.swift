@@ -9,6 +9,34 @@ import Testing
 @testable import PotooAppModel
 
 struct CallModelTests {
+    @Test func aCallStandsInItsOwnChatAndInTheSharedBarEverywhereElse() async throws {
+        let fake = FakeBurrow()
+        let friends = fake.burrow.friends.directory.friends
+        let (friend, other) = (try #require(friends.first).id, try #require(friends.last).id)
+        let voice = FakeVoice()
+        let app = AppModel(services: TestWorld.services(on: try await FakeScenario.standard().device, voice: voice))
+        let calls = try #require(app.calls)
+        let following = Task { await calls.follow() }
+        defer { following.cancel() }
+        app.section = .friends
+        app.friendsDestination = .chat(.pair(friend))
+        #expect(app.callSurface == nil)
+        await calls.join(.chat(.pair(friend)))
+        try await eventually { app.callSurface == .chat }
+        app.friendsDestination = .chat(.pair(other))
+        #expect(app.callSurface == .bar)
+        app.friendsDestination = nil
+        #expect(app.callSurface == .bar)
+        app.friendsDestination = .chat(.pair(friend))
+        app.section = .home
+        #expect(app.callSurface == .bar)
+        app.section = .friends
+        await calls.join(.room("lantern"))
+        try await eventually { app.callSurface == .bar }
+        voice.end(nil)
+        try await eventually { app.callSurface == nil }
+    }
+
     @Test func theCallAndItsGamesAreShownUntilItEnds() async throws {
         let scenario = try await FakeScenario.standard()
         let voice = FakeVoice(), games = FakeGameSharing()

@@ -61,7 +61,7 @@ private struct RoomAccessoryHost: ViewModifier {
 
     private var shown: Shown? {
         if let now = app.play.now { return height == .compact ? nil : .now(now) }
-        if app.calls?.call != nil { return height == .compact ? nil : .call }
+        if app.callSurface == .bar { return height == .compact ? nil : .call }
         guard section == .activity, !ActivityStyle.hasSidebar(width: width, isShort: height == .compact), let playing = friends?.activity.playingNow, !playing.isEmpty else { return nil }
         return .friends(playing)
     }
@@ -79,7 +79,7 @@ private struct RoomAccessory: View {
         Group {
             switch shown {
             case .now(let now):
-                NowBar(now: now, badge: isInline ? 28 : 36, showsDetail: !isInline, carriesCall: true)
+                NowBar(now: now, badge: isInline ? 28 : 36, showsDetail: !isInline, carriesCall: app.callSurface == .bar)
             case .call:
                 if let calls = app.calls {
                     CallBar(calls: calls, face: isInline ? 26 : 34, showsDetail: !isInline) { app.present(.call) }

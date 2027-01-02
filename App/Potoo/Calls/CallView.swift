@@ -224,12 +224,11 @@ struct CallButton: View {
     }
 }
 
-/// Says that someone is in this chat's call, or carries the running call where no other bar does.
+/// Shows this chat's call: its controls while this device is in it, or else who is and a way to join.
 struct ChatCallBar: View {
     let calls: CallModel
     let scope: Scope
-    /// Whether this chat covers the bar that shows a running call elsewhere.
-    let carriesCall: Bool
+    let canJoin: Bool
     @State private var people: [VoicePerson] = []
     @Environment(AppModel.self) private var app
 
@@ -237,10 +236,10 @@ struct ChatCallBar: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if carriesCall, calls.call != nil {
+            if calls.call?.scope == scope {
                 CallBar(calls: calls) { app.present(.call) }
                     .callBarShape()
-            } else if calls.call?.scope != scope, let first = others.first {
+            } else if canJoin, let first = others.first {
                 HStack(spacing: 10) {
                     HStack(spacing: 10) {
                         PersonIconView(person: PersonRef(first.person), size: 32)
@@ -273,30 +272,6 @@ struct ChatCallBar: View {
         return count > 1 ? Text("\(count) people are in a call") : Text("\(app.callName(of: first)) is in a call")
     }
 }
-
-#if os(iOS)
-extension View {
-    /// Carries the running call on a page that hides the tab bar, and with it the bar above that.
-    func carriesCall() -> some View { modifier(CallCarrier()) }
-}
-
-private struct CallCarrier: ViewModifier {
-    @Environment(AppModel.self) private var app
-    @Environment(\.verticalSizeClass) private var height
-
-    func body(content: Content) -> some View {
-        content.safeAreaBar(edge: .top, spacing: 0) {
-            VStack(spacing: 0) {
-                if height != .compact, let calls = app.calls, calls.call != nil {
-                    CallBar(calls: calls) { app.present(.call) }
-                        .callBarShape()
-                }
-            }
-            .animation(.smooth(duration: 0.25), value: app.calls?.call?.place)
-        }
-    }
-}
-#endif
 
 extension AppModel {
     /// The ringing call Potoo's window shows, one at a time.
