@@ -21,7 +21,7 @@ Potoo is young. Not every game runs, and some run with faults.
 - Games start on an iPhone or iPad where Potoo was installed with a free Apple Account. Those already on the device are signed again by themselves.
 - When something fails, the message also shows the error itself, with Copy Error. A .zip file that is damaged or still downloading is named as that when you add it.
 - A Mac that builds games gets through a bad connection when it fetches its engines: a transfer that went silent is ended and goes on from where it was. Settings shows how much has arrived, of how much and about how long the rest takes where the engine’s release says its size, and the error itself with Try Again when it fails.
-- A game folder added to a Mac is read at once. Games the Mac can't build yet are listed by name in the library and in setup, with what is missing: console keys, an engine that is off, or a file that can't be read.
+- A game folder added to a Mac is read at once. Games the Mac can't build yet are listed by name in the library and in setup, with what is missing: console keys, an engine that is off, or a file that can't be read. Other files with the same ending, such as a .zip with console keys or system software, are left out.
 - A game controller reaches the bar above the tabs, with the running game, a call's Mute and Hang Up and what friends play: press down on the last thing on a page.
 - A room no longer shows the wrong people as connected or talking after a short loss of connection.
 - Settings has a page for calls that tries out the speaker, the headphones and the connection to one of your devices or a friend, and shares the numbers.

@@ -28,6 +28,8 @@ public actor BuildService {
     var isUntidy = false
     /// The game files the last scan found and no engine has read, by path.
     var unread: [String: UnreadFile] = [:]
+    /// Files that only share an ending with games, as they were when looked into.
+    var others: Set<PackageFile> = []
     /// What the last scan logged, so that the next one says only what is new.
     var scanProblems: Set<String> = []
     /// Signals when an engine changed, which may have made it ready to read files.

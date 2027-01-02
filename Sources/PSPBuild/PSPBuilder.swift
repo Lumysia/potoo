@@ -23,6 +23,8 @@ public struct PSPBuilder: EngineBuilder {
         releases = ReleasedEngines(config.releases, in: root.appending(path: "ppsspp/engines"), named: "engine", environment: PSPConfig.environment, unpack: PSPRelease.unpacking)
     }
 
+    public func mayRead(_ file: PackageSource) -> Bool { PSPContents.mayBelong(file.url, to: file.format) }
+
     public func isGame(_ application: URL) -> Bool { false }
 
     public func isReady(_ commit: String) -> Bool { releases.existing(commit) != nil }

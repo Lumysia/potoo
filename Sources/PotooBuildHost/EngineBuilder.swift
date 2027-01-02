@@ -165,6 +165,10 @@ public protocol EngineBuilder: Sendable {
 
     var packageFormats: Set<PackageFormat> { get }
 
+    /// Whether a file of one of its formats can hold anything of a game, told without the engine
+    /// being ready. False keeps it out of the host's files, so a doubt is true.
+    func mayRead(_ file: PackageSource) -> Bool
+
     /// Whether one build at this commit takes all of these packages together. Layered: one of them
     /// has files that go over those of the version below it.
     func combines(_ packages: [PackageFormat], layered: Bool, at commit: String) -> Bool
@@ -212,6 +216,7 @@ public protocol EngineBuilder: Sendable {
 
 extension EngineBuilder {
     public var isUnmodified: Bool { false }
+    public func mayRead(_ file: PackageSource) -> Bool { true }
 
     public var needsConsoleKeys: Bool { false }
 
