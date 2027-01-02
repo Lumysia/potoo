@@ -126,7 +126,8 @@ public actor FakePlaySessions: PlaySessions {
         guard let build = await installer.state(of: title).current, let runtime = try? engines.runtime(for: build) else {
             return PlayAction.decide(title, launch: launch, capabilities: [], onlineIdentity: person)
         }
-        return PlayAction.decide(title, launch: launch, capabilities: await runtime.capabilities(of: build, on: device), services: await runtime.onlineServices(of: build), onlineIdentity: person)
+        let modWantsLAN = (try? await overlays.overlays(for: title, build: build.artifact.gameBuild))?.contains { $0.needs?.wantsLAN == true } ?? false
+        return PlayAction.decide(title, launch: launch, capabilities: await runtime.capabilities(of: build, on: device), services: await runtime.onlineServices(of: build), modWantsLAN: modWantsLAN, onlineIdentity: person)
     }
 
     public func liveSettings() async -> Set<SettingID> {

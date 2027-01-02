@@ -79,18 +79,36 @@ struct PlayPanelView: View {
         ])
     }
 
+    private var togetherButton: some View {
+        Button {
+            path.append(.together)
+        } label: {
+            Label("Play Together", systemImage: "person.2.fill")
+                .frame(maxWidth: .infinity)
+        }
+    }
+
     private var choices: some View {
         SettingsForm {
             Section {
                 EqualWidthStack {
-                    Button {
-                        path.append(.together)
-                    } label: {
-                        Label("Play Together", systemImage: "person.2.fill")
-                            .frame(maxWidth: .infinity)
+                    if panel.options.localNetwork == nil {
+                        togetherButton
+                            .buttonStyle(.borderedProminent)
+                            .controllerFocus(isDefault: true, shape: .capsule) { path.append(.together) }
+                    } else {
+                        AsyncButton {
+                            await play.playOnLocalNetwork()
+                        } label: {
+                            Label("Play", systemImage: "play.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controllerFocus(isDefault: true, shape: .capsule)
+                        togetherButton
+                            .secondaryButton()
+                            .controllerFocus(shape: .capsule) { path.append(.together) }
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controllerFocus(isDefault: true, shape: .capsule) { path.append(.together) }
                     AsyncButton {
                         await play.playOffline()
                     } label: {
