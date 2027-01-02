@@ -36340,46 +36340,6 @@
         }
       }
     },
-    "“%@” can’t be used in a room. Turn it off to join, or play without the room.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "„%@“ kann nicht in einem Raum verwendet werden. Deaktiviere den Mod, um beizutreten, oder spiele ohne den Raum."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "«%@» no se puede usar en una sala. Desactívalo para unirte, o juega sin la sala."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "« %@ » ne peut pas être utilisé dans un salon. Désactivez-le pour rejoindre, ou jouez sans le salon."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「%@」はルームでは使えません。オフにして参加するか、ルームを使わずにプレイしてください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%@”不能在房间里使用。关掉它再加入，或者不进房间直接玩。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「%@」不能在房間裡使用。關閉它再加入，或者不進房間直接玩。"
-          }
-        }
-      }
-    },
     "“%@” is made for another game.": {
       "localizations": {
         "de": {

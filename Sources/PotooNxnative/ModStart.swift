@@ -12,7 +12,6 @@ struct ModStart {
     var overlays: [LaunchOverlay]
     var plugins: [Plugin] = []
     var needs = ModNeeds()
-    var lanMod: String?
     var pluginsOff = false
     var notInBuild: [WorkshopEntryID] = []
 
@@ -41,11 +40,6 @@ struct ModStart {
             }
             start.plugins += code.map { Plugin(entry: entry, name: $0.location.lastPathComponent) }
             guard let overlay = own.first, let needs = overlay.needs else { continue }
-            if needs.wantsLAN {
-                start.needs.wantsLAN = true
-                start.lanMod = start.lanMod ?? name(of: overlay)
-                start.needs.lanTunnels += needs.lanTunnels.filter { !start.needs.lanTunnels.contains($0) }
-            }
             start.needs.keepsRunning = start.needs.keepsRunning || needs.keepsRunning
             start.needs.needsStorageCard = start.needs.needsStorageCard || needs.needsStorageCard || !needs.holdsSaveWhile.isEmpty
             start.needs.holdsSaveWhile += needs.holdsSaveWhile.filter { !start.needs.holdsSaveWhile.contains($0) }

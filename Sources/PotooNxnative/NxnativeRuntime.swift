@@ -78,7 +78,6 @@ public actor NxnativeRuntime: EngineRuntime {
             guard await knows(.vlanPorts, layout.code) else { throw Reason.engineTooOldForRooms }
         }
         var mods = ModStart.read(plan.overlays, build: plan.build.folder, prepared: !starter.runsInThisProcess)
-        if plan.online != nil, let mod = mods.lanMod { throw Reason.modNotInRooms.with(["mod": mod]) }
         let kinds = await saveKinds(of: plan.build)
         try await offThePool { [signer] () throws(Reason) in try layout.prepareCode(with: signer) }
         let facts = SessionFacts(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, commitBase: try saves.lastCommit(of: plan.build.title), created: Date())

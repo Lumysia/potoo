@@ -58,7 +58,7 @@ public actor FakePlaySessions: PlaySessions {
         if let room { online = try await self.online(in: room, with: compatibility) }
 
         let policy = await saves.policy(of: request.title)
-        let plan = SessionPlan(build: build, userSlot: slot, settings: resolved, saves: savePlan, overlays: laid, online: online, onlineIdentity: person, offline: request.offline, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser)
+        let plan = SessionPlan(build: build, userSlot: slot, settings: resolved, saves: savePlan, overlays: laid, online: online, onlineIdentity: person, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser)
         let session = try await runtime.start(plan)
         let name = await library.item(request.title)?.entry.name.resolved() ?? request.title.rawValue
         active = ActiveSession(id: plan.id, title: request.title, started: Date(), room: room, capabilities: await runtime.capabilities(of: build, on: device))
@@ -126,8 +126,7 @@ public actor FakePlaySessions: PlaySessions {
         guard let build = await installer.state(of: title).current, let runtime = try? engines.runtime(for: build) else {
             return PlayAction.decide(title, launch: launch, capabilities: [], onlineIdentity: person)
         }
-        let modWantsLAN = (try? await overlays.overlays(for: title, build: build.artifact.gameBuild))?.contains { $0.needs?.wantsLAN == true } ?? false
-        return PlayAction.decide(title, launch: launch, capabilities: await runtime.capabilities(of: build, on: device), services: await runtime.onlineServices(of: build), modWantsLAN: modWantsLAN, onlineIdentity: person)
+        return PlayAction.decide(title, launch: launch, capabilities: await runtime.capabilities(of: build, on: device), services: await runtime.onlineServices(of: build), onlineIdentity: person)
     }
 
     public func liveSettings() async -> Set<SettingID> {

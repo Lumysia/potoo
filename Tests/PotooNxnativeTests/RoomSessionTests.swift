@@ -14,7 +14,6 @@ import Testing
         let online = OnlineParameters(seat: 2, seats: SeatTable(room: "room", version: 2, seats: [host, mine]), services: [.nex], lan: VlanRelayTests.plan)
         var plan = try game.plan("frame go:next exit:0")
         plan.online = online
-        plan.offline = false
         await #expect(throws: Reason.engineTooOldForRooms, "an engine that doesn't name its ports would open the whole device to the room") { try await game.runtime.start(plan) }
         try game.engine(names: .vlanPorts)
         let session = try await game.runtime.start(plan)

@@ -20,8 +20,6 @@ public struct SessionPlan: Hashable, Sendable {
     public var onlineIdentity: PersonRef?
     /// The online identity's friends as the game's friend list; empty for a local-only player.
     public var friends: [SessionFriend]
-    /// Play Offline: the game gets no internet and no local wireless.
-    public var offline: Bool
     /// The game's user id policy, from the title's `SavePolicy`.
     public var userIDPolicy: UserIDPolicy
     /// The upper half of the console user id (16 hex digits) this game's save already names for
@@ -30,7 +28,7 @@ public struct SessionPlan: Hashable, Sendable {
     /// title's `SavePolicy`; nil lets `userIDPolicy` decide. The runtime ignores a malformed one.
     public var consoleUser: String?
 
-    public init(id: SessionID = .random(), build: InstalledBuild, userSlot: UserSlot = .primary, users: [UserSlot: SessionUser] = [:], settings: [SettingID: SettingValue] = [:], saves: SavePlan, overlays: [LaunchOverlay] = [], online: OnlineParameters? = nil, onlineIdentity: PersonRef? = nil, friends: [SessionFriend] = [], offline: Bool = false, userIDPolicy: UserIDPolicy = .perDevice, consoleUser: String? = nil) {
+    public init(id: SessionID = .random(), build: InstalledBuild, userSlot: UserSlot = .primary, users: [UserSlot: SessionUser] = [:], settings: [SettingID: SettingValue] = [:], saves: SavePlan, overlays: [LaunchOverlay] = [], online: OnlineParameters? = nil, onlineIdentity: PersonRef? = nil, friends: [SessionFriend] = [], userIDPolicy: UserIDPolicy = .perDevice, consoleUser: String? = nil) {
         self.id = id
         self.build = build
         self.userSlot = userSlot
@@ -41,7 +39,6 @@ public struct SessionPlan: Hashable, Sendable {
         self.online = online
         self.onlineIdentity = onlineIdentity
         self.friends = friends
-        self.offline = offline
         self.userIDPolicy = userIDPolicy
         self.consoleUser = consoleUser
     }

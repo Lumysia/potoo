@@ -118,7 +118,8 @@ enum LaunchEnvironment {
             .user: String(plan.userSlot.rawValue),
             .systemFolder: places.system.path,
             .romfs: layout.romfs.path,
-            .network: plan.offline ? "off" : "lan",
+            .network: "lan",
+            .lanTunnels: privateRanges,
         ]
         switches[.userUIDs] = DeviceUID.users(of: plan, device: deviceUID)
         switches[.addOnContent] = layout.addOnContent?.path
@@ -127,7 +128,6 @@ enum LaunchEnvironment {
         switches[.grownPipelines] = places.pipelineArchive(of: plan.build.title).path
         switches.merge(saves(plan, places: places, folder: folder)) { $1 }
         switches.merge(overlays(mods.overlays)) { $1 }
-        if mods.needs.wantsLAN, !mods.needs.lanTunnels.isEmpty, !plan.offline { switches[.lanTunnels] = mods.needs.lanTunnels.joined(separator: ",") }
         if mods.needs.needsStorageCard { switches[.storageCard] = storageCard(of: plan.build.title, slot: plan.userSlot, places: places).path }
         switches[.networkAccount] = plan.onlineIdentity.map(networkAccount)
         if picture(of: plan) != nil { switches[.picture] = folder.picture.path }
@@ -142,6 +142,7 @@ enum LaunchEnvironment {
         return settings.environment(plan.settings).filter { !owned.contains($0.key) }.merging(own) { $1 }
     }
 
+    static let privateRanges = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10"
     static let keepRunningSwitch = "DM_FOCUS_KEEP"
     static let guestLinesSwitch = "DM_DBG"
 
