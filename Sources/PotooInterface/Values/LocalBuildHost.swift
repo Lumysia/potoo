@@ -66,6 +66,11 @@ public struct EngineFolder: Hashable, Sendable {
         home.appendingPathComponent(rootName, isDirectory: true)
     }
 
+    /// What the host fetched of its engines: their versions and the clones those come from.
+    public static func files(in home: URL) -> URL {
+        home.appendingPathComponent("engine-files", isDirectory: true)
+    }
+
     /// Every engine that has a folder in `home`, by name.
     public static func all(in home: URL) -> [EngineFolder] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: root(in: home).path)) ?? []

@@ -26,7 +26,7 @@ struct GameFolderFollowerTests {
         let server = BuildHostServer(service: fixture.host, burrow: fake.burrow, incoming: home.appending(path: "incoming"), ownerFile: home.appending(path: "owner.json"))
         let reportFile = home.appending(path: HostReport.fileName)
         let places = HostPlaces(home: home, output: fixture.root)
-        let engines = EngineSetups(home: home, output: fixture.root, keys: nil, tools: HostTools(caches: home))
+        let engines = EngineSetups(home: home, keys: nil, tools: HostTools(caches: home))
         let following = Task { await GameFolderFollower(service: fixture.host, server: server, places: places, engines: engines, report: ReportFile(url: reportFile), settings: settings).run([]) }
 
         func folders() -> [GameFolderReport] {

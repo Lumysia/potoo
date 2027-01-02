@@ -5,7 +5,8 @@ import PotooInterface
 /// only the names the host gives its own files are ever deleted.
 public struct HostData: Sendable {
     public static let buildItems = ["host.sqlite", "host.sqlite-wal", "host.sqlite-shm", "sources", "chunks", "snapshots", "staged", "jobs", "incoming"]
-    public static let engineItems = ["nxnative", "macnative", "s2arm", "ppsspp", "engines", "engines-removed", "nxnative-shaders.json"]
+    /// What a host kept in its builds folder before it had `EngineFiles`.
+    static let engineItems = Array(EngineFiles.items.joined())
     static let lock = "in-use.json"
 
     let home: URL
@@ -30,8 +31,8 @@ public struct HostData: Sendable {
 
     public func contents() -> HostContents {
         HostContents(
-            engines: size(of: tools + items(Self.engineItems)),
-            settings: size(of: homeItems),
+            engines: size(of: tools + [engineFiles] + items(Self.engineItems)),
+            settings: size(of: homeItems.filter { $0.lastPathComponent != engineFiles.lastPathComponent }),
             builds: isOutputConnected ? size(of: items(Self.buildItems)) : nil
         )
     }
@@ -49,6 +50,8 @@ public struct HostData: Sendable {
         if (try? GamesFolder.isFree(home)) == true { try GamesFolder.remove(home) }
     }
 
+    private var engineFiles: URL { EngineFolder.files(in: home) }
+
     private var settingsFile: URL { home.appending(path: LocalHostSettings.fileName) }
 
     private var isInHome: Bool { GameFolderList.covers(home.path, output.path) }
@@ -60,9 +63,13 @@ public struct HostData: Sendable {
         return names.map { home.appending(path: $0) }.filter { !GameFolderList.covers($0.path, output.path) }
     }
 
+    static func hasWorked(in folder: URL) -> Bool {
+        [lock, "host.sqlite"].contains { GamesFolder.exists(folder.appending(path: $0)) }
+    }
+
     /// None where no host has worked, so a folder that only happens to use the same names is safe.
     private func items(_ names: [String]) -> [URL] {
-        guard [Self.lock, "host.sqlite"].contains(where: { GamesFolder.exists(output.appending(path: $0)) }) else { return [] }
+        guard Self.hasWorked(in: output) else { return [] }
         return names.map { output.appending(path: $0) }
     }
 

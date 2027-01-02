@@ -27,7 +27,8 @@ struct RemovalTests {
             try write("Caches/potoo/Cache.db")
             let output = output ?? "Support/potoo/BuildHost/Builds"
             for path in ["host.sqlite", "in-use.json", "chunks/a", "jobs/1/work"] { try write("\(output)/\(path)") }
-            for path in ["engines/abc/scripts", "macnative/repository/HEAD"] { try write("\(output)/\(path)", 100) }
+            try write("\(output)/engines/abc/scripts", 100)
+            try write("Support/potoo/BuildHost/engine-files/macnative/repository/HEAD", 100)
             return HostData(home: home, output: folder.appending(path: output, directoryHint: .isDirectory), tools: [tools])
         }
 
@@ -64,7 +65,7 @@ struct RemovalTests {
         try host.remove(builds: false)
         #expect(!host.exists)
         #expect(place.has("Support/potoo/BuildHost/Builds/chunks/a") && place.has("Support/potoo/BuildHost/Builds/host.sqlite"))
-        #expect(!place.has("Support/potoo/BuildHost/Builds/engines") && !place.has("Support/potoo/BuildHost/burrow"))
+        #expect(!place.has("Support/potoo/BuildHost/Builds/engines") && !place.has("Support/potoo/BuildHost/engine-files") && !place.has("Support/potoo/BuildHost/burrow"))
     }
 
     @Test func aChosenFolderKeepsEverythingTheHostDidNotMake() throws {
