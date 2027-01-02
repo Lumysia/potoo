@@ -1,8 +1,10 @@
 import Foundation
 import PotooBuildHost
 import PotooInterface
+import PSPBuild
 import Synchronization
 import Testing
+import ZIPFoundation
 
 @Suite(.timeLimit(.minutes(1)))
 struct GameFolderTests {
@@ -64,6 +66,28 @@ struct GameFolderTests {
 
         await fixture.host.use([EngineSetup(builder: engine, versions: version, setting: .off)])
         #expect(try await fixture.host.catalog().waiting == [WaitingGame(name: "Puzzle Game", reason: .engineOff.with(["engine": "Test Engine"]))])
+    }
+
+    @Test func aZipOfConsoleFilesIsNoGameOfAnEngineThatIsOff() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let games = fixture.root.appending(path: "games")
+        func zip(_ name: String, _ paths: [String]) throws {
+            let archive = try Archive(url: games.appending(path: name), accessMode: .create), data = Data("x".utf8)
+            for path in paths { try archive.addEntry(with: path, type: .file, uncompressedSize: Int64(data.count)) { _, _ in data } }
+        }
+        try FileManager.default.createDirectory(at: games, withIntermediateDirectories: true)
+        try zip("Keys-1.0.0.zip", ["title.keys", "prod.keys"])
+        try zip("Firmware.1.0.0.zip", ["89596b0248cd032837452611110074b1.nca", "6a310975542ccd4e31a869690026095c.cnmt.nca"])
+        let psp = PSPBuilder(config: PSPConfig(releases: [:]), root: fixture.root.appending(path: "psp"))
+        await fixture.host.use([EngineSetup(builder: psp, versions: [], setting: .off)])
+        for _ in 1...2 {
+            #expect(try await fixture.host.scan([games]) == [GameFolderReport(path: games.path, files: 0, games: 0, pending: 0, problem: nil)])
+            #expect(try await fixture.host.catalog().waiting == nil)
+        }
+        try zip("Lantern DLC.zip", ["PSP/GAME/ULUS10041/PARAM.SFO"])
+        try await fixture.host.scan([games])
+        #expect(try await fixture.host.catalog().waiting?.map(\.name) == ["Lantern DLC"])
     }
 
     @Test func aFileThatCantBeReadIsNamedWithWhatWentWrong() async throws {

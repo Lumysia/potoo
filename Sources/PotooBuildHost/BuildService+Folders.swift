@@ -31,7 +31,7 @@ extension BuildService {
         var pending: [(folder: Int, file: PackageFile, digest: String?)] = []
         var refused: [Int: Reason] = [:]
         for (index, folder) in folders.enumerated() where FolderPresence.of(folder) == .connected {
-            let found: [PackageFile]
+            var found: [PackageFile]
             do throws(Reason) {
                 found = try GameFolders.packages(in: folder, formats: formats, excluding: excluding + [layout.root])
             } catch {
@@ -40,7 +40,11 @@ extension BuildService {
             }
             let known = try library.reading { db in try SourceFileRow.filter(found.map(\.url.path).contains(Column("path"))).fetchAll(db) }
             let rows = Dictionary(known.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
-            try library.writing { db in
+            found = found.filter { file in
+                let isRead = rows[file.url.path].map { $0.size == file.size && $0.modified == file.modified && described.contains($0.digest) } ?? false
+                return isRead || mayBeGame(file)
+            }
+            try library.writing { [found] db in
                 try SourceFileRow.filter(Column("folder") == paths[index] && !found.map(\.url.path).contains(Column("path"))).deleteAll(db)
             }
             for file in found {
@@ -77,6 +81,15 @@ extension BuildService {
         logProblems(of: paths, refused: refused)
         wantShopArt.yield()
         return try reports(for: paths, waiting: [:], refused: refused)
+    }
+
+    private func mayBeGame(_ file: PackageFile) -> Bool {
+        guard !others.contains(file) else { return false }
+        let mayBe = engines.contains { engine in
+            engine.setup.builder.packageFormats.format(of: file.url.lastPathComponent).map { engine.setup.builder.mayRead(PackageSource(url: file.url, format: $0)) } ?? false
+        }
+        if !mayBe { others.insert(file) }
+        return mayBe
     }
 
     /// Whether reading the file now may end otherwise than the last time.
