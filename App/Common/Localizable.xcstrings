@@ -64942,6 +64942,46 @@
           }
         }
       }
+    },
+    "Potoo couldn’t ask every server that helps find people, so it can’t tell who has this code. Check your connection, VPN or proxy and try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo konnte nicht alle Server fragen, die beim Finden von Personen helfen, und weiß deshalb nicht, wem dieser Code gehört. Prüfe deine Verbindung, dein VPN oder deinen Proxy und versuche es erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo no ha podido preguntar a todos los servidores que ayudan a encontrar personas, así que no sabe de quién es este código. Comprueba tu conexión, tu VPN o tu proxy y vuelve a intentarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo n’a pas pu interroger tous les serveurs qui aident à trouver des personnes et ne sait donc pas à qui appartient ce code. Vérifiez votre connexion, votre VPN ou votre proxy, puis réessayez."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "人を探すためのサーバの一部に問い合わせできなかったため、このコードの持ち主を確認できません。接続、VPN、プロキシを確認して、もう一度お試しください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有帮忙找人的服务器没连上，所以 Potoo 没法确定这个好友码是谁的。请检查网络、VPN 或代理后再试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有協助找人的伺服器沒連上，所以 Potoo 無法確定這個代碼是誰的。請檢查網路、VPN 或代理伺服器後再試一次。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

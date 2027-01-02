@@ -44,7 +44,7 @@ struct IdentitySteps<Choose: View>: View {
 
 extension View {
     func identityAlerts(_ model: IdentityModel, closed: @escaping () -> Void = {}) -> some View {
-        question(model.failure.map { ChoiceList.failure(Text($0.message)) }, style: .alert) {
+        question(model.failure.map(ChoiceList.failure), style: .alert) {
             model.failure = nil
             closed()
         }
