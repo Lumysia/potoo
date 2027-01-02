@@ -95,6 +95,13 @@ public final class IdentityModel: Identifiable {
         await showUnsavedRecoveryPhrase()
     }
 
+    /// Whether what waits on screen for the identity can also go on without it.
+    public var canGoOn: Bool { opening?.canGoOn ?? false }
+
+    public func stopWaiting(goingOn: Bool = false) {
+        opening?.stopWaiting(goingOn: goingOn)
+    }
+
     /// Returns the Burrow once it is open; nil without an identity or when it couldn't be opened.
     @discardableResult
     public func settled() async -> Burrow? {

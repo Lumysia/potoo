@@ -12,6 +12,8 @@ nonisolated public enum GameConfirmation: Hashable, Sendable {
 public enum AppPresentation: Hashable, Identifiable, Sendable {
     case me
     case identity
+    /// What the player asked for waits until their identity is open.
+    case identityOpening
     case play(PlayModel.Panel)
     case downloads(AppSection)
     case addGame

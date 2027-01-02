@@ -197,8 +197,18 @@ private struct PlayTogetherView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
+        if app.identity.isSettled {
+            options
+        } else {
+            IdentityOpening(identity: app.identity)
+                .controllerFocusGroup()
+                .navigationTitle("Play Together")
+        }
+    }
+
+    private var options: some View {
         SettingsForm {
-            if case .unavailable(let reason) = panel.options.together {
+            if case .unavailable(let reason) = play.together {
                 Section {
                     Text(reason.message)
                     if reason.code == Reason.noOnlineIdentity.code {

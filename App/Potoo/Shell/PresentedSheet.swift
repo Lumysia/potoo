@@ -52,6 +52,9 @@ private struct PresentedSheet: View {
         case .identity:
             IdentitySheet(model: app.identity)
                 .sheetSize()
+        case .identityOpening:
+            IdentityOpeningSheet(identity: app.identity)
+                .sheetSize()
         case .play(let panel):
             PlayPanelView(panel: panel, play: app.play)
                 .sheetSize()

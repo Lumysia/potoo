@@ -57,9 +57,7 @@ public final class PlayModel {
         await services.sessions.play(title)
     }
 
-    /// Waits for the identity, which says whether the game runs on another device and who can play along.
     public func play(_ title: TitleID) async {
-        await services.burrow.settled()
         switch await action(for: title) {
         case .unavailable(let reason):
             failure = reason
@@ -72,7 +70,6 @@ public final class PlayModel {
     }
 
     public func playTogether(_ title: TitleID, inviting chat: InviteChat? = nil) async {
-        await services.burrow.settled()
         guard case .choose(let options) = await action(for: title) else {
             await play(title)
             return
@@ -88,6 +85,13 @@ public final class PlayModel {
             if case .choose = await action(for: game.id) { playable.append(game) }
         }
         return playable
+    }
+
+    /// Whether the panel's game can be played with others. An identity that opened after the panel
+    /// did counts.
+    public var together: Availability {
+        guard let panel else { return .unavailable(.noOnlineIdentity) }
+        return services.burrow.ready == nil ? panel.options.together : .available
     }
 
     public var hostedFriendRoom: RoomState? {
@@ -122,7 +126,7 @@ public final class PlayModel {
     }
 
     public func join(_ pass: RoomPass, as title: TitleID? = nil) async -> Reason? {
-        await services.burrow.settled()
+        guard await services.burrow.awaited() else { return nil }
         if await services.rooms.seated()?.id == pass.room {
             await showRoom(pass.room)
             return nil
@@ -276,6 +280,10 @@ public final class PlayModel {
     public func followPanel() async {
         let changes = services.rooms.changes()
         await reloadPanel()
+        if services.burrow.opened == nil {
+            for await isOpen in Observations({ self.services.burrow.opened != nil }) where isOpen { break }
+            await reloadPanel()
+        }
         for await change in changes {
             switch change {
             case .friendRooms: await reloadPanel()
@@ -287,7 +295,7 @@ public final class PlayModel {
 
     private func reloadPanel() async {
         await refreshHostedRoom()
-        guard let panel, panel.options.together.isAvailable else { return }
+        guard let panel, together.isAvailable else { return }
         let entries = await services.friendRoomEntries(for: panel.title)
         guard !Task.isCancelled, self.panel == panel else { return }
         friendRooms = entries
@@ -389,8 +397,15 @@ public final class PlayModel {
     }
 
     public func start(_ request: LaunchRequest) async {
-        guard launchTask == nil else { return }
+        guard launchTask == nil, await mayStart() else { return }
         failure = await launch(request)
+    }
+
+    /// Whether another device has a newer save or still runs the game is heard through the identity,
+    /// so a player whose saves sync waits for it unless they choose not to.
+    private func mayStart() async -> Bool {
+        guard services.burrow.opened == nil, let choice = await services.saveSync?.state().choice, choice != .thisDevice else { return true }
+        return await services.burrow.awaited(canGoOn: true)
     }
 
     private func launch(_ request: LaunchRequest) async -> Reason? {

@@ -96,7 +96,9 @@ public final class GameDetailModel {
     }
 
     private func followDevices() async {
+        let wasOpen = services.burrow.ready != nil
         guard let burrow = await services.burrow.settled() else { return }
+        if !wasOpen { await reload() }
         let kind = PerDeviceRecords<DeviceDetails>(DeviceDetails.self)
         let changes = burrow.data.changes(in: kind)
         deviceDetails = (try? await burrow.data.values(in: kind)) ?? [:]

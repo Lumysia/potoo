@@ -16,7 +16,7 @@ Potoo is young. Not every game runs, and some run with faults.
 
 ### All changes
 
-- Potoo shows your games as soon as it opens. Your online identity opens meanwhile, and Friends, Activity and Me say so until it is there, or why it couldn’t be opened, with Try Again.
+- Potoo shows your games as soon as it opens. Your online identity opens meanwhile, and Friends, Activity and Me say so until it is there, or why it couldn’t be opened, with Try Again. What you asked for meanwhile, such as joining a room, shows that it waits and goes on by itself.
 - Games start on an iPhone or iPad where Potoo was installed with a free Apple Account. Those already on the device are signed again by themselves.
 - When something fails, the message also shows the error itself, with Copy Error.
 - A Mac that builds games gets through a bad connection when it fetches its engines: a transfer that went silent is ended and goes on from where it was. Settings shows how much has arrived, and the error itself with Try Again when it fails.
