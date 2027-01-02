@@ -6,6 +6,7 @@ cd "$(dirname "$0")/../../out"
 check() {
 	local name=$1 image=$2 app=$RUNNER_TEMP/$1.app
 	hdiutil attach -quiet -nobrowse -mountpoint "$RUNNER_TEMP/disk" "$image"
+	for part in .DS_Store .VolumeIcon.icns .background.tiff Applications; do test -s "$RUNNER_TEMP/disk/$part"; done
 	ditto "$RUNNER_TEMP/disk/$name.app" "$app"
 	hdiutil detach -quiet "$RUNNER_TEMP/disk"
 	codesign --verify --deep --strict "$app"
