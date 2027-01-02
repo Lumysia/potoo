@@ -220,7 +220,7 @@ struct FriendsModelTests {
     @Test func aMistypedFriendCodeIsRefusedBeforeAnyLookup() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.friends(on: try #require(app.identity.burrow))
-        #expect(await model.lookUp(code: "not a code") == nil)
+        #expect(await model.codeFinder().found(by: "not a code") == nil)
         #expect(model.failure == .invalid)
     }
 }

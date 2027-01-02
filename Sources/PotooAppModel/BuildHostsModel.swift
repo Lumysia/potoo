@@ -119,9 +119,11 @@ public final class BuildHostsModel: BurrowActing {
         }
     }
 
-    public func lookUp(code text: String) async -> Found? {
-        guard let introduction = await perform({ () async throws(BurrowError) in try await self.burrow.friends.lookUp(typed: text) }) else { return nil }
-        return Found(introduction: introduction, standing: standing(of: introduction))
+    public func codeFinder() -> CodeFinder<Found> {
+        CodeFinder { [self] text in
+            await outcome { () async throws(BurrowError) in try await burrow.friends.lookUp(typed: text) }
+                .map { Found(introduction: $0, standing: standing(of: $0)) }
+        } fail: { [weak self] in self?.failure = $0 }
     }
 
     public func send(_ found: Found) async -> Found? {
