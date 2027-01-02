@@ -25,8 +25,8 @@ extension BuildService {
     @discardableResult
     public func scan(_ folders: [URL], excluding: [URL] = [], progress: (@Sendable ([GameFolderReport]) async -> Void)? = nil) async throws(Reason) -> [GameFolderReport] {
         let paths = folders.map { GameFolderList.normalized($0.path) }
-        try database.writing { db in try SourceFileRow.filter(!paths.contains(Column("folder"))).deleteAll(db) }
-        let described = Set(try database.reading { db in try String.fetchAll(db, sql: "SELECT digest FROM source") })
+        try library.writing { db in try SourceFileRow.filter(!paths.contains(Column("folder"))).deleteAll(db) }
+        let described = Set(try library.reading { db in try String.fetchAll(db, sql: "SELECT digest FROM source") })
         let formats = engines.reduce(into: Set<PackageFormat>()) { $0.formUnion($1.setup.builder.packageFormats) }
         var pending: [(folder: Int, file: PackageFile, digest: String?)] = []
         var refused: [Int: Reason] = [:]
@@ -38,9 +38,9 @@ extension BuildService {
                 refused[index] = error
                 continue
             }
-            let known = try database.reading { db in try SourceFileRow.filter(found.map(\.url.path).contains(Column("path"))).fetchAll(db) }
+            let known = try library.reading { db in try SourceFileRow.filter(found.map(\.url.path).contains(Column("path"))).fetchAll(db) }
             let rows = Dictionary(known.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
-            try database.writing { db in
+            try library.writing { db in
                 try SourceFileRow.filter(Column("folder") == paths[index] && !found.map(\.url.path).contains(Column("path"))).deleteAll(db)
             }
             for file in found {
@@ -129,17 +129,17 @@ extension BuildService {
     private func read(_ file: PackageFile, in folder: String, known: Digest?) async throws(Reason) -> Digest {
         if let known { return known }
         let digest = try await Self.hash(file.url)
-        try database.writing { db in
+        try library.writing { db in
             try SourceFileRow(path: file.url.path, folder: folder, size: file.size, modified: file.modified, digest: digest.rawValue).save(db)
         }
         return digest
     }
 
     private func keep(_ digest: Digest, named name: String, size: Int64) async throws(Reason) {
-        guard try database.reading({ db in try SourceRow.fetchOne(db, key: digest.rawValue) }) == nil else { return }
+        guard try library.reading({ db in try SourceRow.fetchOne(db, key: digest.rawValue) }) == nil else { return }
         let description = try await describe(digest, named: name)
         let row = SourceRow(digest: digest, size: size, name: name, description: description)
-        try database.writing { db in
+        try library.writing { db in
             if try SourceRow.fetchOne(db, key: digest.rawValue) == nil { try row.insert(db) }
         }
     }
@@ -149,7 +149,7 @@ extension BuildService {
     }
 
     private func reports(for folders: [String], waiting: [Int: Int], refused: [Int: Reason]) throws(Reason) -> [GameFolderReport] {
-        try database.reading { db in
+        try library.reading { db in
             try folders.enumerated().map { index, folder in
                 let known = try String.fetchAll(db, SourceFileRow.filter(Column("folder") == folder).select(Column("path")).order(Column("path")))
                 let missed = unread.keys.filter { GameFolderList.covers(folder, $0) }.sorted()
@@ -166,7 +166,7 @@ extension BuildService {
 
     func location(of source: Digest) throws(Reason) -> URL {
         if layout.sources.contains(source) { return try layout.sources.url(of: source) }
-        let files = try database.reading { db in try SourceFileRow.filter(Column("digest") == source.rawValue).order(Column("path")).fetchAll(db) }
+        let files = try library.reading { db in try SourceFileRow.filter(Column("digest") == source.rawValue).order(Column("path")).fetchAll(db) }
         guard let file = files.first(where: { FileManager.default.fileExists(atPath: $0.path) }) else {
             throw Reason.notFound.with(["source": source.rawValue])
         }
@@ -175,7 +175,7 @@ extension BuildService {
 
     func readableSources() throws(Reason) -> Set<String> {
         let frozen = (try? FileManager.default.contentsOfDirectory(atPath: layout.sources.folder.path)) ?? []
-        let files = try database.reading { db in try SourceFileRow.fetchAll(db) }
+        let files = try library.reading { db in try SourceFileRow.fetchAll(db) }
         let present = Dictionary(grouping: files, by: \.folder).filter { FolderPresence.of(URL(filePath: $0.key, directoryHint: .isDirectory)) == .connected }
         let inFolders = present.values.joined().filter { FileManager.default.fileExists(atPath: $0.path) }.map(\.digest)
         return Set(frozen.map { "sha256:" + $0 }).union(inFolders)
@@ -183,10 +183,10 @@ extension BuildService {
 
     func freeze(_ sources: Set<Digest>) throws(Reason) {
         for source in sources where !layout.sources.contains(source) {
-            let files = try database.reading { db in try SourceFileRow.filter(Column("digest") == source.rawValue).order(Column("path")).fetchAll(db) }
+            let files = try library.reading { db in try SourceFileRow.filter(Column("digest") == source.rawValue).order(Column("path")).fetchAll(db) }
             for file in files where FileManager.default.fileExists(atPath: file.path) {
                 if try layout.sources.add(URL(filePath: file.path)) == source { break }
-                try database.writing { db in try SourceFileRow.filter(key: file.path).deleteAll(db) }
+                try library.writing { db in try SourceFileRow.filter(key: file.path).deleteAll(db) }
             }
         }
     }

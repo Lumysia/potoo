@@ -222,4 +222,4 @@ Known leftovers, each with what would close it.
 - Ringing through LiveCommunicationKit hasn't run on a device. Check on an iPhone: a call while Potoo is in front and in the background, and answering and declining from the lock screen.
 - Files opened from the Files app or shared to Potoo aren't taken either.
 - `EngineFiles.takeIn` moves engines an earlier Potoo kept in the builds folder into the host's home. It is there for Macs that already run a build host and can go with 1.0.
-- Choosing another builds folder starts a new index there, so the host reads every game file once more and asks the shops for their art again; the games are named as not read yet meanwhile. Carrying what it knows of the game files over would close it.
+- `HostLibrary.takeOver` moves what an earlier Potoo knew of game files out of the builds' database, once per builds folder. It can go with 1.0, when the builds' database can also start without those tables.

@@ -8,6 +8,7 @@ public actor BuildService {
     var engines: [HostedEngine]
     let transport: any HostTransport
     let pipelineArchives: Bool
+    let library: DatabaseQueue
     let database: DatabaseQueue
     let outbox: OutboxSender<HostMessage>
     let log = Log("host")
@@ -51,7 +52,8 @@ public actor BuildService {
         (activityChanges, activityChanged) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
         (engineChanges, engineChanged) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
         (shopArtWanted, wantShopArt) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
-        self.database = try HostDatabase.open(at: layout.database)
+        self.library = try HostLibrary.open(layout)
+        self.database = try HostDatabase.open(layout, library: library)
         self.outbox = OutboxSender(HostMessage.table, in: database)
     }
 
@@ -59,7 +61,7 @@ public actor BuildService {
         let digest = try layout.sources.add(file.resolvingSymlinksInPath())
         let description = try await describe(digest, named: file.lastPathComponent)
         let row = SourceRow(digest: digest, size: try layout.sources.size(of: digest), name: file.lastPathComponent, description: description)
-        try database.writing { db in
+        try library.writing { db in
             if try SourceRow.fetchOne(db, key: digest.rawValue) == nil { try row.insert(db) }
         }
         try await findShopArt()
@@ -77,12 +79,12 @@ public actor BuildService {
     public func catalog(settings: [SettingDefinition] = []) async throws(Reason) -> HostCatalog {
         let next = try await nextBuilds()
         let readable = try readableSources()
-        let sources = try database.reading { db in try SourceRow.filter(Column("title") != nil).order(Column("title"), Column("version")).fetchAll(db) }.filter { readable.contains($0.digest) }
+        let sources = try library.reading { db in try SourceRow.filter(Column("title") != nil).order(Column("title"), Column("version")).fetchAll(db) }.filter { readable.contains($0.digest) }
         let art = try covers()
         let shopArt = try shopArt()
         let shown = try displayVersions()
-        let named = try database.reading { db in try Self.storedNames(db) }
-        let readers = try database.reading { db in try Self.readers(db) }
+        let named = try library.reading { db in try Self.storedNames(db) }
+        let readers = try library.reading { db in try Self.readers(db) }
         let offers = offers()
         let games = Dictionary(grouping: sources) { $0.title ?? "" }.sorted { $0.key < $1.key }.compactMap { title, rows -> HostGame? in
             guard let base = rows.last(where: { $0.kind == .base }) else { return nil }

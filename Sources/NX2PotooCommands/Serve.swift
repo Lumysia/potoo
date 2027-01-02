@@ -47,14 +47,14 @@ struct Serve: AsyncParsableCommand {
             let earlier = [places.output] + (places.app.map { [$0.output(of: LocalHostSettings())] } ?? [])
             Log("host").attempt("take-in-engines") { try EngineFiles(home: places.home).takeIn(from: earlier) }
         }
-        let layout = HostLayout(root: places.output)
+        let layout = places.layout
         let incoming = places.output.appending(path: BuildHostServer.incomingRoot)
         let configuration = BurrowConfiguration(
             folder: places.identities,
             secrets: .files,
             identityName: Self.identityName,
             network: NetworkOptions(proxy: try Self.proxy(proxy)),
-            fileRoots: [BurrowHostTransport.chunkRoot: layout.chunks.folder, BuildHostServer.incomingRoot: incoming]
+            fileRoots: BurrowHostTransport.fileRoots(layout).merging([BuildHostServer.incomingRoot: incoming]) { $1 }
         )
         let burrow: Burrow
         switch try await Burrow.open(configuration) {
@@ -71,7 +71,7 @@ struct Serve: AsyncParsableCommand {
         try await HostProfile.mark(burrow)
         try await burrow.data.register(DataKinds.all)
         let engines = places.engines()
-        let service = try places.host(engines: engines, transport: BurrowHostTransport(burrow: burrow, chunks: layout.chunks.folder), pipelineArchives: pipelineArchives)
+        let service = try places.host(engines: engines, transport: BurrowHostTransport(burrow: burrow, layout: layout), pipelineArchives: pipelineArchives)
         await service.readCompilers()
         let card = HostCard(person: burrow.identity.me.description, friendCode: try await burrow.friends.friendCode().description, name: name)
         try JSONEncoder().encode(card).write(to: places.home.appending(path: HostCard.fileName), options: .atomic)

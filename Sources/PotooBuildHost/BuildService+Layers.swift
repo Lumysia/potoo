@@ -13,7 +13,7 @@ extension BuildService {
 
     func layers(of manifest: BuildManifest) throws(Reason) -> [Digest] {
         guard let update = manifest.update else { return [] }
-        let rows = try database.reading { db in try SourceRow.filter(Column("title") == manifest.title.rawValue).order(Column("version"), Column("digest")).fetchAll(db) }
+        let rows = try library.reading { db in try SourceRow.filter(Column("title") == manifest.title.rawValue).order(Column("version"), Column("digest")).fetchAll(db) }
         guard let top = rows.first(where: { $0.digest == update.rawValue }), top.isLayered, let base = rows.first(where: { $0.digest == manifest.base.rawValue }) else { return [] }
         let readable = try readableSources()
         return Self.layers(under: top, over: base, among: rows.filter { readable.contains($0.digest) }).map { Digest($0.digest) }

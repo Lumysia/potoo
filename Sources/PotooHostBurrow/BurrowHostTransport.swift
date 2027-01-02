@@ -5,14 +5,20 @@ import PotooBurrow
 import PotooInterface
 
 public struct BurrowHostTransport: HostTransport {
-    public static let chunkRoot = "chunks"
+    private static let chunkRoot = "chunks"
+    private static let imageRoot = "images"
+
+    /// The folders files are offered from, by the names Burrow keeps for them.
+    public static func fileRoots(_ layout: HostLayout) -> [String: URL] {
+        [chunkRoot: layout.chunks.folder, imageRoot: layout.images.folder]
+    }
 
     let burrow: Burrow
-    let chunks: URL
+    let roots: [String: URL]
 
-    public init(burrow: Burrow, chunks: URL) {
+    public init(burrow: Burrow, layout: HostLayout) {
         self.burrow = burrow
-        self.chunks = chunks.standardizedFileURL
+        roots = Self.fileRoots(layout)
     }
 
     public func deliver(kind: String, payload: Data, files: [URL], to person: PersonRef) async throws(Reason) {
@@ -53,9 +59,11 @@ public struct BurrowHostTransport: HostTransport {
     }
 
     func location(of file: URL) throws(Reason) -> FileLocation {
-        let root = chunks.path.hasSuffix("/") ? chunks.path : chunks.path + "/"
         let path = file.standardizedFileURL.path
-        guard path.hasPrefix(root) else { throw Reason.notFound.with(["file": file.lastPathComponent]) }
-        return FileLocation(root: Self.chunkRoot, path: String(path.dropFirst(root.count)))
+        for (name, folder) in roots {
+            let folder = folder.standardizedFileURL.path, root = folder.hasSuffix("/") ? folder : folder + "/"
+            if path.hasPrefix(root) { return FileLocation(root: name, path: String(path.dropFirst(root.count))) }
+        }
+        throw Reason.notFound.with(["file": file.lastPathComponent])
     }
 }

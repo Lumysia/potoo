@@ -19,6 +19,10 @@ public struct ContentStore: Sendable {
         return FileManager.default.fileExists(atPath: url.path)
     }
 
+    func existing(_ digest: Digest) throws(Reason) -> URL? {
+        contains(digest) ? try url(of: digest) : nil
+    }
+
     public func size(of digest: Digest) throws(Reason) -> Int64 {
         try Self.size(of: try url(of: digest))
     }

@@ -18,7 +18,7 @@ struct PackageFormatTests {
         let root = FileManager.default.temporaryDirectory.appending(path: "formats-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
         let old = TestEngine("old-engine", packageFormats: [.nsp, .xci]), new = TestEngine("new-engine")
-        let host = try BuildService(layout: HostLayout(root: root.appending(path: "host")), engines: [old, new].map(HostFixture.setup), transport: RecordingTransport())
+        let host = try BuildService(layout: HostLayout(root: root.appending(path: "host"), home: root.appending(path: "host")), engines: [old, new].map(HostFixture.setup), transport: RecordingTransport())
         let games = root.appending(path: "games")
         try FileManager.default.createDirectory(at: games, withIntermediateDirectories: true)
         try Data("0100000000010000 base 0".utf8).write(to: games.appending(path: "Puzzle.nsp"))
@@ -36,7 +36,7 @@ struct PackageFormatTests {
         let root = FileManager.default.temporaryDirectory.appending(path: "formats-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
         let kite = TestEngine("kite-engine", packageFormats: [PackageFormat("kite-disc", endings: ["disc", "box"])]), gull = TestEngine("gull-engine", packageFormats: [PackageFormat("gull-disc", endings: ["disc"])])
-        let host = try BuildService(layout: HostLayout(root: root.appending(path: "host")), engines: [kite, gull].map(HostFixture.setup), transport: RecordingTransport())
+        let host = try BuildService(layout: HostLayout(root: root.appending(path: "host"), home: root.appending(path: "host")), engines: [kite, gull].map(HostFixture.setup), transport: RecordingTransport())
         let games = root.appending(path: "games")
         try FileManager.default.createDirectory(at: games, withIntermediateDirectories: true)
         try Data("KITE-LANTERN01 base 0".utf8).write(to: games.appending(path: "Lantern.disc"))
@@ -70,7 +70,7 @@ struct PackageFormatTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let first = TestEngine("first-engine"), second = TestEngine("second-engine"), late = TestEngine("late-engine"), agreeing = TestEngine("agreeing-engine")
         for engine in [second, late] { engine.read("KITE-LANTERN01 base 0", as: other) }
-        let host = try BuildService(layout: HostLayout(root: root.appending(path: "host")), engines: [first, second].map(HostFixture.setup), transport: RecordingTransport())
+        let host = try BuildService(layout: HostLayout(root: root.appending(path: "host"), home: root.appending(path: "host")), engines: [first, second].map(HostFixture.setup), transport: RecordingTransport())
         let games = root.appending(path: "games")
         try FileManager.default.createDirectory(at: games, withIntermediateDirectories: true)
         try Data("KITE-LANTERN01 base 0".utf8).write(to: games.appending(path: "Lantern.nsp"))

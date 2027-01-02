@@ -2,7 +2,7 @@ import BurrowCore
 import BurrowFake
 import Foundation
 import GRDB
-import PotooBuildHost
+@testable import PotooBuildHost
 import PotooBurrow
 import PotooInterface
 import Testing
@@ -120,12 +120,17 @@ struct FriendFilesTests {
     @Test func aModKeptByAnOlderHostIsStillBuiltIn() async throws {
         defer { fixture.cleanUp() }
         let base = try await fixture.source("Some Game.nsp", "0100000000010000 base 0")
-        let mod = try await fixture.source("fast.ips", "patch")
-        let layout = HostLayout(root: fixture.root)
-        try await DatabaseQueue(path: layout.database.path).write { db in
-            try db.execute(sql: "DROP TABLE codeMod; DELETE FROM grdb_migrations WHERE identifier = 'buildhost.code-mods'")
+        let mod = Digest.sha256(of: Data("patch".utf8))
+        let layout = HostLayout(root: fixture.root, home: fixture.root)
+        let older = HostLayout(root: fixture.root.appending(path: "older"), home: layout.root)
+        #expect(try older.sources.add(try fixture.original("fast.ips", "patch")) == mod)
+        let queue = try DatabaseQueue(path: older.database.path)
+        try HostDatabase.migrator.migrate(queue, upTo: "buildhost.outbox")
+        try await queue.write { db in
+            try db.execute(sql: "INSERT INTO source (digest, size, name, importedAt) VALUES (?, 5, 'fast.ips', ?)", arguments: [mod.rawValue, Date()])
         }
-        let updated = try BuildService(layout: layout, engines: [fixture.setup], transport: fixture.transport)
+        #expect(try older.sources.add(try fixture.original("Some Game.nsp", "0100000000010000 base 0")) == base)
+        let updated = try BuildService(layout: older, engines: [fixture.setup], transport: fixture.transport)
         try await updated.receive(fixture.request(fixture.manifest(base: base, codeMods: [mod])), from: "alice")
         await updated.waitUntilIdle()
         #expect(fixture.engine.builds.first?.codeMods.count == 1)

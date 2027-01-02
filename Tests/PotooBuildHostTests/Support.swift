@@ -304,7 +304,7 @@ struct HostFixture {
     let host: BuildService
 
     init(pipelineArchives: Bool = true) throws {
-        host = try BuildService(layout: HostLayout(root: temporary.url), engines: [Self.setup(engine)], transport: transport, pipelineArchives: pipelineArchives)
+        host = try BuildService(layout: HostLayout(root: temporary.url, home: temporary.url), engines: [Self.setup(engine)], transport: transport, pipelineArchives: pipelineArchives)
     }
 
     var setup: EngineSetup { Self.setup(engine) }

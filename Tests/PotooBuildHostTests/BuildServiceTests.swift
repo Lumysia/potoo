@@ -139,7 +139,7 @@ struct BuildServiceTests {
         await fixture.host.waitUntilIdle()
         let made = Set(try FileManager.default.contentsOfDirectory(atPath: fixture.root.path)).subtracting(["originals"])
         #expect(made.isSuperset(of: ["host.sqlite", "sources", "chunks"]))
-        #expect(made.subtracting(HostData.buildItems) == [])
+        #expect(made.subtracting(HostData.buildItems + ["library"]) == [])
     }
 
     @Test func equalManifestsShareOneJob() async throws {
@@ -408,7 +408,7 @@ struct BuildServiceTests {
         #expect(try await fixture.host.jobs().map(\.state) == ["queued"])
         #expect(fixture.transport.messages(BuildFinished.self).isEmpty)
 
-        let restarted = try BuildService(layout: HostLayout(root: fixture.root), engines: [fixture.setup], transport: fixture.transport)
+        let restarted = try BuildService(layout: HostLayout(root: fixture.root, home: fixture.root), engines: [fixture.setup], transport: fixture.transport)
         try await restarted.resume()
         await restarted.waitUntilIdle()
         #expect(fixture.transport.messages(BuildFinished.self).map(\.request) == [request.id])

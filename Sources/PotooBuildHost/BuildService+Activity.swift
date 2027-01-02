@@ -7,10 +7,10 @@ extension BuildService {
         let running = progress
         let paused = paused
         let offers = offers()
+        let names = try library.reading { db in try Self.names(db) }
         return try database.reading { db in
             let open = try JobRow.filter([JobState.queued.rawValue, JobState.running.rawValue].contains(Column("state"))).order(Column("createdAt")).fetchAll(db)
             let closed = try JobRow.filter(![JobState.queued.rawValue, JobState.running.rawValue].contains(Column("state"))).order(Column("finishedAt").desc).limit(recent).fetchAll(db)
-            let names = try Self.names(db)
             let jobs = try (open.sorted { ($0.state == .running ? 0 : 1, $0.createdAt) < ($1.state == .running ? 0 : 1, $1.createdAt) } + closed).compactMap { row -> HostJob? in
                 guard let manifest = try? Wire.decode(BuildManifest.self, from: row.manifest), let state = HostJob.State(rawValue: row.state.rawValue) else { return nil }
                 var job = HostJob(id: row.id, kind: row.kind == .build ? .game : .pipelines, state: state, title: manifest.title, name: names[manifest.title.rawValue] ?? manifest.title.rawValue, platform: manifest.target.platform, engine: manifest.builtWith, created: row.createdAt, started: row.startedAt, finished: row.finishedAt)
@@ -109,11 +109,7 @@ extension BuildService {
                 kept.insert(try Self.stored(Chunk.self, pipeline.chunk).digest.rawValue)
             }
             let chunks = try ChunkRow.fetchAll(db)
-            var needed = Set(chunks.filter { kept.contains($0.fileID) }.map(\.stored))
-            for control in try ControlRow.fetchAll(db) {
-                needed.formUnion(try Self.stored([String: CoverImage].self, control.covers).values.map(\.digest.rawValue))
-            }
-            needed.formUnion(try ShopArtRow.fetchAll(db).compactMap(\.stored))
+            let needed = Set(chunks.filter { kept.contains($0.fileID) }.map(\.stored))
             let gone = Set(chunks.filter { own.contains($0.fileID) }.map(\.stored)).subtracting(needed)
             try ChunkRow.filter(gone.contains(Column("stored"))).deleteAll(db)
             let shared = try BuildRow.filter(Column("snapshot") == row.snapshot).fetchCount(db)

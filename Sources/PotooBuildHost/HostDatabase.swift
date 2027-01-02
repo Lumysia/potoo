@@ -142,6 +142,13 @@ struct ChunkRow: Codable, FetchableRecord, PersistableRecord {
     var stored: String
 }
 
+/// A game's cover or banner that is offered to devices.
+struct ImageRow: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "image"
+    var fileID: String
+    var stored: String
+}
+
 struct PipelineWaiterRow: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "pipelineWaiter"
     var request: String
@@ -163,7 +170,25 @@ struct HeldRow: Codable, FetchableRecord, PersistableRecord {
 }
 
 enum HostDatabase {
-    static func open(at url: URL) throws(Reason) -> DatabaseQueue {
+    /// The builds' own database. One that still holds what its host knew of game files hands that
+    /// over to the library first.
+    static func open(_ layout: HostLayout, library: DatabaseQueue) throws(Reason) -> DatabaseQueue {
+        do {
+            let queue = try DatabaseQueue(path: layout.database.path)
+            if try queue.read({ db in try !migrator.appliedIdentifiers(db).contains("buildhost.library") }) {
+                try migrator.migrate(queue, upTo: "buildhost.shop-art")
+                try HostLibrary.takeOver(from: queue, layout, into: library)
+            }
+            try migrator.migrate(queue)
+            return queue
+        } catch let reason as Reason {
+            throw reason
+        } catch {
+            throw Reason.unexpected.with(["operation": "open-database", "error": String(describing: error)])
+        }
+    }
+
+    static func open(at url: URL, _ migrator: DatabaseMigrator) throws(Reason) -> DatabaseQueue {
         do {
             let queue = try DatabaseQueue(path: url.path)
             try migrator.migrate(queue)
@@ -344,6 +369,9 @@ enum HostDatabase {
             }
             try db.execute(sql: "INSERT INTO shopArt (title, kind, stored) SELECT title, 'banner', stored FROM banner WHERE stored IS NOT NULL")
             try db.drop(table: "banner")
+        }
+        migrator.registerMigration("buildhost.library") { db in
+            for table in ["source", "sourceFile", "sourceEngine", "control", "shopArt"] { try db.drop(table: table) }
         }
         return migrator
     }

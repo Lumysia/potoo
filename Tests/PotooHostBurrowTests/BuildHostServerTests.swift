@@ -20,13 +20,13 @@ struct BuildHostServerTests {
 
     init() async throws {
         let root = temporary.url
-        let layout = HostLayout(root: root)
+        let layout = HostLayout(root: root, home: root)
         let incoming = root.appending(path: BuildHostServer.incomingRoot)
-        fake.fileRoots = [BurrowHostTransport.chunkRoot: layout.chunks.folder, BuildHostServer.incomingRoot: incoming]
+        fake.fileRoots = BurrowHostTransport.fileRoots(layout).merging([BuildHostServer.incomingRoot: incoming]) { $1 }
         try await fake.burrow.data.register(DataKinds.all)
         friend = fake.requestFriendship(from: Profile(name: "Player"))
         try await fake.burrow.friends.accept(friend)
-        service = try BuildService(layout: layout, engines: [EngineSetup(builder: FailingEngine(), versions: [EngineVersion(name: "1.0", commit: "abc1234")])], transport: BurrowHostTransport(burrow: fake.burrow, chunks: layout.chunks.folder))
+        service = try BuildService(layout: layout, engines: [EngineSetup(builder: FailingEngine(), versions: [EngineVersion(name: "1.0", commit: "abc1234")])], transport: BurrowHostTransport(burrow: fake.burrow, layout: layout))
         server = BuildHostServer(service: service, burrow: fake.burrow, incoming: incoming, ownerFile: root.appending(path: "owner.json"))
     }
 
@@ -84,7 +84,7 @@ struct BuildHostServerTests {
     }
 
     @Test func aStatusReachesDevicesHoweverLongTheStepHasRun() async throws {
-        let transport = BurrowHostTransport(burrow: fake.burrow, chunks: root)
+        let transport = BurrowHostTransport(burrow: fake.burrow, layout: HostLayout(root: root, home: root))
         for elapsed in [Duration.zero, .milliseconds(1500), .seconds(9), .seconds(10), .seconds(18), .seconds(19), .seconds(28), .seconds(1411), .seconds(86_400 * 30)] {
             let progress = BuildProgress(job: "job", requests: [], step: BuildStep(name: "building", reused: false), stepIndex: 0, stepCount: 1, elapsed: elapsed, remaining: elapsed)
             try await transport.publish(HostStatus(freeBytes: .max, jobs: [progress]))
