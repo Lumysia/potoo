@@ -276,8 +276,10 @@ public final class FriendsModel: BurrowActing {
         if case .pair(let id) = scope { burrow.friends.directory.person(id) } else { nil }
     }
 
-    public func lookUp(code text: String) async -> Introduction? {
-        await perform { () async throws(BurrowError) in try await self.burrow.friends.lookUp(typed: text) }
+    public func codeFinder() -> CodeFinder<Introduction> {
+        CodeFinder { [burrow] text in
+            await outcome { () async throws(BurrowError) in try await burrow.friends.lookUp(typed: text) }
+        } fail: { [weak self] in self?.failure = $0 }
     }
 
     public func sendRequest(to introduction: Introduction) async -> Bool {

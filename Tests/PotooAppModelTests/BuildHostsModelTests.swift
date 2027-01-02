@@ -160,7 +160,7 @@ struct BuildHostsModelTests {
     @Test func aHostStillAskedForIsASourceAndRemovingItWithdrawsTheRequest() async throws {
         let rig = try await rig()
         let studio = try await stranger(rig.fake, HostProfile.marked(Profile(name: "Studio Mac")))
-        let found = try #require(await rig.model.lookUp(code: code(of: studio)))
+        let found = try #require(await rig.model.codeFinder().found(by: code(of: studio)))
         #expect(await rig.model.send(found) != nil)
         let source = try #require(rig.model.sources.first)
         #expect(source.kind == .asked)
@@ -175,14 +175,14 @@ struct BuildHostsModelTests {
     @Test func aCodeFindsAHostThatIsNotYetUsedAndAskingWaitsForItsOwner() async throws {
         let rig = try await rig()
         let studio = try await stranger(rig.fake, HostProfile.marked(Profile(name: "Studio Mac")))
-        let found = try #require(await rig.model.lookUp(code: code(of: studio)))
+        let found = try #require(await rig.model.codeFinder().found(by: code(of: studio)))
         #expect(found.standing == .new)
         #expect(found.name == "Studio Mac")
         #expect(await rig.model.send(found)?.standing == .asked)
         #expect(rig.model.failure == nil)
         #expect(rig.model.waiting.map(\.id) == [studio])
 
-        let again = try #require(await rig.model.lookUp(code: code(of: studio)))
+        let again = try #require(await rig.model.codeFinder().found(by: code(of: studio)))
         #expect(again.standing == .asked)
         #expect(await rig.model.send(again) == nil)
         #expect(rig.model.waiting.count == 1)
@@ -191,7 +191,7 @@ struct BuildHostsModelTests {
     @Test func aHostThatWasAskedForStaysOutOfTheFriendsList() async throws {
         let rig = try await rig()
         let studio = try await stranger(rig.fake, HostProfile.marked(Profile(name: "Studio Mac")))
-        let found = try #require(await rig.model.lookUp(code: code(of: studio)))
+        let found = try #require(await rig.model.codeFinder().found(by: code(of: studio)))
         #expect(await rig.model.send(found) != nil)
         let friends = rig.app.friends(on: rig.fake.burrow)
         #expect(friends.sentRequests.isEmpty)
@@ -202,7 +202,7 @@ struct BuildHostsModelTests {
     @Test func aCodeOfSomeoneWhoIsNoBuildHostIsNotSent() async throws {
         let rig = try await rig()
         let mira = try await stranger(rig.fake, Profile(name: "Mira"))
-        let found = try #require(await rig.model.lookUp(code: code(of: mira)))
+        let found = try #require(await rig.model.codeFinder().found(by: code(of: mira)))
         #expect(found.standing == .notAHost)
         #expect(await rig.model.send(found) == nil)
         #expect(rig.fake.burrow.friends.directory.sentRequests.isEmpty)
@@ -211,21 +211,21 @@ struct BuildHostsModelTests {
     @Test func aHostAlreadyUsedIsSaidToBeAdded() async throws {
         let rig = try await rig()
         let studio = try await friend(rig.fake, HostProfile.marked(Profile(name: "Studio Mac")))
-        let found = try #require(await rig.model.lookUp(code: code(of: studio)))
+        let found = try #require(await rig.model.codeFinder().found(by: code(of: studio)))
         #expect(found.standing == .added)
         #expect(await rig.model.send(found) == nil)
     }
 
     @Test func textThatIsNoFriendCodeFails() async throws {
         let rig = try await rig()
-        #expect(await rig.model.lookUp(code: "hello") == nil)
+        #expect(await rig.model.codeFinder().found(by: "hello") == nil)
         #expect(rig.model.failure == .invalid)
     }
 
     @Test func aCodeNobodyHasFails() async throws {
         let rig = try await rig()
         let nobody = try await FakeBurrow(.fresh("Nobody")).burrow.friends.friendCode()
-        #expect(await rig.model.lookUp(code: nobody.description) == nil)
+        #expect(await rig.model.codeFinder().found(by: nobody.description) == nil)
         #expect(rig.model.failure == .notFound)
     }
 

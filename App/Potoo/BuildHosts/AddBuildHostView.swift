@@ -6,12 +6,13 @@ struct AddBuildHostView: View {
     let model: BuildHostsModel
     @Environment(\.dismiss) private var dismiss
     @State private var code: String
-    @State private var found: BuildHostsModel.Found?
+    @State private var finder: CodeFinder<BuildHostsModel.Found>
     @State private var isScanning = false
     @State private var looksUpAtOnce: Bool
 
     init(model: BuildHostsModel, code: FriendCode? = nil) {
         self.model = model
+        _finder = State(initialValue: model.codeFinder())
         _code = State(initialValue: code?.description ?? "")
         _looksUpAtOnce = State(initialValue: code != nil)
     }
@@ -19,7 +20,7 @@ struct AddBuildHostView: View {
     var body: some View {
         SettingsForm {
             lookUp
-            if let found {
+            if let found = finder.found {
                 if found.standing == .notAHost {
                     Section {
                         Label("\(found.name) isn’t a build host.", systemImage: "exclamationmark.circle")
@@ -59,13 +60,12 @@ struct AddBuildHostView: View {
         }
         .busyScope()
         .navigationTitle("Add Build Host")
-        .onChange(of: code) { found = nil }
         .failureAlert(model.failure) { model.failure = nil }
         .codeScanner(isPresented: $isScanning, prompt: "Point the camera at the friend code on the build host’s Mac.", accepts: Self.accepts, found: read)
         .task {
             guard looksUpAtOnce else { return }
             looksUpAtOnce = false
-            await find()
+            find()
         }
     }
 
@@ -79,13 +79,16 @@ struct AddBuildHostView: View {
                     #if os(iOS)
                     .textInputAutocapitalization(.characters)
                     #endif
-                    .onSubmit { Task { await find() } }
+                    .onSubmit(find)
                     .disabledWhileBusy()
                     .controllerField()
-                AsyncButton("Find", action: find)
+                Button("Find", action: find)
                     .secondaryButton()
-                    .controllerFocus(shape: .capsule)
-                    .disabled(code.isEmpty)
+                    .controllerFocus(shape: .capsule, action: find)
+                    .disabled(code.isEmpty || finder.isLooking)
+            }
+            if finder.isLooking {
+                LabeledContent("Looking for whoever has this code…") { ProgressView() }
             }
         } header: {
             Text("Friend Code")
@@ -100,11 +103,11 @@ struct AddBuildHostView: View {
 
     private func read(_ text: String) {
         code = FriendCode(shared: text)?.description ?? text
-        Task { await find() }
+        find()
     }
 
-    private func find() async {
-        found = await model.lookUp(code: code)
+    private func find() {
+        Task { await finder.find(code) }
     }
 }
 

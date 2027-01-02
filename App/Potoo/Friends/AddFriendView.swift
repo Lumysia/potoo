@@ -7,12 +7,13 @@ struct AddFriendView: View {
     @State private var model: FriendsModel
     @Environment(\.dismiss) private var dismiss
     @State private var code: String
-    @State private var found: Introduction?
+    @State private var finder: CodeFinder<Introduction>
     @State private var isScanning = false
     @State private var looksUpAtOnce: Bool
 
     init(model: FriendsModel, code: FriendCode?) {
         _model = State(initialValue: model)
+        _finder = State(initialValue: model.codeFinder())
         _code = State(initialValue: code?.description ?? "")
         _looksUpAtOnce = State(initialValue: code != nil)
     }
@@ -29,16 +30,19 @@ struct AddFriendView: View {
                             #if os(iOS)
                             .textInputAutocapitalization(.characters)
                             #endif
-                            .onSubmit { Task { await lookUp() } }
+                            .onSubmit(lookUp)
                             .disabledWhileBusy()
                             .controllerField()
-                        AsyncButton("Find", action: lookUp)
+                        Button("Find", action: lookUp)
                             .secondaryButton()
-                            .disabled(code.isEmpty)
-                            .controllerFocus()
+                            .controllerFocus(action: lookUp)
+                            .disabled(code.isEmpty || finder.isLooking)
+                    }
+                    if finder.isLooking {
+                        LabeledContent("Looking for whoever has this code…") { ProgressView() }
                     }
                 }
-                if let found {
+                if let found = finder.found {
                     Section {
                         FoundPerson(profile: found.profile)
                     }
@@ -76,7 +80,7 @@ struct AddFriendView: View {
             .task {
                 guard looksUpAtOnce else { return }
                 looksUpAtOnce = false
-                await lookUp()
+                lookUp()
             }
         }
     }
@@ -87,11 +91,11 @@ struct AddFriendView: View {
 
     private func read(_ text: String) {
         code = FriendCode(shared: text)?.description ?? text
-        Task { await lookUp() }
+        lookUp()
     }
 
-    private func lookUp() async {
-        found = await model.lookUp(code: code)
+    private func lookUp() {
+        Task { await finder.find(code) }
     }
 }
 
